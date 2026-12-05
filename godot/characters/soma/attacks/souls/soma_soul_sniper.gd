@@ -91,11 +91,11 @@ func step(dt: float) -> void:
 			if prog >= 1.0:
 				state = 2
 		2:
-			tick += dt * 60.0
-			if tick > TICK_SE and not se_done:
+			tick += dt * OpdLoader.TICK_RATE
+			if floori(tick) > TICK_SE and not se_done:
 				se_done = true
 				Player.attack_se(self, 0x5a, position)   # SE_EN_AMALA_BOW
-			if tick > TICK_FIRE and not fired:
+			if floori(tick) > TICK_FIRE and not fired:
 				fired = true
 				_fire()
 			if spr and not frames.is_empty():

@@ -99,7 +99,7 @@ func set_frame(name: String, n: int) -> void:
 	spr.flip_h = dir < 0
 	spr.position = Vector2(f.ox - pv.x, f.oy - pv.y) if dir > 0 else Vector2(-(f.ox - pv.x + f.w), f.oy - pv.y)
 
-## Plays anim `n` of part `name` (steps of {frame, dur} at 60 ticks/s); `anim_done` when a non-looping anim ends.
+## Plays anim `n` of part `name` (steps of {frame, dur} at 60.0 ticks/s); `anim_done` when a non-looping anim ends.
 func set_anim(name: String, n: int) -> void:
 	var o := opd(name, base_dir)
 	_steps = o.anims[n].steps if not o.is_empty() and n < o.anims.size() else []
@@ -112,17 +112,24 @@ func set_anim(name: String, n: int) -> void:
 func _anim_step(dt: float, loop: bool) -> void:
 	if _steps.is_empty() or anim_done:
 		return
-	_tick += dt * 60.0
-	while _tick >= float(_steps[_step].dur):
-		_tick -= float(_steps[_step].dur)
-		_step += 1
-		if _step >= _steps.size():
-			if not loop:
-				anim_done = true
-				_step = _steps.size() - 1
-				return
-			_step = 0
-		set_frame(part, int(_steps[_step].frame))
+	var end := -1.0
+	for step in _steps: end += float(step.dur)
+	end = maxf(end, 0.0)
+	_tick += dt * OpdLoader.TICK_RATE
+	if _tick >= end:
+		if loop:
+			_tick = maxf(_tick - end, 0.0) if end > 0.0 else 0.0
+		else:
+			_tick = end
+			anim_done = true
+	var remaining := _tick
+	for i in _steps.size():
+		if remaining < float(_steps[i].dur) or i == _steps.size() - 1:
+			if i != _step:
+				_step = i
+				set_frame(part, int(_steps[i].frame))
+			break
+		remaining -= float(_steps[i].dur)
 
 func _ready() -> void:
 	z_index = DrawOrder.WEAPON

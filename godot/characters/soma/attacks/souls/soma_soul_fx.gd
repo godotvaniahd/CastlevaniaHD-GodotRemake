@@ -52,7 +52,7 @@ static func frame_rects(dir: String, frame: int, at: Vector2, flip := false) -> 
 		out.append(Rect2(at + Vector2(x, y), Vector2(float(b.w), float(b.h))))
 	return out
 
-## The frame of anim `anim` at `ticks` (60 Hz), looped or clamped on the last step.
+## The frame of anim `anim` at `ticks` (native OPD ticks), looped or clamped on the last step.
 static func anim_frame(dir: String, anim: int, ticks: float, loop := true) -> int:
 	var d := data(dir)
 	if d.is_empty() or anim >= d.anims.size():
@@ -61,7 +61,8 @@ static func anim_frame(dir: String, anim: int, ticks: float, loop := true) -> in
 	var total := 0.0
 	for s in steps:
 		total += float(s.dur)
-	var t := fmod(ticks, total) if loop else minf(ticks, total - 0.001)
+	var end := maxf(total - 1.0, 0.0)
+	var t := (fposmod(ticks, end) if end > 0.0 else 0.0) if loop else minf(ticks, end)
 	var acc := 0.0
 	for s in steps:
 		acc += float(s.dur)

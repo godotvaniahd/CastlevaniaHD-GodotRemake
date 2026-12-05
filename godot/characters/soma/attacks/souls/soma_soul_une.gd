@@ -55,7 +55,7 @@ func _show(anim: int, at: float) -> void:
 	for st in steps:
 		total += float(st.dur)
 	if anim == 1:
-		at = fmod(at, total)
+		at = fposmod(at, total - 1.0) if total > 1.0 else 0.0
 	for st in steps:
 		acc += float(st.dur)
 		if at < acc:
@@ -82,14 +82,14 @@ func step(dt: float) -> void:
 				anim_t = 0.0
 				Player.attack_se(self, 0x99, position)
 		1:
-			anim_t += dt * 60.0
+			anim_t += dt * OpdLoader.TICK_RATE
 			_show(0, anim_t)
-			if anim_t >= sprout_ticks():
+			if anim_t >= sprout_ticks() - 1.0:
 				harmful = true
 				state = 2
 				anim_t = 0.0
 		2:
-			anim_t += dt * 60.0
+			anim_t += dt * OpdLoader.TICK_RATE
 			_show(1, anim_t)
 			t += dt
 			if t >= life:

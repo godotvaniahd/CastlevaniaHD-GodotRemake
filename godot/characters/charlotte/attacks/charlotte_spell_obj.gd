@@ -30,7 +30,8 @@ func _show(p: Dictionary, t: float) -> void:
 	var total := 0.0
 	for st in p.steps:
 		total += float(st.dur)
-	var tt := fmod(t, total) if p.loop else minf(t, total - 0.001)
+	var end := maxf(total - 1.0, 0.0)
+	var tt := (fposmod(t, end) if end > 0.0 else 0.0) if p.loop else minf(t, end)
 	var acc := 0.0
 	var fr := int(p.steps[-1].frame)
 	for st in p.steps:
@@ -46,9 +47,9 @@ func _show(p: Dictionary, t: float) -> void:
 	s.texture = load(p.dir + "/" + f.png) if f.png != null else null   # an empty OPD frame draws nothing
 	s.offset = Vector2(f.ox, f.oy)
 
-## Advances a part by dt seconds (anims count 60 Hz ticks).
+## Advances a part by dt seconds (anims count native 60.0 Hz ticks).
 func tick_part(p: Dictionary, dt: float) -> void:
-	p.t += dt * 60.0
+	p.t += dt * OpdLoader.TICK_RATE
 	_show(p, p.t)
 
 func hit_rects() -> Array:
