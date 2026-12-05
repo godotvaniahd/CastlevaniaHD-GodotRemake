@@ -95,7 +95,7 @@ func _spawn_cast(o: Node2D) -> void:
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
-	if _shot_pending and attacking and tick / 60.0 >= WeaponFirearm.push_time(weapon_row):   # FA-1: once per swing at the Update's state time
+	if _shot_pending and attacking and tick / OpdLoader.TICK_RATE >= WeaponFirearm.push_time(weapon_row):   # FA-1: once per swing at the Update's state time
 		_shot_pending = false
 		WeaponFirearm.push(self)
 	WeaponFirearm.hits(self)

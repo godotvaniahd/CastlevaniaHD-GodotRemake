@@ -1,0 +1,46 @@
+extends SceneTree
+var th := TestHarness.new(self)
+func _make() -> EnemyDullahan:
+	var m := EnemyDullahan.new()
+	m.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(m)
+	m.setup("res://assets/enemies/dula00", JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/dula00/enemy.json")))
+	m._ensure_init()
+	return m
+
+func _init() -> void:
+	SePlayer.enabled = false
+	var host := _make()
+	var client := _make()
+	client.puppet = true
+	for face in [-1, 1]:
+		host.facing = face
+		host._play(host.A_LUNGE, false)
+		host.motion.advance(0.13)
+		host._play(host.A_PRE_TURN, false)
+		host.motion.advance(0.023)
+		host.hstate = host.H_ROAM
+		host.head_pos = Vector2(120, 160)
+		host.head_angle = 0.7
+		host.head_flip = face > 0
+		host.head.spr.z_index = DrawOrder.FRONT - host.z_index
+		host._pplay(host.head, host.P_FLY, false, 0 if face < 0 else 1)
+		host._ptick(host.head, 0.12)
+		host._draw_parts()
+		client.apply_snapshot(JSON.parse_string(JSON.stringify(host.net_snapshot())))
+		th.check("replicates retained blend pose facing %s" % face, client.jp.cur_a == host.jp.cur_a and client.jp.cur_l == host.jp.cur_l and client.jp.prev_a == host.jp.prev_a)
+		th.check("replicates skeleton origin facing %s" % face, client.motion.origin == host.motion.origin and client.motion.reference == host.motion.reference)
+		th.check("replicates detached head frame, angle and layer facing %s" % face, client.head.cur == host.head.cur and client.head.spr.rotation == host.head.spr.rotation and client.head.spr.z_index == host.head.spr.z_index and client.head.spr.position == host.head.spr.position)
+		th.check("replicates native head hold/forward mode facing %s" % face, client.head.mode == host.head.mode)
+		host._dth._break_up()
+		host.state = host.S_DEATH; host.sub = 3
+		client.apply_snapshot(JSON.parse_string(JSON.stringify(host.net_snapshot())))
+		th.check("replicates twenty death pieces facing %s" % face, client._pieces.size() == 20)
+		var equal := true
+		for i in host._pieces.size():
+			equal = equal and host._pieces[i].n.position == client._pieces[i].n.position and host._pieces[i].n.rotation == client._pieces[i].n.rotation
+		th.check("replicates death piece placement facing %s" % face, equal)
+		host._reset(); client._reset()
+		th.check("reset restores head layer and clears pieces", host.head.spr.z_index == 1 and host._pieces.is_empty() and client._pieces.is_empty())
+	host.free(); client.free()
+	th.finish()

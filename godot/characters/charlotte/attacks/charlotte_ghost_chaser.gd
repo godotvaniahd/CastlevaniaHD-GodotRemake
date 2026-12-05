@@ -4,7 +4,7 @@
 ## K3 = head + 150 x normalize(target - head) rewritten every update of leg 1 (no target: (f, 2)). Leg 1: s = 2/3 sin(pi/2 min(1.25 T, 1)), 0.8 s; leg 2: s accelerates
 ## (rate 1.04167 / s^2) to 1 in 0.8 s; then the head flies straight on with its last velocity. A tile after s > 2/3 or a guard contact dissolves it (0.4 s).
 ## Pierces enemies and breakable shots (the enemy contact slots are the empty base). Box 20 x 20 centred on the head; drawn as an 8-quad ribbon through 9 trail
-## points 0.05 s apart, width 12. SE 0x5b once. Path CONFIRMED (the last-segment phantom key K4 = 3 K3 - 3 K2 + K1 INFERRED by symmetry; the exe's 5 is the render layer, blend stays normal).
+## points 0.05 s apart, half-width 12. SE 0x5b once. Endpoint coefficients confirmed from 0x825fec78; the exe's 5 is the render layer, blend stays normal.
 ## Dissolve (GC-D2, 0x824d2340): head decays to 0 in 0.2 s, points pulled to the centre by 6.25 x distance x dt, spin, alpha 637.5 / s.
 class_name CharlotteGhostChaser extends CharlotteSpellObj
 
@@ -19,7 +19,7 @@ const BOX := Rect2(-10, -10, 20, 20)
 const SE_START := 0x5b
 const POINTS := 9
 const TRAIL_STEP := 0.05
-const WIDTH := 12.0
+const WIDTH := 24.0   # 0x824d1ba8 supplies half-width 12 to +/- offsets in 0x823d7ff0
 const DISSOLVE := 0.4
 const MAX_AGE := 60.0              # shared shot age
 
@@ -79,6 +79,9 @@ func _init_path() -> void:
 
 ## Ceiling ray (0x823c37d0 mode 2) from (x, y) up 0x400 px: the y of the first solid point, INF without one.
 func _ceiling_y(x: float, y: float) -> float:
+	if pre_hit != null:
+		var point := pre_hit.ray_cast(Vector2(x, y), Vector2(x, y - 1024.0), 2)
+		return INF if point == Vector2.INF else point.y
 	if not is_solid.is_valid():
 		return INF
 	var h := 0.0
@@ -89,6 +92,8 @@ func _ceiling_y(x: float, y: float) -> float:
 	return INF
 
 func _clear_line(a: Vector2, b: Vector2) -> bool:
+	if pre_hit != null:   # 0x824d3a40: same room is accepted without a ray
+		return pre_hit.room_px(a) == pre_hit.room_px(b) or not pre_hit.ray_hit(a, b, 3)
 	if not is_solid.is_valid():
 		return true
 	var n := int(a.distance_to(b) / 8.0)
@@ -125,30 +130,20 @@ func _upkeep() -> void:
 				bd = d
 				target = e
 
-## Uniform Catmull-Rom through K0..K3 (first / last segment with the phantom keys, 0x825fe538).
+## 0x825fe538 / 0x825fec78: non-loop endpoints use quadratic coefficients.
 func spline(sv: float) -> Vector2:
+	sv = clampf(sv, 0.0, 1.0)
 	var seg := clampi(int(sv * 3.0), 0, 2)
 	var u := sv * 3.0 - float(seg)
+	if seg == 0:
+		return 0.5 * ((keys[0] - 2.0 * keys[1] + keys[2]) * u * u + (-3.0 * keys[0] + 4.0 * keys[1] - keys[2]) * u + 2.0 * keys[0])
+	if seg == 2:
+		return 0.5 * ((keys[1] - 2.0 * keys[2] + keys[3]) * u * u + (keys[3] - keys[1]) * u + 2.0 * keys[2])
 	var a: Vector2
 	var b: Vector2
 	var c: Vector2
 	var d: Vector2
-	match seg:
-		0:
-			a = 3.0 * keys[0] - 3.0 * keys[1] + keys[2]
-			b = keys[0]
-			c = keys[1]
-			d = keys[2]
-		1:
-			a = keys[0]
-			b = keys[1]
-			c = keys[2]
-			d = keys[3]
-		_:
-			a = keys[1]
-			b = keys[2]
-			c = keys[3]
-			d = 3.0 * keys[3] - 3.0 * keys[2] + keys[1]
+	a = keys[0]; b = keys[1]; c = keys[2]; d = keys[3]
 	return 0.5 * (2.0 * b + (-a + c) * u + (2.0 * a - 5.0 * b + 4.0 * c - d) * u * u + (-a + 3.0 * b - 3.0 * c + d) * u * u * u)
 
 func hit_rects() -> Array:
@@ -251,11 +246,7 @@ func step(dt: float) -> void:
 		_dissolve()
 	queue_redraw()
 
-func _draw() -> void:
-	if pts.size() < POINTS or part.is_empty() or part.spr.texture == null:
-		return
-	var tex: Texture2D = part.spr.texture
-	var col := Color(1, 1, 1, alpha)
+func _ribbon_edges() -> Array:
 	var left: Array = []
 	var right: Array = []
 	for i in POINTS:
@@ -266,14 +257,31 @@ func _draw() -> void:
 			n = Vector2(0.0, WIDTH * 0.5)
 		left.append(pts[i] - position + n)
 		right.append(pts[i] - position - n)
+	return [left, right]
+
+func _ribbon_uv(i: int) -> PackedVector2Array:
+	# 0x824d2e30 requests a 1 x 8 mesh (0x8225c920 -> 0x823d46c8):
+	# slice the 32 x 128 frame vertically, head at V=0, tail at V=1.
+	var v0 := float(i) / float(POINTS - 1)
+	var v1 := float(i + 1) / float(POINTS - 1)
+	var u0 := 1.0 if dir > 0 else 0.0   # native sprite flip 2
+	var u1 := 1.0 - u0
+	return PackedVector2Array([Vector2(u0, v0), Vector2(u0, v1), Vector2(u1, v1), Vector2(u1, v0)])
+
+func _draw() -> void:
+	if pts.size() < POINTS or part.is_empty() or part.spr.texture == null:
+		return
+	var tex: Texture2D = part.spr.texture
+	var col := Color(1, 1, 1, alpha)
+	var edges := _ribbon_edges()
+	var left: Array = edges[0]
+	var right: Array = edges[1]
 	for i in POINTS - 1:
-		var u0 := float(i) / float(POINTS - 1)
-		var u1 := float(i + 1) / float(POINTS - 1)
 		# two triangles per slice (a quad turns into a bow tie on a sharp bend and draw_polygon cannot triangulate it); a zero-area triangle (history points still on top of
 		# each other at the spawn) is skipped
 		var c := PackedColorArray([col, col, col])
 		var q := [left[i], left[i + 1], right[i + 1], right[i]]
-		var uv := [Vector2(u0, 0), Vector2(u1, 0), Vector2(u1, 1), Vector2(u0, 1)]
+		var uv := _ribbon_uv(i)
 		for tri in [[0, 1, 2], [0, 2, 3]]:
 			var p0: Vector2 = q[tri[0]]
 			var p1: Vector2 = q[tri[1]]

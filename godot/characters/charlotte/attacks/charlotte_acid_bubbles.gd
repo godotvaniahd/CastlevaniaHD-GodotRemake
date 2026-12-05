@@ -143,7 +143,7 @@ func step(dt: float) -> void:
 				_pop()
 		2:
 			tick_part(part0, dt)
-			if part0.t >= 14.0:   # anim 2: 2+2+2+3+2+3 ticks
+			if part0.t >= 13.0:   # anim 2: 2+2+2+3+2+3 ticks
 				dead = true
 
 ## AB-K1: a flying bubble passes jump-through floor cells (type 1) and type-8 cells; every other tile pops it.

@@ -83,7 +83,7 @@ const PLACE_RAY := 256.0             # driver placement ray 0x8224ecc8
 const FLOOR_DX := [0.0, 16.0, -16.0] # post-think 0x82308640: the 3 anchor feet
 const WALL_PROBES := [Vector2(40, 40), Vector2(40, 5), Vector2(40, -30)]   # 0x82243a78 x 3 (relative to the skeleton origin)
 const BLADE_OFF := 56.0               # 0x821037c4: the first ground blade sits 56 px ahead of the stick point (driver 0x82301d60)
-const NOTICE := 200.0                 # 0x821f8c40: |dx|, |dy| of the player from the body
+const NOTICE := 200.0                 # 0x821f8c40: horizontal distance, constrained to spawn room
 const BAND := 140.0                   # 0x821d4b54: preferred distance; +- the random band +0xf3d0 = rand(0, 100) for an attack pick
 const WEIGHTS := [40.0, 30.0, 30.0]   # 0x821dab48: lunge, jump stab, head attack (pick 0x82307620)
 const PATH_LUNGE := 80.0              # 0x821d64d0
@@ -111,8 +111,9 @@ const ROAM_T := 3.0                   # 0x821be748
 const ROAM_JOINT := 1                 # +0xcc[1]: the roam point is relative to this joint of the body (listing 0x82308ab8), not to the player
 const ROAM_X := Vector2(30.0, 50.0)   # 0x821f8b50 / 0x821f8b40: x offset, subtracted when facing right (skeleton +0x28 != 0), added facing left
 const ROAM_Y := Vector2(-50.0, -30.0) # 0x821f8bd0 / 0x821f8c30
-const STEER_KEEP := 0.7               # 0x821f8be0 (0x82308d20)
-const STEER_TURN := 0.3               # 0x821f8a30
+const STEER_KEEP := 0.3               # 0x821f8a30, current heading (0x82308d20)
+const STEER_TURN := 0.7               # 0x821f8be0, desired heading
+const STEER_RATE := 2.0               # 0x821d8f38, signed angle * dt * 2
 const RECALL_OFF := Vector2(32.0, -64.0)   # 0x821f8ec0 / 0x821f8ed0, x by facing
 const GHOST_OFF := 10.0                # 0x82103b00: the ghost head spawns 10 px in front of the head (driver 0x82301d60)
 const RECALL_T := 2.5                 # 0x821d4ac4
@@ -133,7 +134,7 @@ const PIECE_STOP := 20.0              # 0x820f8cdc
 # 0x821dab9c: [joint, OPD frame, delay x 0.2 s] for the 20 pieces
 const PIECES := [[0, 6, 6], [1, 7, 4], [2, 2, 5], [3, 0, 4], [4, 1, 3], [5, 4, 7], [6, 9, 7], [7, 11, 7], [8, 12, 7], [9, 10, 8],
 	[10, 8, 9], [11, 5, 8], [12, 3, 9], [13, 19, 5], [14, 16, 4], [15, 49, 3], [16, 14, 2], [17, 44, 1], [18, 46, 7], [19, 47, 7]]
-const SWORD_QUADS := [[0, 1, 2, 3], [4, 5, 6, 7]]   # pts4 records on joint 17 (the blade), box flags 0x40020081
+const SWORD_QUADS := [[0, 1, 2, 3]]   # 0x823085bc..0x823085c8 adds four, repeats only while <4; flags 0x40020081
 
 const SE_STEP := 0xa0        # SE_EN_FINALGUARD_FOOTSTEP
 const SE_THROW := 0xa1       # SE_EN_FINALGUARD_FURIAGE
@@ -175,6 +176,8 @@ var atk_set := false         # +0xf3d4
 var last_pick := 0           # +0xf3d8
 var repeats := 0             # +0xf3dc
 var band := 0.0              # +0xf3d0
+var native_seed := 0         # per-object RNG state (0x826064a0)
+var _random_seeded := false
 var above := false           # +0xf3e8
 var _above_t := 0.0          # +0xf3bc
 var _prev_ty := 0.0          # +0xf3f0
@@ -182,6 +185,8 @@ var dash := 0.0              # +0xf3e0
 var jump_v := Vector2.ZERO   # +0xf3e0 / +0xf3e4
 var stab := false            # +0xf3fc
 var sword := false           # +0xf3fd: sword boxes on
+var _body_region_phase := 0   # body regions registered this frame; queries must not advance the phase
+var _next_body_region_phase := 0   # +0xf40c, toggled by registration 0x82307780
 var stuck_at := Vector2.ZERO # +0xf3f4
 var from_throw := false      # +0xf4be
 var snap := true             # +0xf430: the anchor feet are registered again each Think (post-think 0x82308640)
@@ -189,6 +194,7 @@ var touched := false         # +0xf410
 var _se_a := false           # +0xf41c
 var _se_b := false           # +0xf41d
 var jp: JntPlayer
+var motion := DullahanMotion.new(self)
 var sounds: Array = []
 var on_se: Callable = Callable()
 var spawn_shot: Callable = Callable()
@@ -200,11 +206,15 @@ var _cycle := false
 # head (+0xf45c pos, +0xf464 angle, +0xf454 dir, +0xf450 speed, +0xf440 goal, +0xf478 timer)
 var hstate := H_LOAD
 var head_pos := Vector2.ZERO
-var head_angle := 0.0
+var head_angle := 0.0        # +0xf464, native sprite angle (negated at the Godot drawing boundary)
+var head_relative_angle := 0.0   # +0xf468, head angle relative to the held hand sprite
 var head_flip := false
 var hdir := Vector2.ZERO
 var hspeed := 0.0
 var hgoal := Vector2.ZERO
+var head_start := Vector2.ZERO       # +0xf438, retained native recall setup
+var head_control := Vector2.ZERO     # +0xf448
+var head_random_period := 3.0        # +0xf470; authored RNG draw even though case 8 uses dt for bobbing
 var ht := 0.0
 var wobble := false          # +0xf474
 var spinning := false        # +0xf46c
@@ -229,7 +239,28 @@ var _ring_fx: Array = []     # ring emitters (+0xf534.., 20 slots), follow the h
 static var _flame_mat: ShaderMaterial = null
 
 func _init() -> void:
-	exe_terrain = EnemyTerrain.new()   # BT-6d: exe_pt 0, the position is the anchor ground contact; the probes are offset from it each Think
+	exe_terrain = EnemyTerrain.new()   # BT-6d: exe_pt 0, skeleton origin and planted-contact probes remain separate
+
+func _physics_process(dt: float) -> void:
+	super._physics_process(dt)
+	if not puppet: _register_body_phase()
+
+func _terrain_frame(dt: float) -> void:
+	super._terrain_frame(dt)
+	# Native parts keep world positions independently of the actor point.
+	# A terrain correction must not translate them again through Godot parenting.
+	motion._show_origin()
+	_draw_parts()
+
+func _register_body_phase() -> void:
+	# 0x82307780: i = +0xf40c; i < pts8_count; i += 2, then +0xf40c ^= 1.
+	# The turn sprite and pre-touch bounds do not enter that registration branch.
+	if removed or jp == null or jp.wx.is_empty() or not touched or state == S_GONE or (state == S_DEATH and sub >= 3):
+		return
+	if state == S_TURN and turn_spr.spr.visible:
+		return
+	_body_region_phase = _next_body_region_phase
+	_next_body_region_phase ^= 1
 
 func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard := false) -> void:
 	super.setup(dir, enemy_json, p_target, is_hard)
@@ -256,15 +287,18 @@ func _make_part(z: int) -> Dictionary:
 	var s := Sprite2D.new()
 	s.centered = false
 	s.material = jp.sprites[0].material
-	s.z_index = 40 + z
+	s.z_index = 1   # native part depth is just ahead of the skeleton, inside layer 3
 	add_child(s)
-	return {"spr": s, "anim": -1, "t": 0.0, "loop": true, "done": false, "cur": -1}
+	return {"spr": s, "anim": -1, "t": 0.0, "loop": true, "done": false, "cur": -1, "mode": 1, "just_ended": false}
 
-func _pplay(p: Dictionary, anim: int, loop: bool) -> void:   # 0x8225cec0
+func _pplay(p: Dictionary, anim: int, loop: bool, mode := 1) -> void:   # 0x8225cec0
 	p.anim = anim
 	p.loop = loop
 	p.t = 0.0
 	p.done = false
+	p.mode = mode   # native +4c: 0 hold, 1 forward, 2 reverse; independent of +48 looping
+	p.just_ended = false
+	if mode == 2: p.t = _ptotal(p)
 	p.cur = -1
 	_pshow(p)
 
@@ -272,19 +306,27 @@ func _ptotal(p: Dictionary) -> float:
 	var n := 0.0
 	for st in _opd_anims[p.anim].steps:
 		n += float(st.dur)
-	return n
+	return maxf(n - 1.0, 0.0)   # 0x823d3460: authored total minus one native tick
 
-func _ptick(p: Dictionary, dt: float) -> void:
-	if p.anim < 0 or p.done:
+func _ptick(p: Dictionary, dt: float, publish := true) -> void:
+	if p.anim < 0:
 		return
-	p.t += dt * 60.0
+	p.just_ended = false
+	if int(p.get("mode", 1)) == 0: return
+	if p.done:
+		p.just_ended = true
+		return
+	p.t += dt * OpdLoader.TICK_RATE * (-1.0 if int(p.get("mode", 1)) == 2 else 1.0)
 	var tot := _ptotal(p)
-	if p.loop:
-		p.t = fmod(p.t, tot)
-	elif p.t >= tot:
-		p.t = tot - 0.001
-		p.done = true
-	_pshow(p)
+	var ended: bool = p.t <= 0.0 if int(p.get("mode", 1)) == 2 else p.t >= tot
+	if ended:
+		p.just_ended = true
+		if p.loop:
+			p.t = (p.t + tot if int(p.get("mode", 1)) == 2 else maxf(p.t - tot, 0.0)) if tot > 0.0 else 0.0
+		else:
+			p.t = 0.0 if int(p.get("mode", 1)) == 2 else tot
+			p.done = true
+	if publish: _pshow(p)
 
 func _pshow(p: Dictionary) -> void:
 	if p.anim < 0:
@@ -309,17 +351,15 @@ func _pdraw(p: Dictionary, at: Vector2, rot: float, flip: bool, alpha: float) ->
 	s.flip_h = flip
 	s.offset = Vector2(-f.ox - f.w if flip else f.ox, f.oy)
 	s.position = at
-	s.rotation = rot
+	s.rotation = -rot   # native sprite +0x38 uses the opposite angle sign to Godot (0x823d01a0)
 	s.modulate.a = clampf(alpha / 255.0, 0.0, 1.0)
 
 # ---- states -----------------------------------------------------------------------------------------------------------------------
 func _init_state() -> void:
-	if hit != null:
-		position = BodyProbe.exe_place(hit, spawn_pos, PLACE_RAY)   # driver 0x8224ecc8; no floor within the ray: unchanged, the base gravity drops it
+	motion.initialize()
 	snap = true
 	exe_terrain.gravity_on = true
 	exe_terrain.clear()
-	jp.play(A_LOAD, true)
 	state = S_LOAD
 	hstate = H_LOAD
 
@@ -336,8 +376,11 @@ func _go(s: int) -> void:   # 0x82303040: previous kept at +0xf3b0, sub 0; pokes
 		hstate = H_RECALL
 
 func _play(a: int, loop: bool) -> void:
-	jp.play(a, loop)
-	_prev_step = jp.step
+	# Body-state requests set JNT +0x78 to 0: blend from the current pose
+	# (0x82303360, 0x823037a0, 0x82303ba0, 0x823044b0, etc.).
+	# Initial load keeps its separate snap request in _init_state (0x823014c0).
+	motion.request(a, loop)
+	_prev_step = 0
 	_stepped = false
 	_cycle = false
 
@@ -360,13 +403,18 @@ func _at_step(n: int) -> bool:   # jnt +0x48 bit 3 (a new step began) and step =
 func _think(dt: float) -> void:
 	if state == S_GONE:
 		return
+	# OPD frame selection reads the clock advanced by the previous draw.
+	# State logic consumes the previous draw's completion result (+49/+4a).
+	_pshow(head)
+	_pshow(turn_spr)
+	motion.align()   # 0x823023f8: body displacement -> skeleton before state logic
 	_watch_anim()
 	_touch_test()
 	if target != null:   # every 0.3 s: the player above the Dullahan now and at the last sample -> +0xf3e8 (picks the short lunge)
 		_above_t += dt
 		if _above_t >= ABOVE_T:
-			above = position.y > target.position.y and position.y > _prev_ty
-			_prev_ty = target.position.y
+			above = position.y > _tp().y and position.y > _prev_ty
+			_prev_ty = _tp().y
 			_above_t = 0.0
 	match state:
 		S_LOAD:
@@ -394,15 +442,31 @@ func _think(dt: float) -> void:
 	if state != S_GONE:
 		_head(dt)
 	_flame_follow(dt)
-	_root_move()
+	motion.advance(dt)   # original clock runs here, before terrain probe registration
 	_register_probes()
 	_draw_parts()
+	# 0x823028f8 -> part vt+c -> 0x823d31c8 draws first, then ticks.
+	if hstate != H_GONE: _ptick(head, dt, false)
+	if turn_spr.spr.visible: _ptick(turn_spr, dt, false)
 
-# Root motion of the planted foot (jnt +0x3c copied to the object while the anim is unchanged); the base collision pushes it out of walls.
-func _root_move() -> void:
-	var rm := jp.take_root_dx()
-	if jp.ground_anchor:
-		position.x += rm
+func jnt_point() -> Vector2:
+	return motion.origin if motion.initialized else position
+
+func _skeleton_translate(delta: Vector2) -> void:
+	if motion.initialized:
+		motion.translate(delta)
+		motion._show_origin()
+	else:
+		position += delta
+
+func _skeleton_place(point: Vector2) -> void:
+	if motion.initialized:
+		motion.place(point)
+	else:
+		position = point
+
+func anchor_point() -> Vector2:
+	return motion.anchor_point() if motion.initialized else Vector2.INF
 
 # Post-think 0x82308640 (end of Think): while +0xf430 and the pose has an anchor the counts are cleared and 3 feet registered at the anchor foot x
 # (int joint x) + {0, 16, -16}, one px above the anchor contact (relative to the position = the contact); else the last feet stay. Then 3 walls
@@ -414,7 +478,7 @@ func _register_probes() -> void:
 		_register_feet()
 	if state != S_TURN and absf(vel.x) > 1e-5:
 		for p in WALL_PROBES:
-			exe_terrain.add_wall(Vector2(p.x, p.y + jp.anchor_off.y))
+			exe_terrain.add_wall(p)
 
 func _register_feet() -> void:
 	if jp.wx.is_empty():
@@ -424,9 +488,9 @@ func _register_feet() -> void:
 	if a < 0:
 		return
 	exe_terrain.clear()
-	var jpos := jp.joint_pos(a)
-	var ax := float(int(position.x + jpos.x) - int(position.x))
-	var ay := float(int(position.y + jpos.y + float(pose.anchorY) * jp.body_scale) - 1 - int(position.y))
+	var contact := motion.anchor_point()
+	var ax := contact.x - float(int(position.x))
+	var ay := contact.y - 1.0 - float(int(position.y))
 	for dx in FLOOR_DX:
 		exe_terrain.add_foot(Vector2(ax + dx, ay))
 
@@ -434,16 +498,31 @@ func _register_feet() -> void:
 func _notice() -> bool:   # 0x823087d8
 	if target == null:
 		return false
-	var d := target.position - position
-	if absf(d.x) > NOTICE or absf(d.y) > NOTICE:
+	var d := _tp() - position
+	if absf(d.x) > NOTICE:
 		return false
 	if room_at.is_valid():
-		return room_at.call(position + Vector2(0, -40)) == room_at.call(target.position)
+		return room_at.call(spawn_pos) == room_at.call(_tp())
+	if hit != null:
+		return hit.room_px(spawn_pos) == hit.room_px(_tp())
 	return true
 
 var _bd := DullahanBody.new(self)   # M10 P4: dullahan_body.gd
 func _decide() -> void:
 	_bd._decide()
+
+func _random_word() -> int:
+	if not _random_seeded:
+		native_seed = rng.randi()
+		_random_seeded = true
+	native_seed = (native_seed * 0x6c078965 + 1) & 0xffffffff
+	return native_seed
+
+func _random_range(low: float, high: float) -> float:   # 0x825c0858 / 0x825c0958
+	var word := _random_word() >> 7
+	while word > 0x1000000: word = _random_word() >> 7
+	var value := float(word) / 16777216.0
+	return minf(PackedFloat32Array([value * PackedFloat32Array([high - low])[0] + low])[0], high)
 func _jump(dt: float) -> void:
 	_bd._jump(dt)
 func _lunge(dt: float) -> void:
@@ -465,11 +544,12 @@ func path_ok(d: float, dist: float) -> bool:
 
 
 func foot_tip() -> Vector2:   # +0xcc[12] point + (0, 32)
-	return position + jp.joint_pos(FOOT) + Vector2(0.0, FOOT_PROBE)
+	return jnt_point() + jp.joint_pos(FOOT) + Vector2(0.0, FOOT_PROBE)
 
 func _make_blade(at: Vector2) -> void:   # driver 0x82301d60 on +0xf4bc (point lanes lost: the stab point, INFERRED)
 	blades += 1
 	var b := EnemyGroundBlade.make(at, facing, atk)
+	b.hit = hit
 	b.is_solid = is_solid
 	b.spawn_shot = spawn_shot
 	if spawn_shot.is_valid():
@@ -480,7 +560,7 @@ func _make_blade(at: Vector2) -> void:   # driver 0x82301d60 on +0xf4bc (point l
 func _head_attack() -> void:   # 0x82304e80
 	match sub:
 		0:
-			_play(A_HA_IN_B if jp.anim == A_PRE_TURN_B else A_HA_IN, false)
+			_play(A_HA_IN_B if motion.anchor_index() == 10 else A_HA_IN, false)
 			vel = Vector2.ZERO
 			sub = 1
 		1:
@@ -516,15 +596,15 @@ func _spin(dt: float) -> void:
 	_hd._spin(dt)
 func _spit() -> void:
 	_hd._spit()
-func _steer(goal: Vector2) -> void:
-	_hd._steer(goal)
+func _steer(goal: Vector2, dt := 1.0 / 60.0) -> void:
+	_hd._steer(goal, dt)
 
 
 # ---- death -------------------------------------------------------------------------------------------------------------------------
 func _on_hit_alive() -> void:   # vt+0x84 0x823085d8: a hit wakes it
 	awake = true
 
-# V 2026-11-06 (play): only the flying head takes damage; the armour (the body boxes) is immortal and a hit on it deals 0 damage. The hit
+# V 2026-11-06 (play): only the head takes damage; the armour (the body boxes) is immortal and a hit on it deals 0 damage. The hit
 # still wakes him. hit_part = index into hurt_boxes() set by the attacker (HitCheck.mark_part): body rects first, then the head box.
 # Not read from the exe (which hit box slot takes the damage is the base hit 0x82246df0 with the head's slot +0x1c4): see dula00.md.
 var hit_part := -1
@@ -552,34 +632,43 @@ func _pieces_think(dt: float) -> bool:
 
 
 # ---- boxes 0x82307780 --------------------------------------------------------------------------------------------------------------
-# A broad rect +-90 around (x, y - 16) (0x40000000) latches +0xf410 when a player touches it. Before that the skeleton's bounds rect hurts
-# only (0x40000018); after it the 9 pts8 records (all type 3: hurt + contact 0x40020019, half per frame; Godot all every frame); in the turn
-# a rect over the turn sprite (0x40020019, lanes lost: INFERRED +-24 x 128). The head part's frame box: hurt + contact (0x40000009).
-# While +0xf3fd: the sword's two pts4 quads on joint 17 (0x40020081; Godot: their bounding rects).
+# A broad rect +-90 around (x, y - 16) (0x40000000) latches +0xf410 when a player touches it. Before that the inactive body rect hurts
+# only (0x40000018); after it the 9 pts8 records (all type 3: hurt + contact 0x40020019, alternating halves per frame); in the turn
+# an asymmetric 52 x 128 turn rect (0x40020019). The head part's frame box: hurt + contact (0x40000009).
+# While +0xf3fd: one pts4 quad on joint 17 (0x40020081).
 func _touch_test() -> void:
 	if touched or target == null:
 		return
 	var c := position + Vector2(0, -16)
-	if absf(target.position.x - c.x) <= TOUCH and absf(target.position.y - c.y) <= TOUCH:
+	var broad := Rect2(c - Vector2.ONE * TOUCH, Vector2.ONE * TOUCH * 2.0)
+	var player_box: Rect2 = target.body_rect() if target.has_method("body_rect") else Rect2(_tp(), Vector2.ONE)
+	if broad.intersects(player_box, true):
 		touched = true
 
 func _body_rects() -> Array:
 	if jp == null or jp.wx.is_empty() or state == S_GONE or (state == S_DEATH and sub >= 3):
 		return []
 	if state == S_TURN and turn_spr.spr.visible:
-		return [Rect2(position.x - 24.0, position.y - 128.0, 48.0, 128.0)]
+		return [_turn_rect()]
 	if not touched:
 		return [_bounds()]
 	var out: Array = []
-	for r in jp.sk.points8:
-		out.append(_pts_box(r))
+	for i in range(_body_region_phase, jp.sk.points8.size(), 2):
+		out.append(_pts_box(jp.sk.points8[i]))
 	return out
 
-func _bounds() -> Rect2:   # 0x823cf748 (INFERRED: the joint points)
-	var r := Rect2(position + jp.joint_pos(0), Vector2.ZERO)
-	for j in jp.wx.size():
-		r = r.expand(position + jp.joint_pos(j))
-	return r
+func _bounds() -> Rect2:   # 0x82307a50..7bf4: joint 16 top, planted-contact bottom
+	var contact := anchor_point()
+	if contact == Vector2.INF: return Rect2()
+	var top := position.y + jp.joint_pos(16).y - 12.0
+	var left := position.x - (12.0 if _right() else 24.0)
+	return Rect2(left, top, 36.0, contact.y - top)
+
+func _turn_rect() -> Rect2:
+	# Filled from the native turn-region constants, independently of sprite extents.
+	var floor_point := anchor_point()
+	if floor_point == Vector2.INF: floor_point = position
+	return Rect2(position.x - (16.0 if _right() else 36.0), floor_point.y - 128.0, 52.0, 128.0)
 
 func _head_rect() -> Array:
 	if hstate == H_LOAD or hstate == H_GONE or head.cur < 0:
@@ -592,15 +681,17 @@ func _head_rect() -> Array:
 	return [Rect2(head_pos + Vector2(x0, float(b.y)), Vector2(float(b.w), float(b.h)))]
 
 func sword_rects() -> Array:
+	return sword_shapes().map(func(q: HitQuad) -> Rect2: return q.bounds())   # debug/legacy bounds only
+
+func sword_shapes() -> Array:
 	if not sword or jp == null:
 		return []
 	var out: Array = []
 	for q in SWORD_QUADS:
-		var r := Rect2()
+		var points := PackedVector2Array()
 		for k in q.size():
-			var p := _pts4_point(jp.sk.points4[q[k]])
-			r = Rect2(p, Vector2.ZERO) if k == 0 else r.expand(p)
-		out.append(r)
+			points.append(_pts4_point(jp.sk.points4[q[k]]))
+		out.append(HitQuad.new(points))
 	return out
 
 func boxes() -> Array:
@@ -615,19 +706,33 @@ func contact_boxes() -> Array:   # EnemyBase.contact_damage ignores a dead enemy
 		out = _body_rects()
 	return out + _head_rect() + sword_rects()
 
+func contact_shapes() -> Array:
+	return (_body_rects() if touched else []) + _head_rect() + sword_shapes()
+
+var _contact_flags := 0x40000009
+func contact_flags() -> int:
+	return _contact_flags
+
+func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, player_max_hp: float, p_resist: Array = [], _flags := 0x40000009) -> float:
+	if removed or not visible or hp <= 0.0: return 0.0
+	if touched and HitCheck.any(_body_rects(), player_rect):
+		_contact_flags = 0x40020019
+	elif HitCheck.any(_head_rect(), player_rect):
+		_contact_flags = 0x40000009
+	elif HitCheck.any(sword_shapes(), player_rect):
+		_contact_flags = 0x40020081
+	else:
+		return 0.0
+	return CvDamage.enemy_hits_player(atk, _contact_flags, player_def, player_mnd, player_max_hp, p_resist)
+
 # pts8 record as Gergoth's / the Gurkha Master's (docs/JNT2.md)
 func _pts_box(r: Array) -> Rect2:
-	return jp.attachment_box(r, position)
+	return jp.attachment_box(r, jnt_point())
 
 # pts4 record (0x823cf310): u16 angle, distance, joint (INFERRED layout, as pts8 without the size bytes)
 func _pts4_point(r: Array) -> Vector2:
-	var j := int(r[3])
-	var jpos := jp.joint_pos(j)
-	var a: float = -float(jp.wa[j]) if jp.flip else float(jp.wa[j])
-	var th := a * TAU / 65536.0 + float((int(r[0]) << 8) | int(r[1])) * TAU / 65536.0
-	var sx := -1.0 if jp.flip else 1.0
-	var d := float(r[2])
-	return position + jpos + Vector2(sx * cos(th) * d, sin(th) * d)
+	# Attached pts4 decoder 0x823cf310 shares the pts8 centre calculation.
+	return jp.attachment_box([r[0], r[1], r[2], 0, 0, r[3], 0, 0], jnt_point()).get_center()
 
 func _reset() -> void:
 	for p in _pieces:
@@ -640,12 +745,17 @@ func _reset() -> void:
 	dying = false
 	touched = false
 	sword = false
+	_body_region_phase = 0
+	_next_body_region_phase = 0
 	snap = true
 	atk_set = false
 	repeats = 0
 	head_alpha = 255.0
 	head_done = true
 	head_angle = 0.0
+	head_relative_angle = 0.0
+	head.spr.z_index = 1
+	turn_spr.spr.visible = false
 	spinning = false
 	sounds.clear()
 	fx_n = 0
@@ -658,3 +768,79 @@ func _reset() -> void:
 # EnemyAimPoint (AIM-2, aux 0x82301d60): the head point (+0xf45c / +0xf460) while the skeleton exists; before it is loaded the position.
 func aim_point() -> Vector2:
 	return head_pos if state != S_LOAD or head_pos != Vector2.ZERO else position
+
+# The remake transports host state rather than the original Xbox packets.
+# Include the blended pose: an animation id alone cannot reconstruct a transition.
+func net_skeleton() -> Array:
+	return jp.net_state() + [jp.cur_a, jp.cur_l, jp.prev_a, jp.prev_l, jp.from_pose, jp.to_pose]
+
+func _net_apply_skeleton(a: Array) -> void:
+	if a.size() < 15: return
+	jp.net_apply(a)
+	jp.cur_a = PackedInt32Array(a[9]); jp.cur_l = PackedInt32Array(a[10])
+	jp.prev_a = PackedInt32Array(a[11]); jp.prev_l = PackedInt32Array(a[12])
+	jp.from_pose = int(a[13]); jp.to_pose = int(a[14])
+	jp.timer = float(a[3])
+	jp._solve()
+	motion._show_origin()
+	_draw_parts()
+
+func _part_state(p: Dictionary) -> Array:
+	return [p.anim, p.t, p.loop, p.done, p.cur, p.spr.visible, p.spr.z_index, p.get("mode", 1)]
+
+func net_extra() -> Array:
+	var pieces: Array = []
+	for p in _pieces:
+		var s: Sprite2D = p.n
+		pieces.append([p.frame, s.position.x, s.position.y, s.rotation, s.modulate.a, s.visible, s.flip_h, s.flip_v, s.z_index])
+	return [sub, hstate, head_pos.x, head_pos.y, head_angle, head_flip, head_alpha, touched, sword, _body_region_phase,
+		motion.origin.x, motion.origin.y, motion.reference.x, motion.reference.y, motion.flags, _part_state(head), _part_state(turn_spr), pieces]
+
+func net_apply_extra(a: Array) -> void:
+	if a.size() < 18: return
+	_ensure_init()
+	sub = int(a[0]); hstate = int(a[1]); head_pos = Vector2(a[2], a[3])
+	head_angle = float(a[4]); head_flip = bool(a[5]); head_alpha = float(a[6])
+	touched = bool(a[7]); sword = bool(a[8]); _body_region_phase = int(a[9])
+	motion.origin = Vector2(a[10], a[11]); motion.reference = Vector2i(a[12], a[13]); motion.flags = int(a[14])
+	for pair in [[head, a[15]], [turn_spr, a[16]]]:
+		var p: Dictionary = pair[0]
+		var data: Array = pair[1]
+		p.anim = int(data[0]); p.t = float(data[1]); p.loop = bool(data[2]); p.done = bool(data[3]); p.cur = int(data[4])
+		p.spr.visible = bool(data[5]); p.spr.z_index = int(data[6])
+		p.mode = int(data[7]) if data.size() > 7 else 1
+		p.just_ended = false
+	var incoming: Array = a[17]
+	while _pieces.size() > incoming.size():
+		_pieces.pop_back().n.queue_free()
+	while _pieces.size() < incoming.size():
+		var s := Sprite2D.new()
+		s.centered = false; s.material = jp.sprites[0].material
+		add_child(s)
+		_pieces.append({"n": s, "frame": 0})
+	for i in incoming.size():
+		var data: Array = incoming[i]
+		var s: Sprite2D = _pieces[i].n
+		_pieces[i].frame = int(data[0])
+		var frame = jp.frames[int(data[0])]
+		s.texture = frame.tex; s.flip_h = bool(data[6]); s.flip_v = bool(data[7]); s.z_index = int(data[8])
+		s.offset = Vector2(-frame.ox - frame.w if s.flip_h else frame.ox, -frame.oy - frame.h if s.flip_v else frame.oy)
+		s.position = Vector2(data[1], data[2]); s.rotation = float(data[3]); s.modulate.a = float(data[4]); s.visible = bool(data[5])
+	if not incoming.is_empty():
+		for i in jp.sprites.size(): jp.detached[i] = true; jp.sprites[i].visible = false
+	motion._show_origin()
+	_draw_parts()
+
+func apply_snapshot(s: Array) -> void:
+	_ensure_init()
+	super.apply_snapshot(s)
+	_draw_parts()
+
+func _puppet_step(dt: float) -> void:
+	if jp == null or head.is_empty() or _first: return
+	_pshow(head)
+	_pshow(turn_spr)
+	if _pieces.is_empty(): motion.tick(dt)
+	_draw_parts()
+	_ptick(head, dt, false)
+	if turn_spr.spr.visible: _ptick(turn_spr, dt, false)

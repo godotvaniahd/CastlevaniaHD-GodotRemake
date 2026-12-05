@@ -17,6 +17,7 @@ var sub := 0              # +0x164
 var t := 0.0              # +0x16c
 var spawned := false      # +0x175
 var is_solid := Callable()
+var hit: StageHit
 var spawn_shot := Callable()   # adds the next blade to the stage (bones list)
 var p0: Dictionary = {}
 var p1: Dictionary = {}
@@ -28,20 +29,27 @@ static func make(at: Vector2, d: int, p_atk: float) -> EnemyGroundBlade:
 	b.position = at
 	b.atk = p_atk
 	b.power = p_atk
-	b.z_index = DrawOrder.ENEMY + 1
+	b.z_index = DrawOrder.SHOT
 	return b
 
 func _solid(p: Vector2) -> bool:
 	return is_solid.is_valid() and is_solid.call(p)
 
 func _ready() -> void:
+	if hit != null:
+		var offset := hit.floor_ofs(int(position.x), int(position.y))
+		if (hit.tile_px(int(position.x), int(position.y) + offset) & 3) != 0:
+			dead = true
+			harmful = false
+			return
+		position.y += offset
 	# load 0x824c7b10: snapped down onto the floor (0x823c2d80); a start point inside a wall ends it at once (feet = first solid row here,
 	# so "inside" = the pixel above the feet is solid)
-	if _solid(position - Vector2(0, 1)):
+	if hit == null and _solid(position - Vector2(0, 1)):
 		dead = true
 		harmful = false
 		return
-	if is_solid.is_valid():
+	if hit == null and is_solid.is_valid():
 		position.y = BodyProbe.drop_to_floor(is_solid, position, 16)
 	p0 = make_part(SPR, 8, false)
 	p1 = make_part(SPR, 12, false)
@@ -52,7 +60,7 @@ func _anim_done(p: Dictionary) -> bool:
 	var total := 0.0
 	for st in p.steps:
 		total += float(st.dur)
-	return not p.loop and p.t >= total
+	return not p.loop and p.t >= maxf(total - 1.0, 0.0)
 
 func _switch(p: Dictionary, anim: int, loop: bool) -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR + "/object.json"))
@@ -94,8 +102,13 @@ func step(dt: float) -> void:
 			if _anim_done(p0) and _anim_done(p1):
 				dead = true
 
-# 0x824c82c8: no wall between here and 14 px ahead (ray 0x8224eaf8) and floor under the next spot (0x8224e7c0). Probe heights INFERRED.
+# 0x824c82c8: no wall between here and 14 px ahead (ray 0x8224eaf8) and floor under the next spot (0x8224e7c0). Start y-2; 3 px down at the endpoint (TU2 runtime globals).
 func _next_ok() -> bool:
+	if hit != null:
+		var start := position + Vector2(0, -2)
+		if hit.floor_ofs(int(start.x), int(start.y)) != 0: return false
+		var end := start + Vector2(STEP_X * dir, 0)
+		return not hit.ray_hit(start, end, 3) and hit.ray_hit(end, end + Vector2(0, 3), 0x103)
 	var nx := position + Vector2(STEP_X * dir, 0.0)
 	if _solid(nx + Vector2(0, -8)):
 		return false
@@ -109,12 +122,19 @@ func _spawn_next() -> void:
 	var nx := position + Vector2(STEP_X * dir, 0.0)
 	var y := nx.y
 	for i in FLOOR_SCAN:
+		if hit != null:
+			if (hit.tile_px(int(nx.x), int(y)) & 3) != 0:
+				y += hit.floor_ofs(int(nx.x), int(y))
+				break
+			y += 8.0
+			continue
 		if _solid(Vector2(nx.x, y)):
 			y = BodyProbe.drop_to_floor(is_solid, Vector2(nx.x, y - 8.0), 16)
 			break
 		y += 8.0
 	var b := EnemyGroundBlade.make(Vector2(nx.x, y), dir, atk)
 	b.flags = flags
+	b.hit = hit
 	b.is_solid = is_solid
 	b.spawn_shot = spawn_shot
 	b.count = count + 1

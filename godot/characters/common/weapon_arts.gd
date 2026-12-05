@@ -323,7 +323,7 @@ func _run_hop(_dt: float) -> void:
 		p._place_sprite()
 		p.attack.art_speed = 1.0
 		p.attack.art_loop = false
-		anim_s = t + maxf(0.0, _anim_seconds(0x91) - ticks / 60.0)
+		anim_s = t + maxf(0.0, _anim_seconds(0x91) - ticks / OpdLoader.TICK_RATE)
 		SePlayer.play(0x100, p.position)
 
 ## OPD ticks played so far in the current body anim (frame start + progress).
