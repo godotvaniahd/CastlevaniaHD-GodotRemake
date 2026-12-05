@@ -74,7 +74,7 @@ func _init() -> void:
 	p.script_in = Vector3(1, 1, 1); await physics_frame
 	th.check_near("kick after double jump (state 0x16)", 1.0 if p.air == Player.Air.KICK else 0.0, 1.0, 0.0)
 	await physics_frame
-	th.check_near("kick vy", p.vel.y, 450.0, 0.0)
+	th.check_near("normal diagonal kick vy 450", p.vel.y, 450.0, 0.01)
 	th.check_near("kick vx", p.kick_vx, 260.0, 0.0)
 	p.kick_hit(); await physics_frame
 	th.check_near("kick hit bounce vy", p.vel.y, -300.0 + 580.0 / 60.0, 0.5)

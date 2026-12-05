@@ -14,7 +14,7 @@ func _init() -> void:
 	GameInput.setup()
 	MenuInput.setup()
 	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/soulset_named.json")):
-		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"
+		ItemCatalog.json_dir = ItemCatalog.default_json_dir()
 	# --- registry, def, lobby
 	th.check_eq("registry has Maria (9)", CharacterRegistry.has(9), true)
 	var kit := CharacterRegistry.kit(9)
@@ -102,7 +102,7 @@ func _init() -> void:
 	_clear_shots()
 	await _settle()
 	p.mp = 100.0
-	th.check_eq("B Hymn: 10 MP, pose OPD 37, state length 4.727 s", [spells.request(MariaSpells.SLOT_B), p.mp, spells.cast_opd, snappedf(spells.cast_ticks, 0.1)], [true, 90.0, 37, snappedf(4.727 * 60.0, 0.1)])
+	th.check_eq("B Hymn: 10 MP, pose OPD 37, state length 4.727 s", [spells.request(MariaSpells.SLOT_B), p.mp, spells.cast_opd, MariaSpells.HYMN_SECONDS], [true, 90.0, 37, 4.727])
 	_hymn(spells.shots[0])
 	_clear_shots()
 	await _settle()

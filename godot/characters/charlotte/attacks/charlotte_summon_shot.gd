@@ -136,7 +136,7 @@ func step(dt: float) -> void:
 			var n := 0.0
 			for st in part.steps:
 				n += float(st.dur)
-			if part.t >= n:
+			if part.t >= maxf(n - 1.0, 0.0):
 				dead = true
 		return
 	if state == 2:

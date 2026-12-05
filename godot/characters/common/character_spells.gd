@@ -26,6 +26,7 @@ var spells: Array = [0, 0, 0, 0]      # global item ids in equip words 8..11 (B,
 var save: SaveData = null
 
 var casting := false
+var body_clock_owned := false
 var cast_air := false             # air overlay 0x19 (else stand 0x17)
 var cast_from_dash := false       # previous state was the back-dash (obj+0x240 == 6): no back-dash cancel
 var cast_t := 0.0                 # state time obj+0x238 (0 at Enter, += dt before each later update)
@@ -128,6 +129,7 @@ func request(dir: int) -> bool:
 # Enters the cast state (stand 0x17 or air overlay 0x19 with a spell kind); the caller then sets the pose and the pending shot.
 func _start_cast() -> void:
 	casting = true
+	body_clock_owned = false
 	cast_air = not _on_ground()
 	cast_from_dash = "dash_t" in player and player.dash_t >= 0.0 and not cast_air
 	cast_t = 0.0
@@ -165,6 +167,7 @@ func cancel() -> void:
 
 func _end() -> void:
 	casting = false
+	body_clock_owned = false
 	cast_pending = {}
 	for h in cast_held:
 		if is_instance_valid(h) and h.has_method("release"):
@@ -184,11 +187,28 @@ func _cast_step(dt: float) -> void:
 		_end()   # floor lost 0x830ab300 -> fall 0xf
 		return
 	cast_t += dt
-	cast_tick += dt * 60.0
+	cast_tick += dt * OpdLoader.TICK_RATE
 	if not cast_pending.is_empty() and cast_held.is_empty() and cast_t >= PUSH_TIME:
 		_push()
-	if cast_tick >= cast_ticks:
+	if _cast_finished():
 		_end()
+
+# Default: the cast ends with its body animation. Fixed-time states override this
+# predicate so their seconds-based duration is independent of the animation clock.
+func animation_completes_cast() -> bool:
+	return true
+
+func body_animation_loops() -> bool:
+	return false
+
+func body_animation_finished() -> void:
+	if casting and body_clock_owned and animation_completes_cast():
+		_end()
+
+func _cast_finished() -> bool:
+	if body_clock_owned:
+		return false   # live Player dispatches vt+0x188 after advancing the body clock
+	return cast_tick >= maxf(cast_ticks - 1.0, 0.0)
 
 ## Adds a shot to the world: `key` = re-hit key (slot + 2), `rt` = re-hit seconds. Fills is_solid / room_of from the stage when the shot has them.
 func _add_shot(s: Node2D, key := 2, rt := 0.0) -> void:

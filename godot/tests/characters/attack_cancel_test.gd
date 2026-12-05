@@ -1,6 +1,6 @@
 # Headless test: godot --headless --path godot --script res://tests/characters/attack_cancel_test.gd
-# Swing cancel rules (V-OBSERVED): a swing runs its 68 ticks through landing, jump / walk input and floor loss;
-# only back-dash and hurt cancel it.
+# Swing cancels: landing may restart a new body clip; independent weapon time is retained.
+# Back-dash and hurt cancel it; body completion ends an uninterrupted attack.
 extends SceneTree
 var th := TestHarness.new(self)
 
@@ -51,7 +51,7 @@ func _init() -> void:
 	th.check("axe: walking works after the swing", p.fx < x0 - 1.0, "%s -> %s" % [x0, p.fx])
 	p.script_in = Vector3.ZERO
 	await _wait(5)
-	th.check("air swing ran its full 68 ticks", a.tick >= SomaAttack.BODY_TICKS, "tick %s" % a.tick)
+	th.check("landed air swing retains weapon time while its new stand clip runs", a.tick > SomaAttack.BODY_TICKS, "tick %s" % a.tick)
 	await _wait(5)
 	# 2. ground swing + jump / walk input -> not cancelled
 	a.request()
@@ -61,7 +61,7 @@ func _init() -> void:
 	th.check("ground swing survives jump + walk input", a.attacking and p.on_ground and p.cur_anim == "a054", "%s %s" % [p.on_ground, p.cur_anim])
 	p.script_in = Vector3.ZERO
 	await _until(func(): return not a.attacking)
-	th.check("ground swing ran its full 68 ticks", a.tick >= SomaAttack.BODY_TICKS, "tick %s" % a.tick)
+	th.check("ground swing ends at body completion before the weapon update", is_equal_approx(a.tick, (ceili((SomaAttack.BODY_TICKS - 1.0) / (OpdLoader.TICK_RATE / 60.0)) - 1) * OpdLoader.TICK_RATE / 60.0), "tick %s" % a.tick)
 	await _wait(5)
 	# 3. floor lost mid ground swing -> keeps running
 	p.fx = 470.0; p.fy = 480.0
@@ -72,7 +72,7 @@ func _init() -> void:
 	await _wait(3)
 	th.check("floor lost: falling, swing still running", not p.on_ground and a.attacking, "%s %s" % [p.on_ground, a.attacking])
 	await _until(func(): return not a.attacking)
-	th.check("falling swing ran its full 68 ticks", a.tick >= SomaAttack.BODY_TICKS, "tick %s" % a.tick)
+	th.check("falling swing ends at body completion before the weapon update", is_equal_approx(a.tick, (ceili((SomaAttack.BODY_TICKS - 1.0) / (OpdLoader.TICK_RATE / 60.0)) - 1) * OpdLoader.TICK_RATE / 60.0), "tick %s" % a.tick)
 	p.fx = 200.0; p.fy = 480.0; p.vel.y = 0.0; p.on_ground = true
 	await _wait(10)
 	# 4. back-dash cancels

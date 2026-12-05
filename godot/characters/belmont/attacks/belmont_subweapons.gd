@@ -192,6 +192,12 @@ func _resolve_anim(aid: int) -> void:
 	cast_ticks = 24.0 if aid == hold_anim else (18.0 if aid == air_anim else 33.0)   # G-S1: the air throw (0xf0, OPD 18) is 18 t
 	_measure_cast()
 
+func animation_completes_cast() -> bool:
+	return not cast_hold
+
+func body_animation_loops() -> bool:
+	return cast_hold
+
 ## The held pose (0xde loops) ends once B is up and HOLD_MIN passed; the cuts are the base cast's.
 func _cast_step(dt: float) -> void:
 	if not cast_hold:
@@ -201,7 +207,7 @@ func _cast_step(dt: float) -> void:
 		_end()
 		return
 	cast_t += dt
-	cast_tick = fmod(cast_tick + dt * 60.0, cast_ticks)
+	cast_tick = fposmod(cast_tick + dt * OpdLoader.TICK_RATE, maxf(cast_ticks - 1.0, 0.00001))
 	if cast_t >= HOLD_MIN and not b_held.call():
 		_end()
 

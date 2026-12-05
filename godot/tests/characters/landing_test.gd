@@ -13,6 +13,7 @@ func _init() -> void:
 	for tx in h.w:
 		h.data[((FLOOR >> 4) * h.w + tx) * 2 + 1] = 3
 	p = Player.new()
+	p.def = CharacterRegistry.kit(CharacterRegistry.SOMA).player_def()
 	p.hit = h
 	p.use_script = true
 	p.fx = 320.0; p.fy = FLOOR; p.on_ground = true
@@ -172,6 +173,6 @@ func _rest() -> void:
 	p.script_in = Vector3.ZERO
 	for i in 240:
 		await physics_frame
-		if p.on_ground and p.land == 0: break
+		if p.on_ground and p.land == 0 and p.exe_state == 1: break
 	await physics_frame
 

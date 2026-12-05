@@ -122,7 +122,7 @@ func step(dt: float) -> void:
 	match state:
 		0:
 			tick_part(part_anim, dt)
-			if part_anim.t >= APPEAR_T:
+			if part_anim.t >= APPEAR_T - 1.0:
 				part_anim.spr.visible = false
 				part_spin.spr.visible = true
 				state = 1
@@ -143,9 +143,9 @@ func step(dt: float) -> void:
 				part_spin.spr.visible = false
 				part_anim.t = 0.0
 		3:
-			part_anim.t += dt * 60.0
-			_show(part_anim, maxf(APPEAR_T - part_anim.t, 0.0))
-			if part_anim.t >= APPEAR_T:
+			part_anim.t += dt * OpdLoader.TICK_RATE
+			_show(part_anim, maxf(APPEAR_T - 1.0 - part_anim.t, 0.0))
+			if part_anim.t >= APPEAR_T - 1.0:
 				dead = true
 		4:
 			dead = true

@@ -15,6 +15,7 @@ func _init() -> void:
 		var p := Player.new()
 		p.def = kit.player_def()
 		p.use_script = true
+		p.process_mode = Node.PROCESS_MODE_DISABLED   # palette-only fixture has no stage collision grid
 		world.add_child(p)
 		kit.build(p, null, SaveData.new())
 		await physics_frame

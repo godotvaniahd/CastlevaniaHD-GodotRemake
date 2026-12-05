@@ -43,7 +43,7 @@ func _swing(p: Player, atk: JonathanAttack, stance: String, aim := Vector2.ZERO)
 
 func _init() -> void:
 	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/soulset_named.json")):
-		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"
+		ItemCatalog.json_dir = ItemCatalog.default_json_dir()
 	var world := Node2D.new()
 	root.add_child(world)
 	var p := _player(world)
@@ -112,7 +112,7 @@ func _init() -> void:
 	p.on_ground = true
 	p.air = Player.Air.NONE
 	atk._physics_process(1.0 / 60.0)
-	th.check_eq("landed air lash: body is the stand lash anim, still attacking", [atk.body_anim(), atk.attacking, atk.seek_body], ["a034", true, true])
+	th.check_eq("landed air lash: body is the stand lash anim, still attacking", [atk.body_anim(), atk.attacking, atk.body_change_pending], ["a034", true, true])
 
 	# --- re-hit 28 frames: hits of one lash against a standing target
 	atk.cancel()

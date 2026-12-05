@@ -1,6 +1,6 @@
 # Headless test: godot --headless --path godot --script res://tests/characters/body_anim_lockstep_test.gd
 # The player's body anim advances on the physics step (PlayerBodyAnim), the same fixed step as the weapon tick: a long frame (hitch) must not
-# desync them, and render frames alone must not move the body. Body ticks (sum of frame durations) = weapon tick - 1 on every frame: the
+# desync them, and render frames alone must not move the body. Body ticks (sum of frame durations) = weapon clock minus one physics step at 60.0 ticks/s: the
 # weapon shows its frame and then adds one tick inside the same physics step.
 extends SceneTree
 var th := TestHarness.new(self)
@@ -18,7 +18,7 @@ func _swing_frames(tag: String, frames: int) -> void:
 	for i in frames:
 		await process_frame   # after all physics steps of this loop iteration, before the render delta could matter
 		if a.attacking and a.tick >= 2.0 and p.cur_anim == a.body_anim():
-			th.check_near(tag + " body ticks = weapon tick - 1", _body_ticks(), a.tick - 1.0, 0.01)
+			th.check_near(tag + " body clock follows weapon clock", _body_ticks(), a.tick - OpdLoader.TICK_RATE / 60.0, 0.01)
 
 func _init() -> void:
 	var h := StageHit.new()
@@ -53,7 +53,7 @@ func _init() -> void:
 	for i in 10:
 		p._physics_process(1.0 / 60.0)
 		a._physics_process(1.0 / 60.0)
-	th.check_near("10 manual physics steps = 10 body ticks", _body_ticks() - b0, 10.0, 0.01)
+	th.check_near("10 manual physics steps = 10 body ticks", _body_ticks() - b0, 10.0 * OpdLoader.TICK_RATE / 60.0, 0.01)
 	# Render frames with physics off: the body holds (it no longer runs on render time).
 	p.set_physics_process(false)
 	a.set_physics_process(false)
@@ -65,7 +65,7 @@ func _init() -> void:
 	p.spr.speed_scale = 2.0
 	var b2 := _body_ticks()
 	p._body.step(1.0 / 60.0)
-	th.check_near("speed_scale 2 = two ticks per step", _body_ticks() - b2, 2.0, 0.01)
+	th.check_near("speed_scale 2 = two ticks per step", _body_ticks() - b2, 2.0 * OpdLoader.TICK_RATE / 60.0, 0.01)
 	p.spr.speed_scale = 0.0
 	var b3 := _body_ticks()
 	p._body.step(1.0 / 60.0)
