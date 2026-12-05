@@ -101,7 +101,7 @@ func step(dt: float) -> void:
 			return
 	else:
 		phase = minf(phase + PI * dt, PI * 0.5)
-	anim_t += dt * 60.0
+	anim_t += dt * OpdLoader.TICK_RATE
 	var fr := SomaSoulFx.anim_frame(DIR, 0, anim_t)
 	for i in count:
 		var s: Sprite2D = sprites[i]

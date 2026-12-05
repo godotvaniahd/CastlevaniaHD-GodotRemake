@@ -23,7 +23,7 @@ func _loop_len() -> float:
 	var n := 0.0
 	for i in sf.get_frame_count(hf.spr.animation):
 		n += sf.get_frame_duration(hf.spr.animation, i)
-	return n
+	return maxf(n - 1.0, 0.0)
 
 func _init() -> void:
 	await th.setup()
@@ -50,11 +50,11 @@ func _init() -> void:
 		OS.delay_msec(hitch_ms)
 		for i in 6:
 			await process_frame
-			var raw := base_ticks + float(steps - base_steps)
+			var raw := base_ticks + float(steps - base_steps) * OpdLoader.TICK_RATE / 60.0
 			if looped:
-				th.check_near("hitch %d: anim ticks = physics steps" % hitch_ms, _ticks(), fposmod(raw, len), 0.02)
-			elif raw < len - 1.0:
-				th.check_near("hitch %d: anim ticks = physics steps" % hitch_ms, _ticks(), raw, 0.02)
+				th.check_near("hitch %d: animation follows native clock" % hitch_ms, _ticks(), fposmod(raw, len), 0.02)
+			elif raw < len:
+				th.check_near("hitch %d: animation follows native clock" % hitch_ms, _ticks(), raw, 0.02)
 	hf.started = true
 	var want := HitCheck.frame_boxes(hf.spr.sprite_frames, hf.spr.animation, hf.spr.frame)
 	var got := hf.hit_rects()

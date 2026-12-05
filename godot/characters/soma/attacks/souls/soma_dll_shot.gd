@@ -118,7 +118,7 @@ func anim_total() -> float:
 	return s
 
 func anim_ended() -> bool:   # part byte +0x28: a non-looping anim has run its ticks
-	return not anim_loop and anim >= 0 and ticks >= anim_total() - 0.001
+	return not anim_loop and anim >= 0 and ticks >= maxf(anim_total() - 1.0, 0.0)
 
 func start_pop(at := Vector2.ZERO) -> void:   # FCcommon anim 2 at an offset, once
 	pop_at = at
@@ -133,13 +133,13 @@ func start_pop(at := Vector2.ZERO) -> void:   # FCcommon anim 2 at an offset, on
 func _pop_step(dt: float) -> void:
 	if pop_ticks < 0.0:
 		return
-	pop_ticks += dt * 60.0
+	pop_ticks += dt * OpdLoader.TICK_RATE
 	var d := SomaSoulFx.data(pop_sheet)
 	var tot := 0.0
 	if not d.is_empty():
 		for st in d.anims[pop_anim].steps:
 			tot += float(st.dur)
-	pop_done = pop_ticks >= tot - 0.001
+	pop_done = pop_ticks >= maxf(tot - 1.0, 0.0)
 
 func _redraw() -> void:
 	if spr != null:
@@ -366,7 +366,7 @@ func step(dt: float) -> void:
 	if dead:
 		return
 	t += dt
-	ticks += dt * 60.0 * anim_speed
+	ticks += dt * OpdLoader.TICK_RATE * anim_speed
 	_pop_step(dt)
 	if tile_precheck and stage_hit != null and launch_room < 0:   # SO-P7-4: shell first update 0x82482128 records the room under the spawn point before the first move
 		launch_room = stage_hit.room_px(position)
@@ -442,13 +442,13 @@ class Puff extends Node2D:
 		if spr != null:
 			SomaSoulFx.set_frame(spr, sheet, SomaSoulFx.anim_frame(sheet, a, ticks, false), false)
 	func _physics_process(dt: float) -> void:
-		ticks += minf(dt, Player.DT_MAX) * 60.0
+		ticks += minf(dt, Player.DT_MAX) * OpdLoader.TICK_RATE
 		var d := SomaSoulFx.data(sheet)
 		var tot := 0.0
 		if not d.is_empty() and a < d.anims.size():
 			for st in d.anims[a].steps:
 				tot += float(st.dur)
-		if ticks >= tot:
+		if ticks >= maxf(tot - 1.0, 0.0):
 			queue_free()
 			return
 		_draw_frame()

@@ -67,8 +67,8 @@ func step(dt: float) -> void:
 		queue_free()
 		return
 	if row == 0x45 and spr != null and not chakram_tex.is_empty():
-		anim_ticks += dt * 60.0
-		spr.texture = chakram_tex[int(anim_ticks / 3.0) % 3]
+		anim_ticks += dt * OpdLoader.TICK_RATE
+		spr.texture = chakram_tex[int(fposmod(anim_ticks, 8.0) / 3.0)]
 	if row == 0x43:
 		rot -= float(dir) * SPIN * dt
 		if pivot != null:

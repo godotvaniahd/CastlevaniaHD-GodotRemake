@@ -13,7 +13,7 @@ const SHADERS := {
 	BLEND_ADD: preload("res://formats/palette_sprite_add.gdshader"),
 	BLEND_SUB: preload("res://formats/palette_sprite_sub.gdshader"),
 }
-const TICK_RATE := 60.0   # exe unit = 1/59.94 s per tick (CONFIRMED, docs/SPRITES.md S5); 60 kept (~99 %, roadmap M2/23)
+const TICK_RATE := 60.0   # port clock: one OPD tick per 60 Hz physics step (exe 0x823d3330)
 
 # use_pivot: subtract each frame's pivot (object.json px / py, SPRITES.md "Frame pivot") from offsets and boxes, then add `origin`
 # (canvas-origin OPDs such as Alucard's P_ARU_00 / ar weapons; CharacterDef.sprite_origin). Off by default: older users keep their own offsets.
@@ -77,3 +77,11 @@ static func make_material(dir: String, blend: int = BLEND_NORMAL) -> ShaderMater
 	m.shader = SHADERS.get(blend, SHADER)
 	m.set_shader_parameter("palette", load(dir + "/" + data.palette))
 	return m
+
+# Original sprite clock endpoint / loop period (exe 0x823d3330): total authored
+# ticks minus one. Keep authored frame durations intact; this is a clock bound.
+static func clock_end_ticks(sf: SpriteFrames, anim: StringName) -> float:
+	var total := 0.0
+	for i in sf.get_frame_count(anim):
+		total += sf.get_frame_duration(anim, i)
+	return maxf(total - 1.0, 0.0)

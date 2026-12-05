@@ -33,7 +33,7 @@ var t := 0.0
 var alpha := 0.0
 var released := false
 var anim := 0
-var anim_t := 0.0                # 60 Hz ticks
+var anim_t := 0.0                # native OPD ticks
 var anim_done := false
 var data: Dictionary = {}
 var spr := Sprite2D.new()
@@ -88,10 +88,10 @@ func _frame_index() -> int:
 	var tt := anim_t
 	var loop := state <= 1
 	if loop:
-		tt = fmod(tt, total)
-	elif tt >= total:
+		tt = fposmod(tt, total - 1.0) if total > 1.0 else 0.0
+	elif tt >= maxf(total - 1.0, 0.0):
 		anim_done = true
-		tt = total - 0.001
+		tt = maxf(total - 1.0, 0.0)
 	var acc := 0.0
 	for s in steps:
 		acc += float(s.dur)
@@ -164,7 +164,7 @@ func step(dt: float) -> void:
 		if amt >= 1 and heal_owner.is_valid():
 			heal_owner.call(amt)
 		heal_acc = 0.0
-	anim_t += dt * 60.0
+	anim_t += dt * OpdLoader.TICK_RATE
 	match state:
 		0:
 			t += dt

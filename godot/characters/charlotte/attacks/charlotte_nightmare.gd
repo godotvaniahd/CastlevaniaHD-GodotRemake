@@ -197,5 +197,5 @@ class Wisp extends CharlotteSpellObj:
 		var total := 0.0
 		for st in part.steps:
 			total += float(st.dur)
-		if part.t >= total:
+		if part.t >= maxf(total - 1.0, 0.0):
 			dead = true

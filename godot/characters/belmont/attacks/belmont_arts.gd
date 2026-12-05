@@ -436,7 +436,7 @@ func _anim_seconds(dll_id: int) -> float:
 	var ticks := 0.0
 	for i in f.get_frame_count(n):
 		ticks += f.get_frame_duration(n, i)
-	return ticks / 60.0
+	return maxf(ticks - 1.0, 0.0) / OpdLoader.TICK_RATE
 
 func _anim(dll_id: int) -> void:
 	player._play("a%03d" % player.def.opd_of(dll_id), true)
@@ -546,7 +546,7 @@ func _run(dt: float) -> bool:
 				decel = 0.0   # 0.3337 s: invulnerability over, ax = 0 (coasts)
 			_step(dt)
 			vx = move_toward(vx, 0.0, decel * dt)
-			done = t >= (anim_s if anim_s != INF else float(row.get("anim_len", 28.0 / 60.0)))   # anim end (0x831332f8) -> idle
+			done = t >= (anim_s if anim_s != INF else float(row.get("anim_len", 27.0 / OpdLoader.TICK_RATE)))   # anim end (0x831332f8) -> idle
 		"rise":
 			_step(dt)
 			done = vy >= 0.0   # the apex, or a ceiling (the step zeroes vy)

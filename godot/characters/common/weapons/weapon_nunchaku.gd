@@ -72,7 +72,7 @@ func step(dt: float) -> void:
 		queue_free()
 		return
 	_follow()
-	tick += dt * 60.0
+	tick += dt * OpdLoader.TICK_RATE
 	age += dt
 	if age >= LIFE:
 		state = 1
