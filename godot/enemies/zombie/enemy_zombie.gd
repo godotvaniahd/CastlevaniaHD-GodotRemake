@@ -101,6 +101,7 @@ func _think(dt: float) -> void:
 # 0x82246df0: +0x1b4 = unit(region vector) or unit(victim - attacker centre), +0x1cc = attacker knock speed, +0x1bc / +0x1c0 = the contact point 0x823c70a8
 # (weighted by the two regions' half diagonals; here the midpoint of the attacker and hurt-box centres, the attacker's size is not handed over).
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	var hb := hurt_boxes()
 	var vc: Vector2 = hb[0].get_center() if not hb.is_empty() else position + Vector2(0, -20)
 	if hit_from != Vector2.INF or hit_vec != Vector2.ZERO:

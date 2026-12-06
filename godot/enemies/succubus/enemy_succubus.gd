@@ -182,6 +182,7 @@ func _on_hit_alive() -> void:   # 0x8235abc8
 	seen = true
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:   # hit hook 0x82348420
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	if state == WAKE:   # 0x82348420: while the first wake state 0x82348870 runs every hit is ignored
 		return 0.0
 	if state == HIDDEN or state == REACT:   # disguised (+0xf3c9): a hit with the hurt bit wakes her and does no damage

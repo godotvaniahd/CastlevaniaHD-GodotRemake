@@ -360,6 +360,7 @@ func _spiral(dt: float) -> void:
 # 0x82246df0 stores per hit: +0x1b4 = unit vector (the attack's own +0x20 vector, else unit(victim region centre - attacker region centre)), +0x1cc = the attack object's +0x18 (knock speed,
 # floor 0). The trigger (form 1, HP <= 60 %) sets HP to exactly 60 % and CLEARS the dead byte: a killing blow in form 1 does not kill.
 func receive_hit(power: float, fl := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, fl)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	awake = true
 	var pre := hp
 	var guard := form == 1 and not latch

@@ -635,6 +635,7 @@ func _shield_fall(dt: float) -> void:
 
 # --- hits ---------------------------------------------------------------------------------------------------------------------------------------------
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	var part := hit_part
 	hit_part = -1
 	if part == 0 and shield_up():

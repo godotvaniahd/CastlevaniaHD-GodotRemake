@@ -195,6 +195,7 @@ func _think(dt: float) -> void:
 				removed = true
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	_hit_power = maxf(power, 0.0)
 	_hit_dir = Vector2(1.0 if target == null or position.x >= target.position.x else -1.0, 0.0)
 	if target != null and is_instance_valid(target) and target.position != position:

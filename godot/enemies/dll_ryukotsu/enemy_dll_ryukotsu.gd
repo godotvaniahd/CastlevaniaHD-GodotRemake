@@ -824,6 +824,7 @@ func _update_flag_42() -> void:
 		flag_42 = a >= 5 and a <= 8
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	_update_flag_42()
 	if flag_42 and not removed and hp > 0.0:
 		var hb := hurt_boxes()

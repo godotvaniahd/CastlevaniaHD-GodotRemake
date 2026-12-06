@@ -293,6 +293,7 @@ func hittable_by(attacker: Node2D) -> bool:
 # ---- hit: a record region drains only its own pool (host damage formula against the record, host HP untouched; death -> OnDeath sets its dead bit), the main region (core) = host HP;
 # damaged 0x8bf13798: wake latch + the idle spawner's haste flag for 1.5 s ----
 func receive_hit(power: float, fl := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, fl)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	var part := hit_part
 	hit_part = -1
 	if removed or hp <= 0.0:

@@ -552,6 +552,7 @@ func contact_boxes() -> Array:   # the weak box is flagged 0x40000008: no contac
 	return hurt_boxes().slice(0, 1)
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:   # 0x822aeea8
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	if hit_part == 1 and weak_active():
 		hit_part = -1
 		if weak_n > 0:

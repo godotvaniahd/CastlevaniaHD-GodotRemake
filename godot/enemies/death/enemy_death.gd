@@ -421,11 +421,10 @@ func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, pl
 
 # ---- hit received 0x822bb528
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	if removed or hp <= 0.0:
 		return 0.0
 	mark_hit()
-	if puppet:
-		return net_hit.call(self, power, flags) if net_hit.is_valid() else 0.0
 	if not bounded and (flags & 0x80000) != 0:   # attack flag 0x80000: the wake latch (once; a second such hit is ignored entirely)
 		if wake:
 			return 0.0

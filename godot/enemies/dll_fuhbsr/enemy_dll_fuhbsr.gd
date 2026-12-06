@@ -170,7 +170,8 @@ func _on_death() -> void:
 	hp = 0.001
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
-	if not dead_hits or removed or puppet:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
+	if not dead_hits or removed:
 		return super(power, flags, dragon_helm, berserker)
 	mark_hit()
 	var d := CvDamage.player_hits_enemy(power, flags, def, max_hp, resist, dragon_helm, berserker, petrified)

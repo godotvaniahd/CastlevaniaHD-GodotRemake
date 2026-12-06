@@ -606,6 +606,7 @@ func _type_a(flags: int) -> bool:
 	return (flags & 0xe0) != 0
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	var kinds := _regions()
 	var nullify := false
 	if hit_part >= 0 and hit_part < kinds.size() and kinds[hit_part].kind == 2:

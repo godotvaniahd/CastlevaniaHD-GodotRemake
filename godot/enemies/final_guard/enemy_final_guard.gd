@@ -705,6 +705,7 @@ func guard_boxes() -> Array:
 # Hit 0x8230f268: a hit on a guard region (flag 0x10: the halberd squares) never reaches the base hit (no damage); the 7-slot attacker list only marks
 # the attacker's hit as blocked. Else the base hit.
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	var part := hit_part
 	hit_part = -1
 	if part >= 0 and part < _guard_n:

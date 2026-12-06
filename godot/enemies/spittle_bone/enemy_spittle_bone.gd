@@ -476,6 +476,7 @@ const GRAVITY := 400.0          # +0xf354 = 0x821eb7e0, set by OnDeath, read by 
 const BOUNCE := 0.1             # 0x82247d00 slot +0x274 (0x821037d8): restitution per terrain contact
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	_hit_power = maxf(power, 0.0)
 	_hit_dir = (position - target.position).normalized() if target != null and is_instance_valid(target) else Vector2.ZERO
 	return super(power, flags, dragon_helm, berserker)

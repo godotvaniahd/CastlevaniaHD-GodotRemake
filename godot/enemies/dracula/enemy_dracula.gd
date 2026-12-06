@@ -142,6 +142,7 @@ func hittable() -> bool:
 	return is_instance_valid(c) and not c.removed and c.hittable()
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	var c := _current()
 	if not is_instance_valid(c) or c.removed:
 		return 0.0

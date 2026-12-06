@@ -270,6 +270,7 @@ func hittable_by(attacker: Node2D) -> bool:
 
 # ---- hit 0x8bf13378 + the host region damage 0x82254240: a hit on any region wakes the boss and sets the limb's 0.5 s timer; a limb region drains its own pool, body / head = boss HP ----
 func receive_hit(power: float, fl := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, fl)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	var part := hit_part
 	hit_part = -1
 	if removed or hp <= 0.0:

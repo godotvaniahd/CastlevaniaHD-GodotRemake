@@ -207,6 +207,7 @@ func _on_hit_alive() -> void:
 
 # OnDeath 0x8236da80: base rewards, body hidden, frame part 31 shown (6 parts) and every part launched by 0x82247d00; gravity 400; state 5.
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	if hit_from != Vector2.INF or hit_vec != Vector2.ZERO:   # 0x82246df0 (FACTS "Hit region knock vector"): the attacker's data of this hit
 		var hb := hurt_boxes()
 		var vc: Vector2 = hb[0].get_center() if not hb.is_empty() else _pt()
