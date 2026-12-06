@@ -94,6 +94,7 @@ func _load_stage() -> void:
 		if get_parent() is SceneFlow and LevelRegistry.has_records(SaveData.sel_chapter):
 			SaveData.current().record_result(SaveData.sel_chapter, SaveData.sel_hard, code, session.total(), int(round(maxf(session.clear_time, 0.0) * 100.0))))
 	session.ending.connect(_stage_ending)
+	session.network_lost.connect(_net_lost_in_stage)
 	session.restart.connect(_stage_done)   # Results "Next" (its save point 0x8241e600 ran on the page): back to the lobby, or restart in dev mode
 	var smenu := StageMenu.new()   # Start = pause menu, Back = phrase wheel, give-up combo (stage_menu.gd)
 	add_child(smenu)
@@ -182,13 +183,22 @@ func _net_lost_at_results(session: StageSession, why: String) -> void:
 	if get_parent() is SceneFlow and session.stage_end_open():
 		get_parent().go.call_deferred("network_error", {"text": NetSession.reason_text(why)})
 
+# the host was lost during the stage and the stage has faded out: pages 0x2b / 0x2c instead of Results (0x8247ec70)
+func _net_lost_in_stage() -> void:
+	GameInput.menu_mode = 0   # an open pause / phrase wheel goes with the stage
+	var text := NetSession.reason_text("disbanded")   # 16/556
+	if get_parent() is SceneFlow:
+		get_parent().go.call_deferred("network_error", {"text": text})
+	else:
+		NetworkNotice.request(self, text)   # dev mode (--host / --join): the notice over the stage
+
 # Results "Next": online back to the team's lobby (V 2026-11-07), solo to the lobby, dev mode restarts the stage.
 func _stage_done() -> void:
 	if get_parent() is SceneFlow and net != null and net.lobby and not net._closed:
 		net.return_to_lobby()
 		OnlineState.session_last = 0x26   # from Results: the host's 0xc / a client's 0xd opens on the left list (results.md step 9)
 		get_parent().go.call_deferred("online_lobby")
-	elif get_parent() is SceneFlow and net != null and net.lobby:   # the team is gone (host loss, result -4): Co-op Mode with the exe's text 16/556
+	elif get_parent() is SceneFlow and net != null and net.lobby:   # the team is gone (Survival: the host was lost): Co-op Mode with the exe's text 16/556
 		get_parent().go.call_deferred("online", {"page": OnlineMenu.Page.MATCH, "notice": NetSession.reason_text("lost" if StageSession.survival() else "disbanded")})
 	elif get_parent() is SceneFlow:
 		get_parent().go.call_deferred("lobby")

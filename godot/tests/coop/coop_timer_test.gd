@@ -1,6 +1,6 @@
 # Headless test: godot --headless --path godot --script res://tests/coop/coop_timer_test.gd   (roadmap M5/11, COOP.md "Stage timer")
 # Co-op clock: limit 1800 s (the solo clock), +180 s per skeleton death (not the first death), result -1 at the limit, -2 all dead or skeleton,
-# 1 boss chest, -4 host lost (client).
+# 1 boss chest, host lost (client: no result).
 extends SceneTree
 var th := TestHarness.new(self)
 
@@ -100,9 +100,10 @@ func _go() -> void:
 	e[2].end(1)
 	th.check("boss chest: result 1", e[2].result == 1)
 	th.check("first result stays", (func(): e[2].end(-1); return e[2].result == 1).call())
-	# ---- -4 client lost the host
+	# ---- client lost the host: no result code, nothing can end the run afterwards (the notice follows, tests/net/host_loss_test.gd)
 	var f := _mk(2)
 	f[2].multiplayer.multiplayer_peer = null
-	f[2].end(-4)
-	th.check("host lost: -4 on this console", f[2].result == -4)
+	f[2].connection_lost()
+	f[2].end(-2)
+	th.check("host lost: no result on this console", f[2].result == 0 and f[2].net_lost and f[2].splash == null)
 	th.finish()

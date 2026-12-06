@@ -588,10 +588,8 @@ func _world_apply(m: Array) -> void:
 func _on_session_ended(code: int) -> void:
 	if net == null or session == null:
 		return
-	if is_host() and code != -4:
+	if is_host():
 		_send_members([END, code])
-	if code == -4:
-		return
 	if StageSession.survival():
 		return   # Survival: the live table in the player packets replaces the end-only SCORE message
 	var msg := [SCORE, local_slot, session.total()]   # [fan] Unity SendScore: this console's own total to everyone else
@@ -1144,7 +1142,7 @@ func _on_lost() -> void:
 		if StageSession.survival():
 			session.survival_connection_lost()   # Survival: the same state-12 rule as message 7: own result, else You Win after 10.0 s (SURVIVAL.md "Round end")
 		else:
-			session.end(-4)   # result -4 = network drop (COOP.md Stage timer; meaning INFERRED)
+			session.connection_lost()   # no result code: the notice takes the place of Results (-4 is the replay desync code, NETCODE.md 6)
 	lost.emit()
 
 # ======================= LOBBY (roadmap M5/21; the exe's flow is MENU_REFERENCE.md "Multiplayer lobby from the exe") =======================

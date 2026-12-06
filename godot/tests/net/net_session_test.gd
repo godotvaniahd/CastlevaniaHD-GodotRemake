@@ -214,8 +214,8 @@ func _init() -> void:
 	var zhp := cz.hp
 	for i in 20: await physics_frame
 	th.check("mirror deals no damage on the client (puppet HP only from the host)", cz.hp == hz.hp, "%s / %s (was %s)" % [cz.hp, hz.hp, zhp])
-	# --- disconnect: the client's run ends with -4
+	# --- disconnect: the client's stage is over with no result (the network notice follows, host_loss_test)
 	hn.net.close()
-	var t9: float = await _wait(func(): return cl.session.result == -4, 3.0)
-	th.check("client: host lost -> result -4", t9 >= 0.0, str(cl.session.result))
+	var t9: float = await _wait(func(): return cl.session.net_lost, 3.0)
+	th.check("client: host lost -> no result, no splash", t9 >= 0.0 and cl.session.result == 0 and cl.session.splash == null, str(cl.session.result))
 	th.finish()

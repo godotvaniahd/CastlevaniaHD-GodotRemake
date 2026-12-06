@@ -31,7 +31,7 @@ static func row_for(result: int) -> int:
 		return -1
 	if result == 1:
 		return 0
-	if result == -1 or result == -2 or result == -4:   # -4 (host lost): INFERRED same as Failed (no exe path read)
+	if result == -1 or result == -2:
 		return 1
 	if result == 2:
 		return 2

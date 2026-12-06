@@ -381,11 +381,29 @@ func end_remote(code: int) -> void:
 	end(code)
 	_remote_end = false
 
-func end(code: int) -> void:
+# The co-op session is lost (host gone). Original (0x82479998 states 12 / 17, 0x8247ec70; NETCODE.md 6 "Host-loss screen flow"): the network error notice takes the
+# place of Results. Without a result yet: the stage fades out with no splash, bonuses or record. With one: its splash and record still run, then the notice.
+signal network_lost
+var net_lost := false
+
+func connection_lost() -> void:
+	if net_lost:
+		return
+	net_lost = true
 	if result != 0:
 		return
-	if not is_host() and not _remote_end and code != -4 and not survival():
-		return   # online client: only the host ends a run (clear / time up / all dead / abort); -4 = this console lost the host. Survival: every console computes its own result (0x825950b0)
+	if hud:
+		hud.running = false
+	_make_ui()
+	_make_fade()
+	_phase = 2
+	_t = 0.0
+
+func end(code: int) -> void:
+	if result != 0 or net_lost:
+		return
+	if not is_host() and not _remote_end and not survival():
+		return   # online client: only the host ends a run (clear / time up / all dead / abort). Survival: every console computes its own result (0x825950b0)
 	result = code
 	if hud:
 		hud.running = false
@@ -398,7 +416,7 @@ func end(code: int) -> void:
 		time_bonus = mini(int(rem / limit * TIME_K), TIME_MAX)
 	if survival():
 		_survival_scores_to_results()
-	if survival() and not is_host() and not _host_ended and code != -4:   # round-over barrier: a client's flow waits for the host's message 7 (0x8247d3a0, flow state 11)
+	if survival() and not is_host() and not _host_ended:   # round-over barrier: a client's flow waits for the host's message 7 (0x8247d3a0, flow state 11)
 		_waiting_barrier = true
 	else:
 		_phase = 1
@@ -501,7 +519,12 @@ func _process(dt: float) -> void:
 		if ui:
 			for c in ui.get_children():
 				c.queue_free()
-		_open_stage_end_page()
+		if not net_lost:
+			_open_stage_end_page()
+			return
+		if result != 0:
+			finished.emit(result)   # that result's record is written (state 18); never page 0x25
+		network_lost.emit()
 
 # Page 0x25 (docs/menus/online-results-extras.md): the stage end is a riffle page (RifflePage, next page 0x26 Results) that asks for the next page once the riffle base allows
 # (page time >= 0.75 s, SE kind 6 per leaf) and, online, once every member has reported (`end_wait`, set by NetSession.attach). The exe also writes the leaderboards / films here
@@ -574,13 +597,20 @@ func _start_jingle() -> void:
 	add_child(jingle)
 	jingle.play()
 
-func _show_splash() -> void:
+func _make_ui() -> void:
 	ui = CanvasLayer.new()
 	ui.layer = 20
 	add_child(ui)
+
+func _show_splash() -> void:
+	_make_ui()
 	splash = ResultSplash.create(result)
 	if splash != null:
 		ui.add_child(splash)
+	_make_fade()
+	_start_jingle()
+
+func _make_fade() -> void:
 	_fade_rect = ColorRect.new()
 	_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade_rect.color = Color(0, 0, 0, 0)
@@ -589,4 +619,3 @@ func _show_splash() -> void:
 	fl.layer = 25
 	ui.add_child(fl)
 	fl.add_child(_fade_rect)
-	_start_jingle()

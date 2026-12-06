@@ -543,7 +543,7 @@ func open_chapters(hard: bool) -> Array:
 func hard_unlocked() -> bool:
 	return cleared(BASE_CHAPTERS, false)
 
-# Stage end: High Score for results 1 / -1 / -2 / -4 (not -3 Exit Game), Best Time and the clear flag only on a clear (result 1).
+# Stage end: High Score for results 1 / -1 / -2 (not -3 Exit Game; a lost host leaves no result), Best Time and the clear flag only on a clear (result 1).
 # total = Results Total Score, time_cs = clear time in 1/100 s (clamped 599 999).
 func record_result(chapter: int, hard: bool, code: int, total: int, time_cs: int) -> void:
 	if code == -3 or code == 0:
