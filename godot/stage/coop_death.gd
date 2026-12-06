@@ -99,11 +99,18 @@ func _death_step(slot: int, p: Node2D, dt: float) -> void:
 
 ## A remote copy (NetSession._apply_player, ours): its owner's console runs the flow; this console only mirrors the grave of a first death, with the same
 ## once-rule (+0xa74): down and not a skeleton. The flag clears when the copy is alive in normal form again (Water of Life revive, Survival respawn).
+## The host also charges a copy's skeleton death to its clock, the one that counts online (the exe adds +0x54 for a copy's synced hit too, 0x824626f0).
 func remote_step(slot: int, p: Node2D) -> void:
 	if not session.coop or slot in local_slots:
 		return
 	var r := _rec(slot)
 	var skel := SkeletonForm.is_skeleton(p)
+	if not p.dead:
+		r.penalized = false
+	elif skel and not r.penalized and session.is_host():
+		r.penalized = true
+		if not survival and hud != null:
+			hud.add_skeleton_death()
 	if p.down and not skel and not r.grave:
 		r.grave = true
 		spawn_grave(slot, p)
