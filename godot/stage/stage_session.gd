@@ -208,9 +208,9 @@ func offline_loot(c, opener) -> void:
 
 func _on_enemy_died(e) -> void:
 	var rec: Dictionary = e.stats.get("record", {})
-	# Online kill credit [fan] (V approved the Unity value as a placeholder 2026-11-08; exe rule unread, roadmap M5/25): every console replays the death, but only the player
-	# whose OWN attack hit the enemy gets the points and the kill counters (Unity `EnemyBat.cs:267` `if (enemyBody.ownATKHitted) { score += scorePoint; killCount++ ... }`).
-	# Solo keeps crediting every kill (the one player).
+	# Online kill credit CONFIRMED from the exe (2026-12-06, RESULTS.md "Co-op score ownership"): every console replays the death, but only the player whose OWN attack hit the
+	# enemy gets the points and the kill counters (exe: the Kill Score adder fires when solo, or online and the enemy's attacker `FUN_8224e700` resolves to a player with
+	# `+0x930==1`; = our `own_hit`). Solo keeps crediting every kill (the one player).
 	if not coop or e.get("own_hit") != false:
 		add_kill_score(EnemyBase._s32(rec, "o18", "o1a"))
 		if save != null:   # per-character kill counter (0x82224ae8 from the enemy death paths; solo: the kill is Soma's)
@@ -336,8 +336,9 @@ func total() -> int:
 
 var _remote_end := false
 
-# Online Results [fan]: at the stage end every console sends its own total to the others (Unity `PlayerController.SendScore` -> `ReciveScore`, called from
-# `PlayerSpwan.SaveDateAddScore`); the Results screen lists them. slot -> {name, total}; `local_slot` (above) = this console's slot (set by NetSession.attach).
+# Online Results per-player list: OUR deliberate addition (modelled on Unity `PlayerController.SendScore` -> `ReciveScore`, from `PlayerSpwan.SaveDateAddScore`), V-approved 2026-11-08
+# and KEPT over the exe's host-owned single counter set. The exe has NO per-slot score message and NO per-player list (CONFIRMED 2026-12-06, RESULTS.md "Co-op score ownership"); we
+# add one: at the stage end every console sends its own total to the others; the Results screen lists them. slot -> {name, total}; `local_slot` (above) = this console's slot (NetSession.attach).
 var other_scores := {}
 var player_names: Array = []
 # Survival (SURVIVAL.md "Scoring"): the live Total table of every player (exe save +0x4bd0), filled by the player-state packets (net/net_session.gd).

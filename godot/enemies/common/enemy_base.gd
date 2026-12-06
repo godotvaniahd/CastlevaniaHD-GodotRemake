@@ -62,7 +62,7 @@ var _first := true
 # Online copy of a host-owned enemy (net/net_session.gd, docs/COOP.md "Prototype"): no AI or movement here, the fields come from the host's
 # net_snapshot(); player hits go to the host through net_hit(enemy, power, flags). Solo never sets it.
 var puppet := false
-var own_hit := false              # this console's own player's attack hit this enemy (kill credit online: the Unity remake's `ownATKHitted` [fan], docs/COOP.md; INFERRED, exe rule unread)
+var own_hit := false              # this console's own player's attack hit this enemy (online kill credit CONFIRMED from the exe 2026-12-06 = credit the local attacker only, `FUN_8224e700` + player `+0x930==1`; = this flag; docs/COOP.md, RESULTS.md "Co-op score ownership")
 var net_hit: Callable = Callable()
 var _net_dead := false                # puppet: the host's copy has died (death presentation already played here)
 
