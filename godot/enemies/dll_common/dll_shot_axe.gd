@@ -131,7 +131,7 @@ func _pop() -> void:   # state 3: part 0 hidden, part 1 (the flame) shown, then 
 	vel = Vector2.ZERO
 	spr.visible = false
 	harmful = false
-	fx = StepSprite.new()
+	fx = DllPuff.new()   # co-op: a DllPuff child (enemy-script node) streams to clients as a world sprite (NetVisuals _world_root_ok)
 	var fsf := OpdLoader.load_object(COMMON_DIR)
 	fsf.set_animation_loop(POP_ANIM, false)
 	fx.sprite_frames = fsf

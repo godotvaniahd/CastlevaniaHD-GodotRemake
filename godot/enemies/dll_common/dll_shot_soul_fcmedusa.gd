@@ -194,7 +194,7 @@ func _update(dt: float) -> void:   # 0x84311d28 (the host moved the shot by its 
 				position.y += floor_dy + float(r)   # follows slopes and steps: y += 8 + result every update (also on the popping update)
 
 func _pop() -> void:
-	fx = StepSprite.new()
+	fx = DllPuff.new()   # co-op: a DllPuff child (enemy-script node) streams to clients as a world sprite (NetVisuals _world_root_ok)
 	var fsf := OpdLoader.load_object(COMMON_DIR)
 	fsf.set_animation_loop(POP_ANIM, false)
 	fx.sprite_frames = fsf

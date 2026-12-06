@@ -213,7 +213,7 @@ func _search() -> Variant:   # 0x82533fa0 regions of size 16 k (k = 1..10) aroun
 	return find_target.call(position, RANGE)
 
 func _pop() -> void:   # part 1 shown: FCcommon anim 2 once, random flip
-	fx = StepSprite.new()
+	fx = DllPuff.new()   # co-op: a DllPuff child (enemy-script node) streams to clients as a world sprite (NetVisuals _world_root_ok)
 	var fsf := OpdLoader.load_object(COMMON_DIR)
 	fsf.set_animation_loop(POP_ANIM, false)
 	fx.sprite_frames = fsf

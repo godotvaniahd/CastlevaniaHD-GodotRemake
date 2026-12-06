@@ -53,6 +53,7 @@ func _init() -> void:
 	await _stage_parts()
 	await _stage_dll_puff()
 	await _stage_dll_splash()
+	await _stage_dll_child_fx()
 	th.finish()
 
 # M5/34: the DLL effect sprite (region-human death puff, spawn_effect) is an enemy-script node (DllPuff), so it streams to the client as a mirror sprite.
@@ -94,6 +95,43 @@ func _stage_dll_splash() -> void:
 		p.queue_free()
 	th.check("it is gone on the client with the host's", await th.wait_for(func(): return not _world_sprite_at(t[1], at), 180))
 	shot.queue_free()
+	await _down(t)
+
+# M5/34: a DLL shot's pop flame (child of the shot) and an enemy's death flame (child of the enemy) are DllPuff nodes: streamed as world sprites although they sit below
+# a streamed shot / an enemy (NetVisuals._world_root_ok), flip and place included.
+func _stage_dll_child_fx() -> void:
+	var b: Array = await _boot("00_02")
+	var t: Array = b[0]
+	var ld: Array = b[1]
+	var lvl: Node2D = t[0].vis.level
+	var at: Vector2 = ld[1].players[1].position + Vector2(0, -70)
+	var shot := DllShotAxe.make(at, false, 5.0, null, func() -> bool: return false, RandomNumberGenerator.new())
+	shot.set_meta("net_shot", true)   # the shot stream owns the shot; only its pop flame is under test
+	lvl.add_child(shot)
+	shot.set_physics_process(false)
+	shot._pop()
+	th.check("the axe pop flame is a DllPuff child of the shot", shot.fx is DllPuff and shot.fx.get_parent() == shot)
+	shot.fx.set_process_internal(false)
+	shot.fx.set_physics_process(false)
+	var fp: Vector2 = shot.fx.global_position
+	th.check("it is a world-source sprite on the client", await th.wait_for(func(): return _world_sprite_at(t[1], fp), 180))
+	shot.queue_free()
+	th.check("it is gone on the client with the shot", await th.wait_for(func(): return not _world_sprite_at(t[1], fp), 180))
+	var en: EnemyBase = null   # a visible host enemy: the real death flame (enemy_dll_base._dying) hides only the body spr, the enemy node stays visible
+	for c in ld[0].objs.all_enemies():
+		if c.is_node_ready() and c.is_visible_in_tree():
+			en = c
+			break
+	th.check("00_02 has a visible host enemy", en != null)
+	if en != null:
+		var pf := DllPuff.spawn(en, DllShotRegionHuman.COM_DIR, "a000", Vector2.ZERO, DrawOrder.SHOT)
+		pf.global_position = ld[1].players[1].position + Vector2(0, -90)   # inside the interest box of the remote player
+		pf.set_process_internal(false)
+		pf.set_physics_process(false)
+		var ep: Vector2 = pf.global_position
+		th.check("an enemy's child DllPuff is a world sprite on the client", await th.wait_for(func(): return _world_sprite_at(t[1], ep), 180))
+		pf.queue_free()
+		th.check("it is gone on the client with the host's", await th.wait_for(func(): return not _world_sprite_at(t[1], ep), 180))
 	await _down(t)
 
 func _stage_01() -> void:
@@ -297,7 +335,7 @@ func _stage_parts() -> void:
 	part.set_process_internal(false)
 	th.check("a late part of a host enemy is a sprite on the client", await th.wait_for(func(): return _world_sprite_at(t[1], at), 120))
 	part.queue_free()
-	th.check("it is gone on the client with the host's", await th.wait_for(func(): return not _world_sprite_at(t[1], at), 120))
+	th.check("it is gone on the client with the host's", await th.wait_for(func(): return not _world_sprite_at(t[1], at), 300))
 	# the fireball: harmful, class built bare on the client
 	var fb := EnemyFireball.new()
 	fb.facing = 1

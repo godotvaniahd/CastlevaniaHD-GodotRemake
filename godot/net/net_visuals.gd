@@ -128,7 +128,7 @@ func _add_world_root(n: Node) -> void:
 
 func _world_root_ok(n: Node) -> bool:   # not below an enemy (the puppet has its own parts), a replica or a streamed shot
 	var a := n.get_parent()
-	var trail := n is AfterimageTrail or _late_part(n)   # a trail or a late part sits below its enemy by design
+	var trail := n is AfterimageTrail or n is DllPuff or _late_part(n)   # a trail, a DLL effect (pop / death flame of a shot or enemy) or a late part sits below its owner by design
 	while a != null and a != level:
 		if a is Player or a.has_meta(REPLICA) or (not trail and (a is EnemyBase or a.has_meta("net_shot"))):
 			return false

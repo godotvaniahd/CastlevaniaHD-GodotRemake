@@ -333,7 +333,7 @@ func _dying() -> void:   # death state: part 0 hidden, part 1 (the flame) shown;
 		vel = Vector2.ZERO
 		clock = 0.0
 		spr.visible = false
-		fx = StepSprite.new()
+		fx = DllPuff.new()   # co-op: a DllPuff child streams to clients as a world sprite (NetVisuals _world_root_ok)
 		var fsf := OpdLoader.load_object(COMMON_DIR)
 		fsf.set_animation_loop(fx_anim, false)
 		fx.sprite_frames = fsf
