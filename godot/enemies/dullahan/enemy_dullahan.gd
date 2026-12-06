@@ -176,8 +176,8 @@ var atk_set := false         # +0xf3d4
 var last_pick := 0           # +0xf3d8
 var repeats := 0             # +0xf3dc
 var band := 0.0              # +0xf3d0
-var native_seed := 0         # per-object RNG state (0x826064a0)
-var _random_seeded := false
+var native_seed := 0         # per-object RNG state (0x826064a0): the stream keyed by object id +4 (map [0x8291da08])
+var _random_seeded := false  # seed_stream() ran (StageObjects at spawn); a stand-alone Dullahan seeds itself on the first roll
 var above := false           # +0xf3e8
 var _above_t := 0.0          # +0xf3bc
 var _prev_ty := 0.0          # +0xf3f0
@@ -511,10 +511,15 @@ var _bd := DullahanBody.new(self)   # M10 P4: dullahan_body.gd
 func _decide() -> void:
 	_bd._decide()
 
+## Base enemy ctor 0x8223fbb0 (listing 0x8223feac..0x8223fec4): make the stream (0x825c0558, seed 0) and set it (0x825c07c8) to
+## G + id + 1, G = the world seed [0x8291d9f0]+0x84 (shared by every console online), id = the object's handle (dula00.md "Random stream").
+func seed_stream(world_seed: int, object_id: int) -> void:
+	native_seed = (world_seed + object_id + 1) & 0xffffffff
+	_random_seeded = true
+
 func _random_word() -> int:
-	if not _random_seeded:
-		native_seed = rng.randi()
-		_random_seeded = true
+	if not _random_seeded:   # no StageObjects (tests, renders): G = the ms tick (0x82479998 offline), id 0
+		seed_stream(Time.get_ticks_msec(), 0)
 	native_seed = (native_seed * 0x6c078965 + 1) & 0xffffffff
 	return native_seed
 

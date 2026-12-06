@@ -225,6 +225,8 @@ func _fx_parent() -> Node:
 # (+0x28, copied by the emitter's place hook 0x822a7ef0) + rand(-10, +10) deg, the factory's velocity turned by that angle (0x8236e4f8).
 # Layer 3 (emitter default), depth int(enemy depth) (ring) / int(skeleton depth - 0.001) (neck): just behind the body and head parts.
 func _flame(at: Vector2, scale: float, v: Vector2, base_angle := 0.0) -> void:
+	if not is_instance_valid(own) or own.is_queued_for_deletion():   # a neck / ring emitter outliving its freed Dullahan spawns nothing and runs out
+		return
 	var f := FxSprite.spawn(_fx_parent(), own.FLAME_ANIM, at)
 	if f == null:
 		return

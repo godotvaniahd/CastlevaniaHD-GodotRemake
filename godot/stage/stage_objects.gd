@@ -48,6 +48,7 @@ var hard := false
 var enemy_count := 0
 var cell_objects: Array = []             # cellController placements, made after the enemies
 var static_enemies: Array = []           # set.dat enemies list instances
+var world_seed := 0                      # G = [0x8291d9f0]+0x84 (0x82479998): seeds each per-object random stream at G + id + 1 (ENEMY_AI.md "Per-object random stream")
 var bones: Array = []
 var skipped := {}                        # enemy name -> zone count not instantiated (no class yet)
 
@@ -81,6 +82,7 @@ func setup(p_hit: StageHit, stage_id: String, p_players: Array, p_hard := false)
 		session = StageSession.new()
 		session.init_players(p_players)
 	hard = p_hard
+	world_seed = randi()   # offline the exe takes the ms tick (any start is equivalent); online main.gd seeds the global RNG with the host's start_seed first, so every console draws the same G (session data +0x604)
 	boss_skipped = skip_boss and not stage_id in REAL_BOSS_STAGES
 	data = load_data(stage_id, hard, StageSession.survival())
 	if stage_id in EMPTY_STAGES:   # map-only stage: no objects, zones or enemies, just the debug boss chest by the spawn (and a real boss that is built: BOSS_ONLY_STAGES)
@@ -872,6 +874,8 @@ func _add_static_enemy(en: Dictionary) -> void:
 		focus_enemy = e
 	e.stat_f = boss_stat_floats() if e.boss else normal_stat_floats()   # set.dat floats [3..5] with obj+0xec else [0..2] (0x82240538): normal file / _set_hard.dat (Dracula Hard: x2 HP / ATK / DEF per form)
 	e.setup(dir, json, session.nearest_player(e.position), hard)
+	if e.has_method("seed_stream"):   # Dullahan: own stream G + id + 1; id = 1 + the set.dat list position (same order on every console; stands in for the manager's handle 0x825beae8)
+		e.seed_stream(world_seed, static_enemies.size() + 1)
 	static_enemies.append(e)
 	if en.name in BOSS_NAMES or e.boss:
 		if boss == null:
