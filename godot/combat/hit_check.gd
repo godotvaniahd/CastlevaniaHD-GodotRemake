@@ -75,3 +75,32 @@ static func first(boxes: Array, r) -> Variant:   # first box overlapping r, or n
 		if overlap(b, r):
 			return b
 	return null
+
+#823c7228 shape centre/radius and823c70a8 weighted feedback point.
+static func shape_center_radius(shape) -> Vector3:
+	if shape is HitCircle:
+		return Vector3(shape.center.x, shape.center.y, shape.radius)
+	var centre: Vector2
+	var corner: Vector2
+	if shape is Rect2:
+		centre = shape.get_center()
+		corner = shape.position
+	else:
+		var p: PackedVector2Array = shape.pts
+		var a := p[2] - p[0]
+		var b := p[3] - p[1]
+		centre = p[0] + a * ((p[1] - p[0]).cross(b) / a.cross(b))
+		corner = p[0]
+	return Vector3(centre.x, centre.y, centre.distance_to(corner))
+
+# 0x823c70a8: point on the line between shape centres, weighted by their radii.
+# This is the original feedback point, not an intersection-rectangle midpoint.
+
+
+static func contact_point(a, b) -> Vector2:
+	var ca := shape_center_radius(a)
+	var cb := shape_center_radius(b)
+	return Vector2(ca.x, ca.y).lerp(Vector2(cb.x, cb.y), ca.z / (ca.z + cb.z))
+
+# Enemy hit handler82246df0: normalize explicit region+20 vector when
+# present; otherwise823c7010 normalizes defender-centre minus attack-centre.

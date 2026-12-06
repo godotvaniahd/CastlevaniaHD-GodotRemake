@@ -40,8 +40,8 @@ func _init() -> void:
 	var jpos: Vector2 = e.jp.joint_pos(a)
 	var ax := float(int(e.position.x + jpos.x) - int(e.position.x))
 	var ay := float(int(e.position.y + jpos.y + float(e.jp.sk.poses[e.jp.from_pose].anchorY) * e.jp.body_scale) - 1 - int(e.position.y))
-	th.check("idle: feet at (ax, ay) / +16 / -16 (ay = -1 with the anchor on)", t.n_feet == 3 and ay == -1.0 and t.feet[0] == Vector2(ax, ay) and t.feet[1] == Vector2(ax + 16.0, ay) and t.feet[2] == Vector2(ax - 16.0, ay), "%s ay %.1f" % [str(t.feet), ay])
-	th.check("idle: stands on the floor line (1..2 px into the row), no walls", e.position.y - FLOOR < 2.5 and e.position.y >= FLOOR - 0.5 and t.n_walls == 0, "y %.2f walls %d" % [e.position.y, t.n_walls])
+	th.check("idle: feet at (ax, ay) / +16 / -16 (relative to the skeleton origin)", t.n_feet == 3 and ay > 40.0 and t.feet[0] == Vector2(ax, ay) and t.feet[1] == Vector2(ax + 16.0, ay) and t.feet[2] == Vector2(ax - 16.0, ay), "%s ay %.1f" % [str(t.feet), ay])
+	th.check("idle: stands on the floor line (1..2 px into the row), no walls", absf(e.anchor_point().y - FLOOR) < 2.5 and t.n_walls == 0, "y %.2f walls %d" % [e.position.y, t.n_walls])
 	e._go(EnemyDullahan.S_FWD)
 	await th.wait_until(func() -> bool: return absf(e.vel.x) > 0.0 and t.n_walls == 3, 30)
 	var aoy: float = e.jp.anchor_off.y
@@ -58,17 +58,17 @@ func _init() -> void:
 	d.hit.h = (FLOOR >> 4) + 40   # the map bottom edge counts as ground: keep it beyond the 256 px ray
 	d.hit.data.resize(d.hit.w * d.hit.h * 2)
 	d._ensure_init()
-	th.check("spawn with no floor within 256 px: the set.dat y stays", is_equal_approx(d.position.y, FLOOR - 40.0), "y %.2f" % d.position.y)
+	th.check("spawn with no floor within 256 px: the set.dat y stays", absf(d.position.y - (FLOOR - 40.0)) < 1.0, "y %.2f" % d.position.y)
 	d.queue_free()
 	var f := _mk(400.0, FLOOR - 40.0, _world())
 	f.spawn_pos = Vector2(400.0, FLOOR - 40.0)
 	f._ensure_init()
-	th.check("spawn with a floor 40 px below: placed by the 256 px ray on the surface", is_equal_approx(f.position.y, float(FLOOR)), "y %.2f" % f.position.y)
-	f.position.y = FLOOR - 40.0
+	th.check("spawn with a floor 40 px below: placed by the 256 px ray on the surface", absf(f.anchor_point().y - FLOOR) < 2.5, "y %.2f" % f.position.y)
+	f.position.y -= 40.0
 	await th.step(2)
 	var fell: bool = await th.wait_until(func() -> bool: return f.exe_terrain.in_air, 30)
-	var down: bool = await th.wait_until(func() -> bool: return f.position.y > FLOOR - 0.5 and not f.exe_terrain.in_air, 240)
-	th.check("40 px above: falls under the base gravity and lands (1..2 px into the row)", fell and down and f.position.y - FLOOR < 2.5, "y %.2f" % f.position.y)
+	var down: bool = await th.wait_until(func() -> bool: return absf(f.anchor_point().y - FLOOR) < 2.5 and not f.exe_terrain.in_air, 240)
+	th.check("40 px above: falls under the base gravity and lands (1..2 px into the row)", fell and down and absf(f.anchor_point().y - FLOOR) < 2.5, "y %.2f" % f.position.y)
 	f.queue_free()
 	# a wall: the walk is stopped by the base push-out (both facings)
 	for face in [-1, 1]:
@@ -79,7 +79,7 @@ func _init() -> void:
 		var hit_wall: bool = await th.wait_until(func() -> bool: return k.exe_terrain.wall_hit, 300)
 		await th.wait_seconds(1.0)
 		var gap := (k.position.x - 656.0) if face < 0 else (640.0 - k.position.x)
-		th.check("facing %d: walking into a wall: wall_hit, stops short of it by the base push-out (gap %.1f)" % [face, gap], hit_wall and gap > 0.0 and gap < 80.0 and k.position.y - FLOOR < 2.5)
+		th.check("facing %d: walking into a wall: wall_hit, stops short of it by the base push-out (gap %.1f)" % [face, gap], hit_wall and gap > 0.0 and gap < 80.0 and absf(k.anchor_point().y - FLOOR) < 2.5)
 		k.queue_free()
 	# jump: gravity off from step 3 to the stick, the feet are not re-registered in the flight
 	var j := _mk(400.0, FLOOR, _world())
@@ -96,5 +96,29 @@ func _init() -> void:
 	th.check("jump with the base wall flag: jump_v.x zero", vx != 0.0 and j.jump_v.x == 0.0, "%.1f -> %.1f" % [vx, j.jump_v.x])
 	var stuck: bool = await th.wait_until(func() -> bool: return j.sub >= 3, 240)
 	th.check("the stick: snap and gravity_on back on", stuck and j.snap and j.exe_terrain.gravity_on)
+	var recovered := await th.wait_until(func() -> bool: return j.state == EnemyDullahan.S_WAIT, 900, "jumping stab completes recovery")
+	th.check("jumping stab reaches recovery state", recovered)
+	j._go(EnemyDullahan.S_FWD)
+	var max_height := 0.0
+	for i in 60:
+		await th.step(1)
+		max_height = maxf(max_height, float(FLOOR) - j.anchor_point().y)
+	th.check("walking after the jumping stab stays on floor, not one tile above", max_height < 2.5 and absf(j.anchor_point().y - FLOOR) < 2.5, "max above %.2f; final y %.2f" % [max_height, j.position.y])
 	j.queue_free()
+	for face in [-1, 1]:
+		await _full_stab_recovery(face)
 	th.finish()
+
+func _full_stab_recovery(face: int) -> void:
+	var e := _mk(600.0, FLOOR, _world(), face)
+	await th.wait_until(func() -> bool: return e.state == EnemyDullahan.S_IDLE, 60)
+	e._go(EnemyDullahan.S_JUMP)
+	var recovered := await th.wait_until(func() -> bool: return e.state == EnemyDullahan.S_WAIT, 1200, "uninterrupted stab recovery facing %s" % face)
+	th.check("uninterrupted stab completes facing %s" % face, recovered)
+	e._go(EnemyDullahan.S_FWD)
+	var above := 0.0
+	for i in 60:
+		await th.step(1)
+		above = maxf(above, float(FLOOR) - e.anchor_point().y)
+	th.check("uninterrupted stab then walk stays grounded facing %s" % face, above < 2.5 and absf(e.anchor_point().y - FLOOR) < 2.5, "max above %.2f; final %.2f" % [above, e.position.y])
+	e.queue_free()

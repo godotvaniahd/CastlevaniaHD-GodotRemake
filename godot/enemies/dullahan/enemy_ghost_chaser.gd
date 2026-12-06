@@ -18,7 +18,7 @@ static func launch(at: Vector2, d: int, p_atk: float, players_cb: Callable) -> E
 	g.atk = p_atk
 	g.power = p_atk
 	g.targets = players_cb
-	g.z_index = DrawOrder.ENEMY + 1
+	g.z_index = DrawOrder.FRONT   # native init 0x824d1ba8 explicitly selects layer 5
 	return g
 
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED +0x90 0x824d3060): the shot touched Alucard's guard region.

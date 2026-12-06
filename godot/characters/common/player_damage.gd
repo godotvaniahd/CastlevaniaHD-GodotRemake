@@ -72,10 +72,16 @@ func _physics_process(dt: float) -> void:
 	var hit_by: Node = null
 	var def := player.defense()
 	for e in stage.all_enemies():
-		if not _in_scope(rect, e.position):   # room scope of the box search 0x823c4e00 (00_00 fix 5)
+		var native_regions: bool = e.has_method("native_contact_region")
+		if not native_regions and not _in_scope(rect, e.position):
 			continue
+		var region: Dictionary = e.native_contact_region(rect, player.position, stage.hit) if native_regions else {}
+		if native_regions and region.is_empty(): continue
 		var cf: int = e.contact_flags() if e.has_method("contact_flags") else 0x40000009   # an enemy whose contact box carries an ailment bit (Ectoplasm 0x2000)
-		d = e.contact_damage(rect, def, player.magic_defense(), player.max_hp, [], cf)
+		if native_regions:
+			d = CvDamage.enemy_hits_player(e.atk, int(region.flags), def, player.magic_defense(), player.max_hp, [])
+		else:
+			d = e.contact_damage(rect, def, player.magic_defense(), player.max_hp, [], cf)
 		if d > 0.0:
 			src_x = e.position.x
 			if e.has_method("contact_flags"):   # re-read: an enemy with several boxes (Death 0x40001009 / 0x40000021, slam circle) reports the box that hit this frame
@@ -154,6 +160,10 @@ func _room_rank(body: Rect2, pt: Vector2) -> int:
 func _enemy_rank(rect: Rect2) -> int:
 	var best := 1000000
 	for e in stage.all_enemies():
+		if e.has_method("native_contact_region"):
+			var region: Dictionary = e.native_contact_region(rect, player.position, stage.hit)
+			if not region.is_empty(): best = mini(best, int(region.rank))
+			continue
 		if _in_scope(rect, e.position) and e.contact_damage(rect, 1.0, 1.0, 1.0, [], e.contact_flags() if e.has_method("contact_flags") else 0x40000009) > 0.0:
 			best = mini(best, _room_rank(rect, e.position))
 	for b in stage.bones:
@@ -172,6 +182,11 @@ func _guard_query() -> bool:
 		return false
 	var def := player.defense()
 	for e in stage.all_enemies():
+		if e.has_method("native_contact_region"):
+			var region: Dictionary = e.native_contact_region(g, Vector2.ZERO, stage.hit, true)
+			if region.is_empty(): continue
+			if e.has_method("on_guarded"): e.on_guarded(g)
+			return true
 		if not _in_scope(g, e.position):
 			continue
 		var cf: int = e.contact_flags() if e.has_method("contact_flags") else 0x40000009

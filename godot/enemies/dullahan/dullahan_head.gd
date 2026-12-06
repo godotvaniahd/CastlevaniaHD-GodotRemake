@@ -14,26 +14,39 @@ func _hand_point() -> Vector2:   # hand joint + (+-15, 14) turned by the hand an
 
 func _roam_point() -> Vector2:   # 0x82308ab8: body position (+0x58) + joint 1 point (+0xcc[1]) + (rx behind the facing, ry above)
 	var base := own.position + own.jp.joint_pos(own.ROAM_JOINT)
-	var rx := own.rng.randf_range(own.ROAM_X.x, own.ROAM_X.y)
-	var ry := own.rng.randf_range(own.ROAM_Y.x, own.ROAM_Y.y)
+	var rx := own._random_range(own.ROAM_X.x, own.ROAM_X.y)
+	var ry := own._random_range(own.ROAM_Y.x, own.ROAM_Y.y)
 	return base + Vector2(-rx if own._right() else rx, ry)
 
-func _steer(goal: Vector2) -> void:   # 0x82308d20: blend the heading toward the goal
+func _steer(goal: Vector2, dt := 1.0 / 60.0) -> void:   # 0x82308d20
 	var to := goal - own.head_pos
 	if to.length() < 0.0001:
 		return
 	var nd := own.hdir * own.STEER_KEEP + to.normalized() * own.STEER_TURN
 	if nd.length() > 0.0001:
-		own.hdir = nd.normalized()
+		# The native signed angle is returned in vector register v1, while
+		# scalar f1 still holds dt. 0x82308ed0..ee0 multiplies them by 2.
+		var current := own.hdir.normalized()
+		var desired := nd.normalized()
+		var angle := acos(clampf(current.dot(desired), -1.0, 1.0))
+		if current.cross(desired) < 0.0:
+			angle = -angle
+		own.hdir = current.rotated(angle * dt * own.STEER_RATE).normalized()
 
 func _head(dt: float) -> void:
 	if own.hstate == own.H_LOAD or own.hstate == own.H_GONE:
 		return
-	own._ptick(own.head, dt)
 	match own.hstate:
 		own.H_HAND, own.H_GRAB, own.H_HOLD, own.H_READY:
 			own.head_pos = _hand_point()
-			own.head_angle = (own.jp.sprites[own.HAND] as Sprite2D).rotation
+			# 0x823d01a0 stores -joint_angle in the native hand sprite. State 1
+			# retains the head's angle and latches its relation to that hand;
+			# states 2..4 preserve that relation as the grab/throw pose changes.
+			var hand_angle := -(own.jp.sprites[own.HAND] as Sprite2D).rotation
+			if own.hstate == own.H_HAND:
+				own.head_relative_angle = own.head_angle - hand_angle
+			else:
+				own.head_angle = wrapf(own.head_relative_angle + hand_angle, -PI, PI)
 			own.head_flip = own._right()
 			if own.hstate == own.H_GRAB:
 				own._pplay(own.head, own.P_GRAB, false)
@@ -41,8 +54,9 @@ func _head(dt: float) -> void:
 			elif own.hstate == own.H_HOLD and own.head.done:
 				own.hstate = own.H_READY
 		own.H_TOSS:
-			own._pplay(own.head, own.P_FLY, true)
+			own._pplay(own.head, own.P_FLY, true, 0)
 			own.hspeed = own.HEAD_TOSS_V
+			own.head_random_period = own._random_range(1.0, 4.0)
 			own.hdir = Vector2(own.HEAD_TOSS_DIR.x * (1.0 if own._right() else -1.0), own.HEAD_TOSS_DIR.y).normalized()
 			own.ht = 0.0
 			own.spinning = true
@@ -54,17 +68,18 @@ func _head(dt: float) -> void:
 			own.hspeed = v.length()
 			own.hdir = v.normalized()
 			if v.y >= own.HEAD_FALL:
-				_go_pick()
+				own.head.spr.z_index = DrawOrder.FRONT - own.z_index
+				own.hstate = own.H_PICK
 		own.H_PICK:
 			_go_pick()
 		own.H_ROAM:
 			own.ht += dt
-			if own.state != own.S_HEAD_ATK and own.head.done:
-				own._pplay(own.head, own.P_FLY, false)
+			if own.state != own.S_HEAD_ATK and int(own.head.get("mode", 1)) != 0 and own.head.get("just_ended", false):
+				own._pplay(own.head, own.P_FLY, false, 0)
 			own.head_pos += own.hdir * own.hspeed * dt
-			if own.wobble:   # +0xf474: a small bob (amplitude lane lost, INFERRED 1 px at 0.628 rad per 60 Hz frame)
-				own.head_pos.y += sin(own.ht * 60.0 * 0.6283185) * 0.5
-			_steer(own.hgoal)
+			if own.wobble and dt > 0.0:   # 0x82305a40 case 8; 0x821e017c / 0x821c4528
+				own.head_pos.y += sin(own.ht / dt * 0.6283185482) * 15.0 * dt
+			_steer(own.hgoal, dt)
 			if (own.hgoal - own.head_pos).length() >= own.ROAM_NEAR:
 				own.hspeed += own.ROAM_ACC * dt
 			else:
@@ -73,7 +88,7 @@ func _head(dt: float) -> void:
 			if own.state != own.S_HEAD_ATK:
 				if own.ht >= own.ROAM_T:
 					own.ht = 0.0
-					_go_pick()
+					own.hstate = own.H_PICK
 			elif own.ht >= own.RECALL_T:
 				own.ht = 0.0
 				own.hstate = own.H_OPEN
@@ -83,18 +98,22 @@ func _head(dt: float) -> void:
 		own.H_TURN2:
 			if own.head.t >= own._ptotal(own.head) * 0.5:
 				own.head_flip = not own.head_flip
-				own._pplay(own.head, own.P_FLY, false)
-				_go_pick()
+				own._pplay(own.head, own.P_FLY, false, 0)
+				own.hstate = own.H_PICK
 		own.H_RECALL:
 			own.head_done = false
 			own.hgoal = own.position + Vector2(own.RECALL_OFF.x * (1.0 if own._right() else -1.0), own.RECALL_OFF.y)
+			own.head_start = own.head_pos
+			var delta: Vector2 = own.hgoal - own.head_start
+			own.head_control = Vector2(minf(own.head_start.x, own.hgoal.x) + own._random_range(0.0, absf(delta.x)), minf(own.head_start.y, own.hgoal.y) + own._random_range(0.0, absf(delta.y) * 1.5))
 			own.ht = 0.0
 			own._pplay(own.head, own.P_MOUTH, true)
 			own.hstate = own.H_ROAM
 		own.H_OPEN:
-			own._pplay(own.head, own.P_MOUTH, false)
-			own.ht = 0.0
-			own.hstate = own.H_AIM
+			if own.head.get("just_ended", false):
+				own._pplay(own.head, own.P_MOUTH, false, 0)
+				own.ht = 0.0
+				own.hstate = own.H_AIM
 		own.H_AIM:
 			own.ht += dt
 			if own.ht >= own.AIM_T:
@@ -118,25 +137,22 @@ func _head(dt: float) -> void:
 			own.ht += dt
 			if own.ht >= own.REST_T:
 				own.head_done = true
-				_go_pick()
+				own.hstate = own.H_PICK
 		own.H_DIE:
+			own.head.spr.z_index = DrawOrder.FRONT - own.z_index
 			own._pplay(own.head, own.P_BURN0, true)
 			own._burn_anim = own.P_BURN0
 			own.ht = 0.0
 			own._fire_t = 0.0
-			own.spinning = false
+			own._ring_t = 0.0
 			own.hstate = own.H_BURN
 		own.H_BURN:
 			own._fire_t += dt
 			if own._fire_t > own.FIRE_SE_T:
 				own._fire_t -= own.FIRE_SE_T
 				own._se(own.SE_FIRE, own.head_pos)
-			own._ring_t += dt
-			if own._ring_t >= own.RING_TICK:
-				own._ring_t -= own.RING_TICK
-				_head_ring()
 			own.ht += dt
-			if own.ht >= own.BURN_STEP:
+			if own.ht >= own.BURN_STEP and own.head.get("just_ended", false):
 				own._burn_anim += 1
 				if own._burn_anim == own.P_BURN_LAST:
 					own._pplay(own.head, own.P_BURN_LAST, false)
@@ -158,12 +174,18 @@ func _head(dt: float) -> void:
 				own.hstate = own.H_GONE
 	if own.spinning:
 		_spin(dt)
-	# the flame rings (0x82309540) now spawn in H_BURN above; the flame object's anim 0x97 is out of the com00 range (0..69) so the fire anim stands in
+	if own.hstate > 0x10 and own.hstate < 0x14:
+		own._ring_t += dt
+		if own._ring_t >= own.RING_TICK:
+			own._ring_t = 0.0
+			_head_ring()
 
 func _go_pick() -> void:   # head state 7
-	own.wobble = own.rng.randf_range(0.0, 100.0) < 50.0
-	own._pplay(own.head, own.P_FLY, false)
+	own.wobble = own._random_range(0.0, 100.0) < 50.0
+	var mode := int(own._random_range(0.0, 100.0) <= 35.0)
+	own._pplay(own.head, own.P_FLY, false, mode)   # native +4c selects hold or forward
 	own.hspeed = own.ROAM_MIN
+	own.head_random_period = own._random_range(1.0, 4.0)
 	own.hgoal = _roam_point()
 	own.ht = 0.0
 	if own.hdir == Vector2.ZERO:
@@ -187,6 +209,7 @@ func _spit() -> void:   # +0xf4bd -> driver 0x82301d60: 0x824d1708(0, 0x33, ..) 
 	var cb := own.players_fn if own.players_fn.is_valid() else func() -> Array: return [own.target] if own.target != null else []
 	var g := EnemyGhostChaser.launch(own.head_pos + Vector2(own.GHOST_OFF * float(own.facing), 0.0), own.facing, own.atk, cb)
 	g.is_solid = own.is_solid
+	g.pre_hit = own.hit
 	CharlotteBound.tag(g, own)   # BS-C2: Ghost Chaser 1882
 	if own.spawn_shot.is_valid():
 		own.spawn_shot.call(g)
@@ -213,9 +236,9 @@ func _flame(at: Vector2, scale: float, v: Vector2, base_angle := 0.0) -> void:
 	f.material = own._flame_mat
 	f.z_index = own.z_index + own.jp.z_index + own.jp.min_draw_z() - 1   # behind every body joint (the effect lives in the enemy's parent)
 	f.scale = Vector2.ONE * scale
-	f.flip_x = own.rng.randf_range(0.0, 100.0) < 50.0
+	f.flip_x = own._random_range(0.0, 100.0) < 50.0
 	f._place()
-	var a := base_angle + deg_to_rad(own.rng.randf_range(-own.FLAME_JIT, own.FLAME_JIT))
+	var a := base_angle + deg_to_rad(own._random_range(-own.FLAME_JIT, own.FLAME_JIT))
 	f.vel = v.rotated(a)
 	f.rotation = a
 	own.fx_n += 1
@@ -240,9 +263,9 @@ func _neck_flame() -> void:
 # head angle - +0x68 + +0x64.
 func _head_ring() -> void:
 	if own._ring_base == 0.0:
-		own._ring_base = deg_to_rad(own.rng.randf_range(0.0, 360.0))
+		own._ring_base = deg_to_rad(own._random_range(0.0, 360.0))
 	for i in own.RING_SEGS:
-		var a := fposmod(deg_to_rad(own._ring_n * 20.0) + own._ring_base + deg_to_rad(float(i) * 72.0) + deg_to_rad(own.rng.randf_range(-own.FLAME_JIT, own.FLAME_JIT)), TAU)
+		var a := fposmod(deg_to_rad(own._ring_n * 20.0) + own._ring_base + deg_to_rad(float(i) * 72.0) + deg_to_rad(own._random_range(-own.FLAME_JIT, own.FLAME_JIT)), TAU)
 		var holder := {"b": null}
 		var b := FxBurst.start(_fx_parent(), own.head_pos, own.RING_R, own.RING_T, own.RING_N, func(p: Vector2) -> void:
 			_flame(p, own.RING_SCALE, own.RING_V, _burst_angle(holder.b) if holder.b != null else a))
@@ -288,4 +311,5 @@ func _draw_parts() -> void:
 	if hv:
 		own._pdraw(own.head, own.head_pos - own.position, own.head_angle, own.head_flip, own.head_alpha)
 	if own.turn_spr.spr.visible:
-		own._pdraw(own.turn_spr, Vector2.ZERO, 0.0, own._right(), 255.0)
+		var contact := own.anchor_point()
+		own._pdraw(own.turn_spr, contact - own.position if contact != Vector2.INF else Vector2.ZERO, 0.0, own._right(), 255.0)

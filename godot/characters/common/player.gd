@@ -828,7 +828,7 @@ func _kick_touches(power := -1.0, rehit := KICK_REHIT) -> bool:   # the shared t
 		return false
 	var pw := kick_power() if power < 0.0 else power
 	attack.skip_pvp = AttackReplay.record_body(self, pw, KICK_FLAGS, rehit)   # Survival online: the other consoles replay the kick / spin box and judge it on the victim's console
-	var touched := attack.hit_targets([a], {}, pw, KICK_FLAGS, attack.rehit, rehit, true)
+	var touched := attack.hit_targets([a], {}, pw, KICK_FLAGS | 0x80000004, attack.rehit_body, rehit, true)
 	attack.skip_pvp = false
 	return touched
 

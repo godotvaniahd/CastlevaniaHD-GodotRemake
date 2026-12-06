@@ -14,7 +14,7 @@ func _pick() -> int:   # 0x82307620: weights with the last pick divided by (repe
 		for i in 3:
 			if i != own.last_pick:
 				w[i] += give
-	var r := own.rng.randf_range(0.0, 100.0)
+	var r := own._random_range(0.0, 100.0)
 	var acc := 0.0
 	for i in 3:
 		if r >= acc and r < acc + float(w[i]):
@@ -22,8 +22,19 @@ func _pick() -> int:   # 0x82307620: weights with the last pick divided by (repe
 		acc += float(w[i])
 	return 4
 
-# 0x82308f38(dir, dist): a wall ray from the body over dist (probe height INFERRED 16 px up), then floor at the end (within 24 px, 8 px steps).
+# 0x82308f38: anchored foot ray, eight-pixel floor check, then three body rays.
 func path_ok(d: float, dist: float) -> bool:
+	if own.hit != null:
+		var contact := own.anchor_point()
+		if contact == Vector2.INF: return false
+		var start := Vector2(int(own.position.x), int(contact.y) - 2)
+		if _path_wall(start, d, dist, true): return false
+		var end := start + Vector2(d * dist, 0)
+		if not own.hit.ray_hit(end, end + Vector2(0, 8), 0x103): return false
+		for y in [40.0, 5.0, -30.0]:
+			if _path_wall(own.position + Vector2(0, y), d, dist, false): return false
+		return true
+	# Minimal callback-only worlds used by standalone simulations.
 	if not own.is_solid.is_valid():
 		return true
 	var x := 8.0
@@ -37,7 +48,16 @@ func path_ok(d: float, dist: float) -> bool:
 			return true
 	return false
 
+func _path_wall(start: Vector2, d: float, dist: float, foot: bool) -> bool:
+	var h := own.hit
+	var x := int(start.x)
+	var y := int(start.y)
+	if (not foot or (h.tile_px(x, y) & 2) != 0) and h.floor_ofs(x, y) != 0:
+		return true
+	return h.ray_hit(start, start + Vector2(d * minf(dist, 4096.0), 0), 2 if foot else 3)
+
 func _decide() -> void:
+	# Native6/7/8 branch is unreachable: callers823026fc/823056cc/f0 use idle/wait.
 	if own.dying:
 		own._go(own.S_DEATH)
 		return
@@ -65,10 +85,17 @@ func _decide() -> void:
 			if own.atk_set:
 				own.atk_set = false
 				match own.last_pick:
-					0: own.next_state = (own.S_LUNGE_UP if own.above else own.S_LUNGE) if path_ok(d, own.PATH_LUNGE) and path_ok(-d, own.BAND) else own.S_HEAD_ATK
-					1: own.next_state = own.S_JUMP if path_ok(d, own.PATH_JUMP) else own.S_HEAD_ATK
+					0:
+						if path_ok(d, own.PATH_LUNGE) and path_ok(-d, own.BAND):
+							own.next_state = own.S_LUNGE_UP if own.above else own.S_LUNGE
+						else:
+							own.next_state = own.S_BACK if (own._random_word() & 8) != 0 and path_ok(-d, own.BAND) else own.S_HEAD_ATK
+					1:
+						if path_ok(d, own.PATH_JUMP):
+							own.next_state = own.S_JUMP
+						else:
+							own.next_state = own.S_BACK if (own._random_word() & 8) != 0 else own.S_HEAD_ATK
 					_: own.next_state = own.S_HEAD_ATK
-				# GAP: the alternative "walk back" branch (owner flag 8 via 0x825c09a8, meaning not traced) is left out
 			elif ad >= own.BAND:
 				own.next_state = own.S_FWD if path_ok(d, own.BAND) else own.S_BACK
 			else:
@@ -79,7 +106,7 @@ func _decide() -> void:
 
 func _wait(dt: float) -> void:   # 0x82305580
 	if own.sub == 0:
-		own._play(own.A_IDLE_B if own.jp.anim == own.A_PRE_TURN_B else own.A_IDLE, true)
+		own._play(own.A_IDLE_B if own.motion.anchor_index() == 10 else own.A_IDLE, true)
 		own.t = 0.0
 		own.snap = true
 		own.exe_terrain.gravity_on = true
@@ -99,7 +126,7 @@ func _next(dt: float) -> void:   # 0x82305700 (solo path; the net path waits for
 	if own.sub == 0:
 		if own.from_throw:
 			own.from_throw = false
-			own._play(own.A_IDLE_B if own.jp.anim == own.A_PRE_TURN_B else own.A_IDLE, true)
+			own._play(own.A_IDLE_B if own.motion.anchor_index() == 10 else own.A_IDLE, true)
 		own.jp.visible = true
 		own.turn_spr.spr.visible = false
 		own.t = 0.0
@@ -126,7 +153,7 @@ func _throw() -> void:   # 0x823030c0
 				if own.hstate <= 0x10:
 					own.hstate = own.H_TOSS
 			if own.jp.finished:
-				own.band = own.rng.randf_range(0.0, 100.0)
+				own.band = own._random_range(0.0, 100.0)
 				own.sub = 3
 		3:
 			own.from_throw = true
@@ -147,13 +174,13 @@ func _walk() -> void:   # 0x82303360 / 0x82303550
 		if own._at_step(6) or own._at_step(2):
 			own._se(own.SE_STEP)
 	if own.jp.finished:
-		own.band = own.rng.randf_range(0.0, 100.0)
+		own.band = own._random_range(0.0, 100.0)
 		own._go(own.S_WAIT)
 
 func _turn(dt: float) -> void:   # 0x823037a0
 	match own.sub:
 		0:
-			own._play(own.A_PRE_TURN_B if own.jp.anim == own.A_PRE_TURN_B else own.A_PRE_TURN, false)
+			own._play(own.A_PRE_TURN_B if own.motion.anchor_index() == 10 else own.A_PRE_TURN, false)
 			own.vel = Vector2.ZERO
 			own.sub = 1
 		1:
@@ -167,7 +194,6 @@ func _turn(dt: float) -> void:   # 0x823037a0
 			own._se_b = false
 			own.sub = 2
 		2:
-			own._ptick(own.turn_spr, dt)
 			var tk: float = own.turn_spr.t   # part anim time in ticks (+0x14)
 			if tk >= 20.0 and tk < 70.0 and not own._se_a:
 				own._se(own.SE_STEP)
@@ -209,7 +235,7 @@ func _lunge(dt: float) -> void:   # 0x82303ba0 / 0x82304028
 		2:
 			own.dash = maxf(own.dash - (own.LUNGE_UP_DECEL if up else own.LUNGE_DECEL) * dt, 0.0)
 			var dx := float(own.facing) * own.dash * dt
-			own.position.x += dx
+			own._skeleton_translate(Vector2(dx, 0))
 			if own._at_step(12):
 				own.sword = false
 			if own.jp.finished:
@@ -230,7 +256,7 @@ func _jump(dt: float) -> void:   # 0x823044b0
 			if own._at_step(3):   # off the ground: no floor snap, no anchor (+0x50 = 4)
 				own.snap = false
 				own.exe_terrain.gravity_on = false
-				own.jp.ground_anchor = false
+				own.motion.flags = 4
 				own._se(own.SE_JUMP)
 				own.stab = false
 				own.sub = 2
@@ -242,22 +268,28 @@ func _jump(dt: float) -> void:   # 0x823044b0
 			if own.exe_terrain.wall_hit:   # +0x115 of the last base resolve
 				own.jump_v.x = 0.0
 			own.jump_v.y -= own.JUMP_G * dt
-			own.position = Vector2(own.position.x + float(own.facing) * own.jump_v.x * dt, own.position.y - own.jump_v.y * dt)
+			own._skeleton_translate(Vector2(float(own.facing) * own.jump_v.x * dt, -own.jump_v.y * dt))
 			if own.stab:
 				var tip := own.foot_tip()
-				if own._solid(tip):   # 0x823c31d8 & 3 (one-way 0x20 excluded: StageHit.point already leaves one-way plates out)
+				var tile: int = own.hit.tile_px(int(tip.x), int(tip.y)) if own.hit != null else 0
+				var contact_tile := (tile & 3) != 0 and (tile & 0x20) == 0 if own.hit != null else own._solid(tip)
+				if contact_tile:   # native 0x823c31d8 tile mask, not a sub-tile point test
 					own.sword = false
-					var fy := BodyProbe.drop_to_floor(own.is_solid, tip - Vector2(0, own.FOOT_PROBE), int(own.FOOT_PROBE) + 1)
-					own.stuck_at = Vector2(own.position.x, own.position.y + (fy - tip.y))
-					own.position = own.stuck_at
-					own._make_blade(Vector2(tip.x + float(own.facing) * own.BLADE_OFF, fy))
+					# 0x823044b0 stores the integer probe contact, not the old
+					# body origin offset by the probe correction. Flags 0x64
+					# restore both anchor bits immediately at the stick.
+					var contact := Vector2(int(tip.x), int(tip.y))
+					var fy: float = contact.y + own.hit.floor_ofs(int(contact.x), int(contact.y)) if own.hit != null else BodyProbe.drop_to_floor(own.is_solid, tip - Vector2(0, own.FOOT_PROBE), int(own.FOOT_PROBE) + 1)
+					own.stuck_at = Vector2(contact.x, fy)
+					own._skeleton_place(own.stuck_at)
+					own.motion.flags = 0x64
+					own._make_blade(Vector2(contact.x + float(own.facing) * own.BLADE_OFF, fy))
 					own.snap = true   # the stick: floor feet registered again and the gravity flag on (+0x11d)
 					own.exe_terrain.gravity_on = true
 					own.sub = 3
 		3:   # held at the stick point (+0xf3f4) until anim 4 ends; then +0x50 = 0x60 (anchor back on) and the floor snap
-			own.position = own.stuck_at
+			own._skeleton_place(own.stuck_at)
 			if own.jp.finished:
-				own.jp.ground_anchor = true
 				own._play(own.A_STUCK, true)
 				own.t = 0.0
 				own.sub = 4

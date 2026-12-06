@@ -62,6 +62,8 @@ var _hit: Dictionary = {}             # candles, walls, bones: once per swing (t
 var rehit_time := 0.0
 var rehit := {}
 var rehit1 := {}
+#8244a450/8224e4e8: body channel4/key0 is distinct from either hand.
+var rehit_body := {}
 ## Third list: the martial arts (BelmontArts), independent of the two hands.
 var rehit_art := {}
 ## Fourth list: the held whip's rope links (BelmontHeldWhip).
@@ -515,7 +517,7 @@ func boxes() -> Array:
 
 ## 0x8224ae48 (target Tick): the entry counts down by dt and is cleared at <= 0; runs before the frame's hit checks.
 func tick_rehit(dt: float) -> void:
-	for lst: Dictionary in [rehit, rehit1, rehit_art, rehit_chain]:
+	for lst: Dictionary in [rehit, rehit1, rehit_art, rehit_chain, rehit_body]:
 		for e in lst.keys():
 			if not is_instance_valid(e):
 				lst.erase(e)
@@ -703,9 +705,21 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 	for e in _targets():
 		if not is_instance_valid(e) or e.removed or not e.visible or e.hp <= 0.0 or (e.has_method("hittable") and not e.hittable()):
 			continue
-		if not in_room_scope(qpt, e.position):
+		var split_queries: bool = e.has_method("weapon_query_parts")
+		if not split_queries and not in_room_scope(qpt, e.position):
 			continue
+		var parts := {}
+		if split_queries:
+			var room := stage.hit.room_px(player.position.floor()) if (fl & 4) != 0 and stage != null and stage.hit != null else 0
+			parts = e.weapon_query_parts(bs, room)
+			if int(parts.armor) >= 0:
+				touched = true
+				if float(lst.get(e.armor_hit_target, 0.0)) <= 0.0:
+					lst[e.armor_hit_target] = _rehit_for(e, rehit_t)
+					e.armor_weapon_feedback(bs, int(parts.armor), fl)
+			if int(parts.head) < 0: continue
 		var bi := HitCheck.first_hurt(bs, e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes())
+		if split_queries: bi = int(parts.head)
 		if bi >= 0:
 			touched = true
 			if lst.get(e, 0.0) > 0.0:
