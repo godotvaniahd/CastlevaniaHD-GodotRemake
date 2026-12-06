@@ -846,6 +846,8 @@ func _init_legs() -> void:
 func _break_legs() -> void:
 	_legs_h._break_legs()
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if not removed and hp > 0.0:
+		mark_hit()
 	return _legs_h.receive_hit(power, flags, dragon_helm, berserker)
 
 # Boxes (vt+0x9c 0x82298250 -> attachment points 0x823cf090, docs/enemies/gergoth.md "Attack boxes"). One box per

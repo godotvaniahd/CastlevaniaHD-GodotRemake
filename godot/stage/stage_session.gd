@@ -213,8 +213,8 @@ func offline_loot(c, opener) -> void:
 
 func _on_enemy_died(e) -> void:
 	var rec: Dictionary = e.stats.get("record", {})
-	# Online kill credit CONFIRMED from the exe (2026-12-06, RESULTS.md "Co-op score ownership"): every console replays the death, but only the player whose OWN attack hit the
-	# enemy gets the points and the kill counters (exe: the Kill Score adder fires when solo, or online and the enemy's attacker `FUN_8224e700` resolves to a player with
+	# Online kill credit CONFIRMED from the exe (2026-12-06, RESULTS.md "Co-op score ownership"): every console replays the death, but only the player who struck the LAST
+	# blow gets the points and the kill counters (exe: the Kill Score adder fires when solo, or online and the enemy's attacker `FUN_8224e700` resolves to a player with
 	# `+0x930==1`; = our `own_hit`). Solo keeps crediting every kill (the one player).
 	if not coop or e.get("own_hit") != false:
 		add_kill_score(EnemyBase._s32(rec, "o18", "o1a"))

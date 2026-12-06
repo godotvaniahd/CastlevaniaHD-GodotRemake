@@ -423,7 +423,7 @@ func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, pl
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
 	if removed or hp <= 0.0:
 		return 0.0
-	own_hit = true
+	mark_hit()
 	if puppet:
 		return net_hit.call(self, power, flags) if net_hit.is_valid() else 0.0
 	if not bounded and (flags & 0x80000) != 0:   # attack flag 0x80000: the wake latch (once; a second such hit is ignored entirely)

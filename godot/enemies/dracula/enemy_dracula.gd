@@ -145,7 +145,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 	var c := _current()
 	if not is_instance_valid(c) or c.removed:
 		return 0.0
-	own_hit = true
+	mark_hit()
 	var d := c.receive_hit(power, flags, dragon_helm, berserker)
 	_sum()
 	return d

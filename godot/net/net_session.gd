@@ -732,7 +732,10 @@ func _send_enemies(dt: float, live_shots := []) -> void:
 			var near: bool = absf(es[i].position.x - at.x) <= INTEREST and absf(es[i].position.y - at.y) <= INTEREST
 			if full or (near and snaps[i] != last[i]):
 				last[i] = snaps[i]
-				out.append([i, snaps[i]])
+				var entry := [i, snaps[i]]
+				if float(snaps[i][5]) <= 0.0 or bool(snaps[i][9]):   # dead: [2] = the slot that struck the last blow (kill credit, MA-2)
+					entry.append(local_slot if es[i].own_hit else es[i].remote_hitter)
+				out.append(entry)
 				if measure:
 					var k: String = es[i].get_script().resource_path.get_file()
 					enemy_bytes_by_class[k] = int(enemy_bytes_by_class.get(k, 0)) + var_to_bytes([i, snaps[i]]).size()
@@ -804,6 +807,8 @@ func _on_packet(from: int, m: Array) -> void:
 					continue
 				var e: EnemyBase = es[i]
 				var from_pos := e.position
+				if entry.size() > 2:
+					e.own_hit = int(entry[2]) == local_slot   # before apply_snapshot: it replays the death
 				e.apply_snapshot(entry[1])
 				_set_interp(e, from_pos, e.position)
 			if m.size() > 2:
@@ -814,9 +819,9 @@ func _on_packet(from: int, m: Array) -> void:
 			var es := objs.all_enemies()
 			var i := int(m[1])
 			if i >= 0 and i < es.size():
-				var was_own: bool = es[i].own_hit
+				EnemyBase.remote_slot = slot_of(from)   # this member's hit: if it kills, it is not the host's kill (MA-2)
 				var d: float = es[i].receive_hit(float(m[2]), int(m[3]))
-				es[i].own_hit = was_own   # a remote player's attack: not the host's own hit (kill credit [fan])
+				EnemyBase.remote_slot = -1
 				net.send(from, [HIT_DONE, i, d, int(m[3])])
 		HIT_DONE:
 			_hit_feedback(int(m[1]), float(m[2]), int(m[3]))

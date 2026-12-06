@@ -62,7 +62,9 @@ var _first := true
 # Online copy of a host-owned enemy (net/net_session.gd, docs/COOP.md "Prototype"): no AI or movement here, the fields come from the host's
 # net_snapshot(); player hits go to the host through net_hit(enemy, power, flags). Solo never sets it.
 var puppet := false
-var own_hit := false              # this console's own player's attack hit this enemy (online kill credit CONFIRMED from the exe 2026-12-06 = credit the local attacker only, `FUN_8224e700` + player `+0x930==1`; = this flag; docs/COOP.md, RESULTS.md "Co-op score ownership")
+var own_hit := false              # the LAST hit on this enemy was this console's own player's = who gets the kill credit when it dies (M5/35 MA-2; exe: the recorded attacker `+0x23c` is a player with `+0x930==1`, docs/NETCODE.md 4 "Kill credit")
+var remote_hitter := -1           # slot of the other member whose hit was the last one (host only), -1 = own player or no hit
+static var remote_slot := -1      # >= 0 while the host applies that member's HIT (net_session.gd): parts and wrapped forms hit inside the call see it too
 var net_hit: Callable = Callable()
 var _net_dead := false                # puppet: the host's copy has died (death presentation already played here)
 
@@ -277,11 +279,16 @@ func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, pl
 		return CvDamage.enemy_hits_player(atk, flags, player_def, player_mnd, player_max_hp, p_resist)
 	return 0.0
 
+# Who struck last (kill credit). Every receive_hit path calls it before the damage, so a killing blow is credited to its own player.
+func mark_hit() -> void:
+	own_hit = remote_slot < 0
+	remote_hitter = remote_slot
+
 # vt+0x30 hit received. Returns damage dealt. Player attack hooks are not wired yet.
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
 	if removed or hp <= 0.0:
 		return 0.0
-	own_hit = true   # every caller is this console's own player's attack (a remote player's hit reaches the host through NetSession HIT, which restores the flag)
+	mark_hit()
 	if puppet: return net_hit.call(self, power, flags) if net_hit.is_valid() else 0.0   # online copy: the host applies the damage
 	var d := CvDamage.player_hits_enemy(power, flags, def, max_hp, resist, dragon_helm, berserker, petrified)
 	hp = clampf(hp - d, 0.0, max_hp)
@@ -411,6 +418,8 @@ func reset() -> void:   # vt+0x78
 	hp = max_hp
 	removed = false
 	killed = false
+	own_hit = false
+	remote_hitter = -1
 	visible = true
 	vel = Vector2.ZERO
 	_reset()

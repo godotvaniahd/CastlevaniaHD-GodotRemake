@@ -1,6 +1,6 @@
 # Headless test: godot --headless --path godot --script res://tests/net/kill_credit_test.gd
 # Online kill credit and the Results player list (roadmap M5/25, docs/COOP.md "Stage clock and scores"), both [fan] values (Unity `ownATKHitted`, `SendScore` / `ReciveScore`):
-# 3 peers. A kill's points and kill counters go only to the player whose own attack hit the enemy; at the stage end every console sends its total to the others and the
+# 3 peers. A kill's points and kill counters go only to the player who struck the last blow; at the stage end every console sends its total to the others and the
 # Results screen lists them.
 extends SceneTree
 var th := TestHarness.new(self)
@@ -40,6 +40,33 @@ func _round(p: int) -> Array:
 	for n in t:
 		lv.append(_level(n))
 	return [t, lv]
+
+# Assist (M5/35 MA-2): slot `first` hits, slot `last` strikes the killing blow through the real HIT / snapshot path: only `last` is credited, on all consoles.
+func _assist(p: int, first: int, last: int) -> void:
+	var r: Array = await _round(p)
+	var t: Array = r[0]
+	var lv: Array = r[1]
+	await th.wait_until(func(): return lv.all(func(l): return l.zombie.visible), 600)
+	for l in lv:   # hold it risen: a zombie sinks again, and a death only replays on a visible copy
+		l.zombie.set_physics_process(false)
+		l.zombie.set_process(false)
+	var host: EnemyBase = lv[0].zombie
+	host.max_hp = 100000.0
+	host.hp = host.max_hp
+	var pts: int = EnemyBase._s32(host.stats.get("record", {}), "o18", "o1a")
+	lv[first].zombie.receive_hit(50.0, 0)
+	await th.wait_until(func(): return host.hp < host.max_hp, 180)
+	host.hp = 1.0
+	await th.wait_until(func(): return lv[last].zombie.hp > 0.0, 180)
+	lv[last].zombie.receive_hit(100000.0, 0)
+	await th.wait_for(func(): return lv.all(func(l): return l.zombie.killed), 400)   # a far puppet only hears it with the 2 s refresh
+	await th.wait_seconds(0.5)   # long enough for a wrong second credit to arrive
+	th.check("the death reached every console (%d, %d)" % [first, last], lv.all(func(l): return l.zombie.killed), str(lv.map(func(l): return [l.zombie.killed, l.zombie.visible, l.zombie.hp])))
+	var want := [0, 0, 0]
+	want[last] = pts
+	th.check_eq("slot %d hits, slot %d kills: only the killer is credited" % [first, last], lv.map(func(l): return l.session.kill), want)
+	for n in t:
+		n.shutdown()
 
 func _init() -> void:
 	await th.setup()
@@ -90,6 +117,9 @@ func _init() -> void:
 	solo.queue_free()
 	for n in t:
 		n.shutdown()
+	await _assist(port + 1, 1, 2)   # client assists client
+	await _assist(port + 2, 0, 1)   # host assists client
+	await _assist(port + 3, 2, 0)   # client assists host
 	for s in root.get_children():
 		if s.name.begins_with("H") or s.name.begins_with("C"):
 			s.queue_free()

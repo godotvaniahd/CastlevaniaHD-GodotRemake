@@ -172,7 +172,7 @@ func _on_death() -> void:
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
 	if not dead_hits or removed or puppet:
 		return super(power, flags, dragon_helm, berserker)
-	own_hit = true
+	mark_hit()
 	var d := CvDamage.player_hits_enemy(power, flags, def, max_hp, resist, dragon_helm, berserker, petrified)
 	if int(d) > 0:
 		_hit_feedback(d, flags)

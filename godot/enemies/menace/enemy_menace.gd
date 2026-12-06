@@ -967,6 +967,7 @@ func _mult(part: int) -> float:
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
 	if removed or hp <= 0.0:
 		return 0.0
+	mark_hit()
 	var part := hit_part
 	hit_part = -1
 	if state == S_ASLEEP:
