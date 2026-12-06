@@ -336,9 +336,10 @@ func total() -> int:
 
 var _remote_end := false
 
-# Online Results per-player list: OUR deliberate addition (modelled on Unity `PlayerController.SendScore` -> `ReciveScore`, from `PlayerSpwan.SaveDateAddScore`), V-approved 2026-11-08
-# and KEPT over the exe's host-owned single counter set. The exe has NO per-slot score message and NO per-player list (CONFIRMED 2026-12-06, RESULTS.md "Co-op score ownership"); we
-# add one: at the stage end every console sends its own total to the others; the Results screen lists them. slot -> {name, total}; `local_slot` (above) = this console's slot (NetSession.attach).
+# Online Results per-player list (corrected 2026-12-06 by M5/30, RESULTS.md "Co-op score ownership", NETCODE.md 4): the exe computes scores per console like ours, and it DOES carry every
+# player's Total on the wire (in the PAMA player stream and on channel 8 every 500 ms at the stage-end page) -- our `NetSession.SCORE` = [slot, total] is close to that channel 8. What stays
+# our addition is the "name + Total" LIST drawn on the Results screen (modelled on Unity `SendScore`/`ReciveScore`, V-approved 2026-11-08; the exe's own Results display was not re-read). At the
+# stage end every console sends its own total to the others and the screen lists them. slot -> {name, total}; `local_slot` (above) = this console's slot (NetSession.attach).
 var other_scores := {}
 var player_names: Array = []
 # Survival (SURVIVAL.md "Scoring"): the live Total table of every player (exe save +0x4bd0), filled by the player-state packets (net/net_session.gd).
