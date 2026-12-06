@@ -51,7 +51,24 @@ func _init() -> void:
 	await _stage_02()
 	await _stage_glyph()
 	await _stage_parts()
+	await _stage_dll_puff()
 	th.finish()
+
+# M5/34: the DLL effect sprite (region-human death puff, spawn_effect) is an enemy-script node (DllPuff), so it streams to the client as a mirror sprite.
+func _stage_dll_puff() -> void:
+	var b: Array = await _boot("00_02")
+	var t: Array = b[0]
+	var ld: Array = b[1]
+	var lvl: Node2D = t[0].vis.level
+	var at: Vector2 = ld[1].players[1].position + Vector2(0, -70)
+	var puff := DllPuff.spawn(lvl, DllShotRegionHuman.COM_DIR, "a000", at, DrawOrder.SHOT)
+	puff.set_process_internal(false)
+	puff.set_physics_process(false)   # hold it on screen while the stream is checked
+	th.check("the DLL puff is a world-source sprite on the client", await th.wait_for(func(): return _world_sprite_at(t[1], at), 180))
+	th.check("the host draws it once (no replica of its own on the host)", _reps(t[0]).size() == 0 or not _reps(t[0]).any(func(r): return r is DllPuff))
+	puff.queue_free()
+	th.check("it is gone on the client with the host's", await th.wait_for(func(): return not _world_sprite_at(t[1], at), 180))
+	await _down(t)
 
 func _stage_01() -> void:
 	var b: Array = await _boot("00_01")

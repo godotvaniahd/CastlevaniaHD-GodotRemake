@@ -161,19 +161,7 @@ func _puff(at: Vector2) -> void:   # 100-byte effect record type 0, kind 0: p_co
 	var host := get_parent()
 	if host == null:
 		return
-	var e := StepSprite.new()
-	var fsf := OpdLoader.load_object(COM_DIR)
-	fsf.set_animation_loop("a000", false)
-	e.sprite_frames = fsf
-	e.material = OpdLoader.make_material(COM_DIR)
-	e.centered = false
-	e.position = at
-	e.z_index = DrawOrder.SHOT
-	host.add_child(e)
-	e.frame_changed.connect(func() -> void: e.offset = fsf.get_meta("offsets")[e.animation][e.frame])
-	e.animation_finished.connect(e.queue_free)
-	e.play("a000")
-	e.offset = fsf.get_meta("offsets")["a000"][0]
+	DllPuff.spawn(host, COM_DIR, "a000", at, DrawOrder.SHOT)   # an enemy-script node: the co-op world source streams it
 
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED vt+0x3c 0x838922d0): the shot touched Alucard's guard region.
 func on_guarded() -> void:   # the other region has 0x10: state 2 (death)

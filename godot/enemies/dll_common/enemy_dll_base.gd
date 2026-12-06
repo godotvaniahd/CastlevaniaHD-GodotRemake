@@ -384,17 +384,4 @@ func spawn_effect(dir_path: String, anim: String, at: Vector2) -> AnimatedSprite
 	var host := get_parent()
 	if host == null:
 		return null
-	var e := StepSprite.new()
-	var fsf := OpdLoader.load_object(dir_path)
-	fsf.set_animation_loop(anim, false)
-	e.sprite_frames = fsf
-	e.material = OpdLoader.make_material(dir_path)
-	e.centered = false
-	e.position = at
-	e.z_index = DrawOrder.EFFECT
-	host.add_child(e)
-	e.frame_changed.connect(func() -> void: e.offset = fsf.get_meta("offsets")[e.animation][e.frame])
-	e.animation_finished.connect(e.queue_free)
-	e.play(anim)
-	e.offset = fsf.get_meta("offsets")[anim][0]
-	return e
+	return DllPuff.spawn(host, dir_path, anim, at, DrawOrder.EFFECT)   # an enemy-script node: the co-op world source streams it
