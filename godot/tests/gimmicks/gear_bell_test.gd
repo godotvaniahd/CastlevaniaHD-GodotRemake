@@ -18,8 +18,10 @@ func _init() -> void:
 	th.check("gear0 is the one-way kind: not solid (jump through from below / the sides), top rim is a one-way floor", not g.solid_kind() and not hit.solid(2170, 1184 + 40) and not hit.solid(2170, 1184) and hit.oneway_floor(2170, 1184 - 48) and not hit.oneway_floor(2170, 1184 + 48) and not hit.oneway_floor(2170 + 60, 1184 - 40))
 	var p := Player.new()
 	p.hit = hit
+	# Isolate the carry from player physics. set_physics_process(false) is not enough here: _init runs before the root enters the tree, and
+	# READY then turns physics processing back on (the player fell off the rim and landed on the bell late). A disabled node gets no physics.
+	p.process_mode = Node.PROCESS_MODE_DISABLED
 	root.add_child(p)
-	p.set_physics_process(false)   # isolate the carry from player physics
 	so.players.append(p)
 	p.fx = 2170.0
 	p.fy = 1184.0 - 48.0
