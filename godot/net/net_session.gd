@@ -61,6 +61,7 @@ var start_seed := 0               # sent with START so every console draws the s
 var in_team := false              # client: WELCOME received
 var _loops := {}                  # remote copies' looping cues (SOUND_LOOP): slot * LOOP_KEY + owner's handle id -> the AudioStreamPlayer2D here
 var _gone := {}                   # peers that left during a stage (slots stay until the team is back in the lobby)
+var _announced := {}              # peers whose leave this console has shown (_member_gone)
 var _ping_t := 0.0
 var _closed := false
 var own_loot := {}                # chest -> item id this console's player rolled when someone else opened it (tests, debug)
@@ -847,9 +848,9 @@ func _on_packet(from: int, m: Array) -> void:
 					session.survival_host_ended()   # message 7 only releases the client; it keeps its OWN result (0x8247d3a0, SURVIVAL.md "Round end")
 				else:
 					session.end_remote(int(m[1]))
-		GONE:   # Survival: a member left (the host knows first); clients need it for the "fewer than 2 members" and the time-up rules
-			if not is_host() and int(m[1]) >= 0 and int(m[1]) < roster.size():
-				_gone[int(roster[int(m[1])][R_PEER])] = true
+		GONE:   # [slot]: a member left (the host knows first)
+			if not is_host() and packet_ok(m, 2, [1]) and int(m[1]) >= 0 and int(m[1]) < roster.size() and int(m[1]) != local_slot:
+				_member_gone(int(roster[int(m[1])][R_PEER]))
 		SCORE:
 			_score_apply(m)
 			if is_host():
@@ -1065,24 +1066,40 @@ func _on_peer_left(id: int) -> void:
 		if is_host():
 			_lobby_remove(id, "")
 		return
-	_gone[id] = true
-	vis.drop(slot_of(id))
-	_loops_stop(slot_of(id))   # its loops end with it (clients are told below)
-	if is_host() and net != null and slot_of(id) >= 0:
-		_loop_gone(slot_of(id))
-	if StageSession.survival() and is_host() and net != null:
-		_send_members([GONE, slot_of(id)])
-	for i in roster.size():
-		if int(roster[i][R_PEER]) == id and i < players.size() and is_instance_valid(players[i]):
-			players[i].visible = false   # host: the copy stays out of the way (gap: slot freeing, -4 rule for the host side)
-			print("net: peer %d (slot %d) left" % [id, i])
+	var slot := slot_of(id)
+	if is_host() and net != null and slot >= 0:   # a client's only link is the host: tell the others (0x8247d450 on every console)
+		for r in roster:
+			var peer := int(r[R_PEER])
+			if peer != 1 and peer != id and not _gone.has(peer):
+				net.send(peer, [GONE, slot])
+	_member_gone(id)
 	if is_host() and is_instance_valid(session) and session.coop and session.result == 0 and not StageSession.survival() and session.all_dead():
 		session.end(-2)   # the exe asks every frame (0x825950b0 -> 0x8245cf08): the team left behind may already be down
 
-func _loop_gone(slot: int) -> void:   # host: tell the other clients that this slot's loops are over
-	for r in roster:
-		if int(r[R_PEER]) != 1 and int(r[R_PEER]) != int(roster[slot][R_PEER]):
-			net.send(int(r[R_PEER]), [SOUND_LOOP, slot, -1, false, "", 0.0, 0.0])
+# A member left the stage, on this console: out of the team, its sounds and visuals end, the bubble "%s has left the team." (message 0x116, text 16/372)
+# over its copy; the copy is hidden when the bubble's line is over (ours: the exe keeps the object, INFERRED).
+func _member_gone(id: int) -> void:
+	_gone[id] = true
+	var slot := slot_of(id)
+	if slot < 0 or _announced.has(id):
+		return
+	_announced[id] = true
+	vis.drop(slot)
+	_loops_stop(slot)
+	print("net: peer %d (slot %d) left" % [id, slot])
+	if slot >= players.size() or not is_instance_valid(players[slot]):
+		return
+	var copy: Player = players[slot]
+	if not copy.is_inside_tree():
+		copy.visible = false
+		return
+	var nm := str(roster[slot][R_NAME]) if roster[slot].size() > R_NAME else "Player"
+	PhraseBubble.show_for(copy, "%s has left the team." % nm)
+	var id_of_copy := copy.get_instance_id()
+	copy.get_tree().create_timer(PhraseBubble.LIFE).timeout.connect(func() -> void:
+		var p = instance_from_id(id_of_copy)
+		if p != null:
+			p.visible = false)
 
 func _on_lost() -> void:
 	_loops_stop()
@@ -1523,6 +1540,7 @@ func return_to_lobby() -> void:
 			if i > 0:
 				roster.remove_at(i)
 		_gone.clear()
+		_announced.clear()
 		_broadcast_roster()
 
 func shutdown() -> void:   # drop the connection now (the screens call it when they leave the online flow)
