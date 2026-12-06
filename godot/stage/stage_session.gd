@@ -224,13 +224,13 @@ func _on_enemy_died(e) -> void:
 	_drop_item(e, rec)
 	_drop_soul(e, rec)
 
-# Item drop roll (0x82242f18, docs/COMBAT.md): the LOCAL player's LCK and Thief Ring count (stat 0x0e), not the killer's.
+# Item drop roll (0x82242f18, docs/COMBAT.md): the LOCAL player's LCK, Thief Ring count (stat 0x0e) and character kind, not the killer's.
 # Spawns a Pickup with flags 4 (0x82377e78) at the enemy; spawn frame INFERRED (here: when `died` fires).
 func _drop_item(e: Node2D, rec: Dictionary) -> void:
 	var p := local_player()
 	if p == null:
 		return
-	var id := item_drop(rec, randi(), randi(), soul_lck(p), thief_rings(p), SOMA_KIND)
+	var id := item_drop(rec, randi(), randi(), soul_lck(p), thief_rings(p), char_kind(p))
 	if id <= 0:
 		return
 	var parent: Node = e.get_parent() if e.is_inside_tree() else null
@@ -247,7 +247,9 @@ func _drop_item(e: Node2D, rec: Dictionary) -> void:
 	if objects != null:
 		objects.pickups.append(pk)
 
-const SOMA_KIND := 1   # character kind for the permission check 0x823c98b0
+static func char_kind(p: Object) -> int:   # kind of the permission check 0x823c98b0 = the player's current character id (DLL vt+0x240)
+	var d = p.get("def")
+	return int(d.char_id) if d != null else 1
 
 static func thief_rings(p: Object) -> int:
 	var st = p.get("equip_stat")
