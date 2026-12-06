@@ -1,7 +1,7 @@
 # bell (church bell platform, class 4, vtable 0x821e5a08), docs/gimmicks/bell.md. No params.
 # 3 static solid polygons (table 0x821d7798, offsets from x, y): crown and two lips. A new contact (landing) while idle starts a swing:
 # dir = side of the contact vs the bell centre, SE 0x104, t += 1.25 dt (0.8 s), draw angle = sin(pi t) * dir * 5 deg.
-# INFERRED: contact = a player standing on one of the polygons; contact right of centre -> dir +1. SE 0x104 SE_GM_CHURCH_CHIME at (x, y) when a swing starts.
+# Contact = a player standing on one of the polygons (INFERRED); contact x > bell x -> exe dir -1 (clockwise on screen) = Godot dir +1; equal -> counter-clockwise (fix 3, strict compare). SE 0x104 SE_GM_CHURCH_CHIME at (x, y) when a swing starts.
 # Draw: layer 3, depth [0x82921b18] = 20000.0 (read 2026-11-16): in front of the players (15000+) and enemies (10000), DrawOrder.layer_depth(3, 20000.0).
 class_name GimmickBell extends StageMover
 const POLYS := [[Vector2(-18, -33), Vector2(-32, -19), Vector2(30, -19), Vector2(17, -33)],
@@ -60,7 +60,7 @@ func update(dt: float, players: Array) -> void:
 		if not on.is_empty() and not touched:
 			swinging = true
 			t = 0.0
-			dir = 1 if on[0].fx >= position.x else -1
+			dir = 1 if on[0].fx > position.x else -1
 			rings += 1
 			SePlayer.play(SE_CHIME, position)   # SE_GM_CHURCH_CHIME 0x104 at the bell
 		touched = not on.is_empty()

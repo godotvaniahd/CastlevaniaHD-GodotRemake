@@ -76,6 +76,11 @@ func _init() -> void:
 			th.check("%s: guillotine top = y + 40" % tag, gg[0].top == 2768.0 + 40.0, "D=%s ceil=%s floor=%s" % [gg[0].max_drop, gg[0].ceiling_y, gg[0].floor_y])
 		if pk.size() > 0:
 			th.check("%s: pocky top = y" % tag, pk[0].top == 1664.0, "D=%s" % pk[0].max_drop)
+		var snap_ok := true
+		for c in gg + eg + pk:   # fix 7: ceiling / floor = the exe snap helpers with limit 0
+			var yy := int(c.top - c._top_offset())
+			snap_ok = snap_ok and c.ceiling_y == float(so.snap_ceil(int(c.x0), yy, 0)) - 1.0 and c.floor_y == float(so.snap_floor(int(c.x0), yy + 16, 0))
+		th.check("%s: every 00_04 ceiling uses snap_ceil(x, y, 0) - 1 / snap_floor(x, y + 16, 0)" % tag, snap_ok)
 		so.queue_free()
 	# ---- ceilingGuillotine cycle (synthetic, D = 200)
 	var g: GimmickCeilingGuillotine = _synth(GimmickCeilingGuillotine, 1, 0.5)

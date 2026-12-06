@@ -55,7 +55,7 @@ func _run() -> void:
 	th.check("flakes stay near the area", inside)
 	# mode 0 drift: the camera moving right by 10 px moves a class-0 flake 10 px left and a class-1 flake 9 px left (zoom 1)
 	a._physics_process(1.0 / 60.0)
-	root.canvas_transform = Transform2D(0.0, Vector2(-10, 0))   # view top-left moves +10 in the world
+	root.canvas_transform = Transform2D(0.0, Vector2(-10, -10))   # view top-left moves (+10, +10) in the world
 	var fa: Dictionary = a.flakes[0]
 	fa.k = 0
 	fa.v = Vector2.ZERO
@@ -64,9 +64,12 @@ func _run() -> void:
 	fb.v = Vector2.ZERO
 	var xa: float = fa.p.x
 	var xb: float = fb.p.x
+	var ya: float = fa.p.y
+	var yb: float = fb.p.y
 	a._physics_process(1.0 / 60.0)
 	root.canvas_transform = Transform2D.IDENTITY
 	th.check("drift against the scroll: class 0 -10 px, class 1 -9 px", absf(fa.p.x - (xa - 10.0)) < 0.01 and absf(fb.p.x - (xb - 9.0)) < 0.01, str([fa.p.x - xa, fb.p.x - xb]))
+	th.check("drift y with the camera, no class factor: a (+10, +10) camera step moves class 0 by (-10, +10), class 1 by (-9, +10)", absf(fa.p.y - (ya + 10.0)) < 0.01 and absf(fb.p.y - (yb + 10.0)) < 0.01, str([fa.p.y - ya, fb.p.y - yb]))
 	so.queue_free()
 	await physics_frame
 	th.finish()

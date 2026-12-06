@@ -42,4 +42,17 @@ func _init() -> void:
 	th.check("SE 0x104 SE_GM_CHURCH_CHIME when the swing starts", SePlayer.cue(0x104) != "" and SePlayer.cue(0x104) in SePlayer.played, SePlayer.cue(0x104))
 	for i in 60: await physics_frame
 	th.check("0.8 s swing then idle, no re-ring while still standing", not b.swinging and b.rings == 1, "%d" % b.rings)
+	# fix 3: swing sign by the contact x (strict): x + 4 -> +, x - 4 -> -, exactly x -> -
+	var signs := []
+	for dx in [4.0, -4.0, 0.0]:
+		b.swinging = false
+		b.touched = false
+		p.fx = b.position.x + dx
+		p.fy = b.position.y - 33
+		p.on_ground = true
+		b.update(1.0 / 60.0, [p])
+		var started: bool = b.swinging
+		b.t = 0.5
+		signs.append(signf(sin(PI * b.t) * b.dir) if started else 0.0)
+	th.check("swing sign: contact x + 4 / x - 4 / exactly x = +, -, -", signs == [1.0, -1.0, -1.0], str(signs))
 	th.finish()

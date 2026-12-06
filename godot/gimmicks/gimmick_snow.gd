@@ -6,7 +6,7 @@
 #   mode 1: layer 5 (FRONT, in front of everything). Draw: untextured quads, vertex alpha = flake alpha.
 # Flake init 0x823a70f0 / step 0x823a6df8 / corners 0x823a7228 (read 2026-11-14, docs "RE pass 2"): a 1 x 1 square (mode 0: zoom px), velocity (a, b) added every FRAME
 # (a = frand(-0.3, 0.3), b = frand(-1.2, -0.3), y up), rotation += c dt (c = frand(-0.3, 0.3)), alpha fades in at 2 / s to 0.7, the flake leaves the area when y <= y0 - h or
-# x <= x0 / x >= x0 + w and fades out at 5 / s, then is re-placed; mode 0 flakes (drift class k = rand(0, 2)) also move with the camera by (1 - 0.1 k) x zoom (against the scroll).
+# x <= x0 / x >= x0 + w and fades out at 5 / s, then is re-placed; mode 0 flakes (drift class k = rand(0, 2)) also move with the camera: x by (1 - 0.1 k) x zoom against the scroll, y by zoom with the camera (no class factor).
 # Placement y = frand(10, 20) above the area top (y up). Draw depth 100 on the layer (BG2 for mode 0, FRONT for mode 1), colour white (shader name dchd_constant_color, INFERRED).
 class_name GimmickSnow extends Node2D
 
@@ -89,7 +89,8 @@ func _physics_process(dt: float) -> void:
 		f.p += Vector2(f.v.x, -f.v.y) * FPS * dt   # y up -> y down
 		f.rot = wrapf(f.rot + f.spin * dt, -PI, PI)
 		if f.k != 2:   # the screen snow follows the world: against the scroll, class k moves (1 - 0.1 k) of it
-			f.p -= cam * (1.0 - DRIFT_STEP * f.k)
+			f.p.x -= cam.x * (1.0 - DRIFT_STEP * f.k)   # exe 0x823a6850: dx = -(cx - prev), dy = cy - prev with cy y-up: x against the scroll, y with the camera (no class factor)
+			f.p.y += cam.y
 		match int(f.st):
 			0:
 				f.alpha += FADE_IN * dt

@@ -5,7 +5,7 @@
 # rises at 80 px/s, waits 1.0 s, re-arms. One neutral hurt box (flags 0x30081, power 10 = 10 % max HP, re-hit 0.5 s) from arming on; no solid box; not breakable.
 # Subclass hooks (the exe's vtable slots): _top_offset (+0xac), _flags (+0xb0), _pose (+0xa0, the region box), _on_armed (+0x78), _on_fall_start (+0x7c),
 # _on_land1 (+0x80), _on_land2 (+0x84), _on_rise_start (+0x88), _on_rise_end (+0x8c), _on_rearmed (+0x90).
-# snapCeil / snapFloor third argument 0 = no search limit (read from 0x82377178 / 0x82377208, CONFIRMED); the surface height is INFERRED as in StageObjects.snap_floor. The update gap (states 0 / 1 take two steps before the
+# snapCeil / snapFloor third argument 0 = no search limit (read from 0x82377178 / 0x82377208, CONFIRMED); the surface heights are the exe helpers StageObjects.snap_ceil / snap_floor with limit 0 (fix 7, 2026-12-06). The update gap (states 0 / 1 take two steps before the
 # timer starts counting) is kept.
 class_name GimmickCeiling extends Node2D
 
@@ -64,8 +64,8 @@ static func _make(so: Node, o: Dictionary, g: GimmickCeiling) -> GimmickCeiling:
 	var ceil_y := y
 	var floor_y := y + 16
 	if "hit" in so and so.hit != null:
-		ceil_y = _snap_ceil_free(so.hit, int(o.x), y)
-		floor_y = _snap_floor_free(so.hit, int(o.x), y + 16)
+		ceil_y = so.snap_ceil(int(o.x), y, 0)
+		floor_y = so.snap_floor(int(o.x), y + 16, 0)
 	g.ceiling_y = float(ceil_y) - 1.0
 	g.floor_y = float(floor_y)
 	g.max_drop = g.floor_y - g.top
@@ -84,20 +84,6 @@ static func _make(so: Node, o: Dictionary, g: GimmickCeiling) -> GimmickCeiling:
 		so.bones.append(g)
 	g._load()
 	return g
-
-# snapFloor 0x82377178 / snapCeil 0x82377208 with limit 0 (the ceiling classes): no distance limit, the search runs to the stage edge (limit != 0 stops after
-# that many px: StageObjects.snap_floor / snap_ceil use 64). Result = the solid tile's top (floor) / bottom (ceiling): same INFERRED surface as those.
-static func _snap_floor_free(hit, x: int, y: int) -> int:
-	for ty in range(y >> 4, hit.h):
-		if hit.type_at(x >> 4, ty) != 0:
-			return ty * 16
-	return y
-
-static func _snap_ceil_free(hit, x: int, y: int) -> int:
-	for ty in range(y >> 4, -1, -1):
-		if hit.type_at(x >> 4, ty) != 0:
-			return ty * 16 + 16
-	return y
 
 static func _s32(v) -> int:
 	var n := int(v) & 0xffffffff

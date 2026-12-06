@@ -201,11 +201,11 @@ func snap_floor(x: int, y: int, maxdist := 0x40) -> int:
 func snap_floor_bottom(x: int, y: int) -> int:
 	return snap_floor(x, y, 0)
 
-# snapCeil 0x82377208(x, y, maxdist): steps y' = y, y - 16, ... down to max(0, y - maxdist) (4 probes for 0x40) with the ceiling probe 0x823c29c8 (StageHit.ceil_ofs); the first non-zero p returns y' + p.
+# snapCeil 0x82377208(x, y, maxdist; 0 = limit 0): steps y' = y, y - 16, ... down to max(0, y - maxdist) (4 probes for 0x40) with the ceiling probe 0x823c29c8 (StageHit.ceil_ofs); the first non-zero p returns y' + p.
 func snap_ceil(x: int, y: int, maxdist := 0x40) -> int:
 	if hit == null:
 		return y
-	var limit := maxi(0, y - maxdist)
+	var limit := maxi(0, y - maxdist) if maxdist != 0 else 0   # limit 0 = no clamp, probes up to the map top
 	var yy := y
 	while yy > limit:
 		var p := hit.ceil_ofs(x, yy)
