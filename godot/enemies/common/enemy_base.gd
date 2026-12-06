@@ -60,7 +60,7 @@ var sf: SpriteFrames
 var rng := RandomNumberGenerator.new()
 var _first := true
 # Online copy of a host-owned enemy (net/net_session.gd, docs/COOP.md "Prototype"): no AI or movement here, the fields come from the host's
-# net_snapshot(); player hits go to the host through net_hit(enemy, power, flags). Solo never sets it.
+# net_snapshot(); player hits go to the host through net_hit(enemy, power, flags, net_hit_info()) (forward_hit). Solo never sets it.
 var puppet := false
 var own_hit := false              # the LAST hit on this enemy was this console's own player's = who gets the kill credit when it dies (M5/35 MA-2; exe: the recorded attacker `+0x23c` is a player with `+0x930==1`, docs/NETCODE.md 4 "Kill credit")
 var remote_hitter := -1           # slot of the other member whose hit was the last one (host only), -1 = own player or no hit
@@ -284,12 +284,47 @@ func mark_hit() -> void:
 	own_hit = remote_slot < 0
 	remote_hitter = remote_slot
 
+# Online client: a hit on a puppet goes to the host with what the attack walk marked for it (HitCheck.mark_part / mark_attack), and the host's
+# copy runs the class's own hit rule on that part (apply_net_hit). The exe runs the hit rule on the attacker's console and pools only the HP
+# result once a second (ch 3, NETCODE.md 4; Gergoth applies the sum itself at 0x8228fd28 with the 50 % floor, Menace at 0x8229e898; leg / weak
+# part rules stay on the attacker's side), so the host applying the client's hit with its part gives the same HP and part outcome.
+# EVERY receive_hit override must start with `if puppet: return forward_hit(power, flags)` before it reads or clears hit_part or touches HP
+# (docs/COOP.md "What a full enemy port must replicate"; tests/net/puppet_hit_forward_test.gd checks every enemy script).
+func forward_hit(power: float, flags: int) -> float:
+	if removed or hp <= 0.0:
+		return 0.0
+	mark_hit()
+	return net_hit.call(self, power, flags, net_hit_info()) if net_hit.is_valid() else 0.0
+
+# [part, attacker centre, knock speed, attacker region vector] of the coming hit; the part is consumed like the class's own receive_hit does.
+func net_hit_info() -> Array:
+	var part := -1
+	if "hit_part" in self:
+		part = int(get("hit_part"))
+		set("hit_part", -1)
+	var from: Vector2 = get("hit_from") if "hit_from" in self else Vector2.INF
+	var knock: float = get("hit_knock") if "hit_knock" in self else 0.0
+	var vec: Vector2 = get("hit_vec") if "hit_vec" in self else Vector2.ZERO
+	return [part, from, knock, vec]
+
+# Host: a client's forwarded hit (NetSession HIT). Restores the part and attacker record the client's walk marked, then the normal hit.
+static func apply_net_hit(e: EnemyBase, power: float, flags: int, info: Array = [], attacker: Node2D = null) -> float:
+	if info.size() >= 4:
+		HitCheck.mark_part(e, int(info[0]))
+		var from: Vector2 = info[1]
+		var vec: Vector2 = info[3]
+		if from != Vector2.INF or vec != Vector2.ZERO:
+			HitCheck.mark_attack(e, from, float(info[2]), vec, attacker)
+		elif attacker != null and "hit_attacker" in e:
+			e.hit_attacker = attacker
+	return e.receive_hit(power, flags)
+
 # vt+0x30 hit received. Returns damage dealt. Player attack hooks are not wired yet.
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
 	if removed or hp <= 0.0:
 		return 0.0
+	if puppet: return forward_hit(power, flags)   # online copy: the host applies the damage
 	mark_hit()
-	if puppet: return net_hit.call(self, power, flags) if net_hit.is_valid() else 0.0   # online copy: the host applies the damage
 	var d := CvDamage.player_hits_enemy(power, flags, def, max_hp, resist, dragon_helm, berserker, petrified)
 	hp = clampf(hp - d, 0.0, max_hp)
 	if int(d) > 0:   # 0x82246df0: hit spark + sound + damage number for every damaging hit (docs/ENEMY_AI.md "Hit feedback", COMBAT.md "Hit spark")

@@ -846,6 +846,7 @@ func _init_legs() -> void:
 func _break_legs() -> void:
 	_legs_h._break_legs()
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	if not removed and hp > 0.0:
 		mark_hit()
 	return _legs_h.receive_hit(power, flags, dragon_helm, berserker)

@@ -871,11 +871,16 @@ func _on_packet(from: int, m: Array) -> void:
 		HIT:
 			if not is_host() or objs == null:
 				return
+			if not packet_ok(m, 4, [1, 2, 3]):
+				return
 			var es := objs.all_enemies()
 			var i := int(m[1])
 			if i >= 0 and i < es.size():
-				EnemyBase.remote_slot = slot_of(from)   # this member's hit: if it kills, it is not the host's kill (MA-2)
-				var d: float = es[i].receive_hit(float(m[2]), int(m[3]))
+				var slot := slot_of(from)
+				EnemyBase.remote_slot = slot   # this member's hit: if it kills, it is not the host's kill (MA-2)
+				var info: Array = m[4] if m.size() > 4 and m[4] is Array and _hit_info_ok(m[4]) else []   # the part / attacker record its walk marked (forward_hit)
+				var who: Node2D = players[slot] if slot >= 0 and slot < players.size() else null
+				var d: float = EnemyBase.apply_net_hit(es[i], float(m[2]), int(m[3]), info, who)
 				EnemyBase.remote_slot = -1
 				net.send(from, [HIT_DONE, i, d, int(m[3])])
 		HIT_DONE:
@@ -1072,9 +1077,14 @@ func _apply_player(m: Array) -> void:
 		session.end(-2)   # run end when every player is dead (COOP.md "Run end"); the host owns the result
 
 # ---- hits: a client's attack touched a puppet (EnemyBase.receive_hit -> here). The host applies it; damage 0 here, the HP comes back.
-func _forward_hit(e: EnemyBase, power: float, flags: int) -> float:
-	net.send(1, [HIT, objs.all_enemies().find(e), power, flags])
+# HIT = [index, power, flags, [part, attacker centre, knock speed, attacker region vector]] (EnemyBase.net_hit_info): the host's copy gets the same
+# part (Gergoth legs, Menace weak points, shields) and attacker record as the client's copy would have.
+func _forward_hit(e: EnemyBase, power: float, flags: int, info: Array = []) -> float:
+	net.send(1, [HIT, objs.all_enemies().find(e), power, flags, info])
 	return 0.0
+
+static func _hit_info_ok(a: Array) -> bool:   # packet guard of the HIT record (a malformed one is dropped, the hit still applies without a part)
+	return a.size() >= 4 and typeof(a[0]) == TYPE_INT and a[1] is Vector2 and (typeof(a[2]) == TYPE_FLOAT or typeof(a[2]) == TYPE_INT) and a[3] is Vector2
 
 func _hit_feedback(i: int, d: float, flags: int) -> void:   # the attacker's own screen: number, spark, sound, Grimoire count (EnemyBase.receive_hit)
 	var es := objs.all_enemies() if objs != null else []

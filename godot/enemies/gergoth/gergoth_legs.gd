@@ -76,6 +76,7 @@ func _leg_damage(d_full: float, flags: int, power: float, part: int, dragon_helm
 
 # Player hit (0x82290dd8 path): the phase rule keeps HP at 50 % or more until the floor break. Otherwise the same as EnemyBase.receive_hit.
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if own.puppet: return own.forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	if own.removed or own.hp <= 0.0:
 		return 0.0
 	var d := CvDamage.player_hits_enemy(power, flags, own.def, own.max_hp, own.resist, dragon_helm, berserker, own.petrified)

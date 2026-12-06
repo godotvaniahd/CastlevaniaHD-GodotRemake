@@ -965,6 +965,7 @@ func _mult(part: int) -> float:
 
 # vt+0x30 0x822a98a8: a hit on a live weak part reduces the part HP and the boss HP (DEF 0 once awake, x3 / x2 / x2); everything else deals 1.
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	if removed or hp <= 0.0:
 		return 0.0
 	mark_hit()
