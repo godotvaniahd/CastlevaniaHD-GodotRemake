@@ -4,9 +4,9 @@
 # Terrain: y >= 42 uses a body mover (box half 21, floor probe x offset -0.2 x 21 sign, approximation of 0x82484eb0 as in EnemyYorickSkull); above y 42 every frame
 # is a flat contact (tile 3), so factor 1.0 there.
 # Appear state: palette shifts 5 (0.1 s) then 6 (0.1 s) on every pixel (part shift 2 + int(10 x clock), clock starts 0.3), then the plain palette (fix 10).
-# SE 0x101: not a loop wave (instance limit 1): the cue is restarted whenever no instance plays while rolling on the ground, stopped in the air and at the break (fix 11; repeat INFERRED).
+# SE 0x101: one play of a non-loop cue per ground contact (handle kept in +0x194), stopped in the air and at the break (fix 12).
 # Break pieces: one per part of OPD frame 10 via RockPieces.burst_parts (fix 9).
-# Gaps: the 0.5 s re-hit is one gate for all players (the exe keeps it per player); the dust puffs use the p_com00 m_smoke0 anim with INFERRED drift.
+# Gaps: the 0.5 s re-hit is one gate for all players (the exe keeps it per player); the landing dust is the exe positional puff emitter (PlayerDust.spawn_at, fix 13).
 class_name RockBoulder extends Node2D
 const DIR := "res://assets/gimmicks/paobj"
 const R := 21.0                 # region radius, probe offset 0x821c4518
@@ -204,15 +204,10 @@ func _update(dt: float) -> void:   # 0x82509048
 	if state == 5:
 		_remove()
 
-# SE 0x101 (fix 11): instance limit 1; restart the cue when no instance plays (the exe restarts it while its handle is 0).
+# SE 0x101 (fix 12): one play of a non-loop cue per ground contact; the handle is kept until a stop (air, break, removal), no replay.
 func _roll_se() -> void:
-	if roll_handle != null and is_instance_valid(roll_handle):
-		if roll_handle.playing:
-			return
-		SePlayer.stop(roll_handle)
-		roll_handle = null
-	elif rolling_sound and not SePlayer.enabled:
-		return   # audio off: no handle to watch, one play per ground stretch
+	if rolling_sound:
+		return
 	roll_handle = SePlayer.play_loop(SE_ROLL, position)
 	rolling_sound = true
 
@@ -245,14 +240,9 @@ func _remove() -> void:
 		get_parent().bones.erase(self)
 	queue_free()
 
-# Landing dust 0x825099d8: p_com00 m_smoke0 (anim 0x38) at the boulder's bottom; kind 5 = a pair spreading both ways, kind 0 = one puff. Drift INFERRED.
+# Landing dust 0x825099d8: the positional puff emitter (PlayerDust.spawn_at) at the boulder's bottom (x, y + 21); kind 5 = a pair spreading both ways, kind 0 = one puff.
 func _dust(kind: int) -> void:
-	var at := position + Vector2(0, R)
-	var n := 2 if kind == 5 else 1
-	for i in n:
-		var f := FxSprite.spawn(get_parent(), 0x38, at)
-		if f != null:
-			f.vel = Vector2((-1.0 if i == 0 else 1.0) * 12.0 if kind == 5 else dir0 * -6.0, -6.0)
+	PlayerDust.spawn_at(get_parent(), position + Vector2(0, R), kind, dir0, 1.2, 1.5)
 
 # ---- player hit region (vt+0x78 0x82508fa0): circle r 21, flags 0x30001, power 10, only in states 1 / 2 ----
 func hit_rects() -> Array:

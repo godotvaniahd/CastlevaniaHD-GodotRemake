@@ -20,6 +20,12 @@ var made := 0
 var timer := 0.0
 var puffs: Array = []   # {x, y, o, yo, vx, vy, scale, alpha, flip (0 / 2), t, start}
 var life := 0.0         # L: the anim length in seconds
+# Positional emitter (exe ctor 0x8222f020, Rock landing dust): fixed point, no owner, spawn direction, own scale range.
+var positional := false
+var point := Vector2.ZERO
+var dir_x := 0.0
+var scale_lo := 0.8
+var scale_hi := 1.0
 
 ## Make the emitter on `who`: `data` = {kind, count, interval, alpha} like the exe's data block (count 0 -> 5).
 static func spawn(who: Player, p_kind: int, p_count := 5, p_interval := 0.04, p_alpha := 0.7) -> PlayerDust:
@@ -41,6 +47,28 @@ static func spawn(who: Player, p_kind: int, p_count := 5, p_interval := 0.04, p_
 	who.add_child(d)
 	return d
 
+## Positional emitter (0x8222f020): `p_kind` 5 = 2 puffs, else 1; interval 0 (one puff per frame), alpha 0.7, no owner-state fade, scale frand(lo, hi);
+## `p_dir_x` < 0 flips a kind-0 puff. Added under `parent` (freed with it), frees itself after the last puff.
+static func spawn_at(parent: Node, p_point: Vector2, p_kind: int, p_dir_x: float, p_scale_lo := 1.2, p_scale_hi := 1.5) -> PlayerDust:
+	if parent == null or not Dust._load():
+		return null
+	var d := PlayerDust.new()
+	d.positional = true
+	d.point = p_point
+	d.dir_x = p_dir_x
+	d.kind = p_kind
+	d.count = 2 if p_kind == 5 else 1
+	d.interval = 0.0
+	d.alpha0 = 0.7
+	d.scale_lo = p_scale_lo
+	d.scale_hi = p_scale_hi
+	d.top_level = true
+	d.z_index = DrawOrder.EFFECT
+	d.material = Dust._mat
+	d.life = d._anim_seconds()
+	parent.add_child(d)
+	return d
+
 func _anim_seconds() -> float:
 	var n := "a%03d" % ANIM
 	var t := 0.0
@@ -59,7 +87,7 @@ func _feet() -> Vector2:   # owner body-rect bottom centre (0x82448998)
 	return Vector2(r.get_center().x, r.end.y)
 
 func _physics_process(dt: float) -> void:
-	if owner_player == null or not is_instance_valid(owner_player):
+	if not positional and (owner_player == null or not is_instance_valid(owner_player)):
 		queue_free()
 		return
 	if not stopped:
@@ -77,7 +105,7 @@ func _physics_process(dt: float) -> void:
 	queue_redraw()
 
 func _emit(k: int) -> void:
-	var f2 := owner_player.facing < 0
+	var f2 := dir_x < 0.0 if positional else owner_player.facing < 0
 	var o := randf_range(1.0, 3.0)
 	var flip := 2 if f2 else 0
 	var vx := randf_range(2.0, 4.0)
@@ -91,9 +119,9 @@ func _emit(k: int) -> void:
 			o = 2.0 * randf_range(1.0, 3.0)
 			flip = 2
 		vx = 4.0 * randf_range(2.0, 4.0)
-	var at := _feet()
+	var at := point if positional else _feet()
 	puffs.append({"x": at.x, "y": at.y, "o": o, "yo": randf_range(-0.2, 0.0), "vx": vx, "vy": randf_range(-8.0, -4.0),
-		"scale": randf_range(0.8, 1.0), "alpha": alpha0, "a0": alpha0, "flip": flip, "t": 0.0, "start": randf_range(0.0, life)})
+		"scale": randf_range(scale_lo, scale_hi), "alpha": alpha0, "a0": alpha0, "flip": flip, "t": 0.0, "start": randf_range(0.0, life)})
 
 func _step_puff(p: Dictionary, dt: float) -> void:   # 0x8222faf0
 	p.t = float(p.t) + dt

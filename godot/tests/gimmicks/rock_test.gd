@@ -184,4 +184,71 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	th.check("roll loop SE stopped when the boulder is freed", not is_instance_valid(rh) or rh.is_queued_for_deletion())
+	# ---- fix 12: SE 0x101 once per ground contact; fix 13: positional landing dust; fix 14: strong hit ----
+	var lw := _world()   # a ledge: the floor of tiles x >= 20 is 4 rows lower (row 24)
+	for y in range(20, 24):
+		for x in range(20, 59):
+			lw.data[(y * 60 + x) * 2 + 1] = 0
+	var so3 := StageObjects.new()
+	so3.hit = lw
+	root.add_child(so3)
+	var bq := RockBoulder.spawn(so3, Vector2(200, 150), 1)
+	bq.set_physics_process(false)
+	await process_frame
+	SePlayer.played.clear()
+	var tq := 0.0
+	while bq.state < 2 and tq < 5.0:
+		_run(bq, 1.0 / 60.0)
+		tq += 1.0 / 60.0
+	_run(bq, 0.5)
+	var roll_cue := SePlayer.cue(0x101)
+	th.check("roll SE 0x101 once after the landing", SePlayer.played.count(roll_cue) == 1, str(SePlayer.played.count(roll_cue)))
+	_run(bq, 0.5)
+	th.check("rolling on flat ground does not replay SE 0x101", SePlayer.played.count(roll_cue) == 1 and bq.rolling_sound)
+	tq = 0.0
+	var was_air := false
+	while tq < 6.0 and bq.state == 2:
+		_run(bq, 1.0 / 60.0)
+		tq += 1.0 / 60.0
+		if bq.airborne:
+			was_air = true
+		elif was_air:
+			break
+	_run(bq, 0.5)
+	th.check("rolled off the ledge and landed", was_air and bq.state == 2 and not bq.airborne, "state=%d" % bq.state)
+	th.check("SE 0x101 once more after the ledge landing", SePlayer.played.count(roll_cue) == 2, str(SePlayer.played.count(roll_cue)))
+	so3.queue_free()
+	var host := Node2D.new()
+	root.add_child(host)
+	var d5 := PlayerDust.spawn_at(host, Vector2(100, 100), 5, 1.0)
+	d5.set_physics_process(false)
+	d5._physics_process(1.0 / 60.0)
+	d5._physics_process(1.0 / 60.0)
+	th.check("kind 5: two puffs with opposite drift signs", d5.puffs.size() == 2 and int(d5.puffs[0].flip) != int(d5.puffs[1].flip), str(d5.puffs.size()))
+	var d0 := PlayerDust.spawn_at(host, Vector2(100, 100), 0, 1.0)
+	d0.set_physics_process(false)
+	d0._physics_process(1.0 / 60.0)
+	d0._physics_process(1.0 / 60.0)
+	var x0d: float = d0.puffs[0].x
+	d0._physics_process(1.0 / 60.0)
+	th.check("kind 0: one puff, dir0 +1 drifts left", d0.puffs.size() == 1 and float(d0.puffs[0].x) < x0d)
+	var all_ok := true
+	for pf in d5.puffs + d0.puffs:
+		all_ok = all_ok and float(pf.scale) >= 1.2 and float(pf.scale) <= 1.5 and absf(float(pf.a0) - 0.7) < 0.001
+	th.check("puff scale 1.2 .. 1.5, alpha 0.7", all_ok)
+	for i in 80:
+		d5._physics_process(1.0 / 60.0)
+	await process_frame
+	th.check("emitter frees itself after the anim length", not is_instance_valid(d5) or d5.is_queued_for_deletion())
+	host.queue_free()
+	var pd := Player.new()
+	root.add_child(pd)
+	pd.set_physics_process(false)
+	var dmgr := PlayerDamage.new()
+	pd.add_child(dmgr)
+	dmgr.setup(pd, StageObjects.new())
+	pd.damage = dmgr
+	pd.on_ground = true
+	pd.equip_stat.erase(0x13)
+	th.check("boulder hit on a grounded player = strong hit type 5 / 6", dmgr.resolve_hit_type(pd.position.x + 40.0, false, false, 0x30001) in [5, 6])
 	th.finish()
