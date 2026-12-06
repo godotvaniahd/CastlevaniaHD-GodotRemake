@@ -84,8 +84,10 @@ func _init() -> void:
 		for p in lv[c].session.players:
 			p.lck = 100000.0
 	var before := [_pickups(lv[0]), _pickups(lv[1])]
+	await th.wait_until(func(): return lv[0].zombie.visible and lv[1].zombie.visible, 600)   # risen: a zombie still underground cannot be hit
 	lv[0].zombie.kill()
-	await th.wait_seconds(1.5)   # the death reaches the puppet in the next snapshot
+	await th.wait_for(func(): return _pickups(lv[1]) > before[1], 400)   # the death reaches the puppet with a snapshot (at most the 2 s refresh)
+	await th.wait_seconds(2.5)   # a second replay would add a second drop
 	th.check_eq("Soma's console: no Jonathan item; Jonathan's console: one drop", [_pickups(lv[0]) - before[0], _pickups(lv[1]) - before[1]], [0, 1])
 	for n in t:
 		n.shutdown()
