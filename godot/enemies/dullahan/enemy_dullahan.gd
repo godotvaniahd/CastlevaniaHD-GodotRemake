@@ -895,13 +895,27 @@ func net_extra() -> Array:
 	return [sub, hstate, head_pos.x, head_pos.y, head_angle, head_flip, head_alpha, touched, sword, _body_region_phase,
 		motion.origin.x, motion.origin.y, motion.reference.x, motion.reference.y, motion.flags, _part_state(head), _part_state(turn_spr), pieces]
 
+## Packet guard (M10/01 audit c): the shape net_extra() sends, numbers where numbers go, piece frames inside the sheet. A malformed packet (modified client) changes nothing.
+func _extra_ok(a: Array) -> bool:
+	if not NetSession.packet_ok(a, 18, range(15)):
+		return false
+	for part: Variant in [a[15], a[16]]:
+		if not (part is Array and NetSession.packet_ok(part, 7, range(7))):
+			return false
+	if not a[17] is Array:
+		return false
+	for data: Variant in a[17]:
+		if not (data is Array and NetSession.packet_ok(data, 9, range(9))) or int(data[0]) < 0 or int(data[0]) >= jp.frames.size():
+			return false
+	return true
+
 func net_apply_extra(a: Array) -> void:
-	if a.size() < 18: return
 	_ensure_init()
-	sub = int(a[0]); hstate = int(a[1]); head_pos = Vector2(a[2], a[3])
+	if not _extra_ok(a): return
+	sub = int(a[0]); hstate = int(a[1]); head_pos = Vector2(float(a[2]), float(a[3]))
 	head_angle = float(a[4]); head_flip = bool(a[5]); head_alpha = float(a[6])
 	touched = bool(a[7]); sword = bool(a[8]); _body_region_phase = int(a[9])
-	motion.origin = Vector2(a[10], a[11]); motion.reference = Vector2i(a[12], a[13]); motion.flags = int(a[14])
+	motion.origin = Vector2(float(a[10]), float(a[11])); motion.reference = Vector2i(int(a[12]), int(a[13])); motion.flags = int(a[14])
 	for pair in [[head, a[15]], [turn_spr, a[16]]]:
 		var p: Dictionary = pair[0]
 		var data: Array = pair[1]
@@ -924,7 +938,7 @@ func net_apply_extra(a: Array) -> void:
 		var frame = jp.frames[int(data[0])]
 		s.texture = frame.tex; s.flip_h = bool(data[6]); s.flip_v = bool(data[7]); s.z_index = int(data[8])
 		s.offset = Vector2(-frame.ox - frame.w if s.flip_h else frame.ox, -frame.oy - frame.h if s.flip_v else frame.oy)
-		s.position = Vector2(data[1], data[2]); s.rotation = float(data[3]); s.modulate.a = float(data[4]); s.visible = bool(data[5])
+		s.position = Vector2(float(data[1]), float(data[2])); s.rotation = float(data[3]); s.modulate.a = float(data[4]); s.visible = bool(data[5])
 	if not incoming.is_empty():
 		for i in jp.sprites.size(): jp.detached[i] = true; jp.sprites[i].visible = false
 	motion._show_origin()

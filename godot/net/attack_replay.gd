@@ -195,6 +195,8 @@ func apply(slot: int, recs: Array) -> void:
 	max_batch = maxi(max_batch, recs.size())
 	AttackFx.mute(1)   # a copy's _ready effects are made by every console's own copy (not tagged for the VIS stream)
 	for rec in recs:
+		if not (rec is Array and NetSession.packet_ok(rec, 5, [0, 1, 2, 3]) and rec[4] is Array):
+			continue   # a malformed record (modified client) is dropped, the rest of the batch still applies
 		var f: Callable = registry.get(int(rec[1]), Callable())
 		if f.is_valid():
 			f.call(copy, rec)

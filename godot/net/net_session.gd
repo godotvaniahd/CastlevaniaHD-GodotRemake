@@ -311,8 +311,19 @@ func _pvp_hit_msg(m: Array) -> void:
 	var pt: Vector2 = Vector2(float(m[6]), float(m[7])) if m.size() > 8 and bool(m[8]) else Vector2.INF   # the reported hit point: the contact point of the attacker's region, else the body
 	replay_judge(int(m[1]), float(m[3]), int(m[4]), float(m[5]), pt)
 
+## Packet guard of the newer handlers (ATK, STAGE_END, Dullahan part sync; M10/01 audit c): `m` has at least `size` entries and each entry at `idx` is a number
+## (int / float / bool). A malformed packet from a modified client is dropped (and not relayed) instead of script-erroring the handler. The older handlers trust the peer.
+static func packet_ok(m: Array, size: int, idx: Array) -> bool:
+	if m.size() < size:
+		return false
+	for i: int in idx:
+		var t := typeof(m[i])
+		if t != TYPE_INT and t != TYPE_FLOAT and t != TYPE_BOOL:
+			return false
+	return true
+
 func _atk_msg(from: int, m: Array) -> void:   # ATK [slot, records]: the host relays above 2 consoles, every console replays the records of the others
-	if players.is_empty():
+	if players.is_empty() or not packet_ok(m, 3, [1]) or not m[2] is Array:
 		return
 	if is_host() and roster.size() > 2:
 		_relay(from, m)
@@ -596,6 +607,8 @@ func drop_member(slot: int) -> void:   # host: the peer kick; the disconnect sig
 	net.kick(peer)
 
 func _stage_end_msg(from: int, m: Array) -> void:
+	if not packet_ok(m, 4, [1, 2, 3]):
+		return
 	if is_host():
 		_relay(from, m)
 	var slot := int(m[1])

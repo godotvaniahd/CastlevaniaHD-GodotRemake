@@ -55,11 +55,12 @@ class Queue extends Node:
 
 static var _queue: Queue
 
+## The pad's queue, made and added to the tree on first use; null while there is no scene tree yet (a test's _init, tools): push / clear are no-ops then.
 static func queue() -> Queue:
 	if not is_instance_valid(_queue):
 		var tree := Engine.get_main_loop() as SceneTree
 		if tree == null or tree.root == null:
-			return Queue.new()   # no scene tree yet (a test's _init, tools): a throwaway queue that is never processed, so a push is a safe no-op
+			return null
 		_queue = Queue.new()
 		_queue.name = "RumbleQueue"
 		_queue.process_mode = Node.PROCESS_MODE_ALWAYS   # the exe reader runs every frame
@@ -70,11 +71,15 @@ static func queue() -> Queue:
 static func push(amp: float, duration: float, motor: int, shape: int, save: SaveData = null) -> void:
 	if not Controls.vibration(save if save != null else SaveData._current):
 		return
-	queue().entries.append({"motor": motor, "shape": shape, "amp": amp, "duration": duration, "elapsed": 0.0})
+	var q := queue()
+	if q != null:
+		q.entries.append({"motor": motor, "shape": shape, "amp": amp, "duration": duration, "elapsed": 0.0})
 
 # 0x825c4928: empties the pad's queue
 static func clear() -> void:
-	queue().entries.clear()
+	var q := queue()
+	if q != null:
+		q.entries.clear()
 
 # 0x824541c0(strength): the local player's hit rumble; replaces whatever is queued
 static func hit(strength: int) -> void:

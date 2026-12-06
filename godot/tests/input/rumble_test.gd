@@ -5,8 +5,31 @@ const Rumble := preload("res://input/rumble.gd")
 var th := TestHarness.new(self)
 
 
+class Errors extends Logger:   # counts engine / script errors (a no-op path must raise none)
+	var n := 0
+	func _log_error(_f: String, _file: String, _l: int, _c: String, _r: String, _en: bool, _t: int, _bt: Array[ScriptBacktrace]) -> void:
+		n += 1
+	func _log_message(_m: String, _e: bool) -> void:
+		pass
+
+
 func _init() -> void:
+	# no scene tree yet (Engine.get_main_loop() is null in _init): no queue, push / clear / hit are no-ops that make no node and raise no error (M10/01 audit b)
+	var errs := Errors.new()
+	OS.add_logger(errs)
+	var on := SaveData.new()
+	Controls.set_vibration(on, true)
+	var objects := Performance.get_monitor(Performance.OBJECT_COUNT)
+	var no_tree := Rumble.queue() == null
+	for i in 20:
+		Rumble.push(1.0, 0.25, Rumble.RIGHT, Rumble.CONSTANT, on)
+	Rumble.clear()
+	OS.remove_logger(errs)
+	var made := Performance.get_monitor(Performance.OBJECT_COUNT) - objects
 	await process_frame   # the main loop exists from the first frame on
+	th.check_eq("no tree: queue() is null", no_tree, true)
+	th.check_eq("no tree: 20 pushes + clear make no object and raise no error", [made, errs.n], [0.0, 0])
+	th.check_eq("the tree is up: the shared queue starts empty", Rumble.queue().entries.size(), 0)
 	var q := Rumble.Queue.new()
 	th.check_eq("envelopes at u = 0.25 of amp 1: constant, fade out, fade in, triangle",
 		[q.envelope(0, 1.0, 0.25), q.envelope(1, 1.0, 0.25), q.envelope(2, 1.0, 0.25), q.envelope(3, 1.0, 0.25)], [1.0, 0.75, 0.25, 0.5])
