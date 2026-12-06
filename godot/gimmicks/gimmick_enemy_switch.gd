@@ -1,7 +1,7 @@
 # enemySwitch (vtable 0x821e6118, create 0x8238eec8, ctor 0x8238ef20, Init 0x8238f070, watch step 0x8238f0a8, Update 0x8238f288, online receive 0x8238f398, send 0x8238f3c0),
 # docs/gimmicks/enemySwitch.md. Exe 0.0.2.4, CONFIRMED. Invisible: it watches the nearest live enemy in its room and, when that enemy is gone, sends the open request to its
 # children (the bossDoors of 00_10 / 00_11): mode p0 0 = 0x209, 1 = 0x20a byte 1, 2 = 0x20a byte 0 (every placement is mode 1).
-# Target search: first look after (handle % 100) x 0.01 s (handle = the set.dat object index here, INFERRED: handles are runtime values), then once per second; found -> fixed;
+# Target search: first look after (handle % 100) x 0.01 s (exe handle low 16 bits = the object pool slot (FIFO free list, session-dependent, enemySwitch.md "Reads of 2026-12-06"); the set.dat index stands in (same range)), then once per second; found -> fixed;
 # not found by the 11th try (about 10.x s after load) -> fixed with no target. Fixed target: online only the host checks; the target is dropped when it no longer exists, is
 # dying (killed / removed) -> done; no target -> done at once. Done: children messaged once, then the object removes itself.
 # Online: the host relays `done` once (net_send, the exe's 0x82377978 packet kind 1); the guests' net_recv sets done (layout M5/30, ours INFERRED).

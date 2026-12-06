@@ -7,8 +7,9 @@
 #   while growing to 1.5x and drift to x 2311 / 216 / 2280.
 # - Draw: clouds + the brightest step on the far backdrop layer (a CanvasLayer just above the _far picture, the stage picture stretched onto the screen),
 #   the silhouette (thunder_black) as a world sprite at (0, 0) in front of players and enemies.
-# INFERRED: the runtime depth globals (clouds / flash above the far picture, silhouette above the fg tiles); the stage flag 0x1000 "stage sound on" = always on;
-# stage flag 0x20 (stage intro) = the viewport camera's intro_state != 6; the rain loop (AudioStreamPlayer2D) follows the view centre (non-positional in the exe).
+# INFERRED: the runtime depth globals (clouds / flash above the far picture, silhouette above the fg tiles). Stage flag 0x1000 = the stage SE enable (CONFIRMED: every SE play entry
+# 0x82599310.. mutes without it; set at the intro start, cleared at the teardown; always on here); stage flag 0x20 = stage intro running (CONFIRMED, only reader = this flash;
+# here the viewport camera's intro_state != 6); the rain loop (AudioStreamPlayer2D) follows the view centre (non-positional in the exe).
 class_name GimmickLightningWeather extends Node2D
 
 const DIR := "res://assets/gimmicks/thunder/"
@@ -32,7 +33,7 @@ var cloud_t := CLOUD_MAX       # +0xf0
 var active := true             # +0xf4
 var rain_handle: AudioStreamPlayer2D = null   # +0xf8
 var rain_logical := false      # handle != -1
-var sound_on := true           # stage flag 0x1000 (INFERRED always on)
+var sound_on := true           # stage flag 0x1000 = stage SE enable (CONFIRMED; always on here)
 var steps: Array = []          # +0x144 list of {sub, clock, a, b, kind, sil, tex, x, y, alpha}
 var clouds: Array = []         # +0x150 {x, y, alpha (int), scale}
 var textures: Array = []
@@ -126,7 +127,7 @@ func sil_alpha() -> int:   # the largest alpha among the steps with the silhouet
 			a = int(s.alpha)
 	return a
 
-func _intro_flag() -> bool:   # stage flag 0x20 (INFERRED mapping)
+func _intro_flag() -> bool:   # stage flag 0x20 = stage intro running (CONFIRMED)
 	if intro_running.is_valid():
 		return intro_running.call()
 	var vp := get_viewport()

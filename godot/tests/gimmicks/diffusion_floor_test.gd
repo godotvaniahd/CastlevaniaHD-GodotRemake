@@ -170,5 +170,23 @@ func _run() -> void:
 	pp.land = 0
 	pp._track_exe_state(dt)
 	th.check("request starts clear", pp.exe_state == 1 and pp.exe_req_state == 0)
+	# fix 10: burst raise loop (first free row of 16, none free keeps y)
+	var sh := StageHit.new()
+	sh.w = 10
+	sh.h = 10
+	sh.data.resize(10 * 10 * 2)
+	sh.data[(5 * 10 + 2) * 2 + 1] = 3   # one solid tile row: pixel rows 80..95 at x 32..47
+	var so4 := StubSo.new()
+	root.add_child(so4)
+	var g4 := GimmickDiffusionFloor.add_to(so4, o)
+	g4.hit = sh
+	g4.burst(Vector2(40, 90), 0, 5)
+	var ys: Array = g4.pools[0].filter(func(p): return p.active).map(func(p): return float(p.y0))
+	th.check("burst point inside a solid band rises to the first free row (79), minus 0..4", ys.size() > 0 and ys.all(func(v): return v <= 79.0 and v >= 75.0), str(ys))
+	var g5 := GimmickDiffusionFloor.add_to(so4, o)
+	g5.hit = sh
+	g5.burst(Vector2(40, 95), 0, 5)
+	ys = g5.pools[0].filter(func(p): return p.active).map(func(p): return float(p.y0))
+	th.check("16 solid rows above: y unchanged (95 minus 0..4)", ys.size() > 0 and ys.all(func(v): return v <= 95.0 and v >= 91.0), str(ys))
 	pp.free()
 	th.finish()

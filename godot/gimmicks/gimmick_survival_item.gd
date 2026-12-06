@@ -5,8 +5,8 @@
 #   (x, snapFloor(x, y, 64)).
 # - Init: p1 <= 0 -> spawn at once. Update: state 0 -> 1; state 1 with no item out: timer += dt, the take flags are cleared at 0.5 x +0xec, timer >= +0xec -> spawn;
 #   with an item out: a take (message 0x217 from the pickup) -> +0xec = p2, no item out, timer 0, and p2 <= 0 -> the spawner removes itself.
-# NOT BUILT: the online take (gimmick message 0x20f kind 6 and its receive: Survival online is not built, docs "Godot fix list 3"), the Survival Item Score (o12 x 10,
-# SURVIVAL.md) which belongs to the Survival mode.
+# Online take = 0x20f -> kind 6 {object id, host byte, 0, 0}, receive only while an item is out (built: `so.act` "take" / `net_take`).
+# NOT BUILT: the Survival Item Score (o12 x 10, SURVIVAL.md) which belongs to the Survival mode.
 class_name GimmickSurvivalItem extends Node2D
 
 var item_id := 0                # +0xf0

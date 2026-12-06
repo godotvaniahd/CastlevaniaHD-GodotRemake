@@ -1,7 +1,7 @@
 # drawBridge (set.dat class 45, vtable 0x821e79b0), docs/gimmicks/drawBridge.md. Child of a `switch` (gimmick_lever.gd).
 # Hinge hard-coded (0x567, 0x4a8) = (1383, 1192); raise amount +0xec: 1 = up, 0 = down; starts raised. Collider = one solid quad built by 0x823b0f48
 # from the angle amount * pi/2 around the hinge: the hinge-tip segment, tip T = hinge - 96 (cos a, sin a) (0x821d0cc4), widened by 8 px to each side (0x821f8980)
-# with a 10 px term at the ends (0x821f89d0). INFERRED: the quad corner order is not decoded (VMX lanes), the 10 px term is applied along the axis at both ends.
+# with a 10 px term at the ends (0x821f89d0). Corners c0..c3 = H + 122 n + 8 p, H + 122 n - 4 p, H - 10 n - 4 p, H - 10 n + 8 p (0x823b0f48, CONFIRMED).
 # Lower (Update 0x823b0188): state 3 0.4 s jerk 0.977 + 0.023 (1 - t), 4 0.05 s pause then SE 0xfc loop, 5 0.6 s 0.977 cos(t pi/2) -> stop loop, SE 0xfb,
 # 6 0.25 s bounce 0.08 x tri(f) (tri peaks 0.5 at f = 0.5); raise: state 2, 1.3 s linear, SE 0xfc loop. Any switch message while idle requests the other end;
 # 0x20b to the sender at the move start, 0x20c at the end (signals started / finished -> lever lock / unlock, wired in StageObjects._link_children).
@@ -172,7 +172,7 @@ func _done(end: int) -> void:   # done-notify 0x823b0ea8
 		sender_set = false
 
 # Chain (0x823b0530): from T toward A = (1399, 1078), then from A toward B = the pulley (1423, 1054), one link every 8 sqrt 2 px while length remains
-# (the link at the segment start included, INFERRED), at most 17; link i = frame 2 + (i & 1), rotation = atan2(segment) + pi/4 in Godot's y-down sense.
+# (the link at each segment start is drawn: 0x823b0530 breaks when |segment| <= d before the draw, CONFIRMED 2026-12-06), at most 17; link i = frame 2 + (i & 1), rotation = atan2(segment) + pi/4 in Godot's y-down sense.
 func chain() -> Array:
 	var out := []
 	var ends := [CHAIN_A, PULLEY]

@@ -7,7 +7,7 @@
 # Riders = the players standing on the surface: the exe's riders are the bodies that send the room-object contact 0x204, and only the local players do (the player move step
 # 0x82457b80: point (x, feet + 1), weight 1, word = the DLL state; enemies never, STAGES.md "Room-object contact 0x204", CONFIRMED 2026-11-15). The clink (0x8238a460): each player's
 # last word (0 when it is not on the slab this frame); when the word changes and is 0x11..0x15 (the landing states) it plays 0x116 for 0x13 (hard / knock-back landing), else 0x117,
-# at the contact point; walking on (states 2 / 3) is silent. INFERRED: the rising-side lift is the floor push ("stay on the surface").
+# at the contact point; walking on (states 2 / 3) is silent. The rising side is the player's whole-pixel step-up (PLAYER_PHYSICS step 4, fix 9).
 class_name GimmickChandelier extends StageMover
 const DIR := "res://assets/gimmicks/chand"
 const HALF := 64.0               # 0x821f8af0
@@ -127,12 +127,13 @@ func tilt_step(dt: float) -> void:
 	if angle == old:
 		return
 	rotation = -angle
-	for p in riders:   # carry-down 0x8238a598 for the side that goes down; the rising side stays on the surface (floor push, INFERRED)
+	for p in riders:   # carry-down 0x8238a598 for the side that goes down; the rising side is lifted in whole pixels until its bottom row is above the slab top (the player's step-up)
 		var dx: float = p.fx - position.x
 		var down := (dx < 0.0 and angle > old) or (dx >= 0.0 and angle < old)
 		if down:
 			var d := Vector2(p.fx, p.fy).distance_to(position)
 			p.fy += d * absf(sin(angle) - sin(old))
 		else:
-			p.fy = minf(p.fy, surface_at(p.fx))
+			while int(p.fy) - 1 >= surface_at(p.fx):   # bottom row at or below the slab top: step up one pixel (fraction of fy kept)
+				p.fy -= 1.0
 		p.position = Vector2(int(floor(p.fx)), int(floor(p.fy)))

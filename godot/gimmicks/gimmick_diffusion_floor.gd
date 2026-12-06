@@ -194,13 +194,13 @@ func burst(pos: Vector2, kind: int, s: int) -> int:
 	var grp := group_of(kind)
 	if pools[grp].is_empty():
 		return 0
-	var x := int(pos.x)
-	var y := int(pos.y)
-	if hit != null:   # y is first raised out of a solid cell (tile & 3 != 0), up to 16 px (INFERRED loop shape)
-		var n := 0
-		while n < 16 and (hit.type_at(x >> 4, y >> 4) & 3) != 0:
-			y -= 1
-			n += 1
+	var x := pos.x
+	var y := pos.y
+	if hit != null:   # raise loop 0x8238d460: the first free row (type & 3 == 0) among n 0..15 above the point; none free: y stays (floats, whole rows only in the step)
+		for n in 16:
+			if (hit.type_at(int(x) >> 4, (int(y) - n) >> 4) & 3) == 0:
+				y -= n
+				break
 	var cnt := _count(kind, s)
 	var fr := 0
 	match kind:
@@ -231,12 +231,12 @@ func burst(pos: Vector2, kind: int, s: int) -> int:
 			_:
 				p.frame = LAAOB_K3[fr]
 				fr = (fr + 1) % 11
-		_start(p, kind, s, x, y - randi() % 5)
+		_start(p, kind, s, x, y - float(randi() % 5))
 		made += 1
 		spawned += 1
 	return made
 
-func _start(p: Dictionary, kind: int, s: int, x: int, y: int) -> void:   # 0x8238e1d8 + per-kind setup
+func _start(p: Dictionary, kind: int, s: int, x: float, y: float) -> void:   # 0x8238e1d8 + per-kind setup
 	p.active = true
 	p.kind = kind
 	p.age = 0.0
@@ -245,8 +245,8 @@ func _start(p: Dictionary, kind: int, s: int, x: int, y: int) -> void:   # 0x823
 	p.y0 = y
 	p.x = x
 	p.y = y
-	p.ix = x
-	p.iy = y
+	p.ix = int(x)
+	p.iy = int(y)
 	p.clock = float(randi() % 1000) * 0.001
 	p.rot = 0.0
 	p.spin = 0.0

@@ -5,7 +5,7 @@
 # - State 0 (Update 0x8239f970), once the OPD is loaded: layer, depth, start offset = max(p5, 0), frame 0, loop = 1, scale = p7, angle = p8 -> state 1 (no more updates).
 # - Draw (0x8239fa70): 0x823d31c8(part 0, anim p2, x, y, flip code, play, -1, 0): the anim loops at its own step times; identical props placed side by side run out of phase by p5.
 # No collision, no hit (not breakable: rule 9), no sound, no save, no sync.
-# INFERRED: the flip code bits (bit 2 = mirror x, bit 1 = mirror y: the part grid draw's flip mode, FACTS 0x823d46c8; no placement uses a code != 0); p5 in seconds; p8 in radians
+# Flip code bits CONFIRMED (value 1 = vertical flip, 2 = horizontal mirror, frame draw 0x823d2648; no placement uses a code != 0). INFERRED: p5 in seconds; p8 in radians
 # (Godot rotation = -p8); the depth -> z mapping (layer 2: below 15065.536 the BG bands, 15065.536..20589.8 just behind the candles, above that just in front of them).
 class_name GimmickOpdObject extends Node2D
 

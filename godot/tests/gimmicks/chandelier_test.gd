@@ -100,6 +100,28 @@ func _init() -> void:
 	c5.update(0.1, [p1])
 	var drop := Vector2(p1.fx, f0).distance_to(c5.position) * absf(sin(c5.angle) - 0.0)
 	th.check("carry-down = d x |sin new - sin old|", absf((p1.fy - f0) - drop) < 1e-3 and p1.fy > f0, "dy=%.4f want %.4f" % [p1.fy - f0, drop])
+	# fix 9: the rising side is a whole-pixel step-up, never more than ~1 px below the slab top
+	var c6 := GimmickChandelier.add_to(so, {"x": 4500, "y": 1000, "params": [0]})
+	c6.set_physics_process(false)
+	_stand(p1, c6, -62.0)
+	_stand(p2, c6, 30.0)
+	var steps_ok := true
+	var lifts := 0
+	var gap_ok := true
+	for i in 1200:
+		_stand_keep(p1, c6)
+		_stand_keep(p2, c6)
+		var fy_before := p2.fy
+		c6.update(DT, [p1, p2])
+		var dy := fy_before - p2.fy
+		if dy != 0.0:
+			lifts += 1
+			if absf(dy - roundf(dy)) > 1e-6 or dy < 0.0:
+				steps_ok = false
+		if p2.fy - c6.surface_at(p2.fx) > 2.0:
+			gap_ok = false
+	th.check("rising-side rider moves up in whole 1 px steps", lifts > 0 and steps_ok, "lifts=%d" % lifts)
+	th.check("rising-side rider stays within 2 px of the slab top (bottom row above it)", gap_ok)
 	# not riding: in the air / off the slab
 	p1.on_ground = false
 	c5.update(DT, [p1])
