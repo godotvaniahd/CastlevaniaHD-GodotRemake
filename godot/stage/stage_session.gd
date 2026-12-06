@@ -106,8 +106,9 @@ func mode_allows(mode: int) -> bool:
 func nearest_player(pos: Vector2) -> Node2D:
 	var best: Node2D = null
 	var bd := INF
-	for p in players:
-		if not is_instance_valid(p):
+	for i in players.size():
+		var p = players[i]
+		if not is_instance_valid(p) or not is_present(i):
 			continue
 		var tp: Vector2 = p.target_point() if p.has_method("target_point") else p.position
 		var d: float = pos.distance_squared_to(tp)
@@ -119,6 +120,10 @@ func nearest_player(pos: Vector2) -> Node2D:
 func is_dead(p) -> bool:
 	return p == null or p.get("dead") == true
 
+# false = the member of this slot left the session: the team list no longer holds it (0x8247d450), its copy is no target and not part of "all dead".
+func is_present(slot: int) -> bool:
+	return not in_session_fn.is_valid() or bool(in_session_fn.call(net_id(slot)))
+
 func is_skeleton(p) -> bool:
 	return SkeletonForm.is_skeleton(p)   # skeleton form after the first co-op death (stage/skeleton_form.gd, COOP.md; node meta "skeleton")
 
@@ -126,8 +131,8 @@ func is_skeleton(p) -> bool:
 func all_dead() -> bool:
 	if players.is_empty():
 		return false
-	for p in players:
-		if not is_dead(p) and not is_skeleton(p):
+	for i in players.size():
+		if is_present(i) and not is_dead(players[i]) and not is_skeleton(players[i]):
 			return false
 	return true
 

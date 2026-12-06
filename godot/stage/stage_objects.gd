@@ -1271,8 +1271,9 @@ func _retarget() -> void:
 		return
 	var ps: Array = []
 	var tps: Array = []
-	for p in session.players:
-		if is_instance_valid(p):
+	for slot in session.players.size():
+		var p = session.players[slot]
+		if is_instance_valid(p) and session.is_present(slot):
 			ps.append(p)
 			tps.append(p.target_point() if p.has_method("target_point") else p.position)
 	for e in all_enemies():

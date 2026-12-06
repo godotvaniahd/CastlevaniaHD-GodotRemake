@@ -175,10 +175,10 @@ func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_c
 		if local_slot >= 0 and local_slot < players.size():
 			players[local_slot].replay = replay   # the own player's attacks are recorded for the other consoles (RP-1)
 		objs.set_pvp_targets(_pvp_targets())
-		session.members_fn = func() -> int: return roster.size() - _gone.size()   # the session's members (fewer than 2 while the timer runs = Failed)
-		session.in_session_fn = func(id: int) -> bool:   # table id = slot + 1: still in the session
-			var s := id - 1
-			return s >= 0 and s < roster.size() and not _gone.has(int(roster[s][R_PEER]))
+	session.members_fn = func() -> int: return roster.size() - _gone.size()   # the session's members: enemy scaling of new spawns; Survival: fewer than 2 while the timer runs = Failed
+	session.in_session_fn = func(id: int) -> bool:   # table id = slot + 1: still in the session
+		var s := id - 1
+		return s >= 0 and s < roster.size() and not _gone.has(int(roster[s][R_PEER]))
 	_clock_t = 0.0
 	_sent_started = false
 	_sent_penalty = 0.0
@@ -1076,6 +1076,8 @@ func _on_peer_left(id: int) -> void:
 		if int(roster[i][R_PEER]) == id and i < players.size() and is_instance_valid(players[i]):
 			players[i].visible = false   # host: the copy stays out of the way (gap: slot freeing, -4 rule for the host side)
 			print("net: peer %d (slot %d) left" % [id, i])
+	if is_host() and is_instance_valid(session) and session.coop and session.result == 0 and not StageSession.survival() and session.all_dead():
+		session.end(-2)   # the exe asks every frame (0x825950b0 -> 0x8245cf08): the team left behind may already be down
 
 func _loop_gone(slot: int) -> void:   # host: tell the other clients that this slot's loops are over
 	for r in roster:
