@@ -36,7 +36,10 @@ func _update(dt: float) -> void:
 	if popping:
 		_anim_step(dt, false)
 		if anim_done:
-			remove()
+			# 84611e00 state3: hide part1 and request state4. State4
+			# calls vt158 (remove) on the following update, not here.
+			spr.visible = false
+			end_shot()
 		return
 	vel.y += GRAVITY * dt
 	if age > LIFE:

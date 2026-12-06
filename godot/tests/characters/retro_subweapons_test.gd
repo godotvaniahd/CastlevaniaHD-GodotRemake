@@ -24,7 +24,7 @@ class Dummy extends Node2D:
 
 func _init() -> void:
 	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/soulset_named.json")):
-		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"
+		ItemCatalog.json_dir = ProjectSettings.globalize_path("res://assets/json")
 	world = Node2D.new()
 	root.add_child(world)
 	hit = StageHit.new()
@@ -64,6 +64,11 @@ func _init() -> void:
 	_guard_ends()
 	_javelin()
 	_equip_masks()
+	_clear()
+	world.queue_free()
+	so.queue_free()
+	await process_frame
+	await process_frame
 	th.finish()
 
 # ---------------------------------------------------------------- helpers
@@ -237,15 +242,21 @@ func _fire_bomb() -> void:
 
 func _guard_ends() -> void:
 	var fb := BelmontRetroFireBomb.new()
+	fb.add_child(fb.spr) # Isolated fixtures bypass _ready(), which normally owns spr.
 	fb._on_solid()
 	th.check_eq("RF-G1 a guard region puts the bomb out without a pillar", [fb.popping, fb.lit, fb.harmful], [true, false, false])
 	th.check_eq("AT-P1-3 the pop = FCcommon anim 2 `fire small`, 16 ticks", [fb.part, fb._steps.size(), fb._steps.map(func(s): return int(s.dur))], ["fccommon", 4, [4, 4, 5, 3]])
-	var n := 0
-	while not fb.dead and n < 40:
+	# 823d3330 ends the 16-tick OPD at15. 84611e00 state3 hides
+	# the pop and requests state4; only the following update removes it.
+	for i in 14:
 		fb.step(DT)
-		n += 1
-	th.check_eq("AT-P1-3 the bomb is removed when the pop ends (16..18 ticks)", [fb.dead, n >= 16 and n <= 18], [true, true])
+	th.check_eq("AT-P1-3 pop remains active before endpoint15", [fb.anim_done, fb.ended, fb.dead], [false, false, false])
+	fb.step(DT)
+	th.check_eq("AT-P1-3 endpoint15 hides pop and requests removal", [fb.anim_done, fb.ended, fb.dead, fb.spr.visible], [true, true, false, false])
+	fb.step(DT)
+	th.check_eq("AT-P1-3 state4 removes bomb on following update16", fb.dead, true)
 	var pc := BelmontRetroPillar.new()
+	pc.add_child(pc.spr)
 	pc.dir = 1
 	pc._start()
 	var dur := 0
@@ -253,25 +264,29 @@ func _guard_ends() -> void:
 		dur += int(st.dur)
 	th.check_eq("AT-P1-3 pillar = FCcommon anim 5, 11 steps, 90 ticks, frames 12..16 twice + 12", [pc.part, pc._steps.size(), dur, pc._steps.map(func(s): return int(s.frame)).slice(0, 5)], ["fccommon", 11, 90, [12, 13, 14, 15, 16]])
 	th.check_eq("AT-P1-3 pillar box = frame 12 box (-4, -16, 7, 17), layer 5", [pc._box, pc.z_index], [Rect2(-4, -16, 7, 17), DrawOrder.FRONT])
-	n = 0
+	var n := 0
 	while not pc.dead and n < 200:
 		pc.step(DT)
 		n += 1
 	th.check_eq("AT-P1-3 pillar removed when its anim ends (89..92 ticks)", [pc.dead, n >= 89 and n <= 92], [true, true])
 	var pl := BelmontRetroPillar.new()
+	pl.add_child(pl.spr)
 	pl.dir = -1
 	pl._start()
 	th.check_eq("AT-P1-3 pillar thrown left is mirrored (box x mirrored, sprite flipped)", [pl.world_box().position.x, pl.spr.flip_h], [-3.0, true])
 	var jv := BelmontJavelin.new()
+	jv.add_child(jv.spr)
 	jv._on_solid()
 	th.check_eq("RJ-G1 a guard region ends the javelin", [jv.ended, jv.harmful], [true, false])
 	jv.step(DT)
 	th.check_eq("RJ-G1 gone next update", jv.dead, true)
 	var dg := BelmontRetroDagger.new()
+	dg.add_child(dg.spr)
 	dg._on_enemy(null)
 	th.check_eq("RD-E1 an enemy hit stops the dagger, removed on the next update", [dg.ended, dg.vel, dg.dead], [true, Vector2.ZERO, false])
 	dg.step(DT)
 	th.check_eq("RD-E1 removed next update", dg.dead, true)
+	pl.free()
 
 func _javelin() -> void:
 	var s := _throw(BelmontSubweapons.JAVELIN)

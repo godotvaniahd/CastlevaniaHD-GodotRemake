@@ -431,7 +431,7 @@ func _lunge_step(dt: float) -> void:
 			lunge_vx += -ESTOC_BRAKE * f * dt
 			if lunge_vx * f <= 0.001:
 				lunge_vx = 0.0   # 0x8301c840: stopped at 0, accel off
-	_wtick += dt * 60.0
+	_wtick += dt * OpdLoader.TICK_RATE
 	if lunge:
 		_wtick = minf(_wtick, ESTOC_HOLD_TICKS)   # obj+0x1f4 caps the weapon anim clock while the flag is up
 

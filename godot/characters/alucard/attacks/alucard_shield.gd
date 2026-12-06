@@ -91,7 +91,7 @@ func _physics_process(dt: float) -> void:
 		spr.visible = false
 		return
 	_machine()
-	_clock += dt * 60.0
+	_clock += dt * OpdLoader.TICK_RATE
 	_face(dt)
 	_show()
 	var r := guard_rect()
@@ -218,7 +218,7 @@ func _anim_total() -> float:
 	var total := 0.0
 	for i in n:
 		total += sf.get_frame_duration(_anim_name(), i)
-	return total
+	return maxf(total - 1.0, 0.0)
 
 func _ended() -> bool:
 	if anim_index < 0 or anim_index == ANIM_WALK or sf == null:

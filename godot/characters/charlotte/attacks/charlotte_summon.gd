@@ -119,9 +119,9 @@ func step(dt: float) -> void:
 			tick_part(body, dt)
 			if not flash.is_empty() and flash.spr.visible:
 				tick_part(flash, dt)
-				if flash.t >= _anim_ticks(flash):
+				if flash.t >= maxf(_anim_ticks(flash) - 1.0, 0.0):
 					flash.spr.visible = false
-			if body.t >= _anim_ticks(body):
+			if body.t >= maxf(_anim_ticks(body) - 1.0, 0.0):
 				state = 3
 				body.spr.position = FADE_OFFSET   # the hand-over to the fade out restores (0, -16)
 		3:
