@@ -48,6 +48,8 @@ func say(i: int) -> void:
 	if player != null and player.is_inside_tree():
 		PhraseBubble.show_for(player, PhraseWheel.TEXTS[i])
 	SePlayer.play_cue(PhraseWheel.voice_cue(i), player.position if player != null else null)
+	if player is Player:
+		player.phrase_said.emit(i)
 
 func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("pause"):

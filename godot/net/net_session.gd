@@ -19,7 +19,7 @@ const SEND_HZ := 30.0             # player and enemy state streams
 const SNAP_DIST := 96.0           # a jump this far is a respawn / teleport: no interpolation
 enum { HELLO = 1, START, PLAYER, ENEMIES, HIT, HIT_DONE, CHEST_REQ, CHEST, VIS,
 	WELCOME, REFUSE, ROSTER, SETTINGS, CHAR, READY, REQUEST, LEAVE, DISBAND, KICKED, NOTICE,   # the second row = lobby messages (events, reliable)
-	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, SCORE, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END }   # STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); SCORE = [slot, total] from every console at the stage end (relayed by the host) [fan]   # GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
+	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, SCORE, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); SCORE = [slot, total] from every console at the stage end (relayed by the host) [fan]   # GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
 const CLOCK_HZ := 2.0
 enum State { WAITING, FINALIZED, STARTED }     # WAITING: joins allowed; FINALIZED: closed (host may reopen); STARTED: in the stage
 # roster entry = [peer id, character id, name, colour, ready, requested chapter, requested hard, ping ms, unlocked-chapter mask]
@@ -151,6 +151,7 @@ func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_c
 	if local_slot >= 0 and local_slot < players.size():
 		var own: Player = players[local_slot]
 		if not own.sound_made.is_connected(_sound_send):
+			own.phrase_said.connect(_phrase_send)
 			own.sound_made.connect(_sound_send)
 			own.loop_made.connect(_loop_send)
 	for i in players.size():
@@ -212,6 +213,27 @@ func _water_msg(from: int, m: Array) -> void:
 		SePlayer.play(CoopDeath.WATER_SE, u.position)
 	if target == local_slot:
 		session.coop_death.apply_water(target)
+
+# ---- Phrase wheel (NETCODE.md 2 ch 0x11: {index, id} to all, 0x8247d630 -> message 0x113 to that member's player): every other console shows the line in a bubble
+# over that member's copy and plays its voice there; the sender did both itself (StageMenu.say).
+func _phrase_send(i: int) -> void:
+	if net != null and local_slot >= 0:
+		net.send(0 if is_host() else 1, [PHRASE, local_slot, i])
+
+func _phrase_msg(from: int, m: Array) -> void:
+	if not packet_ok(m, 3, [1, 2]) or int(m[2]) < 0 or int(m[2]) >= PhraseWheel.TEXTS.size():
+		return
+	if is_host():
+		for r in roster:
+			if int(r[R_PEER]) != 1 and int(r[R_PEER]) != from:
+				net.send(int(r[R_PEER]), m)
+	var slot := int(m[1])
+	if slot == local_slot or slot < 0 or slot >= players.size() or not is_instance_valid(players[slot]):
+		return
+	var copy: Player = players[slot]
+	if copy.is_inside_tree():
+		PhraseBubble.show_for(copy, PhraseWheel.TEXTS[int(m[2])])
+		SePlayer.play_cue(PhraseWheel.voice_cue(int(m[2])), copy.position)
 
 # ---- Player sounds (M5/34, INFERRED: the exe's online sound rule is unread): the owner's console plays its cues itself (Player.se / SePlayer.voice) and sends
 # SOUND [slot, cue name] (reliable, event rate only; a client's goes through the host, which relays it); every other console plays the cue at that player's
@@ -825,6 +847,8 @@ func _on_packet(from: int, m: Array) -> void:
 				objs.spawn_net_shot(int(m[1]), str(m[2]), m[4])
 		WATER:
 			_water_msg(from, m)
+		PHRASE:
+			_phrase_msg(from, m)
 		SOUND:
 			_sound_msg(from, m)
 		SOUND_LOOP:

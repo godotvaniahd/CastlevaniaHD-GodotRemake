@@ -3,6 +3,7 @@
 class_name Player extends Node2D
 signal loop_made(id: int, cue: String, offset: Vector2, start: bool)   # a looping cue of this player's attack started / stopped (NetSession relays it, M5/34)
 var _loop_seq := 0
+signal phrase_said(index: int)   # this console's player sent a phrase-wheel line (StageMenu.say); NetSession sends it on (PHRASE)
 signal sound_made(cue: String, offset: Vector2)   # offset = where the sound was made relative to the player (shots, spells); a sound this player's console made (NetSession relays it so the other consoles' copies play it, M5/34)
 const DT := 1.0 / 60.0   # nominal physics step
 const DT_MAX := 2.0 / 59.94   # exe main loop 0x82222c08 clamps the measured frame time to this (roadmap M1/08)
