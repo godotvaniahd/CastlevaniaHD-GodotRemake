@@ -17,17 +17,19 @@ func _init() -> void:
 	p.fx = 320.0; p.fy = FLOOR; p.on_ground = true
 	root.add_child(p)
 	await physics_frame
-	# 1. kick entry after the double jump: vy +450, vx +-260 or 0, no gravity while kicking
+	# 1. normal diagonal kick entry: vx +-260 / vy 450, no gravity while kicking
 	await _to_double_jumped()
 	var x0 := p.fx
+	var y0 := p.fy
 	p.script_in = Vector3(1, 1, 1); await physics_frame
 	th.check_near("kick state entered (0x16)", 1.0 if p.air == Player.Air.KICK else 0.0, 1.0, 0.0)
-	th.check_near("kick vy +450", p.vel.y, 450.0, 0.01)
+	th.check_near("diagonal kick vertical speed", p.vel.y, 450.0, 0.01)
 	th.check_near("kick vx +260 (facing right)", p.kick_vx, 260.0, 0.01)
 	th.check_near("kick first step 260 px/s", (p.fx - x0) * 60.0, 260.0, 0.01)
+	th.check_near("kick first downward step 450 px/s", (p.fy - y0) * 60.0, 450.0, 0.01)
 	p.script_in = Vector3.ZERO
 	for i in 5: await physics_frame   # the kick starts ~5 px below the apex+double-jump height; 5 frames stay airborne
-	th.check_near("no gravity while kicking (vy still 450)", p.vel.y, 450.0, 0.01)
+	th.check_near("no gravity while kicking", p.vel.y, 450.0, 0.01)
 	th.check_near("kick still in the air after 5 frames", 1.0 if p.air == Player.Air.KICK else 0.0, 1.0, 0.0)
 	await _rest()
 	# 2. kick straight down: vx 0
@@ -40,6 +42,7 @@ func _init() -> void:
 	await _to_double_jumped()
 	p.script_in = Vector3(-1, 1, 1); await physics_frame
 	th.check_near("kick vx -260 (left)", p.kick_vx, -260.0, 0.01)
+	th.check_near("left kick downward speed 450", p.vel.y, 450.0, 0.01)
 	await _rest()
 	# 4. hit: bounce vy -300 (after the gravity step of that frame: -300 + 580/60), no double jump, rise not cut
 	await _to_double_jumped()

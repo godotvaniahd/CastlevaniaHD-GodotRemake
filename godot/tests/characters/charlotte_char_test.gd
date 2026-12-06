@@ -71,16 +71,18 @@ func _init() -> void:
 	SePlayer.played.clear()
 	p.script_up = true
 	var at := -1
+	var entered_up := -1
 	var n_provoc := 0
 	for i in 420:
 		await physics_frame
+		if p.look_up and entered_up < 0: entered_up = i + 1
 		if "VX_CHA_PROVOC" in SePlayer.played:
 			if at < 0: at = i + 1
 			n_provoc += SePlayer.played.count("VX_CHA_PROVOC")
 			SePlayer.played.clear()
 	p.script_up = false
 	th.check_near("look up: anim 6 -> OPD 17", def.opd_of(6), 17, 0)
-	th.check_near("look up: PROVOC once at 5.65 s (frame ~339)", at, 339, 1)
+	th.check_near("look up: PROVOC at 5.65 s after queued entry", at - entered_up + 1, 339, 1)
 	th.check_near("look up: PROVOC only once per hold", n_provoc, 1, 0)
 	await physics_frame
 	# --- steps 6 / 9: death anim and voices

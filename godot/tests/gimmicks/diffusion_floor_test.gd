@@ -115,6 +115,9 @@ func _run() -> void:
 	# pass 2: Player.exe_state / exe_prev_state (vt+0x3c0 / vt+0x3c4) and strength 3 for idle straight from the jump state 0xb
 	th.check("strength: s 1 with request 0xb = 3, s 1 otherwise 0", S.strength_of(1, 0xb) == 3 and S.strength_of(1, 0) == 0 and S.strength_of(1, 3) == 0)
 	var pp := Player.new()
+	pp.process_mode = Node.PROCESS_MODE_DISABLED
+	pp.use_script = true
+	root.add_child(pp)
 	pp.on_ground = true
 	pp.facing = 1
 	var dt := 1.0 / 60.0
@@ -122,16 +125,20 @@ func _run() -> void:
 	th.check("idle = state 1", pp.exe_state == 1)
 	pp.moving = true
 	pp.walk_dir = 1
+	pp.script_in = Vector3(1, 0, 0)
+	pp._track_exe_state(dt)
+	th.check("walk input queues a transition without entering inline", pp.exe_state == 1 and pp._turn_request == 2)
 	pp._track_exe_state(dt)
 	th.check("walk pressed from idle = walk start 2 (prev 1)", pp.exe_state == 2 and pp.exe_prev_state == 1, str([pp.exe_state, pp.exe_prev_state]))
 	for i in 20:
-		pp._track_exe_state(dt)
+		pp._body.begin_frame(); pp._track_exe_state(dt); pp._body.end_frame(dt); pp._turn_animation_end()
 	th.check("walk start lasts the OPD 2 length, still 2 after 0.33 s", pp.exe_state == 2)
 	for i in 20:
-		pp._track_exe_state(dt)
+		pp._body.begin_frame(); pp._track_exe_state(dt); pp._body.end_frame(dt); pp._turn_animation_end()
 	th.check("then walk 3", pp.exe_state == 3 and pp.exe_prev_state == 2)
 	pp.moving = false
 	pp.walk_dir = 0
+	pp.script_in = Vector3.ZERO
 	pp.on_ground = false
 	pp.air = Player.Air.RISE
 	pp._track_exe_state(dt)
@@ -145,10 +152,11 @@ func _run() -> void:
 	pp.land = 0
 	pp.moving = true
 	pp.walk_dir = 1
+	pp.script_in = Vector3(1, 0, 0)
 	pp._track_exe_state(dt)
 	th.check("walk out of a light landing 0x11 toward the facing = 0x15", pp.exe_state == 0x15 and pp.exe_prev_state == 0x11, str([pp.exe_state, pp.exe_prev_state]))
 	th.check("0x15 gives strength 1", S.strength_of(pp.exe_state, pp.exe_prev_state) == 1)
-	# the floor reads the player's tracked ids: idle right after the jump state in the kind 0 zone = a strength 3 burst; the 0x15 walk keeps its record
+	# The floor reads the requested state, not the previous jump state.
 	var so2 := StubSo.new()
 	root.add_child(so2)
 	var q := StubPlayer2.new()
@@ -164,7 +172,10 @@ func _run() -> void:
 	q.exe_req_state = 0xb
 	await _frames(2)
 	th.check("take-off from standing (request 0xb) in a zone: strength 3 burst", g2.bursts == 1 and g2.spawned >= 2 and g2.spawned <= 4, str([g2.bursts, g2.spawned]))
-	# the Player sets the request for exactly one tick on a ground jump from idle
+	# Reset the manually driven transition fixture to idle before checking its request.
+	pp._ground_anim_state = 0
+	pp._turn_request = 0
+	pp.script_in = Vector3.ZERO
 	pp.moving = false
 	pp.walk_dir = 0
 	pp.land = 0
@@ -188,5 +199,5 @@ func _run() -> void:
 	g5.burst(Vector2(40, 95), 0, 5)
 	ys = g5.pools[0].filter(func(p): return p.active).map(func(p): return float(p.y0))
 	th.check("16 solid rows above: y unchanged (95 minus 0..4)", ys.size() > 0 and ys.all(func(v): return v <= 95.0 and v >= 91.0), str(ys))
-	pp.free()
+	pp.queue_free()
 	th.finish()

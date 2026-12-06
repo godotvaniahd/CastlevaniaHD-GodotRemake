@@ -91,6 +91,7 @@ func _init() -> void:
 	var absorbing := p.absorbs_glyphs()
 	p.script_up = false
 	await physics_frame
+	await physics_frame # 830a42e8 consumes the queued exit on the next update.
 	th.check_near("glyph absorb flag only in state 0x21 (vt+0x254)", 1.0 if absorbing and not p.absorbs_glyphs() else 0.0, 1.0, 0)
 	th.check_near("look up: anim 6 -> OPD 17", def.opd_of(6), 17, 0)
 	th.check_near("look up: PROVOC once at 1.5 s (frame ~90)", at, 90, 2)

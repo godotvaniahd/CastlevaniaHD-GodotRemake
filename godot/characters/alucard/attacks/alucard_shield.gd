@@ -66,6 +66,7 @@ static func _is_shield(d: ItemDef) -> bool:
 
 ## The body anim (DLL id) the raised shield imposes: 6 standing, 0xd8 crouching; 0 = the player keeps its own (walking, air, swings ...).
 func body_id() -> int:
+	if player.exe_state in [4, 5]: return 0 # Preserve stop/turn completion.
 	if hand < 0 or not player.on_ground or player.slide_t >= 0.0 or player.dash_t >= 0.0:
 		return 0
 	if atk.attacking and not (atk.idle_cancel_open() or atk.crouch_open()):   # SW-B1 / SW-B3: an open swing that runs idle's / the crouch checks shows the shield pose

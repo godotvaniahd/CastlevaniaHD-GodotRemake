@@ -52,12 +52,14 @@ func _run(cid: int) -> void:
 	# walk start then loop
 	var s: Array = []
 	await _seq(p, Vector3(1, 0, 0), 90, s)
-	_eq(nm + " walk: start 0x9 once, then loop 0xc", s, _dd([n.call(9), n.call(0xc)]))
+	# 830a42e8 consumes the prior request before Update. Input queues
+	# the successor, so the first update still draws the previous state.
+	_eq(nm + " walk: queued start 0x9, then loop 0xc", s, _dd([idle, n.call(9), n.call(0xc)]))
 	_eq(nm + " exe_state 3 while walking", p.exe_state, 3)
 	# walk stop
 	s = []
 	await _seq(p, Vector3.ZERO, 90, s)
-	_eq(nm + " release: stop 0xd once, then idle", s, _dd([n.call(0xd), idle]))
+	_eq(nm + " release: queued stop 0xd, then idle", s, _dd([n.call(0xc), n.call(0xd), idle]))
 	# a direction during the stop goes back to walk start
 	await _seq(p, Vector3(1, 0, 0), 60, [])
 	s = []
@@ -68,11 +70,11 @@ func _run(cid: int) -> void:
 	# crouch in / out
 	s = []
 	await _seq(p, Vector3(0, 0, 1), 90, s)
-	_eq(nm + " crouch: down 0x14 once, then 0x15", s, _dd([n.call(0x14), n.call(0x15)]))
+	_eq(nm + " crouch: queued down 0x14, then 0x15", s, _dd([idle, n.call(0x14), n.call(0x15)]))
 	_eq(nm + " exe_state 8 crouching", p.exe_state, 8)
 	s = []
 	await _seq(p, Vector3.ZERO, 90, s)
-	_eq(nm + " stand up: 0x16 once, then idle", s, _dd([n.call(0x16), idle]))
+	_eq(nm + " stand up: queued 0x16, then idle", s, _dd([n.call(0x15), n.call(0x16), idle]))
 	# a jump during the crouch in leaves the one-shot
 	p.queue_free()
 

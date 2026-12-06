@@ -22,7 +22,7 @@ enum Air { NONE, RISE, CUT, DOUBLE, FALL, KICK, CUT_FALL, DAMP }   # 0xb, 0xe, 0
 const CUT_FALL_GRAVITY := 627.2   # DAT_830921ec: state 0x10 Enter 0x830ad380 (after a cut); 0x10 always lands light 0x11
 # dive kick = state 0x16 (air, down + jump after the double jump), Enter 0x830adec0 / Update 0x830ae0d8
 const KICK_VX := 260.0     # DAT_830921b0, digital direction (analog stick scaling not built)
-const KICK_VY := 450.0     # DAT_830921b4, no gravity while kicking
+const KICK_VY := 450.0   # Native normal dive-kick vertical speed.
 const KICK_BOUNCE_HOLD := 0.5   # 0x830ae0d8: the bounce rise counts as held for 0.5 s (past CUT_TIME, so it is never cut)
 const KICK_BOUNCE_VY := -300.0  # DAT_830921c0: kick hit something (obj+0x27c set by the exe hit code 0x8244b258) -> state 0xb
 # slide = state 0xa (crouch + jump on solid floor), Enter 0x830acc18 / Update 0x830acd70 (CHARACTER_PHYSICS.md "Slide")
@@ -94,7 +94,6 @@ const A_KICK := 40        # DLL anim 0x2d (straight down), animmap Soma[0x2d] = 
 const A_KICK_ANGLED := 39 # DLL anim 0x2e (angled), animmap Soma[0x2e] = OPD 39
 const A_BACKDASH := 21    # DLL anim 0x2a (back-dash Enter 0x830ac838 writes obj+0x248 = 0x2a, CONFIRMED); animmap Soma[0x2a] = OPD 21, plays once. (0xe9/0xea = OPD 85/86 are a different state)
 const A_TURN := 3        # DLL anim 0x11, state 5 (0x830ab7d0), 26 ticks, cancellable
-const TURN_TIME := 26.0 / 60.0
 
 var hit: StageHit
 var vel := Vector2.ZERO
@@ -131,7 +130,9 @@ var script_dash := false
 var kick_bounced := false   # obj+0x27c; set by kick_hit()
 var rise_hold := 0.0     # state 0xb treats jump as held while air_t < this (kick bounce 0.5 s)
 var jump_walk := false   # 0xb entered with a direction / vx (anim 0x1f)
-var turn_t := 0.0        # > 0 while the turn anim (state 5) runs
+var turn_t := 0.0        # > 0 while turn state 5 is active; completion comes from the body clock
+var _turn_request := 0   # ground animation request (+0x244), consumed next update
+var _turn_input_dir := 0
 var land := 0           # landing state 0x11..0x14, 0 = none
 var land_t := 0.0
 var land_len := 0.0      # lock (0x13/0x14) or anim length (0x11/0x12)
@@ -362,6 +363,12 @@ func _ready() -> void:
 	add_child(ailments)
 
 ## Puts the playing anim at `ticks` OPD ticks from its start (clamped to the last frame).
+func _body_clock_ticks() -> float:
+	var clock := 0.0
+	for i in spr.frame:
+		clock += spr.sprite_frames.get_frame_duration(spr.animation, i)
+	return clock + spr.sprite_frames.get_frame_duration(spr.animation, spr.frame) * spr.frame_progress
+
 func _seek_ticks(ticks: float) -> void:
 	var n: StringName = spr.animation
 	var left := ticks
@@ -442,7 +449,7 @@ func _play_slide_anim() -> void:
 	if slope_slide():
 		_play_dll(int(SLOPE_SLIDE_ANIM[def.key]))
 	else:
-		_play("a%03d" % A_SLIDE)
+		_play_dll(0x17 if def != null and def.opd_of(0x17) >= 0 else 0x18)
 
 # DLL vt+0x254: true only for Shanoa (dllShanoa 0x832514b0: current state obj+0x23c == 0x21), 0 for every other character: the
 # player an enemy glyph (Aliorumnas's spell object 0x82230150) flies to.
@@ -452,13 +459,14 @@ func absorbs_glyphs() -> bool:
 var _last_dll_anim_id := -1   # the DLL anim id behind cur_anim: two ids can share the same art (Fuma walk freeze)
 
 # Plays a DLL anim id through this character's table (animmap.json); mode 2 loops, others play once and hold.
+
 func _play_dll(id: int) -> void:
 	var d: CharacterDef = def
 	var o := d.opd_of(id) if d != null else -1
 	if o < 0 and d == null:
 		var m: Array = CharacterDef.animmap().get("Soma", {}).get("map", [])
 		o = int(m[id][0]) if id < m.size() and m[id] != null else -1
-	if o < 0:
+	if o < 0 or spr.sprite_frames == null:
 		return
 	var n := "a%03d" % o
 	if cur_anim == "#" + n and _last_dll_anim_id == id:
@@ -470,7 +478,7 @@ func _play_dll(id: int) -> void:
 	_set_colour_shown(d.colour_on(id) if d != null else not (id >= 0x40 and id <= 0x45))
 	_body.play(n)
 	if same_art_new_state:
-		spr.set_frame_and_progress(0, 0.0)   # INFERRED: a state change onto shared art restarts at frame 0 (not read in the exe; roadmap M1/64)
+		spr.set_frame_and_progress(0, 0.0)   # Host 0x82449c30 resets when the DLL id changes, even for the same OPD.
 
 func _air(s: Air) -> void:   # ChangeState for the jump family
 	air = s
@@ -576,14 +584,16 @@ func _set_land(st: int, vx: float) -> void:
 	land = st
 	land_t = 0.0
 	land_vx = vx if st >= 0x13 else 0.0   # 0x11/0x12 zero vx and vy
-	if st == 0x13:
-		land_len = LAND_LOCK
-	elif st == 0x14:
-		land_len = LAND_LOCK_FAST
+	land_len = _dll_len(_landing_anim_id(st))
 	if st == 0x13 or st == 0x14:
 		_dust_start(st)   # Enters 0x830ae700 / 0x830ae9b8: effect event 0xc param 0 -> dust kind 5 / 6
-	else:
-		land_len = _anim_len("a%03d" % (A_LAND if st == 0x11 else A_LAND_MID))
+
+func _landing_anim_id(st: int) -> int:
+	# 83013dc8 selects23 normally and24 for floor result3/4.
+	# Floor-result selection is not yet represented here;25 is absent.
+	if def != null and def.key == "Alucard" and st <= 0x12:
+		return 0x23
+	return [0x23, 0x25, 0x26, 0x27][clampi(st - 0x11, 0, 3)]
 
 func _anim_len(n: String) -> float:
 	n = _remap.get(n, n)
@@ -593,7 +603,7 @@ func _anim_len(n: String) -> float:
 	var t := 0.0
 	for i in sf.get_frame_count(n):
 		t += sf.get_frame_duration(n, i)
-	return t / sf.get_animation_speed(n)
+	return maxf(t - 1.0, 0.0) / sf.get_animation_speed(n)
 
 # Length in s of a DLL anim id through this character's table (the host's anim-ended flag, PLAYER_PHYSICS.md "Anim end -> state change"); fallback when unknown.
 func _dll_len(id: int, fallback := 0.0) -> float:
@@ -608,43 +618,117 @@ func _dll_len(id: int, fallback := 0.0) -> float:
 	var t := 0.0
 	for i in sf.get_frame_count(n):
 		t += sf.get_frame_duration(n, i)
-	return t / sf.get_animation_speed(n)
+	return maxf(t - 1.0, 0.0) / sf.get_animation_speed(n)
 
-# Walk stop (state 4, anim 0xd) and crouch in / out (states 7 / 9, anims 0x14 / 0x16): timers of the one-shot anims, run by the anim-end handlers
-# (slot 2: 4 -> 1, 7 -> 8, 9 -> 1). They sit beside exe_state (which keeps reporting 1 / 8 for diffusionFloor).
-var _stop_t := 0.0      # > 0: state 4 running
-var _cin_t := 0.0       # > 0: state 7 running
-var _cout_t := 0.0      # > 0: state 9 running
-var _was_walk := false
-var _was_crouch := false
+# Ground animation states use the DLL request/Enter/Update/AnimEnd order.
+# These compatibility fields are active-state markers, not elapsed-time cutoffs.
+var _stop_t := 0.0
+var _cin_t := 0.0
+var _cout_t := 0.0
+var _ground_anim_state := 0
+var _ground_anim_id := 2
+var _ground_anim_phase := 0
+var _ground_animation_refresh := false
+var _movement_end_request := Vector2i.ZERO
+const GROUND_ANIMS := {1: 2, 2: 9, 3: 0xc, 4: 0xd, 5: 0x11, 7: 0x14, 8: 0x15, 9: 0x16, 0x15: 0xb, 0x21: 6}
 
-func _ground_posture_anims(crouch_now: bool, walk_now: bool, free: bool, dir: int) -> void:
-	var dt := get_physics_process_delta_time()
-	if free and not walk_now and _was_walk and not crouch_now:
-		_stop_t = _dll_len(0xd)
-	if free and crouch_now and not _was_crouch:
-		_cin_t = _dll_len(0x14)
-		_cout_t = 0.0
-		_stop_t = 0.0
-	if free and not crouch_now and _was_crouch:
-		_cout_t = _dll_len(0x16)
-		_cin_t = 0.0
-	if not free or not on_ground:   # hurt, swing, jump, landing... leave the one-shots (a state change)
-		_stop_t = 0.0
-		_cin_t = 0.0
-		_cout_t = 0.0
-	if crouch_now:
-		_cout_t = 0.0
+func _ground_posture_anims(_crouch_now: bool, _walk_now: bool, free: bool, _dir: int) -> void:
+	if not free or not on_ground:
+		_ground_anim_state = 0
+		_turn_request = 0
+	_stop_t = 1.0 if _ground_anim_state == 4 else 0.0
+	_cin_t = 1.0 if _ground_anim_state == 7 else 0.0
+	_cout_t = 1.0 if _ground_anim_state == 9 else 0.0
+
+# Soma TU2 state dispatcher 0x830a42e8 consumes the prior request before Enter
+# and Update. Same-state re-entry resets state time but preserves the selected
+# animation clock unless the host's explicit restart flag is set.
+func _ground_animation_begin(dt: float) -> void:
+	var next := _turn_request
+	_turn_request = 0
+	if _ground_anim_state == 0 and next == 0:
+		# Landing helper 0x830abb10 picks the walk-out state when the
+		# facing direction is held, rather than replaying walk-start 9.
+		var raw := _raw_input_vec()
+		if exe_state in [0x11, 0x12] and int(signf(raw.x)) == facing:
+			next = 0x15
+		else:
+			next = 8 if crouching else 1
+	if next != 0:
+		exe_prev_state = exe_state
+		_ground_anim_state = next
+		exe_state = next
+		_exe_t = 0.0
+		_ground_anim_id = int(GROUND_ANIMS[next])
+		_ground_anim_phase = 0
+		_ground_animation_refresh = false
+		if next == 5:
+			facing = -facing   # turn Enter 0x830af570
+		if next in [1, 8] and attack != null and attack.recovering(next == 8, true):
+			_play(attack.recovery, true)
+		else:
+			_play_dll(_ground_anim_id)
 	else:
-		_cin_t = 0.0
-	if walk_now or dir != 0:   # a direction goes back to walk start (4 -> 2) / leaves stand up
-		_stop_t = 0.0
-		_cout_t = 0.0
-	_was_walk = walk_now
-	_was_crouch = crouch_now
-	_stop_t = maxf(_stop_t - dt, 0.0)
-	_cin_t = maxf(_cin_t - dt, 0.0)
-	_cout_t = maxf(_cout_t - dt, 0.0)
+		_exe_t += dt
+		exe_state = _ground_anim_state
+		if _ground_animation_refresh:
+			_ground_animation_refresh = false
+			_play_dll(_ground_anim_id)
+	turn_t = 1.0 if _ground_anim_state == 5 else 0.0
+	_ground_animation_update()
+
+func _ground_animation_update() -> void:
+	var raw := _raw_input_vec()
+	var dir := int(signf(raw.x))
+	var down := raw.z > 0.5
+	var up := script_up if use_script else GameInput.held("up")
+	var jump := (raw.y > 0.5 and not jump_held) if use_script else GameInput.just("jump")
+	var dash := (script_dash and not dash_held) if use_script else GameInput.just("backdash")
+	# Jump / back-dash and attack states are owned by their movement/action paths.
+	# Do not leave a lower-priority posture request behind when they take over.
+	if jump or dash:
+		return
+	match _ground_anim_state:
+		7, 8:   # 0x830aec60 / 0x830aef08
+			if dir != 0:
+				facing = dir
+			if not down and can_stand():
+				_turn_request = 9
+		5:   # 0x830af638: reversal precedes down / look-up
+			if dir != 0 and dir != facing:
+				_turn_request = 5
+			elif down:
+				_turn_request = 7
+			elif up:
+				_turn_request = 0x21
+		2, 0x15:   # 0x830af9c0: losing the facing direction requests walk-stop
+			if dir != facing:
+				_turn_request = 4
+			elif down:
+				_turn_request = 7
+		3:   # 0x830afc30
+			if dir != 0 and dir != facing:
+				_turn_request = 5
+			elif dir == 0:
+				_turn_request = 4
+			elif down:
+				_turn_request = 7
+		4:   # 0x830afdf0
+			if dir != 0:
+				_turn_request = 2 if dir == facing else 5
+			elif down:
+				_turn_request = 7
+			elif up:
+				_turn_request = 0x21
+		1, 9, 0x21:   # idle Update 0x830af2f8; stand-up shares it
+			if down:
+				_turn_request = 7
+			elif dir != 0:
+				_turn_request = 2 if dir == facing else 5
+			elif up and _ground_anim_state != 0x21:
+				_turn_request = 0x21
+			elif not up and _ground_anim_state == 0x21:
+				_turn_request = 1
 
 ## PB-2b (piercing-beam.md): the beam origin takes the body-centre-x / feet point (0x82448998) instead of the body centre while the DLL state is 7 crouch-in, 8 crouch, 0xa slide,
 ## 0x13 heavy landing (vy >= 400, |vx| <= 135), 0x18 crouching swing / cast or 0x1b crouching hurt. Not in the list: crouch walk 0x15, stand-up 9, 0x14 / 0x11 / 0x12 landings, Bound Spells' 0x26.
@@ -922,9 +1006,10 @@ func _blocked(x: int, y: int, box := Rect2()) -> bool:   # collision box with fe
 		yy -= 8
 	return hit.solid(x1, top) or hit.solid(x2, top) or hit.solid(x, top)
 
-# Wall test of the ground mover 0x82455ad0 (CONFIRMED): only the leading body edge column counts. The floor there may rise up to |edge| + 2 = 6 px above
-# the body bottom row (a slope or a small step is climbed); more is a wall. Otherwise the column from the body top to the bottom, shifted up by that rise,
-# is a wall at a solid cell. (Room objects: line probe 0x823c37d0, not modelled.)
+# Upward tile probe 0x824556b8 -> 0x824557e8, called by mover 0x824571b0.
+# Sample the head row minus one, inset one pixel from each horizontal edge,
+# in 16-pixel steps including the right endpoint. Floor-only slopes do not
+# obstruct ascent. A full-body overlap wrongly treats the uphill floor as a ceiling.
 func _wall_ahead(nx: int, y: int, step: int) -> bool:
 	var b := col_box()
 	var ex := nx + int(b.end.x if step > 0 else b.position.x)
@@ -992,7 +1077,7 @@ func _input_vec() -> Vector3:
 		if not down_on:   # down released: stand up (state 9), ends the swing
 			attack.cancel()
 			return raw
-		if raw.x != 0.0 and not action_facing_locked():   # turn only after the action lock opens
+		if raw.x != 0.0 and not action_facing_locked():   # turn only once the action's endlag lock has opened
 			facing = 1 if raw.x > 0.0 else -1
 		return Vector3.ZERO
 	if attack != null and attack.attacking and (not attack.air or (attack.locks_movement and on_ground)):
@@ -1016,18 +1101,22 @@ func _idle_action() -> bool:
 		return script_in.x != 0.0 or script_in.z > 0.5 or (script_in.y > 0.5 and not jump_held) or script_up
 	return GameInput.axis("left", "right") != 0.0 or GameInput.held("down") or GameInput.just("jump") or GameInput.held("up")
 
-const WALK_START_T := 33.0 / 60.0   # state 2: anim 9 = OPD 2 (Soma: 33 ticks of 60 / s); the other characters' OPD 2 lengths are not read (INFERRED same)
-const WALK_LAND_T := 38.0 / 60.0    # state 0x15: anim 0xb = OPD 98 (Soma: 38 ticks)
 const AIR_STATE := {Air.RISE: 0xb, Air.CUT: 0xe, Air.DOUBLE: 0xc, Air.FALL: 0xf, Air.KICK: 0x16, Air.CUT_FALL: 0x10, Air.DAMP: 0xd}
 
-## The DLL state ids of the shared ground / air states (soma.md "States"), derived from this player's own fields every tick; the previous id is kept like the exe's setter
-## (+0x240 = old, +0x23c = new). Walk start 2 (OPD 2 length, then 3), the walk out of a light landing 0x15 (direction toward the facing, OPD 98 length, then 3).
 func _request_jump() -> void:   # the ground jump `0x830ab810` requests 0xb from idle; _track_exe_state clears it next tick
 	if exe_state == 1:
 		exe_req_state = 0xb
 
+func _ground_animation_free() -> bool:
+	return on_ground and land == 0 and slide_t < 0.0 and dash_t < 0.0 and not _swinging() and not dead and not stone and hurt_t <= 0.0 and not knock
+
 func _track_exe_state(dt: float) -> void:
-	exe_req_state = 0   # the exe request lives until the next DLL update (vt+0x3c4, +0x244)
+	exe_req_state = 0
+	if _ground_animation_free():
+		_ground_animation_begin(dt)
+		return
+	_ground_anim_state = 0
+	_turn_request = 0
 	var s := 1
 	if not on_ground:
 		s = AIR_STATE.get(air, 0xf)
@@ -1039,24 +1128,72 @@ func _track_exe_state(dt: float) -> void:
 		s = 6
 	elif crouching:
 		s = 8
-	elif turn_t > 0.0:
-		s = 5
-	elif moving or walk_dir != 0:
-		if exe_state == 2 and _exe_t < _dll_len(9, WALK_START_T):   # the anim-end handler 2 -> 3 (0x830afad0): anim 9 length
-			s = 2
-		elif exe_state == 0x15 and _exe_t < _dll_len(0xb, WALK_LAND_T):
-			s = 0x15
-		elif exe_state == 3 or exe_state == 2 or exe_state == 0x15:
-			s = 3
-		elif exe_state == 0x11 and walk_dir == facing:
-			s = 0x15
-		else:
-			s = 2
 	_exe_t += dt
 	if s != exe_state:
 		exe_prev_state = exe_state
 		exe_state = s
 		_exe_t = 0.0
+
+# Host 0x824476b8 calls DLL vt+0x188 AFTER advancing the body clock.
+# The active state's slot 2 queues its successor only if Update queued nothing.
+func _turn_animation_end() -> void:
+	if _ground_anim_state == 0 or not _ground_animation_free():
+		return
+	var o := def.opd_of(_ground_anim_id) if def != null else -1
+	if o < 0 or spr.animation != "a%03d" % o or (_body.playing and not _body.completed):
+		return
+	# Alucard 0x83014de8: state 2 first selects id 0xa and sets phase 1;
+	# only its next completion queues state 3. State 0x15 shares the final handler.
+	if _ground_anim_state == 2 and def != null and def.key == "Alucard" and _ground_anim_phase == 0:
+		_ground_anim_phase = 1
+		_ground_anim_id = 0xa
+		_ground_animation_refresh = true
+		return
+	if _turn_request != 0:
+		return
+	match _ground_anim_state:
+		2, 0x15: _turn_request = 3   # 0x830afad0
+		4, 9: _turn_request = 1      # 0x830a2c08
+		7: _turn_request = 8         # 0x830aeda8
+		5: _turn_request = 3 if _turn_input_dir == facing else 1   # 0x830af760
+
+# Non-ground-state completion callbacks queue a successor for the next update.
+# Soma: 0x830a2c08 (light land), 0x830ae930 (hard land),
+# 0x830acfc8 (slide), 0x830accc0 (back-dash). An action taking over wins.
+func _movement_animation_end() -> void:
+	if not on_ground or _swinging() or dead or stone or hurt_t > 0.0 or knock:
+		return
+	var state := land if land != 0 else 10 if slide_t >= 0.0 else 6 if dash_t >= 0.0 else 0
+	if state == 0:
+		return
+	var id := _landing_anim_id(state) if land != 0 else _last_dll_anim_id
+	var opd := def.opd_of(id) if def != null else -1
+	var missing_landing := land != 0 and (opd < 0 or not spr.sprite_frames.has_animation("a%03d" % opd))
+	# Native missing OPD draw returns0, publishing completion rather than
+	# waiting forever on the unrelated animation that was previously selected.
+	if _body.playing and not _body.completed and not missing_landing:
+		return
+	if land == 0 and ((state == 10 and not id in [0x17, 0x18]) or (state == 6 and id != 0x2a)):
+		return
+	if not missing_landing and def != null and spr.animation != "a%03d" % def.opd_of(id):
+		return
+	_movement_end_request = Vector2i(state, 8 if state in [10, 0x13, 0x14] else 1)
+
+func _consume_movement_animation_end() -> void:
+	var request := _movement_end_request
+	_movement_end_request = Vector2i.ZERO
+	var state := land if land != 0 else 10 if slide_t >= 0.0 else 6 if dash_t >= 0.0 else 0
+	if request.x == 0 or request.x != state or not on_ground or _swinging() or dead or stone or hurt_t > 0.0 or knock:
+		return
+	land = 0
+	slide_t = -1.0
+	dash_t = -1.0
+	land_vx = 0.0
+	slide_vx = 0.0
+	dash_vx = 0.0
+	_ground_anim_state = 0
+	_turn_request = request.y
+	crouching = request.y == 8
 
 # Shared dust (DLL effect event 0xc with param 0, EFFECTS.md "Player DLL effect events", CONFIRMED 2026-11-15 in dllSoma): the back-dash (state 6),
 # slide (0xa) and heavy landing (0x13 / 0x14) Enters push it; the host picks the kind by the DLL state (6 -> 2, 0xa -> 1, 0x13 -> 5, 0x14 -> 6) and
@@ -1127,7 +1264,17 @@ func _sync_forced_input() -> void:
 		forced_jump = 2   # pressed for this tick only, then held
 
 func _physics_process(delta: float) -> void:
-	_body.step(minf(delta, DT_MAX))   # the body anim walks the same fixed step as the weapon tick (not the render delta)
+	_body.begin_frame()
+	_player_update(delta)
+	_body.end_frame(minf(delta, DT_MAX))   # display current frame, advance clock, then dispatch completion
+	if attack != null and attack.attacking and attack.body_clock_owned and _body.completed:
+		attack.body_animation_finished()   # host vt+0x188 -> active attack state's AnimEnd
+	if _casting() and soul.body_clock_owned and _body.completed:
+		soul.body_animation_finished()
+	_movement_animation_end()
+	_turn_animation_end()
+
+func _player_update(delta: float) -> void:
 	_dust_watch()
 	_body_trail_step()
 	_sync_forced_input()
@@ -1168,6 +1315,7 @@ func _physics_process(delta: float) -> void:
 		var m = DebugInventory.model
 		if m != null:
 			m.reload()
+	_consume_movement_animation_end()
 	_track_exe_state(dt)
 	var inp := _input_vec()
 	var dir := int(inp.x)
@@ -1226,7 +1374,9 @@ func _physics_process(delta: float) -> void:
 			slide_t = -1.0
 		dir = 0
 		pressed = false
-	turn_t = maxf(turn_t - dt, 0.0) if on_ground and not crouching and land == 0 and not pressed else 0.0
+	if not on_ground or land != 0 or pressed or _swinging() or slide_t >= 0.0 or dash_t >= 0.0:
+		turn_t = 0.0
+		_turn_request = 0   # leaving the ground turn for another action
 	if land != 0:   # landing states 0x11..0x14
 		land_t += dt
 		if hurt_t > 0.0 or knock or dead:
@@ -1235,13 +1385,11 @@ func _physics_process(delta: float) -> void:
 			land = 0   # crouch attack 0x18 (hard) or any swing / soul cast (light) leaves the landing
 		elif hard_landing():   # 0x830ae748 / 0x830aea30: no walk, no turn; crouch attack, slide, jump (0x13 only)
 			dir = 0
-			if land_t >= land_len:
-				land = 0
-			elif pressed and down_held:
+			if pressed and down_held:
 				land = 0   # slide (below)
 			elif pressed and land == 0x14:
 				pressed = false
-		elif land_t >= land_len or dir != 0 or pressed or down_held or dash_t >= 0.0:
+		elif dir != 0 or pressed or down_held or dash_t >= 0.0:
 			land = 0   # light landing: anim only; any action leaves it (cancel window obj+0x22c not traced)
 		if not on_ground:
 			land = 0
@@ -1260,15 +1408,13 @@ func _physics_process(delta: float) -> void:
 			_dust_start(0xa)   # Function_830ACD18: effect event 0xc param 0 -> dust kind 1 (state 0xa)
 			se(5 if def != null and def.slide_se2 else 4)   # Function_830ACD18 pushes 4 SE_PL_SLIDE1, 5 SE_PL_SLIDE2 when vt+0x248 is set (CharacterDef.slide_se2; CONFIRMED ids)
 			slide_vx = SLIDE_SPEED * WALK * _boost(2) * facing   # Slick Boots (t 2) x(1 + 0.01 x P.18c); decel stays on the base speed
-	if dir != 0 and not crouching:
-		if not facing_locked and dir != facing and on_ground and land == 0 and slide_t < 0.0 and dash_t < 0.0:
-			turn_t = TURN_TIME
-		if not facing_locked:
-			facing = dir
-	# horizontal (1 px steps; walk up slopes by lifting up to 2 px, snap back down when grounded)
+	if dir != 0 and not crouching and not on_ground and not facing_locked:
+		facing = dir
+	_turn_input_dir = dir
+	# Horizontal movement: source-derived ground following and leading-edge wall probes per pixel.
 	var kick_enter := not on_ground and pressed and down_held and air_jump_used and not water and air != Air.RISE and not _air_swing() and (def == null or def.dive_kick)   # FUN_830ab878 -> state 0x16 (not checked in 0xb); DLL vt+0x258 gate
 	if kick_enter:
-		kick_vx = KICK_VX * dir   # set before the move so the entry frame already kicks at 260 px/s
+		kick_vx = KICK_VX * dir
 	var vx := slide_vx * dt if slide_t >= 0.0 else (0.0 if crouching else dir * walk_speed() * dt)
 	if kick_enter or air == Air.KICK:
 		vx = kick_vx * dt
@@ -1411,7 +1557,7 @@ func _physics_process(delta: float) -> void:
 		knock_vx = 0.0
 	# animation
 	_ground_posture_anims(crouching and slide_t < 0.0 and on_ground, dir != 0 and (exe_state == 2 or exe_state == 3 or exe_state == 0x15),
-		not (stone or dead or knock or hurt_t > 0.0 or slide_t >= 0.0 or dash_t >= 0.0 or land != 0 or turn_t > 0.0 or _swinging() or (attack != null and attack.attacking)), dir)
+		not (stone or dead or knock or hurt_t > 0.0 or slide_t >= 0.0 or dash_t >= 0.0 or land != 0 or _swinging() or (attack != null and attack.attacking)), dir)
 	if stone:   # state 0x1e: anim 0x41 (Soma OPD 93 "stone  yure"); the 0x40 follow-up is not played anywhere in the DLL (INFERRED idle)
 		_play_dll(stone_anim)
 		spr.speed_scale = 1.0 if ailments.shake_t > 0.0 else 0.0   # host anim-rate step 0x82449ea4: anims 0x40..0x45 play only while obj+0x2ec (0.1 s after a press) is set
@@ -1433,15 +1579,17 @@ func _physics_process(delta: float) -> void:
 		return
 	if attack != null and attack.attacking:
 		var restart := attack.fresh
+		var retained_clock := _body_clock_ticks() if attack.body_change_pending and not restart else -1.0
 		if restart:   # new swing (also a re-press mid-swing): restart the body anim
 			attack.fresh = false
 			cur_anim = ""
 		_play(attack.body_anim(), true)
+		if retained_clock >= 0.0:
+			_seek_ticks(retained_clock) # 830abc10 preserves the body clock after phase1.
+		attack.body_clock_owned = true
+		attack.body_change_pending = false
 		if restart:   # play() of the anim already running keeps its frame: without this a re-press restarted only the weapon (detached axe)
 			spr.set_frame_and_progress(0, 0.0)
-		elif attack.seek_body:   # an air swing landed and became the stand swing: same tick in the stand anim
-			attack.seek_body = false
-			_seek_ticks(attack.tick)
 		_place_sprite()
 		return
 	if _casting():   # soul cast body anim 0xef / 0xf0 / 0xdf (p_soma 24 / 26 / 78), restarted at each new cast
@@ -1452,6 +1600,8 @@ func _physics_process(delta: float) -> void:
 			spr.set_frame_and_progress(0, 0.0)
 		else:
 			_play(soul.body_anim(), true)
+		soul.body_clock_owned = true
+		spr.sprite_frames.set_animation_loop(spr.animation, soul.body_animation_loops())
 		_place_sprite()
 		return
 	if attack != null:
@@ -1463,9 +1613,9 @@ func _physics_process(delta: float) -> void:
 	if slide_t >= 0.0:
 		_play_slide_anim()
 	elif dash_t >= 0.0 and on_ground:
-		_play("a%03d" % A_BACKDASH)
+		_play_dll(0x2a)
 	elif land != 0 and on_ground:
-		_play("a%03d" % [A_LAND, A_LAND_MID, A_LAND_HARD, A_LAND_ROLL][land - 0x11])
+		_play_dll(_landing_anim_id(land))
 	elif not on_ground and air == Air.KICK:
 		_play("a%03d" % (A_KICK if kick_vx == 0.0 else A_KICK_ANGLED))
 	elif not on_ground and air in [Air.FALL, Air.DAMP, Air.CUT_FALL] and not (air == Air.DAMP and cur_anim == "a%03d" % A_DOUBLE_JUMP):   # 0xd keeps 0x20 (see A_FALL)
@@ -1474,41 +1624,18 @@ func _physics_process(delta: float) -> void:
 		_play("a%03d" % A_JUMP_WALK)
 	elif not on_ground:
 		_play("a%03d" % (A_DOUBLE_JUMP if air == Air.DOUBLE or (air == Air.DAMP and cur_anim == "a%03d" % A_DOUBLE_JUMP) else A_JUMP))   # 0xd writes no anim: the double jump's keeps running
-	elif crouching:
-		if _cin_t > 0.0:   # state 7 crouch down: anim 0x14 once, then 8 (anim 0x15 = A_CROUCH)
-			_play_dll(0x14)
-		else:
-			_play("a%03d" % A_CROUCH)
-	elif _cout_t > 0.0:   # state 9 stand up: anim 0x16 once, then idle
-		_play_dll(0x16)
-	elif _stop_t > 0.0:   # state 4 walk stop: anim 0xd once, then idle
-		_play_dll(0xd)
-	elif turn_t > 0.0 and on_ground and (dir == 0 or vx == 0.0):
-		_play("a%03d" % A_TURN)   # a repeated reversal keeps the running turn anim's clock: turn Update 0x830af638 re-enters state 5 via 0x830ab8d0, Enter 0x830af570 sets obj+7 = 0, obj+8 = 1 (FACTS: same anim is not restarted)
-	elif dir != 0 and vx != 0.0:
-		if exe_state == 5:   # state 5 turn with a direction held: its own anim (0x11), so walk start 9 begins with state 2 (it used to run out under the turn and hold its last frame through state 2: the "walk slides" report, Discord 2026-12-01)
-			_play("a%03d" % A_TURN)
-		elif exe_state == 3:   # state 3: the walk loop (anim 0xc)
-			_play("a%03d" % A_WALK)
-		elif exe_state == 0x15 or exe_state == 0x11:   # walk out of a light landing: anim 0xb
-			_play_dll(0xb)
-		else:   # state 2 walk start (exe_state lags one tick behind the first step): anim 9 once, then state 3
-			_play_dll(9)
-	elif not dead and hurt_t <= 0.0 and not knock and (script_up if use_script else GameInput.held("up")):
-		# state 0x21 (request from the idle update with input bit 2 = Up): anim id 6; its update runs the idle update and goes back to idle when
-		# Up is released; once its state time reaches +0x14 (1.5 s, Charlotte 5.65 s) it writes voice variant 0xe PROVOC (0x830ac380, only when not busy).
-		# Shanoa's vt+0x254 is true in it: glyph absorb.
-		look_up = true
-		if not was_up:
-			look_up_t = 0.0
-		var t0 := look_up_t
-		look_up_t += dt
-		var t_voice: float = def.look_up_voice_time if def != null else 1.5
-		if t0 < t_voice and look_up_t >= t_voice:
-			SePlayer.voice(0xe, position, self)
-		_play_dll(6)
 	else:
-		_play("a%03d" % A_IDLE)
+		if _ground_anim_state != 0:
+			_play_dll(_ground_anim_id)
+		look_up = _ground_anim_state == 0x21
+		if look_up:
+			if not was_up:
+				look_up_t = 0.0
+			var t0 := look_up_t
+			look_up_t += dt
+			var t_voice: float = def.look_up_voice_time if def != null else 1.5
+			if t0 < t_voice and look_up_t >= t_voice:
+				SePlayer.voice(0xe, position, self)
 	_place_sprite()
 
 func _ceiling_blocked(x: int, y: int) -> bool:
