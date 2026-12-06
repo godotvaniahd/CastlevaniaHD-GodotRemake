@@ -37,30 +37,26 @@ func _init() -> void:
 	th.check("room 48 pool cells are tile water", hit.is_water(4720, 3110) and hit.is_water(4432, 3120))
 	th.check("a player at (4720, 3125) is in water", p.in_water_at.call(Vector2(4720, 3125)))
 	th.check("a player at (4720, 3090) is not", not p.in_water_at.call(Vector2(4720, 3090)))
-	var swimmers := 0
+	# The set.dat point is the exe position = the Merman's frame pivot (Init 0x822df398 tests the water there without moving it): pool pivots y 3135, ledge 3071.
+	var pool: Array = []
 	var walkers := 0
 	for e in so.static_enemies:
 		if e.get_meta("set_name", "") != "fm68":
 			continue
-		if absf(e.position.y - 3135.0) < 4.0:
-			swimmers += 1
+		if absf(e._pt().y - 3135.0) < 4.0:
+			pool.append(e)
 		else:
 			walkers += 1
-	th.check("2 Mermen in the pool, 3 on the ledge", swimmers == 2 and walkers == 3, "%d / %d" % [swimmers, walkers])
-	# The exe head probe (0x822e1368: pivot y - 18 = 3090 for a Merman standing on the pool floor) is above the pool top (3104): they stand and walk in it (walk calls 0x822e15b8 with 0,
-	# head only); the feet probe (0x822e1490) is in the water. A Merman whose head is in the pool (here pushed 14 px down) requests swim.
-	var swim_req := 0
-	for e in so.static_enemies:
-		if e.get_meta("set_name", "") == "fm68" and e.position.y > 3100.0:
-			th.check("pool Merman %s: feet in the tile water, head above it" % e.position, e._feet_water() and not e._head_water())
-			e.position.y += 14.0
-			th.check("pool Merman pushed down: head in the tile water", e._head_water())
-			e.req = -1
-			e._think(1.0 / 60.0)
-			if e.state == EnemyMerman.A_SWIM:
-				swim_req += 1
-			e.position.y -= 14.0
-	th.check("both request swim with the head in the water", swim_req == 2, str(swim_req))
+	th.check("2 Mermen in the pool, 3 on the ledge", pool.size() == 2 and walkers == 3, "%d / %d" % [pool.size(), walkers])
+	# The exe head probe (0x822e1368: pivot y - 18 = 3117) is inside the pool (3104..3135), so the first walk Think (0x822e15b8(0), head only) requests swim.
+	for e in pool:
+		th.check("pool Merman %s: head in the tile water at spawn" % e.position, e._head_water())
+	await physics_frame
+	var swimming := 0
+	for e in pool:
+		if e.state == EnemyMerman.A_SWIM:
+			swimming += 1
+	th.check("both pool Mermen swim after the first Think", swimming == 2, str(swimming))
 	# ---- DLL boss music hook
 	var beel: EnemyDllPsBeel = null
 	for b in so.bosses:

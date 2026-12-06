@@ -14,7 +14,7 @@ func _init() -> void:
 	th.check("pool A is full at start", water.is_water(Vector2(1200, 1420)) and water.is_water(Vector2(1300, 1560)))
 	th.check("outside the pool is dry", not water.is_water(Vector2(1100, 1500)) and not water.is_water(Vector2(1200, 1400)) and not water.is_water(Vector2(1200, 1570)))
 	th.check("lower room B is dry at start", not water.is_water(Vector2(1500, 1890)))
-	for i in 30: await physics_frame   # Mermen spawned in water enter the swim state after the first walk think (takes up to ~0.3 s since the Merman routines rebuild 251a4f1 / 17b7409; 3 frames before)
+	for i in 30: await physics_frame   # Mermen spawned in water enter the swim state on the first walk think (frame 1); the set.dat point is the pivot, so both pool Mermen have the head under the surface
 	var mermen := 0
 	var swimming := 0
 	for e in so.static_enemies:

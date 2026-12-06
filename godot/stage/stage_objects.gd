@@ -813,6 +813,8 @@ func _add_static_enemy(en: Dictionary) -> void:
 		e.staged = true
 	if e is EnemyFleaman:   # the set.dat point is the exe position = the frame pivot (75, 50), 11 px above the feet; the class drops itself in state 0 (modes 0 / 1)
 		e.position.y += EnemyFleaman.FEET_BELOW
+	if e is EnemyMerman:   # the set.dat point is the exe position = the frame pivot (79, 33), 27 px above the feet; Init 0x822df398 tests the water at the head there
+		e.position.y += EnemyMerman.FEET_BELOW
 	if exe_drops(en) and hit != null:   # base first-update drop 0x82240cb0 (+0x11d = 1): 100 px ray from the origin, probe point on the surface
 		e.position.y = BodyProbe.exe_drop(hit, e.position + Vector2(0, EXE_RAY_DY.get(en.name, 0.0)), EXE_DROP[en.name])
 	if "spawn_bone" in e:
