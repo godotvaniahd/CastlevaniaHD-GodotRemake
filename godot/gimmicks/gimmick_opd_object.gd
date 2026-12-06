@@ -3,7 +3,7 @@
 # - Init (0x8239f7a0): x, y -> +0xe8 / +0xec (no snap); p3 layer code 0 -> layer 0 STATICBG, 2 -> layer 5 FRONT, else layer 2 BG; p4 depth (f32); p5 anim start offset (f32, s);
 #   p6 flip code 1 / 2 / 3 kept, else 0; p7 scale (f32); p8 angle (f32).
 # - State 0 (Update 0x8239f970), once the OPD is loaded: layer, depth, start offset = max(p5, 0), frame 0, loop = 1, scale = p7, angle = p8 -> state 1 (no more updates).
-# - Draw (0x8239fa70): 0x823d31c8(part 0, anim p2, x, y, flip code, play, -1, 0): the anim loops at its own step times; identical props placed side by side run out of phase by p5.
+# - Draw (0x8239fa70): 0x823d31c8(part 0, anim p2, x, y, flip code, play = vt+0x50 == 0 (held until the stage start), -1, 0): the anim loops at its own step times; identical props placed side by side run out of phase by p5.
 # No collision, no hit (not breakable: rule 9), no sound, no save, no sync.
 # Flip code bits CONFIRMED (value 1 = vertical flip, 2 = horizontal mirror, frame draw 0x823d2648; no placement uses a code != 0). INFERRED: p5 in seconds; p8 in radians
 # (Godot rotation = -p8); the depth -> z mapping (layer 2: below 15065.536 the BG bands, 15065.536..20589.8 just behind the candles, above that just in front of them).
@@ -24,6 +24,7 @@ var prop_scale := 1.0        # +0x10c
 var angle := 0.0             # +0x110
 var state := 0               # +0xe4
 var clock := 0.0             # anim clock (s)
+var started := false         # stage_start() called: Draw play flag = vt+0x50 == 0 (the clock holds at the start offset until then)
 var sprite: Sprite2D = null
 var frames: SpriteFrames = null
 var anim_name := ""
@@ -64,7 +65,14 @@ static func add_to(so: Node, o: Dictionary) -> GimmickOpdObject:
 	g.angle = GimmickPendulum._f32(p[8])
 	so.add_child(g)
 	g.build()
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(g.stage_start)   # Draw 0x8239fa70: play = vt+0x50 ? 0 (hold) : 1 (advance)
+	else:
+		g.stage_start()                     # a test parent without the hook: started at once
 	return g
+
+func stage_start() -> void:   # 0x8247c3b0 clears vt+0x50
+	started = true
 
 func dir_path() -> String:
 	return DIR + "p_opdobj%02d_%02d" % [set_id, file_id]
@@ -122,7 +130,8 @@ func _show() -> void:
 	sprite.position = Vector2(SpriteFlip.mirror_x(off.x, w, (flip & 2) != 0), SpriteFlip.mirror_x(off.y, h, (flip & 1) != 0))
 
 func step(dt: float) -> void:
-	clock += dt
+	if started:   # play flag: hold the start-offset step until the stage start
+		clock += dt
 	_show()
 
 func _physics_process(dt: float) -> void:

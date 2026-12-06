@@ -26,6 +26,7 @@ var pushers: Array = []          # [[player, dir]] (+0x104)
 var riders: Array = []           # players standing on it (+0x144)
 var harmful := false
 var dead := false
+var started := false             # stage_start() called: Update state 1 -> 2 (vt+0x50 cleared), physics step on
 var hit: StageHit = null
 var siblings: Array = []         # the other PushBoxes of the stage (a shared Array)
 var spr: Sprite2D = null
@@ -52,7 +53,14 @@ static func add_to(so: Node, o: Dictionary) -> GimmickPushBox:
 	if b.hit != null:
 		b.hit.movers.append(b)
 	so.movers.append(b)
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(b.stage_start)   # Update state 1 waits for vt+0x50, then flag +0xc |= 2 (physics step on)
+	else:
+		b.stage_start()                     # a test parent without the hook: started at once
 	return b
+
+func stage_start() -> void:   # 0x8247c3b0: state 1 -> 2, the physics step and the stand-on contact run from now on
+	started = true
 
 func build() -> void:
 	if not FileAccess.file_exists(DIR + "/object.json"):
@@ -121,6 +129,8 @@ func push_dir(p) -> int:
 	return f if rect().has_point(pt) else 0
 
 func update(dt: float, players: Array) -> void:   # called by StageObjects each frame
+	if not started:   # state 1: no physics step (no fall, no push, no carry, no relay) before the stage start
+		return
 	pushers.clear()
 	for p in players:
 		var d := push_dir(p)

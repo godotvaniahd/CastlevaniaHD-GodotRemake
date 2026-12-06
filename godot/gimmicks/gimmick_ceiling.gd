@@ -6,7 +6,7 @@
 # Subclass hooks (the exe's vtable slots): _top_offset (+0xac), _flags (+0xb0), _pose (+0xa0, the region box), _on_armed (+0x78), _on_fall_start (+0x7c),
 # _on_land1 (+0x80), _on_land2 (+0x84), _on_rise_start (+0x88), _on_rise_end (+0x8c), _on_rearmed (+0x90).
 # snapCeil / snapFloor third argument 0 = no search limit (read from 0x82377178 / 0x82377208, CONFIRMED); the surface heights are the exe helpers StageObjects.snap_ceil / snap_floor with limit 0 (fix 7, 2026-12-06). The update gap (states 0 / 1 take two steps before the
-# timer starts counting) is kept.
+# timer starts counting) is kept; state 1 also waits for the stage start (vt+0x50, StageObjects.on_stage_start), so a timer ceiling drops p1 s after the stage start.
 class_name GimmickCeiling extends Node2D
 
 const GRAVITY := 800.0           # 0x821d64c4
@@ -21,6 +21,7 @@ const DIR := "res://assets/gimmicks/needleCeil/"
 const COM := "res://assets/fx/common/com00"
 
 var state := 0                   # +0xe4
+var started := false             # stage_start() called (vt+0x50 "stage not started" false)
 var clock := 0.0                 # +0xe8
 var mode := 0                    # +0xec
 var wait := 0.0                  # +0xf0
@@ -83,7 +84,14 @@ static func _make(so: Node, o: Dictionary, g: GimmickCeiling) -> GimmickCeiling:
 	if "bones" in so:
 		so.bones.append(g)
 	g._load()
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(g.stage_start)   # Update state 1 waits while vt+0x50 is set
+	else:
+		g.stage_start()                     # a test parent without the hook: started at once
 	return g
+
+func stage_start() -> void:   # 0x8247c3b0 clears vt+0x50: state 1 arms on the next update (region on, timer clock 0)
+	started = true
 
 static func _s32(v) -> int:
 	var n := int(v) & 0xffffffff
@@ -145,7 +153,9 @@ func step(dt: float) -> void:   # 0x8239d2b8
 	match state:
 		0:   # load step; loaded -> after-load, Init slot -> 1
 			state = 1
-		1:   # pose, region on, armed
+		1:   # waits while vt+0x50 is set; then pose, region on, armed
+			if not started:
+				return
 			_pose()
 			region_on = true
 			harmful = true

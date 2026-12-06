@@ -30,6 +30,7 @@ func _init() -> void:
 	cv.scale = Vector2(2, 2)
 	root.add_child(cv)
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	cv.add_child(so)
 	var bg := ColorRect.new()
 	bg.color = Color(0.12, 0.1, 0.16)

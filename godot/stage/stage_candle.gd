@@ -38,6 +38,11 @@ func _process(dt: float) -> void:
 	phase -= floorf(phase / TAU) * TAU
 	for g in glows:
 		g.modulate.a = glow_alpha()
+# Stage start (0x8247c3b0 clears vt+0x50, StageObjects.on_stage_start): the start anim advances from now on (still frames and the glow are not gated).
+func stage_start() -> void:
+	if spr != null and not broken:
+		spr.play()
+
 func build() -> void:
 	add_to_group("breakables")
 	var d: int = entry[1]
@@ -75,6 +80,10 @@ func build() -> void:
 			spr.scale.x = -1.0
 		spr.play(a)
 		add_child(spr)
+		var so := get_parent()
+		if so != null and so.has_method("on_stage_start"):
+			spr.pause()   # Draw 0x82381c10: play flag = vt+0x50 == 0: the anim holds its first step until the stage start
+			so.on_stage_start(stage_start)
 		spr.frame_changed.connect(_place)
 		_place()
 	_build_rects(start_frame)

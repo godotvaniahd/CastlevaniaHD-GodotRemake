@@ -39,6 +39,7 @@ func _init() -> void:
 		p.hit = hit
 		for hard in [false, true]:
 			var so := StageObjects.new()
+			so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 			root.add_child(so)
 			so.setup(hit, stage, [p], hard)
 			so.process_mode = Node.PROCESS_MODE_DISABLED

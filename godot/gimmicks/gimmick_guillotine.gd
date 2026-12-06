@@ -57,11 +57,18 @@ static func add_to(so: Node, o: Dictionary) -> GimmickGuillotine:
 		g.tex_rope = load(DIR + "gilotin00_00.png")
 		g.tex_blade = load(DIR + "gilotin00_01.png")
 		g.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	g.state = 2 if g.speed != 0.0 else 1
+	g.state = 1
 	so.add_child(g)
 	if "bones" in so:
 		so.bones.append(g)
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(g.stage_start)   # Update state 1 waits for vt+0x50 (the regions are on from the load)
+	else:
+		g.stage_start()                     # a test parent without the hook: started at once
 	return g
+
+func stage_start() -> void:   # 0x8247c3b0: state 1 -> 2 (the swing runs while the speed != 0)
+	state = 2
 
 func _physics_process(dt: float) -> void:
 	step(minf(dt, Player.DT_MAX))
@@ -69,7 +76,7 @@ func _physics_process(dt: float) -> void:
 
 func step(dt: float) -> void:   # 0x823a0d68 state 2
 	rehit_t = maxf(rehit_t - dt, 0.0)
-	if speed == 0.0:
+	if state != 2 or speed == 0.0:
 		return
 	var old := angle
 	phase = fposmod(phase + speed * dt, TAU)

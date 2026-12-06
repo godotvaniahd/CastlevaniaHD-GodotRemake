@@ -2,7 +2,7 @@
 # Decoded (exe 0.0.2.4, CONFIRMED unless tagged): init x = +0xec, y = snapFloor(x, y, 0x40) +0xf0; p0 -> +0xe8 (sprite set:
 # p0 != 0 frame 1 "sw00_off", else 7 "sw01_off"), p1 -> +0xe9 one-shot (use flag cleared after the first throw), p2 -> +0xea = +0xfc
 # start position; p3, p4 != 0 -> use box x +-p3, y - p4 .. y (+0xfd).
-# Update vt+0x1c 0x823a7e18 (state +0xe4): 0 setup -> 1 wait load -> 2 idle: requested (+0xfc) != current (+0xea) -> sound 0xe6,
+# Update vt+0x1c 0x823a7e18 (state +0xe4): 0 setup -> 1 wait for the stage start (vt+0x50, StageObjects.on_stage_start) -> 2 idle: requested (+0xfc) != current (+0xea) -> sound 0xe6,
 # state 3; 3 throw: t*5 >= 1 (0.2 s) -> current = !current, send 0x20a(byte current) to every child (0x823a82d0), state 4;
 # 4: 0.1 s -> 2. Messages (0x823a8158): 0x209 -> requested = !current (RT use), 0x20a -> requested = byte; one request per frame.
 # vt+0x10 0x823a7d70: in state 2 with a box, a player inside it posts message 0x106 (INFERRED: the RT prompt); RT then sends 0x209
@@ -21,7 +21,7 @@ var current := false        # +0xea
 var requested := false      # +0xfc
 var half_w := 0
 var box_h := 0
-var state := 2
+var state := 1               # +0xe4: 1 waits for the stage start (vt+0x50), 2 idle, 3 throw, 4 settle
 var t := 0.0
 var players: Array = []
 var so: Node = null          # the stage objects: online, a press is a world event (StageObjects.act) so every console applies it
@@ -49,7 +49,15 @@ static func add_to(so: Node, o: Dictionary) -> LeverSwitch:
 	s.so = so
 	so.add_child(s)
 	s.build()
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(s.stage_start)   # Update state 1 waits for vt+0x50
+	else:
+		s.stage_start()                     # a test parent without the hook: started at once
 	return s
+
+func stage_start() -> void:   # 0x8247c3b0: state 1 -> 2 (idle: prompt, pulls and queued requests from now on)
+	if state == 1:
+		state = 2
 
 func build() -> void:
 	prompt = ActionPrompt.new(PROMPT)

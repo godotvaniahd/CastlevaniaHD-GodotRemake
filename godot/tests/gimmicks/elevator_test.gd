@@ -11,6 +11,7 @@ func _init() -> void:
 	p.hit = hit
 	root.add_child(p)
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	so.setup(hit, "00_00", [p])
 	var lever: LeverSwitch = so.nodes_by_index[53]
@@ -87,6 +88,7 @@ func _init() -> void:
 # static rules: type, spark segments (no stage needed)
 func _rules() -> void:
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	var dummy := {"params": [5, 0, 0, 0]}
 	var e0 := GimmickElevator.add_to(so, dummy)

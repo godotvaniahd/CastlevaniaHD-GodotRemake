@@ -30,6 +30,7 @@ func _grid(gap_from := -1, gap_to := -1, wall_x := -1) -> StageHit:   # 100 x 80
 
 func _so(h: StageHit) -> StageObjects:
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	so.hit = h
 	return so
@@ -62,6 +63,7 @@ func _init() -> void:
 	for hard in [false, true]:
 		for coop in [false, true]:
 			var so1 := StageObjects.new()
+			so1.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 			root.add_child(so1)
 			so1.setup(hit1, "00_01", [rp, rp2] if coop else [rp], hard)
 			so1.process_mode = Node.PROCESS_MODE_DISABLED

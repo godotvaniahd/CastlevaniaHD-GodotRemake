@@ -22,6 +22,8 @@ var taken := 0
 var remote_taken := 0           # takes by another console (net type 6)
 var sent := false               # +0x102: the take message went out (cleared again at half the delay)
 var gone := false               # the spawner turned itself off (+0xe = 0, +0x16 = 1)
+var started := false            # stage_start() called: the base inactive bit vt+0x50 cleared
+var init_done := false          # Init ran (its p1 <= 0 spawn request is not gated)
 
 static func add_to(so_: Node, o: Dictionary) -> GimmickSurvivalItem:
 	var g := GimmickSurvivalItem.new()
@@ -38,7 +40,14 @@ static func add_to(so_: Node, o: Dictionary) -> GimmickSurvivalItem:
 	g.position = Vector2(x, y)
 	g.so = so_
 	so_.add_child(g)
+	if so_.has_method("on_stage_start"):
+		so_.on_stage_start(g.stage_start)   # Update state 0 waits for vt+0x50
+	else:
+		g.stage_start()                     # a test parent without the hook: started at once
 	return g
+
+func stage_start() -> void:   # 0x8247c3b0 clears vt+0x50
+	started = true
 
 func _spawn() -> void:   # 0x823a76c8: the pickup spawner (flags 1: never expires)
 	var pk := Pickup.new()
@@ -90,11 +99,14 @@ func _start_respawn() -> void:   # after a take: +0xec = p2, no item out, timer 
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
 	match state:
-		0:   # waits for the base inactive bit to clear, then state 1 (init: p1 <= 0 asks for a spawn at once)
-			state = 1
-			timer = 0.0
-			if first_delay <= 0.0:
-				_spawn()
+		0:   # waits for the base inactive bit (vt+0x50) to clear, then state 1, timer 0
+			if not init_done:   # Init: p1 <= 0 asks for a spawn at once (the spawn step is not gated by vt+0x50)
+				init_done = true
+				if first_delay <= 0.0:
+					_spawn()
+			if started:
+				state = 1
+				timer = 0.0
 		1:
 			if pickup == null:
 				timer += dt

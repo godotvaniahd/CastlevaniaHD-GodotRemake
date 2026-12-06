@@ -3,6 +3,7 @@
 extends SceneTree
 var f := 0
 var so := StageObjects.new()
+so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 var cs: Array = []
 var pre := "user://candle"
 

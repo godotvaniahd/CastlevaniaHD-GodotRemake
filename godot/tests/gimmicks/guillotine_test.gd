@@ -18,6 +18,7 @@ func _init() -> void:
 		p.hit = hit
 		for hard in [false, true]:
 			var so := StageObjects.new()
+			so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 			root.add_child(so)
 			so.setup(hit, stage, [p], hard)
 			so.process_mode = Node.PROCESS_MODE_DISABLED
@@ -41,6 +42,7 @@ func _init() -> void:
 	g.length = 96.0
 	g.amp = deg_to_rad(42.0)
 	g.speed = TAU / 3.0
+	g.state = 2   # built without add_to: past the stage-start wait (state 1)
 	root.add_child(g)
 	g.set_physics_process(false)
 	th.check("not breakable (rule 9)", not g.has_method("hurt_rect") and not g.has_method("take_player_hit"))
@@ -74,6 +76,7 @@ func _init() -> void:
 	th.check("far rect not hit", not g.hits_rect(Rect2(c + Vector2(100, 0), Vector2(8, 16))))
 	# ctor default length 64 (p1 == 0)
 	var so0 := StageObjects.new()
+	so0.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so0)
 	var gd := GimmickGuillotine.add_to(so0, {"x": 100, "y": 100, "index": 3, "params": [1, 0, 1109393408, 0, 1077936128]})
 	th.check("p1 == 0: default length 64 (ctor 0x823a0840)", gd.length == 64.0)
@@ -81,6 +84,7 @@ func _init() -> void:
 	# outside [-1, 1]: phase 0
 	var o := {"x": 400, "y": 300, "params": [1, 50, 1109393408, 1073741824, 1077936128]}
 	var so2 := StageObjects.new()
+	so2.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so2)
 	var g2 := GimmickGuillotine.add_to(so2, o)
 	th.check("p3 = 2.0 (outside [-1, 1]): phase stays 0; p0 != 0 keeps y", g2.phase == 0.0 and g2.pivot == Vector2(400, 300))

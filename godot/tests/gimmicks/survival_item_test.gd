@@ -25,6 +25,7 @@ func _run() -> void:
 	pl.position = Vector2(-1000, -1000)
 	root.add_child(pl)
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	so.hit = hit
 	so.players = [pl]
 	root.add_child(so)

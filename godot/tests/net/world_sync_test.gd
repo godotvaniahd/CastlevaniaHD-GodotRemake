@@ -38,6 +38,7 @@ func _init() -> void:
 		var l := StageLoader.new()
 		l.build(n.get_parent(), "00_01", specs, n.local_slot)
 		n.attach(l.players, l.objs, l.session, l.chests())
+		l.objs.begin_stage()   # headless: no intro camera / host START here, the gimmick stage-start hook fires at once
 		ld.append(l)
 	var real := []   # indexes of plain candles (the list also holds break walls and attack switches)
 	for i in ld[0].objs.candles.size():

@@ -39,6 +39,7 @@ func _init() -> void:
 	p.hit = hit
 	root.add_child(p)
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	so.setup(hit, "00_00", [p])
 	var g: GimmickFirePillar = so.nodes_by_index[109]

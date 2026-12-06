@@ -7,7 +7,8 @@
 # Online: the host relays `done` once (net_send, the exe's 0x82377978 packet kind 1); the guests' net_recv sets done (layout M5/30, ours INFERRED).
 class_name GimmickEnemySwitch extends Node2D
 var mode := 0                    # +0xe8 (p0 < 3)
-var state := 0                   # +0xe4: 0 load, 1 watching, 2 done
+var state := 0                   # +0xe4: 0 waits for the stage start (vt+0x50), 1 watching, 2 done
+var started := false             # stage_start() called
 var target_found := false        # +0xf4
 var tries := 0                   # +0xfc
 var target: Node = null          # +0x100
@@ -29,7 +30,14 @@ static func add_to(so: Node, o: Dictionary) -> GimmickEnemySwitch:
 	g.delay = clampf(float((int(o.index) & 0xffff) % 100) * 0.01, 0.0, 1.0)
 	g.stage = so
 	so.add_child(g)
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(g.stage_start)   # Update state 0 waits for vt+0x50, then flag +0xc |= 1 (watch step on)
+	else:
+		g.stage_start()                     # a test parent without the hook: started at once
 	return g
+
+func stage_start() -> void:   # 0x8247c3b0 clears vt+0x50
+	started = true
 
 func _physics_process(dt: float) -> void:
 	step(minf(dt, Player.DT_MAX))
@@ -66,8 +74,9 @@ func find_target() -> Node:
 
 func step(dt: float) -> void:   # Update 0x8238f288 + watch step 0x8238f0a8
 	match state:
-		0:
-			state = 1
+		0:   # the first look delay counts from the stage start
+			if started:
+				state = 1
 		1:
 			if not done:
 				_watch(dt)

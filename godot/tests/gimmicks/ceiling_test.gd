@@ -17,6 +17,7 @@ func _until(g: GimmickCeiling, st: int, limit: float) -> float:
 
 func _synth(cls, mode: int, wait: float, md := 200.0):
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	var g = cls.new()
 	g.stage = so
@@ -28,6 +29,7 @@ func _synth(cls, mode: int, wait: float, md := 200.0):
 	g.max_drop = md
 	g.mode = mode
 	g.wait = wait
+	g.started = true   # built without _make: no stage-start hook, already started
 	g.position = Vector2(500, 100)
 	so.add_child(g)
 	so.bones.append(g)
@@ -46,6 +48,7 @@ func _init() -> void:
 	var want_p := {false: [1.5, 1.2, 1.0], true: [1.0, 0.6, 0.5]}
 	for hard in [false, true]:
 		var so := StageObjects.new()
+		so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 		root.add_child(so)
 		so.setup(hit, "00_04", [p], hard)
 		so.process_mode = Node.PROCESS_MODE_DISABLED

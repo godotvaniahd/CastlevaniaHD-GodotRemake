@@ -25,6 +25,7 @@ func _init() -> void:
 	fl.z_index = -3999
 	root.add_child(fl)
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	so.process_mode = Node.PROCESS_MODE_DISABLED   # no terrain here: the crates would fall
 	var spots := [Vector2(200, 299), Vector2(500, 200), Vector2(800, 299), Vector2(800, 267)]

@@ -29,6 +29,7 @@ func _init() -> void:
 		var l := StageLoader.new()
 		l.build(n.get_parent(), "00_00", specs, n.local_slot)
 		n.attach(l.players, l.objs, l.session, l.chests())
+		l.objs.begin_stage()   # headless: no intro camera / host START here, the gimmick stage-start hook fires at once
 		ld.append(l)
 	th.check("Survival arena on both consoles", ld.all(func(l): return l.objs.data.spawns.size() == 6))
 	# the first Meat Strip spawner (p1 = 0: out at once, p2 = 30 s)

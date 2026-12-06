@@ -21,6 +21,7 @@ func _init() -> void:
 	bg.z_index = -4000
 	root.add_child(bg)
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	so.process_mode = Node.PROCESS_MODE_DISABLED
 	for k in 3:

@@ -6,6 +6,7 @@ var th := TestHarness.new(self)
 func _init() -> void:
 	var hit := StageHit.load_bin("res://assets/stage00/stage00_00_hit.bin")
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	so.setup(hit, "00_00", [])
 	var needles: Array = so.get_children().filter(func(c): return c is GimmickRotateNeedle)
@@ -43,6 +44,7 @@ func _init() -> void:
 	# re-hit 0.5 s (0x823c4c40 float; Discord 2026-11-30: a player standing in a slow arm was hit ~30 times and died at once)
 	th.check("needle / fire pillar / boulder pass re-hit 0.5 s to the victim list", f.player_rehit == 0.5 and GimmickFirePillar.new().player_rehit == 0.5 and RockBoulder.new().player_rehit == 0.5)
 	var so2 := StageObjects.new()
+	so2.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so2)
 	var p := Player.new()
 	p.use_script = true

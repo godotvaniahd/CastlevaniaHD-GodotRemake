@@ -7,6 +7,7 @@ func _init() -> void:
 	GameInput.setup()
 	var hit := StageHit.load_bin("res://assets/stage00/stage00_00_hit.bin")
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	so.setup(hit, "00_00", [])
 	var g: GimmickPendulum = so.nodes_by_index[2]   # (1968,2200) type 0, amp 35, period 3.5
@@ -22,6 +23,7 @@ func _init() -> void:
 	th.check("negative amplitude mirrors the swing", m.amp < 0.0 and m.position.x < 2352.0, str(m.position))
 	# SE 0x103 (type 4 only): once per half swing, when |angle| shrinks into the +-5 deg zone (docs/gimmicks/furiko.md fix 1)
 	var so2 := StageObjects.new()
+	so2.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so2)
 	var f32 := func(v: float) -> int:
 		var bb := PackedByteArray(); bb.resize(4); bb.encode_float(0, v)

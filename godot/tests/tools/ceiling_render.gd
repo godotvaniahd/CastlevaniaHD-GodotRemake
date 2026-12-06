@@ -23,6 +23,7 @@ func _init() -> void:
 	bg.z_index = -4000
 	root.add_child(bg)
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	var cls := [GimmickCeilingGuillotine, GimmickCeilingEgypt, GimmickCeilingPocky]
 	var ys := [60, 40, 60]

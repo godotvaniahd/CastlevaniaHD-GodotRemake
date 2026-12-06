@@ -20,6 +20,7 @@ var player_rehit := 0.5   # 0x823c4c40 float = the victim's re-hit time (COMBAT.
 var harmful := true
 var dead := false
 var sprs: Array = []
+var started := false     # stage_start() called: update state 1 waits for vt+0x50, state 2 turns the arms
 
 static func add_to(so: Node, o: Dictionary) -> GimmickRotateNeedle:
 	var p: Array = o.params
@@ -33,7 +34,14 @@ static func add_to(so: Node, o: Dictionary) -> GimmickRotateNeedle:
 	so.add_child(n)
 	so.bones.append(n)
 	n.build()
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(n.stage_start)   # update 0x823a3db8 state 1 waits for vt+0x50 (the arms hurt from the load)
+	else:
+		n.stage_start()                     # a test parent without the hook: started at once
 	return n
+
+func stage_start() -> void:   # 0x8247c3b0: state 1 -> 2
+	started = true
 
 func build() -> void:
 	if not FileAccess.file_exists(DIR + "/object.json"):
@@ -63,6 +71,8 @@ func _apply() -> void:
 		sprs[i].rotation = screen_angle(i)
 
 func _physics_process(dt: float) -> void:
+	if not started:
+		return
 	dt = minf(dt, Player.DT_MAX)
 	angle = fposmod(angle + rate * dt, TAU)
 	_apply()

@@ -17,6 +17,7 @@ var path: Array = []        # Vector2
 var seg := 0                # target point index
 var dir := 1                # +1 forward, -1 backward (+0x109)
 var spr: AnimatedSprite2D = null
+var started := false        # stage_start() called: the anim play flag (vt+0x50 == 0) is on; the path step is not gated
 
 func _init() -> void:
 	moving_flag = true   # kind 0x20000001 / 0x20000003 (0x8239c178)
@@ -36,7 +37,15 @@ static func add_to(so: Node, o: Dictionary) -> GimmickMoveFloor:
 	if so.hit:
 		so.hit.movers.append(m)
 	so.movers.append(m)
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(m.stage_start)   # Draw 0x8239c7e8: anim play flag = vt+0x50 == 0
+	else:
+		m.stage_start()                     # a test parent without the hook: started at once
 	return m
+
+func stage_start() -> void:   # 0x8247c3b0 clears vt+0x50: the type's anim advances from now on
+	started = true
+	_draw_state()
 
 func setup(at: Vector2, reverse: bool) -> void:
 	var t: Array = TYPES[type]
@@ -71,6 +80,8 @@ func _draw_state() -> void:
 	var n := "a%03d" % t[0]
 	if moving or t[1] < 0:
 		spr.play(n)
+		if not started:
+			spr.pause()   # play flag = vt+0x50 == 0: hold before the stage start
 	else:   # stopped frame: index of that OPD frame inside the type's anim
 		spr.animation = n
 		spr.frame = maxi(0, spr.sprite_frames.get_meta("steps")[n].find(t[1]))

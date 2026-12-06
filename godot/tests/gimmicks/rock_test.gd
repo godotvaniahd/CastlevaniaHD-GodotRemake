@@ -27,6 +27,7 @@ func _init() -> void:
 	p.set_physics_process(false)
 	for hard in [false, true]:
 		var so := StageObjects.new()
+		so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 		root.add_child(so)
 		so.setup(hit, "00_04", [p], hard)
 		var rocks := []
@@ -54,6 +55,7 @@ func _init() -> void:
 	# ---- physics on a flat synthetic world ----
 	var w := _world()
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	so.hit = w
 	root.add_child(so)
 	var b := RockBoulder.spawn(so, Vector2(300, 150), 1)
@@ -170,6 +172,7 @@ func _init() -> void:
 	# audit 2026-11-29 item 3: the rolling loop SE stops when the boulder is freed mid-roll
 	SePlayer.enabled = true
 	var so2 := StageObjects.new()
+	so2.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so2)
 	so2.setup(hit, "00_04", [p], false)
 	var br := RockBoulder.spawn(so2, Vector2(300, 150), 1)
@@ -190,6 +193,7 @@ func _init() -> void:
 		for x in range(20, 59):
 			lw.data[(y * 60 + x) * 2 + 1] = 0
 	var so3 := StageObjects.new()
+	so3.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	so3.hit = lw
 	root.add_child(so3)
 	var bq := RockBoulder.spawn(so3, Vector2(200, 150), 1)

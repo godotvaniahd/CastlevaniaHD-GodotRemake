@@ -24,6 +24,7 @@ const Z_BASE := DrawOrder.FRONT        # layer 5: the pedestal
 const Z_FLAME := DrawOrder.WEAPON + 1  # layer_depth(3, 20000.0): the particles (depth 20000 + i x 65.536 = tree order)
 var _loop: AudioStreamPlayer2D = null
 var _loop_t := 0.0
+var started := false          # stage_start() called: vt+0x50 false (only the SE loop waits for it; states, flame and damage run from the load)
 var type := 0
 var mode := 0
 var length := 0
@@ -94,7 +95,14 @@ static func add_to(so: Node, o: Dictionary) -> GimmickFirePillar:
 	so.bones.append(g)
 	g.setup_length()
 	g.build()
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(g.stage_start)   # the particle update plays the SE loop only while vt+0x50 is false
+	else:
+		g.stage_start()                     # a test parent without the hook: started at once
 	return g
+
+func stage_start() -> void:   # 0x8247c3b0 clears vt+0x50
+	started = true
 
 # 0x8239031c: first tile with a non-zero type along the direction, counted from the tile boundary; stays 0 -> 16.
 func setup_length() -> void:
@@ -277,7 +285,7 @@ func step(dt: float) -> void:
 
 # SE loop 0x114 while ON (and ready), refreshed every 1.0 s; stopped when OFF.
 func _loop_step(dt: float) -> void:
-	if on and state >= 3:
+	if on and state >= 3 and started:   # 0x82391448: on and vt+0x50 false; vt+0x50 true stops it
 		_loop_t -= dt
 		if _loop_t <= 0.0:
 			_loop_t = LOOP_REFRESH

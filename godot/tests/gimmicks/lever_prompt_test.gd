@@ -12,6 +12,7 @@ class FakePlayer extends Node2D:
 func _init() -> void:
 	var hit := StageHit.load_bin("res://assets/stage00/stage00_00_hit.bin")
 	var so := StageObjects.new()
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	root.add_child(so)
 	so.setup(hit, "00_00", [])
 	var lever: LeverSwitch = so.nodes_by_index[55]
