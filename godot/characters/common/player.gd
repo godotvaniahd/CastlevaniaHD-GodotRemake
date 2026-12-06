@@ -691,6 +691,16 @@ func body_rect() -> Rect2:
 	var r := _posture_box()
 	return Rect2(position + r.position, r.size)
 
+# The host gate 0x82449450(p, 1, 0, 1) (chest prompt, Soma Puppet Master): false when dead / dying (vt+0x9c), a skeleton (vt+0xa8), the body is hidden by an art (vt+0x3b4)
+# or drawn offset (vt+0x3b8), a swap runs, grabbed (+0x97c), possessed (+0x93c), petrified (state 0x1e), or the DLL state is above 0x1d other than 0x21: the weapon art (0x25)
+# and the RB holds (0x26 / 0x27) = a busy / rooted skill (the art wrapper, Guard, Puppet swap). Hurt, attacks, casts, jumps, slides, landings and looking up pass.
+func exe_can_act() -> bool:
+	if dead or SkeletonForm.is_skeleton(self) or body_hidden or draw_offset != Vector2.ZERO:
+		return false
+	if held_by != null or possessed_by != null or stone:
+		return false
+	return skill == null or not (skill.busy() or skill.rooted())
+
 # Motion mode 1 (obj+0x134 == 1, vt+0x28c): crouch 7/8, crouch attack 0x18, slide 0xa, hurt 0x1b, hard landing 0x13/0x14. Read by the body rect and by
 # the hit-type resolver 0x8244c6f8 (a non-strong hit in mode 1 is type 3 / 4 = state 0x1b).
 func low_posture() -> bool:

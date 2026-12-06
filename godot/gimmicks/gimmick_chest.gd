@@ -244,10 +244,12 @@ func in_area(pt: Vector2) -> bool:
 	return pt.x >= r.position.x and pt.x <= r.end.x and pt.y >= r.position.y and pt.y <= r.end.y
 
 # Region slot test 0x82372980: the local player's body CENTRE (0x82448730) as a point in the open area, all edges inclusive (switch.md),
-# the player not dead (vt+0x9c). A stand-in without body_rect (tests) uses its position as the point. "Able to act" (0x82449450 in the
-# 0x10e handler) is not modelled.
+# the player not dead (vt+0x9c) and able to act (the 0x10e handler's gate 0x82449450(p, 1, 0, 1): `Player.exe_can_act()`, not a skeleton (vt+0xa8), no art, swap,
+# grab or possession). A stand-in without body_rect (tests) uses its position as the point.
 func reaches(p: Node2D) -> bool:
 	if p.get("dead") == true:
+		return false
+	if p.has_method("exe_can_act") and not p.exe_can_act():
 		return false
 	if p.has_method("body_rect"):
 		return in_area(p.body_rect().get_center())

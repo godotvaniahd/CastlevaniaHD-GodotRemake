@@ -106,7 +106,37 @@ func _init() -> void:
 	for c in chests:
 		zok = zok and c.z_index == DrawOrder.layer_depth(3, 14934.464 if c.type == 4 else 5131.072) and c.z_index < DrawOrder.PLAYER
 	th.check("chest z: depth 5131.072 (type 4: 14934.464) = behind the players", zok)
+	# fix 16: the prompt gate 0x82449450 (Player.exe_can_act): skeleton / weapon art (busy skill) / petrified get no prompt and RT does not open; hurt and mid swing do
+	var c5: GimmickChest = _first(chests, 0)
+	var rp := Player.new()
+	root.add_child(rp)
+	rp.set_physics_process(false)
+	rp.position = c5.position + Vector2(0, -1)
+	th.check("gate: a plain player in the area reaches the chest", c5.reaches(rp) and rp.exe_can_act())
+	rp.set_meta("skeleton", true)
+	th.check("gate: a skeleton gets no prompt, RT does not open", not c5.reaches(rp) and not c5.try_open(rp) and not c5.opened)
+	rp.remove_meta("skeleton")
+	var sk := BusySkill.new()
+	rp.skill = sk
+	th.check("gate: a player in a weapon art / RB hold (busy skill) gets no prompt", not c5.reaches(rp) and not c5.try_open(rp))
+	rp.skill = null
+	if rp.ailments == null:
+		rp.ailments = PlayerAilments.new()
+	rp.ailments.has[PlayerAilments.STONE] = true
+	th.check("gate: a petrified player gets no prompt", not c5.reaches(rp) and not c5.try_open(rp))
+	rp.ailments.has[PlayerAilments.STONE] = false
+	rp.hurt_t = 0.3
+	th.check("gate: a player in a hurt state still gets the prompt", c5.reaches(rp))
+	rp.hurt_t = 0.0
+	rp.held_by = rp
+	th.check("gate: a grabbed player gets no prompt", not c5.reaches(rp))
+	rp.held_by = null
+	th.check("gate: back to normal reaches again and RT opens", c5.reaches(rp) and c5.try_open(rp))
 	th.finish()
+
+class BusySkill extends CharacterSkill:
+	func busy() -> bool:
+		return true
 
 
 func _first(a: Array, t: int) -> GimmickChest:
