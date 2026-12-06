@@ -19,7 +19,7 @@ const SEND_HZ := 30.0             # player and enemy state streams
 const SNAP_DIST := 96.0           # a jump this far is a respawn / teleport: no interpolation
 enum { HELLO = 1, START, PLAYER, ENEMIES, HIT, HIT_DONE, CHEST_REQ, CHEST, VIS,
 	WELCOME, REFUSE, ROSTER, SETTINGS, CHAR, READY, REQUEST, LEAVE, DISBAND, KICKED, NOTICE,   # the second row = lobby messages (events, reliable)
-	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, SCORE, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); SCORE = [slot, total] from every console at the stage end (relayed by the host) [fan]   # GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
+	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, SCORE, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); SCORE = [slot, total] from every console at the stage end (relayed by the host) [fan]   # GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
 const CLOCK_HZ := 2.0
 enum State { WAITING, FINALIZED, STARTED }     # WAITING: joins allowed; FINALIZED: closed (host may reopen); STARTED: in the stage
 # roster entry = [peer id, character id, name, colour, ready, requested chapter, requested hard, ping ms, unlocked-chapter mask]
@@ -642,9 +642,63 @@ func _apply_clock(m: Array) -> void:
 	if session.hud != null:
 		session.hud.apply_clock(float(m[1]), float(m[2]), bool(m[3]))
 
+# ---- stage-start barrier (M5/35 MA-7, docs/NETCODE.md 5: 0x8247be48 / 0x8247d240). Every console freezes its built stage; a client repeats STAGE_READY every 1 s;
+# the host, once every member's arrived or the member is gone, sends GO and starts; a client starts 1000 - min(RTT, 2000) / 2 ms after GO reaches it. Nothing in a
+# held stage runs (intro camera, clock, enemies, players), so no one-shot message (shot, world event, chest) is made while a console still has no stage.
+const READY_RESEND := 1.0
+const GO_DELAY_MS := 1000
+var _held: Node = null             # the stage root frozen until the barrier opens (null = running)
+var _ready_peers := {}             # host: members whose STAGE_READY came in (also before the host's own stage exists); cleared at START
+var _ready_t := 0.0
+var _go_t := -1.0                  # client: seconds left after GO (< 0: no GO yet)
+
+func start_barrier(stage: Node) -> void:   # right after attach(), by the one that built the stage
+	_held = stage
+	_ready_t = 0.0
+	_go_t = -1.0
+	process_mode = Node.PROCESS_MODE_ALWAYS   # the session keeps running inside a frozen stage
+	stage.process_mode = Node.PROCESS_MODE_DISABLED
+	_barrier_tick(0.0)
+
+func stage_held() -> bool:
+	return _held != null
+
+func _barrier_release() -> void:
+	if _held == null:
+		return
+	if is_instance_valid(_held):
+		_held.process_mode = Node.PROCESS_MODE_INHERIT
+	_held = null
+	process_mode = Node.PROCESS_MODE_INHERIT
+
+func _barrier_tick(dt: float) -> void:
+	if _held == null:
+		return
+	if is_host():
+		for r in roster:
+			var peer := int(r[R_PEER])
+			if peer != 1 and not _gone.has(peer) and not _ready_peers.has(peer):
+				return
+		_send_members([GO])
+		_barrier_release()
+		return
+	if _go_t >= 0.0:
+		_go_t -= dt
+		if _go_t <= 0.0:
+			_barrier_release()
+		return
+	_ready_t -= dt
+	if _ready_t <= 0.0:
+		_ready_t = READY_RESEND
+		net.send(1, [STAGE_READY])
+
+static func go_delay(rtt_ms: int) -> float:   # s
+	return (GO_DELAY_MS - mini(rtt_ms, 2000) / 2.0) / 1000.0
+
 func _physics_process(dt: float) -> void:
 	if net != null:
 		net.tick(dt)   # WebRTC: the own ping
+	_barrier_tick(dt)
 	end_wait.tick(dt)
 	if lobby and not started:
 		_lobby_tick(dt)
@@ -771,6 +825,7 @@ func _on_packet(from: int, m: Array) -> void:
 			print("net: peer %d joined as slot %d" % [from, roster.size() - 1])
 			if roster.size() == MAX_PLAYERS:
 				started = true
+				_ready_peers.clear()
 				net.send(0, [START, roster])
 				start.emit(roster, local_slot)
 		START:
@@ -869,8 +924,15 @@ func _on_packet(from: int, m: Array) -> void:
 		GIM_VARS:
 			if not is_host():
 				_gim_apply(m)
+		STAGE_READY:
+			if is_host():
+				_ready_peers[from] = true
+		GO:
+			if not is_host() and _held != null and _go_t < 0.0:
+				_go_t = go_delay(net.ping_ms(1))
 		END:
 			if not is_host() and session != null:
+				_barrier_release()   # a result while still held: the splash must run
 				if StageSession.survival():
 					session.survival_host_ended()   # message 7 only releases the client; it keeps its OWN result (0x8247d3a0, SURVIVAL.md "Round end")
 				else:
@@ -1130,6 +1192,7 @@ func _member_gone(id: int) -> void:
 
 func _on_lost() -> void:
 	_loops_stop()
+	_barrier_release()   # the loss screen runs in the stage
 	if _closed:
 		return
 	if lobby and not started:   # the lobby: refused while joining, otherwise the team is gone
@@ -1491,6 +1554,7 @@ func try_start() -> bool:
 		r[R_REQ_CH] = 0
 		r[R_REQ_HARD] = false
 	_set_state(State.STARTED)
+	_ready_peers.clear()
 	_send_members([START, roster, start_seed])
 	start.emit(roster, local_slot)
 	return true
@@ -1551,6 +1615,7 @@ func request_chapter(chapter: int, hard: bool) -> void:   # client: Request a Ch
 
 # After the stage: the team is back in the lobby (V 2026-11-07): FINALIZED, nobody ready, members that left during the stage are gone.
 func return_to_lobby() -> void:
+	_barrier_release()
 	players = []
 	objs = null
 	session = null
@@ -1572,6 +1637,7 @@ func return_to_lobby() -> void:
 
 func shutdown() -> void:   # drop the connection now (the screens call it when they leave the online flow)
 	_loops_stop()
+	_barrier_release()
 	_closed = true
 	_join_cancelled = true
 	_rv_stop()

@@ -86,6 +86,7 @@ func _load_stage() -> void:
 	GimmickFountain.time_left_fn = func() -> float: return hud.remaining(true)   # Grimoire "Time Left" (0x82592938(1))
 	if net != null:
 		net.attach(ld.players, objs, session, ld.chests())
+		net.start_barrier(self)   # nothing runs until every member has built its stage (NETCODE.md 5)
 		net.lost.connect(func() -> void: _net_lost_at_results(session, "disconnected"))   # the session is lost while the Results page is open: the network notice (MN-network-error-1)
 		net.disbanded.connect(func(why: String) -> void: _net_lost_at_results(session, why))
 	session.finished.connect(func(code: int):   # records (0x82479998 states 12 / 18): High Score, Best Time, clear flag
@@ -166,6 +167,7 @@ func _load_test_level() -> void:
 	kit.build(player, objs, SaveData.current())
 	if net != null:
 		net.attach(ps, lvl.objs, lvl.session, [lvl.gold_chest, lvl.item_chest, lvl.boss_chest])
+		net.start_barrier(self)
 	lvl.session.restart.connect(_stage_done)   # no records for this level
 	for c in player.get_children():
 		if c is PlayerCamera:
