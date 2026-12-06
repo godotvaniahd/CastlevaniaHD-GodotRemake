@@ -292,19 +292,7 @@ func _splash() -> void:   # state 7 of the rain skull: the effect record {fumaco
 	var host := get_parent()
 	if host == null:
 		return
-	var fsf := OpdLoader.load_object(BOOM_DIR)
-	fsf.set_animation_loop("a005", false)
-	var e := StepSprite.new()
-	e.sprite_frames = fsf
-	e.material = OpdLoader.make_material(BOOM_DIR)
-	e.centered = false
-	e.position = position
-	e.z_index = DrawOrder.EFFECT
-	host.add_child(e)
-	e.frame_changed.connect(func() -> void: e.offset = fsf.get_meta("offsets")[e.animation][e.frame])
-	e.animation_finished.connect(e.queue_free)
-	e.play("a005")
-	e.offset = fsf.get_meta("offsets")["a005"][0]
+	DllPuff.spawn(host, BOOM_DIR, "a005", position, DrawOrder.EFFECT)   # a DllPuff (enemy-script node): the co-op world source streams it to clients
 
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)

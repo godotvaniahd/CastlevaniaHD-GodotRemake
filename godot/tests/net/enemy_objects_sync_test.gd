@@ -52,6 +52,7 @@ func _init() -> void:
 	await _stage_glyph()
 	await _stage_parts()
 	await _stage_dll_puff()
+	await _stage_dll_splash()
 	th.finish()
 
 # M5/34: the DLL effect sprite (region-human death puff, spawn_effect) is an enemy-script node (DllPuff), so it streams to the client as a mirror sprite.
@@ -68,6 +69,31 @@ func _stage_dll_puff() -> void:
 	th.check("the host draws it once (no replica of its own on the host)", _reps(t[0]).size() == 0 or not _reps(t[0]).any(func(r): return r is DllPuff))
 	puff.queue_free()
 	th.check("it is gone on the client with the host's", await th.wait_for(func(): return not _world_sprite_at(t[1], at), 180))
+	await _down(t)
+
+# M5/34: the rain skull's splash effect (a shot's level cosmetic) streams like the DLL puff: the shot's script-less StepSprite was invisible on clients.
+func _stage_dll_splash() -> void:
+	var b: Array = await _boot("00_02")
+	var t: Array = b[0]
+	var ld: Array = b[1]
+	var lvl: Node2D = t[0].vis.level
+	var at: Vector2 = ld[1].players[1].position + Vector2(0, -70)
+	var shot := DllShotFumaDokugan.new()
+	shot.set_meta("net_shot", true)   # the shot stream owns the shot; only its splash is under test
+	shot.position = at
+	lvl.add_child(shot)
+	shot.set_physics_process(false)
+	shot._splash()
+	var puffs := lvl.get_children().filter(func(c): return c is DllPuff)
+	th.check("the splash is a DllPuff on the level", puffs.size() == 1)
+	for p in puffs:
+		p.set_process_internal(false)
+		p.set_physics_process(false)
+	th.check("the splash is a world-source sprite on the client", await th.wait_for(func(): return _world_sprite_at(t[1], at), 180))
+	for p in puffs:
+		p.queue_free()
+	th.check("it is gone on the client with the host's", await th.wait_for(func(): return not _world_sprite_at(t[1], at), 180))
+	shot.queue_free()
 	await _down(t)
 
 func _stage_01() -> void:
