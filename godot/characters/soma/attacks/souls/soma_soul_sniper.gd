@@ -92,6 +92,7 @@ func step(dt: float) -> void:
 				state = 2
 		2:
 			tick += dt * OpdLoader.TICK_RATE
+			# 82579010 compares the integer tick from the part getter.
 			if floori(tick) > TICK_SE and not se_done:
 				se_done = true
 				Player.attack_se(self, 0x5a, position)   # SE_EN_AMALA_BOW

@@ -1,0 +1,33 @@
+extends SceneTree
+var th := TestHarness.new(self)
+var changes := 0
+
+func _init() -> void:
+	var spr := AnimatedSprite2D.new()
+	var sf := SpriteFrames.new()
+	sf.add_frame("default", ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8)))
+	sf.add_animation("turn")
+	sf.set_animation_loop("turn", false)
+	sf.set_animation_speed("turn", 60.0)
+	for i in 3: sf.add_frame("turn", ImageTexture.create_from_image(Image.create(1, 1, false, Image.FORMAT_RGBA8)))
+	spr.sprite_frames = sf
+	var body := PlayerBodyAnim.new(spr)
+	body.play("turn")
+	spr.frame_changed.connect(func(): changes += 1)
+	body.end_frame(1.0 / 60.0)
+	th.check_eq("clock advance preserves displayed frame", spr.frame, 0)
+	th.check_eq("internal clock emits no visible frame change", changes, 0)
+	body.begin_frame()
+	th.check_eq("next update receives advanced clock", spr.frame, 1)
+	th.check_eq("visible frame change emitted once", changes, 1)
+	body.end_frame(1.0 / 60.0)
+	th.check_eq("second clock advance leaves current display intact", spr.frame, 1)
+	th.check_eq("no temporary future frame signals", changes, 1)
+	body.begin_frame()
+	body.end_frame(1.0 / 60.0)
+	th.check("completion available after clock phase", not body.playing)
+	body.play("default")
+	body.begin_frame()
+	th.check_eq("animation change discards previous pending frame", spr.animation, &"default")
+	spr.free()
+	th.finish()

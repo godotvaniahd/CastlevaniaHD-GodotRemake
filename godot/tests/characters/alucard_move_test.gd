@@ -28,7 +28,11 @@ func _init() -> void:
 	p.script_in = Vector3(1, 0, 0)
 	for i in 30: await physics_frame
 	th.check_near("walk speed 90 px/s", (p.fx - x0) / 30.0 * 60.0, 90.0, 0.5)
-	for i in 40: await physics_frame   # walk start (state 2, anim 9) runs first, then the loop (2 -> 3 anim-end handler)
+	# 83014de8: first completion selects DLL0a within state2;
+	# only the second completion queues state3. Wait for both phases.
+	for i in 200:
+		if p.exe_state == 3: break
+		await physics_frame
 	th.check_near("walk anim OPD 9 ARUKI_ROOP", 1.0 if p.spr.animation == "a009" else 0.0, 1.0, 0)
 	p.script_in = Vector3.ZERO
 	for i in 40: await physics_frame

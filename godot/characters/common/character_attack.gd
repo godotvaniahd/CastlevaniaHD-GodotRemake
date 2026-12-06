@@ -33,6 +33,7 @@ var recovery_crouch := false
 var recovery_left := 0.0              # ticks of that anim still to play
 var recovery_ids: Array = [0, 0]      # stand, crouch OPD anim of the weapon's recovery (0 = none)
 var body_ids: Array = [0, 0, 0]       # OPD anim of the swing: stand, crouch, air (set by _resolve_body)
+var body_clock_owned := false          # Player dispatches the actual body animation completion
 var body_ticks := BODY_TICKS          # length of the current body swing anim (measured from the player sprite at swing start)
 var no_swing := false                 # the weapon row casts instead of swinging (_is_no_swing, _fire_no_swing)
 var slashes: Array = []               # live WeaponSlash objects (Valmanway / row 0x8b slash chain)
@@ -49,7 +50,7 @@ var cooldown: float:                  # kind 0
 	set(v): cooldowns[0] = v
 var weapon_id := 0                    # global item id of the loaded weapon (0 = the start weapon of _load_default)
 var fresh := false                    # set at swing start, Player restarts the body anim
-var tick := 0.0                       # ticks since the swing's first update (1 tick = 1 frame at dt 1/60)
+var tick := 0.0                       # OPD clock ticks since the swing's first update (60 per second)
 var spr := AnimatedSprite2D.new()
 var sf: SpriteFrames
 var anim := ""
@@ -285,6 +286,8 @@ func weapon_ticks() -> float:
 func _step() -> int:   # weapon anim step at the current tick, -1 after its last step (or without weapon OPD)
 	if sf == null:
 		return -1
+	if tick >= maxf(weapon_ticks() - 1.0, 0.0):
+		return -1   # native weapon clock has reached its endpoint
 	var t := 0.0
 	for i in sf.get_frame_count(anim):
 		t += sf.get_frame_duration(anim, i)
@@ -355,6 +358,8 @@ func _start() -> void:
 	crouch = on_floor and (down or not room) and ("crouching" in player and (player.crouching or (player.has_method("hard_landing") and player.hard_landing())))   # 0x18 if down held (or no room), else 0x17
 	from_dash = "dash_t" in player and player.dash_t >= 0.0 and not air
 	attacking = true
+	body_clock_owned = false
+	body_change_pending = false
 	recovery = ""
 	fresh = true
 	body_ticks = _measure_body()
@@ -417,6 +422,8 @@ func _measure_body() -> float:
 func _end(ran_out := false) -> void:
 	_end_replay(ran_out)
 	attacking = false
+	body_clock_owned = false
+	body_change_pending = false
 	spr.visible = false
 	recovery = ""
 	if ran_out and "on_ground" in player and player.on_ground:
@@ -424,19 +431,22 @@ func _end(ran_out := false) -> void:
 		if id != 0:
 			recovery = "a%03d" % id
 			recovery_crouch = crouch
-			recovery_left = _anim_ticks(recovery)
+			recovery_left = maxf(_anim_ticks(recovery) - 1.0, 0.0)
 
-## An air swing that lands without the cut flag becomes the stand swing (Function_830ABC10, state 0x17): the body switches to the stand swing anim
-## (V 2026-10-26: it kept the jump pose on the floor). The weapon timeline continues; the body anim is seeked to the same tick (INFERRED: the DLL
-## resets some timers there, which of them the body anim follows is not traced).
+## Landing helper 0x830abc10 switches the current state directly to 0x17.
+## 830abc10 preserves the body clock after phase1; weapon timing is independent.
 func _land_as_stand_swing() -> void:
 	air = false
 	crouch = false
 	body_ticks = _measure_body()
-	seek_body = true
+	body_change_pending = true
 
-## Set when the body anim just changed to the stand swing at landing: Player seeks it to `tick` once.
-var seek_body := false
+# Body selection changed; the next draw retains its clock unless the swing is fresh.
+var body_change_pending := false
+
+func body_animation_finished() -> void:
+	if attacking and body_clock_owned:
+		_end(true)
 
 func _anim_ticks(n: String) -> float:
 	if not ("spr" in player) or player.spr == null or player.spr.sprite_frames == null:
@@ -555,16 +565,16 @@ func art_stop() -> void:
 func _art_step(dt: float) -> void:
 	if art_mode == 0 or attacking:
 		return
-	var total := weapon_ticks()
+	var total := maxf(weapon_ticks() - 1.0, 0.0)
 	if sf == null or total <= 0.0:
 		return
-	if art_loop and art_tick >= total:
+	if art_loop and total > 0.0 and art_tick >= total:
 		art_tick = fmod(art_tick, total)
 	tick = art_tick
 	_show()
 	if art_mode == 2 and spr.visible:
 		_apply_boxes(boxes_at_art(), _art_hit_dict(), art_snap)
-	art_tick += dt * 60.0 * art_speed
+	art_tick += dt * OpdLoader.TICK_RATE * art_speed
 	if not art_loop and art_tick >= total:
 		spr.visible = false
 
@@ -612,7 +622,7 @@ func _physics_process(dt: float) -> void:
 	elif InputMap.has_action("attack") and GameInput.just("attack"):
 		request(0)
 	if recovery != "":
-		recovery_left -= dt * 60.0
+		recovery_left -= dt * OpdLoader.TICK_RATE
 	_slash_hits()
 	WeaponThrown.hits(self)
 	WeaponCasts.hits(self)
@@ -625,12 +635,12 @@ func _physics_process(dt: float) -> void:
 	if ("hurt_t" in player and player.hurt_t > 0.0) or ("knock" in player and player.knock) or ("dead" in player and player.dead):
 		_end()
 		return
-	if air and not locks_movement and "on_ground" in player and player.on_ground:
+	if air and (not locks_movement or int(overrides().get("swing_mode", 0)) == 1) and "on_ground" in player and player.on_ground:
 		_end()
 		return
 	if air and locks_movement and "on_ground" in player and player.on_ground:
 		_land_as_stand_swing()
-	if tick >= body_ticks:
+	if not body_clock_owned and tick >= maxf(body_ticks - 1.0, 0.0):
 		_end(true)
 		return
 	_show()
@@ -639,7 +649,7 @@ func _physics_process(dt: float) -> void:
 		player.knock_field = knock_speed if knock_speed > 0.0 else 0.0   # AL-P2-4: player +0x18 (0x8244a450): the hand weapon's rec+0x0c knock when > 0, kept until the next such attack
 	_apply_boxes(swing_boxes, _hit)
 	free_partner_stone(swing_boxes, power())
-	tick += dt * 60.0   # one OPD tick per frame at dt 1/60 (obj+0x1f0 = 1.0)
+	tick += dt * OpdLoader.TICK_RATE   # native clock rate; physics remains 60 Hz
 
 # Candles, bones and enemies against a list of world attack boxes. `done` holds the candles / bones this attack already hit (once per swing / slash);
 # enemies go through the shared target re-hit list. `snap` = the weapon fields a cast object kept from its cast (kind, power, flags, rehit_time).

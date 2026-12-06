@@ -130,8 +130,6 @@ func _request(dir: int) -> bool:
 	_start_cast()
 	_resolve_anim(ANIM_HYMN if r == HYMN else ANIM_BEAST[1 if cast_air else 0])
 	hymn_cast = r == HYMN
-	if hymn_cast:
-		cast_ticks = HYMN_SECONDS * 60.0   # the state ends at 4.727 s, not with the 90 t SING anim (voice 0x1e / cast cue 0x20 are cues of her own bank: not played, AUDIO.md)
 	cast_pending = {"id": id, "slot": slot}
 	_push()   # pushed at the Enter
 	return true
@@ -147,6 +145,13 @@ func _cast_step(dt: float) -> void:
 		_end()
 		return
 	super._cast_step(dt)
+
+func animation_completes_cast() -> bool:
+	return not hymn_cast
+
+# dllMaria 0x834915d0 ends Hymn by state time, independently of its SING clip.
+func _cast_finished() -> bool:
+	return cast_t >= HYMN_SECONDS if hymn_cast else super._cast_finished()
 
 func _end() -> void:
 	super._end()

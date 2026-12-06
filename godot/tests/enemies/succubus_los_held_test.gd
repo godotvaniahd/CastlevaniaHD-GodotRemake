@@ -86,5 +86,9 @@ func _init() -> void:
 	p.held_by = null
 	p.script_in = Vector3.ZERO
 	for i in 5: await physics_frame
-	th.check("released: normal anims again", not p.cur_anim.begins_with("#"), p.cur_anim)
+	th.check("released: back to authored idle", p.cur_anim == "#a%03d" % p.def.opd_of(Player.A_IDLE), p.cur_anim)
+	for child in root.get_children():
+		child.queue_free()
+	await process_frame
+	await process_frame
 	th.finish()

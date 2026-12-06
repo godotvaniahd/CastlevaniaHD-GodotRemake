@@ -50,12 +50,27 @@ func _run(cid: int) -> void:
 		th.check(p.def.key + " " + posture + ": attack ends", not a.attacking and not p.soul.cast_busy())
 		p.script_in = Vector3(-1, 0, 0)   # Release crouch: free crouch turning is a separate PR.
 		p._physics_process(Player.DT)
+		if p.on_ground and p.facing != -1:
+			th.check_eq(p.def.key + " " + posture + ": free ground reversal is queued", p._turn_request, 5)
+			p._physics_process(Player.DT)   # 0x830a69b0 queues; 0x830a42e8 consumes next update
 		th.check(p.def.key + " " + posture + ": turns after endlag", p.facing == -1)
 	for posture in ["stand", "air"]:
 		a.cancel(); p.soul.cancel()
 		_reset(p, posture)
 		# Exercise the shared cast state even when this kit has no spell equipped by default.
-		p.soul._start_cast(); p.soul.cast_opd = p.def.opd_of(0x22); p.soul.cast_ticks = 12.0
+		# Give the fixture an actual twelve-tick body clip. Changing only the
+		# fallback counter no longer shortens a live animation-driven cast.
+		var sf := p.spr.sprite_frames
+		if not sf.has_animation("a999"):
+			sf.add_animation("a999")
+			sf.add_frame("a999", sf.get_frame_texture(p.spr.animation, 0), 12.0)
+			sf.set_animation_speed("a999", OpdLoader.TICK_RATE)
+			sf.set_animation_loop("a999", false)
+			var offsets: Dictionary = sf.get_meta("offsets")
+			offsets["a999"] = [offsets[p.spr.animation][0]]
+			var steps: Dictionary = sf.get_meta("steps")
+			steps["a999"] = [steps[p.spr.animation][0]]
+		p.soul._start_cast(); p.soul.cast_opd = 999; p.soul.cast_ticks = 12.0
 		var locked := true
 		for tick in 12:
 			p.script_in = Vector3(-1, 0, 0)
@@ -64,6 +79,9 @@ func _run(cid: int) -> void:
 			p.soul._cast_step(Player.DT)
 		th.check(p.def.key + " " + posture + ": cast/endlag cannot turn", locked)
 		p._physics_process(Player.DT)
+		if p.on_ground:
+			th.check_eq(p.def.key + " " + posture + ": free cast-end reversal is queued", p._turn_request, 5)
+			p._physics_process(Player.DT)
 		th.check(p.def.key + " " + posture + ": turns after cast ends", not p.soul.cast_busy() and p.facing == -1)
 	_reset(p, "air")
 	var original_skill := p.skill
@@ -79,7 +97,8 @@ func _reset(p: Player, posture: String) -> void:
 	p.fx = 480.0; p.fy = 300.0 if posture == "air" else 480.0
 	p.position = Vector2(p.fx, p.fy); p.on_ground = posture != "air"
 	p.air = Player.Air.FALL if posture == "air" else Player.Air.NONE
-	p.facing = 1; p.land = 0; p.turn_t = 0.0; p.drop_y = -1
+	p.facing = 1; p.land = 0; p.turn_t = 0.0; p._turn_request = 0; p.drop_y = -1
+	p._ground_anim_state = 0; p._movement_end_request = Vector2i.ZERO
 	p.vel = Vector2.ZERO; p.gravity = 0.0
 	p.air_mvx = 0.0; p.air_ax = 0.0
 	p.script_in = Vector3(0, 0, 1 if posture == "crouch" else 0)

@@ -42,7 +42,7 @@ func _crouch_swing(p: Player, a: AlucardAttack) -> bool:   # a crouch Holy Rod s
 func _init() -> void:
 	GameInput.setup()
 	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/weaponset_named.json")):
-		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"
+		ItemCatalog.json_dir = ProjectSettings.globalize_path("res://assets/json")
 	# --- SW-B1
 	var pa := _setup()
 	var p: Player = pa[0]
@@ -153,7 +153,10 @@ func _init() -> void:
 	await physics_frame
 	th.check("SW-B4 fidget running in the open swing", a4.fidget_t > 0.0 and a4.attacking)
 	n = 0
-	while a4.attacking and n < 200:
+	# DLL anim5 is252 authored ticks. Use that duration rather than
+	# a200-update timeout shorter than the fidget itself.
+	var fidget_limit := ceili(p4._dll_len(5) * OpdLoader.TICK_RATE) + 3
+	while a4.attacking and n < fidget_limit:
 		await physics_frame
 		n += 1
 	await physics_frame

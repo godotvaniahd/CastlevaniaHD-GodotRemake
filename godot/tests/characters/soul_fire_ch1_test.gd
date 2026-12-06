@@ -67,7 +67,7 @@ func _done() -> void:
 
 func _init() -> void:
 	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/soulset_named.json")):
-		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"
+		ItemCatalog.json_dir = ProjectSettings.globalize_path("res://assets/json")
 	# Re-hit time and clamp (0x82533c60, 0x8224e4e8)
 	th.check("rehit Skeleton = 25 frames", absf(SomaSouls.rehit_time(38) - 25.0 * 0.01668335) < 1e-6, str(SomaSouls.rehit_time(38)))
 	th.check("rehit Merman = 1 frame, Sniper 15, Spittle 32", absf(SomaSouls.rehit_time(49) - 0.01668335) < 1e-6 and absf(SomaSouls.rehit_time(23) - 15.0 * 0.01668335) < 1e-6 and absf(SomaSouls.rehit_time(25) - 32.0 * 0.01668335) < 1e-6)
@@ -238,10 +238,10 @@ func _init() -> void:
 	_run(1)
 	th.check("cast: bone pushed on the 12th update", _of(SomaSoulShot).size() == 1)
 	th.check("cast: B refused while the cast runs (busy, kind 2..5)", not atk.request(SomaSouls.SLOT_B) and pl.mp == 88.0)
-	_run(27)
-	th.check("cast: still casting at tick 39", atk.casting)
+	_run(26)
+	th.check("cast: still casting at tick 38", atk.casting)
 	_run(1)
-	th.check("cast: ends at the anim end (40 ticks)", not atk.casting)
+	th.check("cast: ends at total-minus-one (tick39 of40)", not atk.casting)
 	th.check("cast: B accepted again after the cast", atk.request(SomaSouls.SLOT_B) and pl.mp == 76.0)
 	_done()
 	# air: anim 0xf0 = p_soma 26 (37 ticks); landing before the push cuts the cast and loses the shot

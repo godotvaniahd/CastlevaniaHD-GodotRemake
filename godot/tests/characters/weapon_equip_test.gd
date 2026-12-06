@@ -13,7 +13,7 @@ func _frames(n: int) -> void:
 
 func _init() -> void:
 	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/weaponset_named.json")):
-		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"   # worktree without generated assets
+		ItemCatalog.json_dir = ProjectSettings.globalize_path("res://assets/json")   # worktree without generated assets
 	create_timer(60.0, true, true).timeout.connect(func() -> void:
 		print("FAIL watchdog")
 		quit(2))
@@ -112,7 +112,10 @@ func _init() -> void:
 	p.on_ground = true
 	a.request()
 	await _frames(2)
-	a.tick = a.body_ticks   # swing runs out
+	# Host824476b8 -> DLL vt188 ends the body state; the weapon clock
+	# is independent and cannot finish a body-owned swing.
+	p._body.discard_pending()
+	p._seek_ticks(a.body_ticks - 1.0)
 	await _frames(2)
 	th.check("katana swing ran out -> recovery anim a065 is active", not a.attacking and a.recovery == "a065" and a.recovery_left > 0.0, a.recovery)
 	await _frames(2)
@@ -152,6 +155,7 @@ func _init() -> void:
 	inv._apply()
 	th.check("menu unequip -> Axe", a.weapon_id == 0 and a.atk_min == 8.0)
 	DebugInventory.model = null
+	inv.free() # create() returns an unparented CanvasLayer in this fixture.
 	# Every weapon row: Soma-equippable (o36 bit 0) => one OPD that exists and loads a sprite; the others are refused by the F4 menu model
 	# (Alucard Sword: mask 2 = charId 2, no byte at rec+0x50, so no sprite: it was equippable by mistake).
 	var rows: int = ItemCatalog.table(3).size()
@@ -180,4 +184,7 @@ func _init() -> void:
 	th.check("every Soma-equippable weapon loads a sprite, others refused", bad.is_empty(), str(bad))
 	var alu := ItemDef.of(51 + 16)
 	th.check("Alucard Sword: not Soma's, menu refuses", alu.item_name == "Alucard Sword" and not alu.can_equip(1) and alu.soma_opd() == -1 and not m2.equip(alu.id))
+	for node in root.get_children(): node.queue_free()
+	await process_frame
+	await process_frame
 	th.finish()
