@@ -329,7 +329,7 @@ func _stage_parts() -> void:
 	var ds := DllShotPsFishh.make(ld[1].players[1].position + Vector2(0, -30), false, 6.0, RandomNumberGenerator.new(), 0x4000010a)
 	host_e.spawn_shot.call(ds)
 	var did: int = o0.shots.back().id
-	th.check("the client builds the DLL shot", await th.wait_for(func(): return o1.net_shots.has(did), 180), str(o0.shots.size()))
+	th.check("the client builds the DLL shot", await th.wait_for(func(): return o1.net_shots.has(did) and is_instance_valid(o1.net_shots[did]) and o1.net_shots[did].get("spr") != null and o1.net_shots[did].is_node_ready(), 180), str(o0.shots.size()))
 	var cd: Node = o1.net_shots.get(did)
 	th.check("with its sprite", cd != null and cd.spr != null and cd.spr.get_parent() == cd and cd.is_node_ready(), str(cd))
 	ds.queue_free()
