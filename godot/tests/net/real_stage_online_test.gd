@@ -68,7 +68,9 @@ func _init() -> void:
 			he.hp = 5000.0
 			await th.wait_until(func(): return ce.hp == 5000.0, 120)
 			ce.receive_hit(25.0, 0)
-			th.check(stage_id + ": client hit lowers the host enemy's HP everywhere", await th.wait_for(func(): return he.hp < 5000.0 and absf(ce.hp - he.hp) < 0.01 and absf(ld[2].objs.all_enemies()[idx].hp - he.hp) < 0.01, 120), str(he.hp))
+			# ld[1]'s player (ce) is near the enemy, so it syncs within a send tick; ld[2]'s player can be on the far side of a real stage (outside INTEREST),
+			# so the host streams the change to it only on the ENEMY_REFRESH (2 s) pass. Wait past that refresh (> 120 frames) or the far console races it.
+			th.check(stage_id + ": client hit lowers the host enemy's HP everywhere", await th.wait_for(func(): return he.hp < 5000.0 and absf(ce.hp - he.hp) < 0.01 and absf(ld[2].objs.all_enemies()[idx].hp - he.hp) < 0.01, 220), str(he.hp))
 		# the host starts the clock when the stage-intro camera ends (state 6: pan + the 2.0 s boss focus, 7389f730), several seconds after load, so clients get started=true late
 		th.check(stage_id + ": clients run the host's clock", ld[1].hud.net_clock and not ld[0].hud.net_clock and await th.wait_for(func(): return ld[1].hud.timer_started and ld[2].hud.timer_started, 1200))
 		# enemy stream: changed enemies only (a refresh sends all once per 2 s)
