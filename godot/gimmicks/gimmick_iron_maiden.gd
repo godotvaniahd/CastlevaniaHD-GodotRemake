@@ -10,6 +10,7 @@
 class_name GimmickIronMaiden extends StageMover
 const DIR := "res://assets/gimmicks/ironma"
 const BLOOD_DIR := "res://assets/enemies/boss_puppet"
+const NET_VARS := []         # online: nothing is resynced, every console runs the sequence from the world message (a resync left the client's player hidden and held)
 const PULL_T := 0.27        # 0x821de1a0 / 1 / 0x821dfd20
 const CLOSED_T := 0.6       # 0x821c5144
 const BOSS_DECIDE := 0.3    # 0x821c1240 (fraction of the close anim)
