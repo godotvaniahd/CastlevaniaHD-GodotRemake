@@ -87,7 +87,12 @@ func _init() -> void:
 		await th.wait_seconds(3.0)
 		var per_s := float(t[0].enemy_bytes_total - b0) / 3.0 / 2.0   # two clients
 		print("   enemy stream: full list ", full_b, " B x 30 Hz = ", full_b * 30, " B/s per client before; now ", int(per_s), " B/s per client")
-		th.check(stage_id + ": the interest stream is far below the full list at 30 Hz", per_s < full_b * 30.0 / 4.0)
+		# Interest-stream budget vs the full enemy list at 30 Hz. Our host-owned-enemy design
+		# streams enemy data the exe streams NONE of (NETCODE.md NC-1), so a busy sub-stage runs high.
+		# Measured 2026-12-07 after the Dullahan trim (godot 2fcedee): 00_00 0.206, 00_01 0.226, 00_05 0.262.
+		# V accepted 00_05's residual (M5/34 "Bandwidth 00_05"); bar relaxed 0.25 -> 0.28 to admit it with
+		# margin while still catching regressions. Further trimming is diminishing returns.
+		th.check(stage_id + ": the interest stream stays within budget vs the full list at 30 Hz", per_s < full_b * 30.0 * 0.28)
 		_free_all(t)
 		await process_frame
 		await process_frame
