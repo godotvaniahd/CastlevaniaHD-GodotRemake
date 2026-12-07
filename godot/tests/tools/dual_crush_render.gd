@@ -1,6 +1,6 @@
 # Debug render (not headless): godot --path godot/godot --script res://tests/tools/dual_crush_render.gd -- <out prefix>
 # Dual Crush union objects (roadmap M5/14, docs/COOP.md "Dual Crush"): Demonic Megiddo (DRA3 dome, ctor radius 96), Thor's Hammer (joiner: mirrored kind 1),
-# Thunder Cross (4 bolts) and Holy Cross (8 orbs gather 4 s, then a 6-beam blast); then Aura Blast (both sides: initiator and joiner) in a 00_00 room, tiles drawn grey, each owned by a stand-in player; snapshots through their lifetimes, region outlines in red; 5 s after the last one ends
+# Thunder Cross (4 bolts), Holy Cross (8 orbs gather 4 s, then a 6-beam blast) and Cocytus (a ground ice field); then Aura Blast (both sides: initiator and joiner) in a 00_00 room, tiles drawn grey, each owned by a stand-in player; snapshots through their lifetimes, region outlines in red; 5 s after the last one ends
 # nothing may be left (prints the count), and freeing an owner frees its object.
 extends SceneTree
 
@@ -53,14 +53,14 @@ func _init() -> void:
 	stage.add_child(bg)
 	root.add_child(stage)
 	var hit: StageHit = null   # no tile map behind the stand-ins: the Thor bolts run their full 5000 px ray
-	for i in 4:
+	for i in 5:
 		var o := Owner.new()
 		o.hit = hit
 		o.position = Vector2(220 + 420 * i, 520)
 		stage.add_child(o)
 		owners.append(o)
-	var kinds := [UnionTable.MEGIDDO, UnionTable.THOR, UnionTable.THUNDER_CROSS, UnionTable.HOLY_CROSS]
-	for i in 4:
+	var kinds := [UnionTable.MEGIDDO, UnionTable.THOR, UnionTable.THUNDER_CROSS, UnionTable.HOLY_CROSS, UnionTable.COCYTUS]
+	for i in 5:
 		var u := UnionObject.make(kinds[i])
 		u.setup(owners[i], null, kinds[i], 1 if kinds[i] == UnionTable.THOR else 0)
 		stage.add_child(u)

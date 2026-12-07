@@ -4,12 +4,12 @@
 # (per target, per object: each object has its own re-hit list), flags +0xb0 = 0x82533088 (UnionTable.flags), knock |o08|, partner handle +0xa8 = the owner's
 # +0xa70 at creation (the INT average). The target walk is the player's (CharacterAttack.hit_targets: enemies, candles, enemy shots).
 # This base is the generic object for the moves not built yet (Bloody Cross 0x8250fa28,
-# Thousand Blades 0x8254f5e0, Cocytus 0x82518020, Phlegethon 0x8252e370): PLACEHOLDER region (INFERRED, ours):
+# Thousand Blades 0x8254f5e0, Phlegethon 0x8252e370): PLACEHOLDER region (INFERRED, ours):
 # one box PLACEHOLDER_BOX round the spawn point, live for the move's o1a / 59.94 s, and a placeholder glow draw. Roadmap M5/14 "Left open" (the "unions last" RE).
 # Rule 9: union objects are NOT breakable by player attacks (the flags carry no bit 3 / 8 and the objects register no hurt box; DRA3's Megiddo / Thor's Hammer
 # read in enemies/DRA3.md; the seven unread ones: no hurt box in the placeholder, to be re-checked by their RE).
 # Megiddo (2) and Thor's Hammer (5) reuse DRA3's objects (UnionMegiddo / UnionThor); Aura Blast (8, 0x82509f30) is UnionAuraBlast;
-# Holy Cross (0, 0x82523f48) is UnionHolyCross; Thunder Cross (4, 0x8254f9c0) is UnionThunderCross.
+# Holy Cross (0, 0x82523f48) is UnionHolyCross; Thunder Cross (4, 0x8254f9c0) is UnionThunderCross; Cocytus (6, 0x82518020) is UnionCocytus.
 class_name UnionObject extends Node2D
 
 const PLACEHOLDER_BOX := Rect2(-96.0, -112.0, 192.0, 128.0)   # INFERRED placeholder (ours): 192 x 128 px round the spawn point (feet), until the object's regions are read
@@ -45,6 +45,8 @@ static func make(i: int) -> UnionObject:
 			return UnionAuraBlast.new()
 		UnionTable.THUNDER_CROSS:
 			return UnionThunderCross.new()
+		UnionTable.COCYTUS:
+			return UnionCocytus.new()
 	return UnionObject.new()
 
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:

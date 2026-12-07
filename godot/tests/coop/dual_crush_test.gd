@@ -227,26 +227,27 @@ func _go() -> void:
 	e.position = a.position + Vector2(40, 0)
 	root.add_child(e)
 	w.enemies = [e]
-	var ho := UnionObject.make(UnionTable.COCYTUS)   # a still-placeholder index (Holy Cross is built; see _holy)
-	ho.setup(a, null, UnionTable.COCYTUS, 0)
+	var ho := UnionObject.make(UnionTable.PHLEGETHON)   # a still-placeholder index (Cocytus is built; see _cocytus)
+	ho.setup(a, null, UnionTable.PHLEGETHON, 0)
 	root.add_child(ho)
 	ho.set_physics_process(false)
 	ho.step(DT)
-	th.check("placeholder: hits with the union power and flags", e.hits == 1 and is_equal_approx(e.last_power, UnionTable.power(UnionTable.COCYTUS, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(UnionTable.COCYTUS))
-	var n := int(UnionTable.rehit(UnionTable.COCYTUS) / DT)
+	th.check("placeholder: hits with the union power and flags", e.hits == 1 and is_equal_approx(e.last_power, UnionTable.power(UnionTable.PHLEGETHON, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(UnionTable.PHLEGETHON))
+	var n := int(UnionTable.rehit(UnionTable.PHLEGETHON) / DT)
 	for _i in n - 2:
 		ho.step(DT)
 	th.check("placeholder: no second hit inside o18 / 59.94 s", e.hits == 1)
 	for _i in 4:
 		ho.step(DT)
 	th.check("placeholder: hits again after the re-hit time", e.hits == 2)
-	for _i in int(UnionTable.duration(UnionTable.COCYTUS) / DT) + 2:
+	for _i in int(UnionTable.duration(UnionTable.PHLEGETHON) / DT) + 2:
 		if ho.dead: break
 		ho.step(DT)
 	th.check("placeholder: dead after o1a / 59.94 s", ho.dead)
 	_holy(a, w, e)
 	_aura(a, w, e)
 	_thunder(a, w, e)
+	_cocytus(a, w, e)
 	var own := Node2D.new()   # a stand-alone owner (freeing a stage player would leave the gimmicks pointing at it)
 	own.position = a.position
 	root.add_child(own)
@@ -413,4 +414,61 @@ func _thunder(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	# the object and its 4 bolts are freed; wall sparks are separate objects that end on their own clock
 	var bolts_left := lvl.get_children().filter(func(c): return c is UnionThunderCross.Bolt and not c.is_queued_for_deletion())
 	th.check("Thunder Cross: object and its 4 bolts freed", bolts_left.is_empty() and u.is_queued_for_deletion(), "%d bolts" % bolts_left.size())
+	lvl.queue_free()
+
+## Cocytus (docs/attacks/union/cocytus.md): body-centre +-12 spawn, a ground ice field (hit region, key 0x20), ICE element (0x200, no freeze status), re-hit 0.2003 s, own clock, SE 0x1cb/0x1cc.
+func _cocytus(a: Player, w: CharacterAttack, e: Dummy) -> void:
+	SePlayer.played.clear()
+	var lvl := Node2D.new()
+	root.add_child(lvl)
+	var u := UnionObject.make(UnionTable.COCYTUS) as UnionCocytus
+	th.check("Cocytus: the factory makes UnionCocytus", u != null)
+	u.setup(a, null, UnionTable.COCYTUS, 0)   # param 0 -> +12 px by side
+	th.check("Cocytus: at the owner's body centre (0x82448730) + 12 px, not the feet", u.position == a.target_point() + Vector2(UnionCocytus.POINT_X, 0))
+	th.check("Cocytus: ICE element flag 0x200, no 0x20000 (o08 300 > 0), no freeze status bit", UnionTable.flags(6) == 0x80000202, "%x" % UnionTable.flags(6))
+	th.check("Cocytus: own clock (rise + field + fade), not o1a / 59.94", absf(u.life_max - (UnionCocytus.RISE + UnionTable.duration(6) + UnionCocytus.FADE)) < 1e-4 and u.life_max > UnionTable.duration(6))
+	lvl.add_child(u)
+	u.set_physics_process(false)
+	th.check("Cocytus: rise SE 0x1cb (SE_WAZA_COCYTUS1)", SePlayer.played.has(SePlayer.cue(UnionCocytus.SE_RISE)))
+	# an enemy standing in the ground band near the point
+	e.position = u.position + Vector2(40, 16 + UnionCocytus.FIELD_TOP + UnionCocytus.FIELD_H * 0.5)   # hurt box centre (pos + (0,-16)) sits inside the band
+	e.hits = 0
+	w.enemies = [e]
+	u.rehit_list.clear()
+	u.done.clear()
+	# step through the rise so the field reaches full width (and the field SE fires)
+	var frames := 0
+	while u.life < UnionCocytus.RISE and frames < 30:
+		u.step(DT)
+		frames += 1
+	th.check("Cocytus: a ground ice-field region once the field forms", not u.regions().is_empty() and u.regions()[0] is Rect2)
+	th.check("Cocytus: field SE 0x1cc (SE_WAZA_COCYTUS2) after the rise", SePlayer.played.has(SePlayer.cue(UnionCocytus.SE_FIELD)))
+	# hit with the union power and flags, once per re-hit time
+	e.hits = 0
+	u.rehit_list.clear()
+	u.done.clear()
+	u.step(DT)
+	th.check("Cocytus: hits with the union power and ICE flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(6, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(6), "%d" % e.hits)
+	var n := int(UnionTable.rehit(6) / DT)
+	var before := e.hits
+	for _i in n - 2:
+		u.step(DT)
+	th.check("Cocytus: re-hit o18 / 59.94 = 0.2003 s (no second hit inside it)", e.hits == before, "%d" % e.hits)
+	for _i in 4:
+		u.step(DT)
+	th.check("Cocytus: hits again after the re-hit time", e.hits == before + 1)
+	# region gone during the fade, dead by its own clock
+	var guard := 0
+	while not u.dead and u.life < UnionCocytus.RISE + UnionTable.duration(6) + 0.01 and guard < 400:
+		u.step(DT)
+		guard += 1
+	th.check("Cocytus: the region ends when the field is over (fade has no hit)", u.regions().is_empty())
+	# it is still alive after o1a (own clock = rise + field + fade outlasts the o1a lock)
+	th.check("Cocytus: still alive after the o1a / 59.94 lock (own clock)", not u.dead and u.life > UnionTable.duration(6))
+	guard = 0
+	while not u.dead and guard < 120:
+		u.step(DT)
+		guard += 1
+	th.check("Cocytus: ends by its own clock (rise + field + fade), not o1a", u.dead and u.life >= u.life_max)
+	th.check("Cocytus: object freed", u.is_queued_for_deletion())
 	lvl.queue_free()
