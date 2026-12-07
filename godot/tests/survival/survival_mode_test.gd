@@ -28,7 +28,7 @@ func _init() -> void:
 	m.list.index = 2
 	m.list.handle("menu_ok")
 	th.check_eq("Create a Team page", m.page, OnlineMenu.Page.CREATE)
-	th.check_eq("Create a Team rows: no Chapter row in Survival", m.list.rows.map(func(r): return r.text), ["Player Max", "Team Type", "Difficulty", "Port", "Create Team"])
+	th.check_eq("Create a Team rows: no Chapter row in Survival", m.list.rows.map(func(r): return r.text), ["Player Max", "Team Type", "Port", "Difficulty", "Create Team"])
 	var st := m.settings()
 	th.check_eq("settings carry survival and chapter 1", [st.survival, st.chapter], [true, 1])
 	m.queue_free()
@@ -37,7 +37,7 @@ func _init() -> void:
 	m2.page = OnlineMenu.Page.CREATE
 	root.add_child(m2)
 	await process_frame
-	th.check_eq("Co-op Create a Team keeps the Chapter row", m2.list.rows.map(func(r): return r.text), ["Player Max", "Team Type", "Difficulty", "Chapter", "Port", "Create Team"])
+	th.check_eq("Co-op Create a Team keeps the Chapter row", m2.list.rows.map(func(r): return r.text), ["Player Max", "Team Type", "Port", "Difficulty", "Chapter", "Create Team"])
 	m2.queue_free()
 	# ---- the session: host sets the mode at creation, a client takes it from the host's settings on join
 	var h := th.net_node("H")
