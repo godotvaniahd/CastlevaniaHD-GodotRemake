@@ -84,10 +84,10 @@ func _dullahan() -> void:
 	m.set_process(false)
 	var snap: Array = m.net_extra()
 	var before := [m.sub, m.hstate, m.head_pos, m._pieces.size()]
-	var bad: Array = [snap.slice(0, 17)]
-	var piece := [0, 0.0, 0.0, 0.0, 1.0, true, false, false, 0]
-	for edit: Array in [[2, "x"], [15, [1, 2]], [16, "str"], [15, [0, 0.0, false, false, 0, true, "z"]], [17, "str"], [17, [[1, 2]]],
-			[17, [piece, "x"]], [17, [[99999] + piece.slice(1)]], [17, [[-1] + piece.slice(1)]], [17, [[0, Vector2.ZERO] + piece.slice(2)]]]:
+	var bad: Array = [snap.slice(0, 6)]
+	var piece := [0, 0.0, 0.0, 0.0, 1.0, 1, 0, 0, 0]
+	for edit: Array in [[0, "x"], [2, "x"], [1, [1, 2]], [4, "str"], [4, [0, 0.0, 0, 0, 1, "z"]], [5, [1, 2]], [6, "str"], [6, [1, 2]],
+			[6, piece + ["x"]], [6, [99999] + piece.slice(1)], [6, [-1] + piece.slice(1)], [6, [0, Vector2.ZERO] + piece.slice(2)]]:
 		var a := snap.duplicate(true)
 		a[edit[0]] = edit[1]
 		bad.append(a)
@@ -96,8 +96,8 @@ func _dullahan() -> void:
 	th.check_eq("Dullahan part sync: short / garbage packets change nothing, no script error",
 		[[m.sub, m.hstate, m.head_pos, m._pieces.size()], errs.n], [before, 0])
 	var good := snap.duplicate(true)
-	good[2] = 123.0
-	good[17] = [piece]
+	good[1][0] = 123.0
+	good[6] = PackedFloat32Array(piece)
 	m.net_apply_extra(good)
 	th.check_eq("Dullahan part sync: a well-formed packet applies (head x, one piece)", [m.head_pos.x, m._pieces.size(), errs.n], [123.0, 1, 0])
 	m.queue_free()

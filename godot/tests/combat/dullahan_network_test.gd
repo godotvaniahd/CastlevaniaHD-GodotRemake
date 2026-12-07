@@ -32,6 +32,19 @@ func _init() -> void:
 		th.check("replicates skeleton origin facing %s" % face, client.motion.origin == host.motion.origin and client.motion.reference == host.motion.reference)
 		th.check("replicates detached head frame, angle and layer facing %s" % face, client.head.cur == host.head.cur and client.head.spr.rotation == host.head.spr.rotation and client.head.spr.z_index == host.head.spr.z_index and client.head.spr.position == host.head.spr.position)
 		th.check("replicates native head hold/forward mode facing %s" % face, client.head.mode == host.head.mode)
+		# a looping animation past its first step: both joint arrays are rebuilt from the skeleton file, not sent (M5/34 bandwidth)
+		host.motion.request(host.A_FWD, true)
+		host.motion.advance(0.0)
+		for i in 600:
+			host.motion.advance(1.0 / 60.0)
+			var sk: Array = host.net_skeleton()
+			if not sk[9] is Array and not sk[10] is Array and sk[10] == host.NET_CUR_BLEND: break
+		var packed: Array = host.net_skeleton()
+		th.check("a derivable pose is left out facing %s" % face, not packed[9] is Array and not packed[10] is Array and packed[10] == host.NET_CUR_BLEND, str(packed.slice(9)))
+		var wire: Array = host.net_snapshot()
+		client.apply_snapshot(bytes_to_var(var_to_bytes(wire)))
+		th.check("the left-out pose is rebuilt exactly facing %s" % face, client.jp.cur_a == host.jp.cur_a and client.jp.cur_l == host.jp.cur_l and client.jp.prev_a == host.jp.prev_a and client.jp.prev_l == host.jp.prev_l)
+		th.check("entry size facing %s (was 840 B)" % face, var_to_bytes(wire).size() < 400, str(var_to_bytes(wire).size()))
 		host._dth._break_up()
 		host.state = host.S_DEATH; host.sub = 3
 		client.apply_snapshot(JSON.parse_string(JSON.stringify(host.net_snapshot())))

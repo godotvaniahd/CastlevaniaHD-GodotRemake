@@ -193,17 +193,33 @@ func _tick(dt := TICK) -> void:
 		to_pose = _next_pose()
 		_draw_sprites()
 		return
-	var t := clampf(timer / dur, 0.0, 1.0)
+	var b := blended()
+	cur_a = b[0]; cur_l = b[1]
+	_solve()
+
+# [angles, lengths] of the current step at `timer`: prev_a / prev_l eased towards to_pose. Also used online to leave a derivable pose out of a snapshot.
+func blended() -> Array:
+	var st := _steps()
+	var t := clampf(timer / float(st[step].dur), 0.0, 1.0)
 	match int(st[step].ease):
 		1: t = sin(t * PI / 2)                 # ease out
 		2: t = 1.0 - sin(t * PI / 2 + PI / 2)  # ease in
 		3: t = (1.0 - sin(t * PI + PI / 2)) * 0.5  # ease in-out
+	var a := cur_a.duplicate(); var l := cur_l.duplicate()
 	var tj: Array = sk.poses[to_pose].joints
 	for i in tj.size():
 		var da := wrapi(int(tj[i].angle) - prev_a[i], -32768, 32768)   # (short) difference: shortest way round
-		cur_a[i] = int(da * t + prev_a[i])
-		cur_l[i] = int((int(tj[i].len) - prev_l[i]) * t + prev_l[i])
-	_solve()
+		a[i] = int(da * t + prev_a[i])
+		l[i] = int((int(tj[i].len) - prev_l[i]) * t + prev_l[i])
+	return [a, l]
+
+# [angles, lengths] of a pose table entry (what _set_pose writes).
+func pose_values(p: int) -> Array:
+	var a := cur_a.duplicate(); var l := cur_l.duplicate()
+	var pj: Array = sk.poses[p].joints
+	for i in pj.size():
+		a[i] = int(pj[i].angle); l[i] = int(pj[i].len)
+	return [a, l]
 
 # 0x823cffc8: parents come before children in the table
 func _solve() -> void:

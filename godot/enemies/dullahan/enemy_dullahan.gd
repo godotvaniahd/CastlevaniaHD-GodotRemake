@@ -870,77 +870,116 @@ func aim_point() -> Vector2:
 	return head_pos if state != S_LOAD or head_pos != Vector2.ZERO else position
 
 # The remake transports host state rather than the original Xbox packets.
-# Include the blended pose: an animation id alone cannot reconstruct a transition.
+# Include the blended pose: an animation id alone cannot reconstruct a transition. Bandwidth (M5/34): the joint arrays (80 B each) are sent only
+# when the puppet cannot rebuild them exactly from the skeleton file. [9] previous pose: 0 = from_pose's table values, else [angles, lengths] (a
+# retained pose, the first step after a request). [10] current pose: NET_CUR_PREV = the previous pose, NET_CUR_BLEND = the blend at the timer sent
+# in [3], else [angles, lengths].
+const NET_CUR_PREV := 0
+const NET_CUR_BLEND := 1
 func net_skeleton() -> Array:
-	return jp.net_state() + [jp.cur_a, jp.cur_l, jp.prev_a, jp.prev_l, jp.from_pose, jp.to_pose]
+	var prev: Variant = [jp.prev_a, jp.prev_l]
+	var cur: Variant = [jp.cur_a, jp.cur_l]
+	if prev == jp.pose_values(jp.from_pose): prev = 0
+	if jp.cur_a == jp.prev_a and jp.cur_l == jp.prev_l: cur = NET_CUR_PREV
+	elif jp.anim >= 0 and cur == jp.blended(): cur = NET_CUR_BLEND
+	return jp.net_state() + [prev, cur, jp.from_pose, jp.to_pose]
+
+## Packet guard for the four fields above: pose numbers inside the table, joint arrays of this skeleton's size.
+func _pose_ok(v: Variant) -> bool:
+	if not (v is Array and v.size() == 2): return false
+	for part: Variant in v:
+		if not ((part is Array or part is PackedInt32Array) and part.size() == jp.cur_a.size()): return false
+	return true
 
 func _net_apply_skeleton(a: Array) -> void:
-	if a.size() < 15: return
+	if a.size() < 13 or not NetSession.packet_ok(a, 13, [3, 11, 12]): return
+	var from := int(a[11]); var to := int(a[12])
+	if from < 0 or from >= jp.sk.poses.size() or to < 0 or to >= jp.sk.poses.size(): return
+	if not (_pose_ok(a[9]) or NetSession.packet_ok(a, 10, [9])) or not (_pose_ok(a[10]) or NetSession.packet_ok(a, 11, [10])): return
 	jp.net_apply(a)
-	jp.cur_a = PackedInt32Array(a[9]); jp.cur_l = PackedInt32Array(a[10])
-	jp.prev_a = PackedInt32Array(a[11]); jp.prev_l = PackedInt32Array(a[12])
-	jp.from_pose = int(a[13]); jp.to_pose = int(a[14])
+	if jp.anim < 0: return
+	jp.from_pose = from; jp.to_pose = to
 	jp.timer = float(a[3])
+	var prev: Array = a[9] if a[9] is Array else jp.pose_values(from)
+	jp.prev_a = PackedInt32Array(prev[0]); jp.prev_l = PackedInt32Array(prev[1])
+	var cur: Array
+	if a[10] is Array: cur = a[10]
+	elif int(a[10]) == NET_CUR_BLEND: cur = jp.blended()
+	else: cur = [jp.prev_a, jp.prev_l]
+	jp.cur_a = PackedInt32Array(cur[0]); jp.cur_l = PackedInt32Array(cur[1])
 	jp._solve()
 	motion._show_origin()
 	_draw_parts()
 
-func _part_state(p: Dictionary) -> Array:
-	return [p.anim, p.t, p.loop, p.done, p.cur, p.spr.visible, p.spr.z_index, p.get("mode", 1)]
+# Packed for bandwidth (M5/34): [0] bits = sub | hstate << 8 | _body_region_phase << 16 | motion.flags << 24 | head_flip, touched, sword << 32..34;
+# [1] head x, y, angle, alpha, motion origin x, y; [2] [3] motion reference; [4] head part, [5] turn part; [6] the death pieces (empty while alive).
+const NET_PART := 6    # anim, t, cur, z, mode, loop | done << 1 | visible << 2
+const NET_PIECE := 9   # frame, x, y, rotation, alpha, visible, flip_h, flip_v, z
+func _part_state(p: Dictionary) -> PackedFloat32Array:
+	return PackedFloat32Array([p.anim, p.t, p.cur, p.spr.z_index, p.get("mode", 1), int(p.loop) | int(p.done) << 1 | int(p.spr.visible) << 2])
 
 func net_extra() -> Array:
-	var pieces: Array = []
+	var pieces := PackedFloat32Array()
 	for p in _pieces:
 		var s: Sprite2D = p.n
-		pieces.append([p.frame, s.position.x, s.position.y, s.rotation, s.modulate.a, s.visible, s.flip_h, s.flip_v, s.z_index])
-	return [sub, hstate, head_pos.x, head_pos.y, head_angle, head_flip, head_alpha, touched, sword, _body_region_phase,
-		motion.origin.x, motion.origin.y, motion.reference.x, motion.reference.y, motion.flags, _part_state(head), _part_state(turn_spr), pieces]
+		pieces.append_array([p.frame, s.position.x, s.position.y, s.rotation, s.modulate.a, s.visible, s.flip_h, s.flip_v, s.z_index].map(func(v): return float(v)))
+	var bits: int = sub | hstate << 8 | _body_region_phase << 16 | motion.flags << 24 | int(head_flip) << 32 | int(touched) << 33 | int(sword) << 34
+	return [bits, PackedFloat32Array([head_pos.x, head_pos.y, head_angle, head_alpha, motion.origin.x, motion.origin.y]),
+		motion.reference.x, motion.reference.y, _part_state(head), _part_state(turn_spr), pieces]
+
+static func _numbers(v: Variant) -> bool:
+	if v is PackedFloat32Array: return true
+	return v is Array and NetSession.packet_ok(v, v.size(), range(v.size()))
 
 ## Packet guard (M10/01 audit c): the shape net_extra() sends, numbers where numbers go, piece frames inside the sheet. A malformed packet (modified client) changes nothing.
 func _extra_ok(a: Array) -> bool:
-	if not NetSession.packet_ok(a, 18, range(15)):
+	if not NetSession.packet_ok(a, 7, [0, 2, 3]):
 		return false
-	for part: Variant in [a[15], a[16]]:
-		if not (part is Array and NetSession.packet_ok(part, 7, range(7))):
+	for i: int in [1, 4, 5]:
+		if not (_numbers(a[i]) and a[i].size() == NET_PART):
 			return false
-	if not a[17] is Array:
+	if not (_numbers(a[6]) and a[6].size() % NET_PIECE == 0):
 		return false
-	for data: Variant in a[17]:
-		if not (data is Array and NetSession.packet_ok(data, 9, range(9))) or int(data[0]) < 0 or int(data[0]) >= jp.frames.size():
+	for i in range(0, a[6].size(), NET_PIECE):
+		if int(a[6][i]) < 0 or int(a[6][i]) >= jp.frames.size():
 			return false
 	return true
 
 func net_apply_extra(a: Array) -> void:
 	_ensure_init()
 	if not _extra_ok(a): return
-	sub = int(a[0]); hstate = int(a[1]); head_pos = Vector2(float(a[2]), float(a[3]))
-	head_angle = float(a[4]); head_flip = bool(a[5]); head_alpha = float(a[6])
-	touched = bool(a[7]); sword = bool(a[8]); _body_region_phase = int(a[9])
-	motion.origin = Vector2(float(a[10]), float(a[11])); motion.reference = Vector2i(int(a[12]), int(a[13])); motion.flags = int(a[14])
-	for pair in [[head, a[15]], [turn_spr, a[16]]]:
+	var bits := int(a[0])
+	sub = bits & 0xff; hstate = bits >> 8 & 0xff; _body_region_phase = bits >> 16 & 0xff; motion.flags = bits >> 24 & 0xff
+	head_flip = (bits >> 32 & 1) != 0; touched = (bits >> 33 & 1) != 0; sword = (bits >> 34 & 1) != 0
+	var f := PackedFloat32Array(a[1])
+	head_pos = Vector2(f[0], f[1]); head_angle = f[2]; head_alpha = f[3]
+	motion.origin = Vector2(f[4], f[5]); motion.reference = Vector2i(int(a[2]), int(a[3]))
+	for pair in [[head, a[4]], [turn_spr, a[5]]]:
 		var p: Dictionary = pair[0]
-		var data: Array = pair[1]
-		p.anim = int(data[0]); p.t = float(data[1]); p.loop = bool(data[2]); p.done = bool(data[3]); p.cur = int(data[4])
-		p.spr.visible = bool(data[5]); p.spr.z_index = int(data[6])
-		p.mode = int(data[7]) if data.size() > 7 else 1
+		var data := PackedFloat32Array(pair[1])
+		var on := int(data[5])
+		p.anim = int(data[0]); p.t = data[1]; p.cur = int(data[2]); p.mode = int(data[4])
+		p.loop = (on & 1) != 0; p.done = (on & 2) != 0
+		p.spr.visible = (on & 4) != 0; p.spr.z_index = int(data[3])
 		p.just_ended = false
-	var incoming: Array = a[17]
-	while _pieces.size() > incoming.size():
+	var incoming := PackedFloat32Array(a[6])
+	var count := incoming.size() / NET_PIECE
+	while _pieces.size() > count:
 		_pieces.pop_back().n.queue_free()
-	while _pieces.size() < incoming.size():
+	while _pieces.size() < count:
 		var s := Sprite2D.new()
 		s.centered = false; s.material = jp.sprites[0].material
 		add_child(s)
 		_pieces.append({"n": s, "frame": 0})
-	for i in incoming.size():
-		var data: Array = incoming[i]
+	for i in count:
+		var data := incoming.slice(i * NET_PIECE, (i + 1) * NET_PIECE)
 		var s: Sprite2D = _pieces[i].n
 		_pieces[i].frame = int(data[0])
 		var frame = jp.frames[int(data[0])]
-		s.texture = frame.tex; s.flip_h = bool(data[6]); s.flip_v = bool(data[7]); s.z_index = int(data[8])
+		s.texture = frame.tex; s.flip_h = data[6] != 0.0; s.flip_v = data[7] != 0.0; s.z_index = int(data[8])
 		s.offset = Vector2(-frame.ox - frame.w if s.flip_h else frame.ox, -frame.oy - frame.h if s.flip_v else frame.oy)
-		s.position = Vector2(float(data[1]), float(data[2])); s.rotation = float(data[3]); s.modulate.a = float(data[4]); s.visible = bool(data[5])
-	if not incoming.is_empty():
+		s.position = Vector2(data[1], data[2]); s.rotation = data[3]; s.modulate.a = data[4]; s.visible = data[5] != 0.0
+	if count > 0:
 		for i in jp.sprites.size(): jp.detached[i] = true; jp.sprites[i].visible = false
 	motion._show_origin()
 	_draw_parts()
