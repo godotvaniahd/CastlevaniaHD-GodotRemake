@@ -248,6 +248,7 @@ func _go() -> void:
 	_aura(a, w, e)
 	_thunder(a, w, e)
 	_cocytus(a, w, e)
+	await _blades(a, w, e, dc)
 	var own := Node2D.new()   # a stand-alone owner (freeing a stage player would leave the gimmicks pointing at it)
 	own.position = a.position
 	root.add_child(own)
@@ -472,3 +473,83 @@ func _cocytus(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	th.check("Cocytus: ends by its own clock (rise + field + fade), not o1a", u.dead and u.life >= u.life_max)
 	th.check("Cocytus: object freed", u.is_queued_for_deletion())
 	lvl.queue_free()
+
+## Thousand Blades (docs/attacks/union/thousand-blades.md): body-centre spawner, 50 knives over ~2.0 s (interval 0.04 s), throw side = param (0 +x / 1 -x),
+## all knives share one re-hit list (key 0x20, 0.017 s = flurry), own-clock lifetime, SE 0xb4 per knife; Thousand Blades is the one move whose joiner flinches.
+func _blades(a: Player, w: CharacterAttack, e: Dummy, dc: DualCrush) -> void:
+	SePlayer.played.clear()
+	var lvl := Node2D.new()
+	root.add_child(lvl)
+	var u := UnionObject.make(UnionTable.THOUSAND_BLADES) as UnionThousandBlades
+	th.check("Thousand Blades: the factory makes UnionThousandBlades", u != null)
+	u.setup(a, null, UnionTable.THOUSAND_BLADES, 0)   # param 0 (Jonathan id 3) -> +x throw
+	th.check("Thousand Blades: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
+	th.check("Thousand Blades: not breakable (flags 0x80000082 carry no bit 3 / 8)", UnionTable.flags(3) == (0x80000002 | 0x80) and (UnionTable.flags(3) & 8) == 0)
+	th.check("Thousand Blades: own-clock lifetime (all spawned + last knife gone), ~2.0 + 0.6 s, not o1a", u.life_max >= UnionThousandBlades.COUNT * UnionThousandBlades.INTERVAL + UnionThousandBlades.BLADE_LIFE)
+	lvl.add_child(u)
+	u.set_physics_process(false)
+	# one knife per interval (0.04 s; the exe resets the timer to 0, so at 60 fps the crossing takes 3 frames); the first knife flies +x (param 0)
+	for _i in 3:
+		u.step(DT)
+	th.check("Thousand Blades: first knife after the interval, flies +x (param 0)", u.spawned == 1 and u.blades.size() == 1 and u.sign_x == 1.0 and u.blades[0].vel.x > 0.0)
+	th.check("Thousand Blades: knife SE 0xb4 per spawn", SePlayer.played.has(SePlayer.cue(UnionThousandBlades.SE_KNIFE)))
+	# an enemy in the knives' band, in front of the body centre: hit by the stream, many times (shared short re-hit)
+	e.position = u.position + Vector2(50, -20)
+	e.hits = 0
+	w.enemies = [e]
+	u.rehit_list.clear()
+	u.done.clear()
+	for _i in 40:
+		u.step(DT)
+	th.check("Thousand Blades: the knives hit with the union power and flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(3, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(3), "%d hits" % e.hits)
+	th.check("Thousand Blades: a flurry (shared re-hit 0.017 s -> hit many times)", e.hits >= 3, "%d hits" % e.hits)
+	# spawn-rate: all 50 out after ~2.5 s (interval 0.04 s = 3 frames at 60 fps, reset-to-0)
+	var frames := 43
+	while u.spawned < UnionThousandBlades.COUNT and frames < 300:
+		u.step(DT)
+		frames += 1
+	th.check("Thousand Blades: 50 knives over ~2.5 s (interval 0.04 s, 3 frames each)", u.spawned == UnionThousandBlades.COUNT and absf(frames * DT - 2.5) < 0.2, "%d knives, %.3f s" % [u.spawned, frames * DT])
+	# the object lives on until the last knife dies (~0.6 s after the last spawn), then frees
+	var guard := 0
+	while not u.dead and guard < 120:
+		u.step(DT)
+		guard += 1
+	th.check("Thousand Blades: ends when all 50 thrown and the last knife is gone", u.dead and u.is_queued_for_deletion() and absf(guard * DT - UnionThousandBlades.BLADE_LIFE) < 0.1, "%.3f s after the last spawn" % (guard * DT))
+	lvl.queue_free()
+	# param 1 (e.g. Charlotte id 7) -> -x throw
+	var lvl2 := Node2D.new()
+	root.add_child(lvl2)
+	var u2 := UnionObject.make(UnionTable.THOUSAND_BLADES) as UnionThousandBlades
+	u2.setup(a, null, UnionTable.THOUSAND_BLADES, 1)
+	lvl2.add_child(u2)
+	u2.set_physics_process(false)
+	for _i in 3:
+		u2.step(DT)
+	th.check("Thousand Blades: param 1 throws -x (side flips the spawn / velocity sign)", u2.sign_x == -1.0 and u2.blades.size() == 1 and u2.blades[0].vel.x < 0.0 and u2.blades[0].position.x < 0.0)
+	# joiner-flinch path intact: Thousand Blades is the one move whose 0x24 does not hold the hit
+	dc.rec(0).state = DualCrush.MOVE
+	dc.rec(0).index = UnionTable.THOUSAND_BLADES
+	th.check("Thousand Blades: the joiner flinches in 0x24 (holds_hit false)", not dc.holds_hit(a))
+	dc.rec(0).index = UnionTable.MEGIDDO
+	th.check("Thousand Blades: other moves still hold the hit in 0x24", dc.holds_hit(a))
+	dc.rec(0).state = 0
+	# frees with its owner (physics on, like the Aura Blast free-check)
+	var own := Node2D.new()
+	own.position = a.position
+	root.add_child(own)
+	var lvl3 := Node2D.new()
+	root.add_child(lvl3)
+	var u3 := UnionObject.make(UnionTable.THOUSAND_BLADES) as UnionThousandBlades
+	u3.setup(own, null, UnionTable.THOUSAND_BLADES, 0)
+	lvl3.add_child(u3)
+	for _i in 10:
+		u3.step(DT)
+	var had := u3.blades.size()
+	own.queue_free()
+	await process_frame
+	await physics_frame
+	await physics_frame
+	await process_frame
+	th.check("Thousand Blades: owner gone -> the object and its knives are freed", had > 0 and lvl3.get_child_count() == 0, "%d %d" % [had, lvl3.get_child_count()])
+	lvl2.queue_free()
+	lvl3.queue_free()

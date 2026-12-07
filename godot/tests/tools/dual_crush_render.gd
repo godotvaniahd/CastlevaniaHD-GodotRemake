@@ -53,14 +53,14 @@ func _init() -> void:
 	stage.add_child(bg)
 	root.add_child(stage)
 	var hit: StageHit = null   # no tile map behind the stand-ins: the Thor bolts run their full 5000 px ray
-	for i in 5:
+	for i in 6:
 		var o := Owner.new()
 		o.hit = hit
 		o.position = Vector2(220 + 420 * i, 520)
 		stage.add_child(o)
 		owners.append(o)
-	var kinds := [UnionTable.MEGIDDO, UnionTable.THOR, UnionTable.THUNDER_CROSS, UnionTable.HOLY_CROSS, UnionTable.COCYTUS]
-	for i in 5:
+	var kinds := [UnionTable.MEGIDDO, UnionTable.THOR, UnionTable.THUNDER_CROSS, UnionTable.HOLY_CROSS, UnionTable.COCYTUS, UnionTable.THOUSAND_BLADES]
+	for i in 6:
 		var u := UnionObject.make(kinds[i])
 		u.setup(owners[i], null, kinds[i], 1 if kinds[i] == UnionTable.THOR else 0)
 		stage.add_child(u)
@@ -98,7 +98,7 @@ func _snap(n: String) -> void:
 	root.get_texture().get_image().save_png("%s_%s.png" % [pre, n])
 
 func _left() -> int:
-	return stage.get_children().filter(func(c): return c is UnionObject or c is DraculaMegiddo or c is DraculaThor or c is DraculaThorHammer or c is DraculaThor.DraculaThorBolt or c is UnionAuraBlast.Ray or c is UnionThunderCross.Bolt or c is DraculaThorSpark).size()
+	return stage.get_children().filter(func(c): return c is UnionObject or c is DraculaMegiddo or c is DraculaThor or c is DraculaThorHammer or c is DraculaThor.DraculaThorBolt or c is UnionAuraBlast.Ray or c is UnionThunderCross.Bolt or c is UnionThousandBlades.Blade or c is DraculaThorSpark).size()
 
 func _physics_process(_d: float) -> bool:
 	f += 1
