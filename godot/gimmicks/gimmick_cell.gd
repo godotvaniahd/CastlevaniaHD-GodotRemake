@@ -8,7 +8,7 @@
 # - Init: tile byte 3 written under every 16 x 16 cell of the block from (x - w/2 + 1, y - h/2 + 1); region = the block + 4 px each side.
 # - Strength: player-side region 200 along the attack direction; flagged enemy-side region = |knock| capped at 600.
 # Player attack direction (0x82227f00, read 2026-12-05): the attack region's knock vector (swings: held x / facing +-1, 0; shots: their velocity), centre difference only for a zero vector.
-# INFERRED (kept open in the doc): the normal-map shader body (n . L stand-in, as viscera).
+# Types 3..5 shader = dchd_normalmap, decoded from the PS3 demo's RSX microcode (tools/rsx_fp_dis.py; docs/gimmicks/viscera.md "Shader").
 # Online (M4/09 relays, cellController.md fix 6): a hit goes 0x205 -> the controller (GimmickCellController.relay_hit) -> net_send of the quantized event word; every console's
 # copy breaks from the broadcast (the controller's net_recv -> message_impulse); only the attacker's console (types 0..2) / the host (types 3..5) runs the hit check.
 class_name GimmickCell extends Node2D
@@ -31,14 +31,16 @@ const PIECE_LIFE := 1.2          # x size / 8 (pass 2c: burst setup life = 1.2 x
 const SE_BURST_SMALL := 0x119    # type table word +4, types 0..2 (burst setup 0x82385748)
 const SE_BURST_ENEMY := 0x19f    # types 3..5 (SE_GM_SHOKUDAI_HAKAI_STONE)
 const DENT_PLAYER := 0.125       # 0x821dc450: dent depth = w x 0.125 (neighbours x 0.5)
+# dchd_normalmap (as GimmickViscera.SHADER): f = dot(normalize(L), 2 nrm - 1) / normalize(L).z; out = (tex.rgb x f, tex.a) x vertex colour, clamped 0..1 by the target.
 const NORMAL_SHADER := """shader_type canvas_item;
 uniform sampler2D nrm : filter_linear, repeat_enable;
 uniform vec3 light_dir = vec3(0.0, 0.0, 1.0);
 void fragment() {
-	vec4 c = texture(TEXTURE, UV) * COLOR;
-	vec3 n = normalize(texture(nrm, UV).xyz * 2.0 - 1.0);
-	float d = clamp(dot(n, normalize(light_dir)), 0.0, 1.0);
-	COLOR = vec4(c.rgb * d, c.a);
+	vec4 c = texture(TEXTURE, UV);
+	vec3 n = texture(nrm, UV).xyz * 2.0 - 1.0;
+	vec3 l = normalize(light_dir);
+	float f = dot(l, n) / l.z;
+	COLOR = clamp(vec4(c.rgb * f, c.a) * COLOR, 0.0, 1.0);
 }
 """
 
@@ -386,7 +388,7 @@ func step(dt: float) -> void:
 		return
 	if type >= 3 and controller != null and state >= 2 and state <= 4:
 		var gc := controller as GimmickCellController
-		if mat != null and gc != null and gc.light_frame != Engine.get_physics_frames():   # the controller's sway cone vector reaches the draw (use INFERRED: the normal-map light direction); the material is shared, set once per frame
+		if mat != null and gc != null and gc.light_frame != Engine.get_physics_frames():   # the controller's sway cone vector = the dchd_normalmap light vector MaterialParams[0]; the material is shared, set once per frame
 			gc.light_frame = Engine.get_physics_frames()
 			mat.set_shader_parameter("light_dir", gc.sway_vec)   # cone vector (cos a sin b, -sin a, cos a cos b), unit length
 	match state:

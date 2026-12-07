@@ -52,6 +52,7 @@ func _run() -> void:
 	th.check("vertex (edge 0, ring 0) is (p1, 0), (edge 0, ring 1) lies on +x", verts[v00].is_equal_approx(Vector2(1, 0)) and absf(verts[v01].y) < 1e-4 and verts[v01].x > 1.0)
 	th.check("u = 1 - row / 24 (scroll in the shader), v = k / 32", absf(uvs[v00].x - 1.0) < 1e-5 and absf(uvs[v01].x - (1.0 - 1.0 / 24.0)) < 1e-5 and uvs[v00].y == 0.0 and absf(uvs[g.vert_index(1, 0)].y - 1.0 / 32.0) < 1e-6)
 	th.check("the shader subtracts the scroll from u", g.mat != null and g.mat.shader.code.contains("UV - vec2(scroll, 0.0)"))
+	th.check("dchd_normalmap (RSX decode): f = dot(L, n) / L.z, not clamped before the colour multiply", g.mat != null and g.mat.shader.code.contains("dot(l, n) / l.z") and not g.mat.shader.code.contains("normalize(texture(nrm"))
 	th.check("colour: white at ring 0, 0x333333 at the rim ring", cols[v00].is_equal_approx(Color.WHITE) and absf(cols[v01].r - (1.0 - (1.0 - 0.2) / 24.0)) < 1e-3)
 	th.check("last ring colour reaches 0x333333", absf(cols[g.vert_index(0, 24)].r - 0.2) < 1e-3, str(cols[g.vert_index(0, 24)]))
 	th.check("layer 2 depth 5000: behind the bg picture (depth 10000) and the room tiles", g.z_index < DrawOrder.STAGE_BG and g.z_index > DrawOrder.BG2 and g.z_index == DrawOrder.layer_depth(2, 5000.0))

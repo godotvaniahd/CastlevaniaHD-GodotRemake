@@ -1,22 +1,25 @@
 # viscera (00_02 object 0; create 0x823bd0c8, vtable 0x821e7fc0, Init 0x823bd2d0, Update 0x823bd540, Draw 0x823bd910; docs/gimmicks/viscera.md "RE").
 # Backdrop decoration: no collision, hit, sound or save. Built: Init params, the Update state machine (scroll, wobble phase, clock, light axis).
 # Draw (0x823bd910, docs "RE pass 2"): a flat 2D "tunnel" disc of 32 segments x 24 rings around the centre, rebuilt every frame (build_arrays), layer 2 depth 5000.
-# The dchd_normalmap lighting body is a shader microcode that was not read: the shader (n . L x colour) is INFERRED; the light axis is read (fix 7) (docs "Open").
+# Lighting = the dchd_normalmap pixel shader, decoded from the PS3 demo's RSX microcode (tools/rsx_fp_dis.py, docs "Shader"); the light axis is read (fix 7).
 class_name GimmickViscera extends Node2D
 
 const LIGHT_MAX := PI / 6.0     # light axis amplitude (read 2026-11-16, viscera.md fix 7; was the INFERRED 0.16 sway)
 const DIR := "res://assets/gimmicks_arc/viscera/"
+# dchd_normalmap.fpo (14 RSX slots): L = normalize(MaterialParams[0].xyz); n = 2 tex(Material_1) - 1 (not renormalized); f = dot(L, n) / L.z
+# (a flat normal gives 1 whatever the tilt); out = (tex(Material_0).rgb x f, tex.a) x vertex colour. No clamp in the shader: the 8-bit target clamps
+# to 0..1 (done here explicitly). TexCoord1 = TexCoord0 (the vertex program copies it), so both textures share the UV. Material_2 / Params[1..3] unused.
 const SHADER := """shader_type canvas_item;
 uniform sampler2D nrm : filter_linear, repeat_enable;
 uniform vec3 light_dir = vec3(0.0, 0.0, 1.0);
-uniform float light_col = 1.0;
 uniform float scroll = 0.0;
 void fragment() {
 	vec2 uv = UV - vec2(scroll, 0.0);   // u = 1 - row / R - scroll: the scroll is applied here so the mesh's UVs stay fixed
-	vec4 c = texture(TEXTURE, uv) * COLOR;
-	vec3 n = normalize(texture(nrm, uv).xyz * 2.0 - 1.0);
-	float d = clamp(dot(n, normalize(light_dir)), 0.0, 1.0);
-	COLOR = vec4(c.rgb * d * light_col, c.a);
+	vec4 c = texture(TEXTURE, uv);
+	vec3 n = texture(nrm, uv).xyz * 2.0 - 1.0;
+	vec3 l = normalize(light_dir);
+	float f = dot(l, n) / l.z;
+	COLOR = clamp(vec4(c.rgb * f, c.a) * COLOR, 0.0, 1.0);
 }
 """
 
@@ -206,7 +209,7 @@ func _physics_process(dt: float) -> void:
 			queue_redraw()   # Draw 0x823bd910 rebuilds the disc every frame (scroll + wobble); without this the disc stood still (V 2026-12-04)
 
 # Light axis (0x823bd540, batch 5 read): a = (pi/6) cos(pi t / 2), b = -(pi/6) sin^2(pi t / 2), t = clock; direction = (0, 0, 1) turned by a, b
-# (lane order INFERRED as cellController). The n . L shader body stays a stand-in (Xenos microcode unread).
+# (lane order INFERRED as cellController). It is the shader's MaterialParams[0] (only the direction counts: the shader normalizes it).
 func light_ab() -> Vector2:
 	var h := PI * 0.5 * clock
 	return Vector2(LIGHT_MAX * cos(h), -LIGHT_MAX * sin(h) * sin(h))

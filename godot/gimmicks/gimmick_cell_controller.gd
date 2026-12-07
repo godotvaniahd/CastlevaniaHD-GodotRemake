@@ -6,7 +6,7 @@
 #   by (a about x, b about y) = (cos a sin b, -sin a, cos a cos b) (lane order / signs strong INFERRED: XNA RollPitchYaw quaternion read; the last VMX step library-matched), 30 deg half angle, one circle
 #   per 4 s. A light direction handed to the type 3..5 cells each frame.
 # - Hit relay (0x205 to the cells, packed events, 0x210 online batches): offline the Godot cells run their own hit check; online relay_hit / net_recv (bottom of the file).
-# The sway vector is the light vector of the type 3..5 cells' shader (only the shader body is unread; the Godot one is a stand-in, INFERRED).
+# The sway vector is the light vector (MaterialParams[0]) of the type 3..5 cells' dchd_normalmap shader (decoded from the PS3 RSX microcode, docs/gimmicks/viscera.md "Shader").
 class_name GimmickCellController extends Node2D
 
 var type := 0                  # +0x11c
