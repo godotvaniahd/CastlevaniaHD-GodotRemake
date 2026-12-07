@@ -96,7 +96,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		SePlayer.play_cue(SePlayer.hit_cue(flags), at)
 		var hp_at: Vector2 = hb[0].get_center() if not hb.is_empty() else at
 		var hdir := Vector2(1.0 if own.target == null or own.position.x >= own.target.position.x else -1.0, 0.0)
-		if BloodEffect.spawn(own.get_parent(), hp_at, hdir, flags, int(own.stats.get("record", {}).get("o4a", -1))) == null:   # 0x82228938 (EnemyBase.receive_hit)
+		if BloodEffect.spawn(own.get_parent(), hp_at, hdir, flags, int(own.param_record().get("o4a", -1))) == null:   # 0x82228938 (EnemyBase.receive_hit)
 			HitSpark.spawn(own.get_parent(), hp_at, flags)
 	if own.hp > 0.0:
 		own._apply_ailments(flags)

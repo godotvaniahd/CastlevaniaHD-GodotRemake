@@ -1176,7 +1176,7 @@ func _member_gone(id: int) -> void:
 	PhraseBubble.show_for(copy, "%s has left the team." % nm)
 	var id_of_copy := copy.get_instance_id()
 	copy.get_tree().create_timer(PhraseBubble.LIFE).timeout.connect(func() -> void:
-		var p = instance_from_id(id_of_copy)
+		var p: Variant = instance_from_id(id_of_copy)
 		if p != null:
 			p.visible = false)
 

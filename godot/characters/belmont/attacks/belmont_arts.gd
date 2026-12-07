@@ -62,7 +62,7 @@ var jump_hold := false
 ## The knee has touched down (its floor-lost rule applies from then on).
 var touched := false
 ## Event 1 (body afterimage trail, EFFECTS.md "Player DLL effect events"): the display gate (sprite +0x4c == 1.0 blocks it) is unread, so it is a flag (roadmap M2/22).
-static var trail_enabled := true
+const TRAIL_ENABLED := true
 var trail: AfterimageTrail = null
 ## The running art's dust emitter (event 0xc), faded when the art ends.
 var dust: PlayerDust = null
@@ -656,7 +656,7 @@ func _finish(no_spend := false) -> void:
 
 ## Event 1 on: the body afterimage trail (life 0.4, scale 1.0, interval 0.1; tint 0x0000ff00 = ghosts fade toward blue).
 func _trail_on() -> void:
-	if not trail_enabled or player.spr == null:
+	if not TRAIL_ENABLED or player.spr == null:
 		return
 	if trail == null:
 		trail = AfterimageTrail.new()

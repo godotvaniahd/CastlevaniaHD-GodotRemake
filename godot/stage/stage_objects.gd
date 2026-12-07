@@ -532,7 +532,7 @@ func gimmick_addresses() -> Array:
 func gimmick_vars(node: Object, with_floats := true) -> Dictionary:
 	var d := {"visible": node.visible if "visible" in node else true}
 	var sc: Script = node.get_script()
-	var shared = sc.get_script_constant_map().get("NET_VARS") if sc != null else null
+	var shared: Variant = sc.get_script_constant_map().get("NET_VARS") if sc != null else null
 	for p in node.get_property_list():
 		if not (int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) or (shared != null and not shared.has(String(p.name))):
 			continue
@@ -1276,7 +1276,7 @@ func _retarget() -> void:
 	var ps: Array = []
 	var tps: Array = []
 	for slot in session.players.size():
-		var p = session.players[slot]
+		var p: Variant = session.players[slot]
 		if is_instance_valid(p) and session.is_present(slot):
 			ps.append(p)
 			tps.append(p.target_point() if p.has_method("target_point") else p.position)

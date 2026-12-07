@@ -107,7 +107,7 @@ func nearest_player(pos: Vector2) -> Node2D:
 	var best: Node2D = null
 	var bd := INF
 	for i in players.size():
-		var p = players[i]
+		var p: Variant = players[i]
 		if not is_instance_valid(p) or not is_present(i):
 			continue
 		var tp: Vector2 = p.target_point() if p.has_method("target_point") else p.position
@@ -248,7 +248,7 @@ func _drop_item(e: Node2D, rec: Dictionary) -> void:
 		objects.pickups.append(pk)
 
 static func char_kind(p: Object) -> int:   # kind of the permission check 0x823c98b0 = the player's current character id (DLL vt+0x240)
-	var d = p.get("def")
+	var d: Variant = p.get("def")
 	return int(d.char_id) if d != null else 1
 
 static func thief_rings(p: Object) -> int:

@@ -95,7 +95,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	def = s.def
 	base_atk = atk
 	base_def = def
-	var rec: Dictionary = stats.get("record", {})
+	var rec := param_record()
 	for i in 11:   # element resist rec+0x30..0x3e (8), ailment resist rec+0x40..0x44 (3), s16 (COMBAT.md EnemyParam)
 		resist[i] = int(rec.get("o%02x" % (0x30 + 2 * i), 0))
 	sf = OpdLoader.load_object(dir)
@@ -107,8 +107,11 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	spr.animation_changed.connect(_place_sprite)
 	spawn_pos = position
 
+func param_record() -> Dictionary:   # the EnemyParam record of the stats JSON ({} without one)
+	return stats.get("record", {})
+
 func _scaled_stats(members: int) -> Dictionary:
-	var rec: Dictionary = stats.get("record", {})
+	var rec := param_record()
 	return CvDamage.enemy_stats(_s32(rec, "o04", "o06"), _s32(rec, "o0c", "o0e"), _s32(rec, "o10", "o12"), boss, members, stat_f, hard)
 
 # A zone respawn runs the stat setup again with the members of that moment (0x82240538 from 0x822498e8 / 0x823287f0, COOP.md "Enemy stat scaling").
@@ -372,7 +375,7 @@ func _hit_feedback(d: float, flags: int) -> void:
 	var hp_at: Vector2 = hb[0].get_center() if not hb.is_empty() else at
 	var hdir := Vector2(1.0 if target == null or position.x >= target.position.x else -1.0, 0.0)
 	# 0x82228938: slash / spear first and blood index o4a >= 0 -> blood instead of the spark (BloodEffect)
-	if BloodEffect.spawn(get_parent(), hp_at, hdir, flags, int(stats.get("record", {}).get("o4a", -1))) == null:
+	if BloodEffect.spawn(get_parent(), hp_at, hdir, flags, int(param_record().get("o4a", -1))) == null:
 		HitSpark.spawn(get_parent(), hp_at, flags)
 
 # Hit handler 0x82247194..0x822473d0 (CONFIRMED): each ailment bit that lands (resist rec+0x40/42/44 = resist[8..10], COMBAT.md:
