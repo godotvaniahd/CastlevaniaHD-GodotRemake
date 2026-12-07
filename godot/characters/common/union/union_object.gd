@@ -40,6 +40,8 @@ static func make(i: int) -> UnionObject:
 			return UnionThor.new()
 		UnionTable.AURA_BLAST:
 			return UnionAuraBlast.new()
+		UnionTable.THUNDER_CROSS:
+			return UnionThunderCross.new()
 	return UnionObject.new()
 
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:

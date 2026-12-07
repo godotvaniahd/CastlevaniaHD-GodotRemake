@@ -245,6 +245,7 @@ func _go() -> void:
 		ho.step(DT)
 	th.check("placeholder: dead after o1a / 59.94 s", ho.dead)
 	_aura(a, w, e)
+	_thunder(a, w, e)
 	var own := Node2D.new()   # a stand-alone owner (freeing a stage player would leave the gimmicks pointing at it)
 	own.position = a.position
 	root.add_child(own)
@@ -321,4 +322,51 @@ func _aura(a: Player, w: CharacterAttack, e: Dummy) -> void:
 		frames += 1
 	th.check("Aura Blast: ends by its own clock (last ray 0.7 + 1.2 s), not o1a 1.33 s", u.dead and absf(frames * DT - 1.9) < 0.08, "%.3f s" % (frames * DT))
 	th.check("Aura Blast: no ray left", lvl.get_children().all(func(c): return c.is_queued_for_deletion()))
+	lvl.queue_free()
+
+## Thunder Cross (docs/attacks/union/thunder-cross.md): body-centre spawn, 1.0 s charge, 4 static bolts at i*pi/2 snapped to walls, own 3.5 s clock, SE 0x1c9/0x1ca.
+func _thunder(a: Player, w: CharacterAttack, e: Dummy) -> void:
+	var lvl := Node2D.new()
+	root.add_child(lvl)
+	var u := UnionObject.make(UnionTable.THUNDER_CROSS) as UnionThunderCross
+	th.check("Thunder Cross: the factory makes UnionThunderCross", u != null)
+	u.setup(a, null, UnionTable.THUNDER_CROSS, 0)
+	th.check("Thunder Cross: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
+	th.check("Thunder Cross: its own 3.5 s clock, not o1a / 59.94", u.life_max == UnionThunderCross.LIFE and absf(u.life_max - 3.5) < 1e-6)
+	lvl.add_child(u)
+	u.set_physics_process(false)
+	th.check("Thunder Cross: cast SE 0x1c9 (SE_WAZA_TCROSS1)", SePlayer.played.has(SePlayer.cue(0x1c9)))
+	u.step(DT)
+	th.check("Thunder Cross: no bolts during the 1.0 s charge (+0x184)", u.bolts.is_empty() and not u.spawned)
+	var frames := 1
+	while not u.spawned and frames < 120:
+		u.step(DT)
+		frames += 1
+	th.check("Thunder Cross: 4 bolts after ~1.0 s charge", u.bolts.size() == 4 and absf(frames * DT - UnionThunderCross.CHARGE) < 0.05, "%d bolts, %.3f s" % [u.bolts.size(), frames * DT])
+	th.check("Thunder Cross: bolts at angles 0 / pi2 / pi / 3pi2 (a +)", is_equal_approx(u.bolts[0].angle, 0.0) and is_equal_approx(u.bolts[1].angle, PI / 2.0) and is_equal_approx(u.bolts[2].angle, PI) and is_equal_approx(u.bolts[3].angle, 3.0 * PI / 2.0))
+	th.check("Thunder Cross: each bolt a swept region with length", u.bolts.all(func(b): return b.shapes().size() == 1 and b.end_pt.distance_to(b.position) > 0.0))
+	th.check("Thunder Cross: at least one bolt snaps to a wall in stage00", u.bolts.any(func(b): return b.hit_wall))
+	var ang0: float = u.bolts[0].angle
+	u.step(DT)
+	u.step(DT)
+	th.check("Thunder Cross: bolts are static (spin +0x1b8 = 0)", is_instance_valid(u.bolts[0]) and is_equal_approx(u.bolts[0].angle, ang0))
+	var best: UnionThunderCross.Bolt = u.bolts[0]   # the longest bolt (an open direction), to put the dummy on its band
+	for b in u.bolts:
+		if b.end_pt.distance_to(b.position) > best.end_pt.distance_to(best.position):
+			best = b
+	e.position = (best.position + best.end_pt) * 0.5 + Vector2(0, 16)   # the hurt box's centre (pos + (0, -16)) lands on the bolt's midpoint
+	e.hits = 0
+	w.enemies = [e]
+	u.rehit_list.clear()   # a fresh frame (the static-check steps above may have left the dummy on cooldown)
+	u.done.clear()
+	u.step(DT)
+	th.check("Thunder Cross: hits with the union power and flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(4, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(4), "%d" % e.hits)
+	th.check("Thunder Cross: crackle SE 0x1ca every 0.2 s", SePlayer.played.has(SePlayer.cue(0x1ca)))
+	while not u.dead and frames < 300:
+		u.step(DT)
+		frames += 1
+	th.check("Thunder Cross: ends by its own 3.5 s clock", u.dead and absf(frames * DT - UnionThunderCross.LIFE) < 0.1, "%.3f s" % (frames * DT))
+	# the object and its 4 bolts are freed; wall sparks are separate objects that end on their own clock
+	var bolts_left := lvl.get_children().filter(func(c): return c is UnionThunderCross.Bolt and not c.is_queued_for_deletion())
+	th.check("Thunder Cross: object and its 4 bolts freed", bolts_left.is_empty() and u.is_queued_for_deletion(), "%d bolts" % bolts_left.size())
 	lvl.queue_free()
