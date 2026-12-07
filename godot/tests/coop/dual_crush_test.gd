@@ -244,11 +244,12 @@ func _go() -> void:
 		if ho.dead: break
 		ho.step(DT)
 	th.check("placeholder: dead after o1a / 59.94 s", ho.dead)
+	_aura(a, w, e)
 	var own := Node2D.new()   # a stand-alone owner (freeing a stage player would leave the gimmicks pointing at it)
 	own.position = a.position
 	root.add_child(own)
-	var ho2 := UnionObject.make(UnionTable.AURA_BLAST)
-	ho2.setup(own, a, UnionTable.AURA_BLAST, 1)
+	var ho2 := UnionObject.make(UnionTable.BLOODY_CROSS)
+	ho2.setup(own, a, UnionTable.BLOODY_CROSS, 1)
 	root.add_child(ho2)
 	var th2 := UnionObject.make(UnionTable.THOR) as UnionThor
 	th2.setup(own, a, UnionTable.THOR, 1)
@@ -263,4 +264,61 @@ func _go() -> void:
 	await physics_frame
 	await process_frame
 	th.check("objects free themselves with their owner", not is_instance_valid(ho2) and not is_instance_valid(th2) and not is_instance_valid(thor_node))
+	var own2 := Node2D.new()
+	own2.position = a.position
+	root.add_child(own2)
+	var lvl := Node2D.new()
+	root.add_child(lvl)
+	var au2 := UnionObject.make(UnionTable.AURA_BLAST) as UnionAuraBlast
+	au2.setup(own2, null, UnionTable.AURA_BLAST, 0)
+	lvl.add_child(au2)
+	for _i in 20:
+		au2.step(DT)
+	var had := au2.rays.size()
+	own2.queue_free()
+	await process_frame
+	await physics_frame
+	await physics_frame
+	await process_frame
+	th.check("Aura Blast: owner gone -> the object and its rays are freed", had > 0 and lvl.get_child_count() == 0, "%d %d" % [had, lvl.get_child_count()])
+	lvl.queue_free()
+	await process_frame
 	th.finish()
+
+## Aura Blast (docs/attacks/union/aura-blast.md): angles, cadence, march / snap, beam and end-box regions, one re-hit list for all rays, own lifetime.
+func _aura(a: Player, w: CharacterAttack, e: Dummy) -> void:
+	var total := 0
+	for n in 13:
+		total += UnionAuraBlast.step_angles(n).size()
+	var first := UnionAuraBlast.step_angles(0)
+	th.check("Aura Blast: 13 steps, 25 rays, from -45 / 225 deg to straight up", total == 25 and is_equal_approx(first[0], 5.0 * PI / 4.0) and is_equal_approx(first[1], 7.0 * PI / 4.0) and is_equal_approx(UnionAuraBlast.step_angles(12)[0], PI / 2.0))
+	var lvl := Node2D.new()
+	root.add_child(lvl)
+	var u := UnionObject.make(UnionTable.AURA_BLAST) as UnionAuraBlast
+	u.setup(a, null, UnionTable.AURA_BLAST, 0)
+	th.check("Aura Blast: at the body centre + 12 px", u.position == a.target_point() + Vector2(12, 0))
+	lvl.add_child(u)
+	u.set_physics_process(false)
+	e.position = u.position + Vector2(40, 16)   # on the first right-hand rays
+	e.hits = 0
+	w.enemies = [e]
+	u.step(DT)
+	th.check("Aura Blast: first step makes 2 rays", u.rays.size() == 2 and u.steps_done == 1)
+	var frames := 1
+	while u.steps_done < 13 and frames < 120:
+		u.step(DT)
+		frames += 1
+	th.check("Aura Blast: all 25 rays out after 12 x 0.0583 s", u.rays.size() == 25 and absf(frames * DT - 12.0 * UnionAuraBlast.STEP_S) < 0.05, "%d rays, %.3f s" % [u.rays.size(), frames * DT])
+	var up_ray: UnionAuraBlast.Ray = u.rays[-1]
+	var hit: StageHit = a.hit
+	th.check("Aura Blast: the straight-up ray stops on a surface above", up_ray.e.y < up_ray.q.y and absf(up_ray.e.x - up_ray.q.x) < 0.01 and hit.solid(int(up_ray.e.x), int(up_ray.e.y) - 1), str(up_ray.q, up_ray.e))
+	th.check("Aura Blast: a young ray has its beam region", up_ray.shapes().size() >= 1)
+	th.check("Aura Blast: every ray has a length", u.rays.all(func(r): return r.e.distance_to(r.q) > 0.0))
+	th.check("Aura Blast: hits with the union power and flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(8, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(8), "%d" % e.hits)
+	th.check("Aura Blast: the rays share one re-hit list (at most one hit per 0.15 s)", e.hits <= int(frames * DT / UnionTable.rehit(8)) + 1, "%d" % e.hits)
+	while not u.dead and frames < 300:
+		u.step(DT)
+		frames += 1
+	th.check("Aura Blast: ends by its own clock (last ray 0.7 + 1.2 s), not o1a 1.33 s", u.dead and absf(frames * DT - 1.9) < 0.08, "%.3f s" % (frames * DT))
+	th.check("Aura Blast: no ray left", lvl.get_children().all(func(c): return c.is_queued_for_deletion()))
+	lvl.queue_free()
