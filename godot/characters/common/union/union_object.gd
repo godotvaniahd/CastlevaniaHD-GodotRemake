@@ -1,0 +1,120 @@
+# One Dual Crush union object (object kind 0xb -> factory category 9 0x82488880 -> ctor by index; docs/COOP.md "Each player spawns their own union object",
+# roadmap M5/14). Each player's console pushes its own (0x830ab720(index, 0xb, joiner ? 1 : 0, ...), local instance only), so a Dual Crush is two objects.
+# CONFIRMED core, shared by all nine ctors through the skill base 0x82534a18: power +0x110 = 0x82533878 (UnionTable.power), re-hit +0x114 = o18 / 59.94 s
+# (per target, per object: each object has its own re-hit list), flags +0xb0 = 0x82533088 (UnionTable.flags), knock |o08|, partner handle +0xa8 = the owner's
+# +0xa70 at creation (the INT average). The target walk is the player's (CharacterAttack.hit_targets: enemies, candles, enemy shots).
+# This base is the generic object for the seven moves whose own regions / motion / draw are NOT READ yet (Holy Cross 0x82509f30, Bloody Cross 0x8250fa28,
+# Thousand Blades 0x8254f5e0, Thunder Cross 0x8254f9c0, Cocytus 0x82518020, Phlegethon 0x8252e370, Aura Blast 0x82523f48): PLACEHOLDER region (INFERRED, ours):
+# one box PLACEHOLDER_BOX round the spawn point, live for the move's o1a / 59.94 s, and a placeholder glow draw. Roadmap M5/14 "Left open" (the "unions last" RE).
+# Rule 9: union objects are NOT breakable by player attacks (the flags carry no bit 3 / 8 and the objects register no hurt box; DRA3's Megiddo / Thor's Hammer
+# read in enemies/DRA3.md; the seven unread ones: no hurt box in the placeholder, to be re-checked by their RE).
+# Megiddo (2) and Thor's Hammer (5) reuse DRA3's objects (UnionMegiddo / UnionThor).
+class_name UnionObject extends Node2D
+
+const PLACEHOLDER_BOX := Rect2(-96.0, -112.0, 192.0, 128.0)   # INFERRED placeholder (ours): 192 x 128 px round the spawn point (feet), until the object's regions are read
+const PLACEHOLDER_COLOUR := [Color(1.0, 0.95, 0.6), Color(0.9, 0.2, 0.25), Color(0.6, 0.3, 0.9), Color(0.85, 0.85, 1.0), Color(0.6, 0.8, 1.0),
+	Color(0.7, 0.8, 1.0), Color(0.6, 0.9, 1.0), Color(1.0, 0.5, 0.15), Color(1.0, 1.0, 1.0)]   # by index, placeholder draw only
+
+var owner_player: Node2D = null   # the pushing player (its console runs this object)
+var partner: Node2D = null        # +0xa8: the owner's +0xa70 at creation (null = none)
+var index := 0
+var param := 0                    # the push's param: 1 for the joiner (Thousand Blades: own id != 3); what it changes per move is unread (M5/14 "Left open")
+var power := 0.0
+var rehit_t := 0.0
+var flags := 0
+var knock := 0.0
+var life := 0.0
+var life_max := 0.0               # placeholder lifetime = the move's o1a / 59.94 s
+var dead := false
+var harmful := false              # never hurts a player (co-op)
+var rehit_list := {}              # target -> seconds left (0x8224ae48 per object)
+var done := {}                    # candles / shots this object already hit (once per object)
+var walker: CharacterAttack = null   # the owner's target walk
+
+## Factory 0x82488880 (category 9): the ctor by index.
+static func make(i: int) -> UnionObject:
+	match i:
+		UnionTable.MEGIDDO:
+			return UnionMegiddo.new()
+		UnionTable.THOR:
+			return UnionThor.new()
+	return UnionObject.new()
+
+func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
+	owner_player = p_owner
+	partner = p_partner if p_partner != null and is_instance_valid(p_partner) and not bool(p_partner.get("dead")) else null
+	index = p_index
+	param = p_param
+	var pi := UnionTable.int_of(partner) if partner != null else -1.0
+	power = UnionTable.power(index, UnionTable.int_of(owner_player), pi, hard)
+	rehit_t = UnionTable.rehit(index)
+	flags = UnionTable.flags(index)
+	knock = UnionTable.knock(index)
+	life_max = UnionTable.duration(index)
+	walker = owner_player.get("attack") as CharacterAttack if owner_player != null else null
+	position = owner_player.position if owner_player != null else Vector2.ZERO
+	name = "Union%d" % index
+
+func _ready() -> void:
+	z_index = DrawOrder.EFFECT_ORTHO
+
+func _owner_gone() -> bool:
+	return owner_player == null or not is_instance_valid(owner_player) or owner_player.get("removed") == true
+
+## World attack shapes of this frame (Rect2 / HitCircle / HitQuad). Placeholder for the seven unread moves.
+func regions() -> Array:
+	return [Rect2(position + PLACEHOLDER_BOX.position, PLACEHOLDER_BOX.size)] if life < life_max else []
+
+## The object's own lifetime (virtual): true when it is over.
+func _life_step(_dt: float) -> bool:
+	return life >= life_max
+
+func _physics_process(delta: float) -> void:
+	step(minf(delta, Player.DT_MAX))
+
+func step(dt: float) -> void:
+	if dead:
+		return
+	if _owner_gone():
+		finish()
+		return
+	for e in rehit_list.keys():   # target Tick before the frame's hits
+		if not is_instance_valid(e):
+			rehit_list.erase(e)
+			continue
+		rehit_list[e] -= dt
+		if rehit_list[e] <= 0.0:
+			rehit_list.erase(e)
+	life += dt
+	if _life_step(dt):
+		finish()
+		return
+	apply_hits(regions())
+	queue_redraw()
+
+## The shapes against every target through the owner's walk, with this object's power / flags / re-hit list and knock |o08|.
+func apply_hits(shapes: Array) -> bool:
+	if walker == null or not is_instance_valid(walker) or shapes.is_empty():
+		return false
+	var keep_knock := walker.knock_speed
+	var keep_pvp := walker.skip_pvp
+	walker.knock_speed = knock
+	walker.skip_pvp = true   # co-op only (Survival has no Dual Crush)
+	var touched := walker.hit_targets(shapes, done, power, flags, rehit_list, rehit_t)
+	walker.knock_speed = keep_knock
+	walker.skip_pvp = keep_pvp
+	return touched
+
+func finish() -> void:
+	if dead:
+		return
+	dead = true
+	queue_free()
+
+func _draw() -> void:   # placeholder draw (ours) until the object's draw is read
+	if life >= life_max or life_max <= 0.0:
+		return
+	var f := clampf(minf(life / 0.2, (life_max - life) / 0.3), 0.0, 1.0)
+	var c: Color = PLACEHOLDER_COLOUR[clampi(index, 0, 8)]
+	draw_rect(PLACEHOLDER_BOX, Color(c, 0.18 * f))
+	draw_rect(PLACEHOLDER_BOX, Color(c, 0.6 * f), false, 2.0)

@@ -407,6 +407,10 @@ func take_hit(d: float, src_x := 0.0, strong := false, flags := 0x40000009, cont
 	if stoned:
 		hurt.emit(d)
 		return true
+	if player.dual != null and player.dual.holds_hit(player):   # Dual Crush 0x23 / 0x24 (not Thousand Blades): the Update never enters the hurt states (INFERRED, stage/dual_crush.gd)
+		post_inv = POST_INV   # no hurt state runs: same guard against a hit every frame as Guard (INFERRED)
+		hurt.emit(d)
+		return true
 	var guarded := guard_factor() > 0.0 and not player.skill.flinches(hit_type)
 	if not guarded:
 		SePlayer.voice(SePlayer.hurt_variant(hit_type), player.position, player)   # Enter 0x830a87e8 / 0x830a8938: voice variant 7/8/9 (types 1..4), 10 (5..10)

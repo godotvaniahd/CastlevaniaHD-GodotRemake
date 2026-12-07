@@ -1,0 +1,266 @@
+# Headless test: godot --headless --path godot/godot --script res://tests/coop/dual_crush_test.gd   (roadmap M5/14, docs/COOP.md "Dual Crush")
+# Pair table for all 81 pairs + Simon / Fuma; range box |dx| <= 24, |dy| <= 8 between the body-rect anchors; 0.05 s contact; MP gate (both >= 60);
+# the whole offline flow with two local players (standby, joiner, start, glide, MP paid once each, one union object per player, joiner param 1);
+# union power / re-hit / flags; early ends (leaving the floor); the placeholder object hits an enemy once per re-hit time; objects free with their owner.
+extends SceneTree
+var th := TestHarness.new(self)
+
+const DT := 1.0 / 60.0
+# COOP.md table rows written as names (A = initiator row, B = joiner column), an encoding separate from UnionTable.PAIR.
+const ROWS := {
+	1: ["Aura", "Megiddo", "Bloody", "Bloody", "Bloody", "Cocytus", "Phlegethon", "Thor", "Aura"],
+	2: ["Megiddo", "Aura", "Bloody", "Bloody", "Bloody", "Cocytus", "Phlegethon", "Thor", "Aura"],
+	3: ["Bloody", "Bloody", "Holy", "Holy", "Holy", "Thunder", "Blades", "Thunder", "Aura"],
+	4: ["Bloody", "Bloody", "Holy", "Holy", "Holy", "Thunder", "Thunder", "Thunder", "Aura"],
+	5: ["Bloody", "Bloody", "Holy", "Holy", "Holy", "Thunder", "Thunder", "Thunder", "Aura"],
+	6: ["Cocytus", "Cocytus", "Cocytus", "Cocytus", "Cocytus", "Cocytus", "Cocytus", "Cocytus", "Cocytus"],
+	7: ["Phlegethon", "Phlegethon", "Blades", "Phlegethon", "Phlegethon", "Phlegethon", "Phlegethon", "Phlegethon", "Phlegethon"],
+	8: ["Thor", "Thor", "Thor", "Thor", "Thor", "Thor", "Thor", "Thor", "Thor"],
+	9: ["Aura", "Aura", "Aura", "Aura", "Aura", "Cocytus", "Phlegethon", "Thor", "Aura"],
+}
+const IDX := {"Holy": 0, "Bloody": 1, "Megiddo": 2, "Blades": 3, "Thunder": 4, "Thor": 5, "Cocytus": 6, "Phlegethon": 7, "Aura": 8}
+
+class Dummy extends Node2D:
+	var hp := 100000.0
+	var removed := false
+	var hits := 0
+	var last_power := 0.0
+	var last_flags := 0
+	func hurt_boxes() -> Array:
+		return [Rect2(position + Vector2(-8, -32), Vector2(16, 32))]
+	func receive_hit(pw: float, fl: int) -> float:
+		hits += 1
+		last_power = pw
+		last_flags = fl
+		return pw
+
+func _mk(defs: Array) -> Array:
+	var hit := StageHit.load_bin("res://assets/stage00/stage00_00_hit.bin")
+	var ps: Array = []
+	for d in defs:
+		var p := Player.new()
+		p.hit = hit
+		if d != "":
+			p.def = load(d)
+		root.add_child(p)
+		p.set_physics_process(false)
+		p.use_script = true
+		ps.append(p)
+	var so := StageObjects.new()
+	root.add_child(so)
+	so.setup(hit, "00_00", ps)
+	for p in ps:
+		var pd := PlayerDamage.new()
+		p.add_child(pd)
+		pd.setup(p, so)
+		pd.set_physics_process(false)
+		p.damage = pd
+	var hud := Hud.create(ps)
+	root.add_child(hud)
+	var s := StageSession.new()
+	root.add_child(s)
+	s.setup(ps, so, hud)
+	s.coop_death.local_slots = [0, 1]
+	s.dual_crush.local_slots = s.coop_death.local_slots
+	s.dual_crush.set_physics_process(false)
+	return [ps, so, s]
+
+func _place(p: Player, at: Vector2) -> void:
+	p.position = at
+	p.fx = at.x
+	p.fy = at.y
+	p.vel = Vector2.ZERO
+
+func _frames(ps: Array, dc: DualCrush, n: int) -> void:
+	for _i in n:
+		for p in ps:
+			p._physics_process(DT)
+		dc.step(DT)
+
+func _initialize() -> void:
+	_go()
+
+func _go() -> void:
+	await process_frame
+	await th.setup()
+	# ---- pair table: all 81 pairs, then every pair with Simon (10) / Fuma (11) on either side
+	var bad := []
+	for a in range(1, 10):
+		for b in range(1, 10):
+			if UnionTable.pair_index(a, b) != int(IDX[ROWS[a][b - 1]]):
+				bad.append([a, b])
+	th.check("pair table: all 81 pairs match COOP.md (A = initiator)", bad.is_empty(), str(bad))
+	var aura := true
+	for x in range(1, 12):
+		for y in [10, 11]:
+			aura = aura and UnionTable.pair_index(x, y) == UnionTable.AURA_BLAST and UnionTable.pair_index(y, x) == UnionTable.AURA_BLAST
+	th.check("pair table: Simon / Fuma on either side -> Aura Blast", aura)
+	th.check("pair table: not symmetric (3+6 Thunder X, 6+3 Cocytus; 1+6 = 6+1 Cocytus)", UnionTable.pair_index(3, 6) == 4 and UnionTable.pair_index(6, 3) == 6 and UnionTable.pair_index(1, 6) == 6 and UnionTable.pair_index(6, 1) == 6)
+	# ---- unionset core (TU values): cost, duration, re-hit, flags, power
+	th.check("union rows: 9 rows, MP cost 60 each", UnionTable.rows().size() == 9 and range(9).all(func(i): return UnionTable.cost(i) == 60.0))
+	th.check("duration o1a / 59.94: Holy 4.0 s, Phlegethon 1.0 s, Aura 1.33 s", absf(UnionTable.duration(0) - 4.004) < 0.01 and absf(UnionTable.duration(7) - 1.001) < 0.01 and absf(UnionTable.duration(8) - 1.3347) < 0.01)
+	th.check("re-hit o18 / 59.94: Megiddo 0.83 s, Thousand Blades 1 f", absf(UnionTable.rehit(2) - 50.0 * TargetRehit.FRAME_S) < 1e-6 and absf(UnionTable.rehit(3) - TargetRehit.FRAME_S) < 1e-6)
+	th.check("flags: Megiddo 0x80000002 | o0c 136 (0x100 | 0x1000) | 0x20000 (o08 < 0)", UnionTable.flags(2) == (0x80000002 | 0x100 | 0x1000 | 0x20000), "%x" % UnionTable.flags(2))
+	th.check("flags: Thousand Blades o08 50 > 0 -> no 0x20000; o0c 4 -> 0x80", UnionTable.flags(3) == (0x80000002 | 0x80))
+	var d := 130.0
+	th.check("power: d + (d/64 + 0.25) x INT (own INT)", is_equal_approx(UnionTable.power(2, 10.0), d + (d / 64.0 + 0.25) * 10.0))
+	th.check("power: partner INT averaged", is_equal_approx(UnionTable.power(2, 10.0, 30.0), d + (d / 64.0 + 0.25) * 20.0))
+	th.check("power: x 2 on Hard before the INT term", is_equal_approx(UnionTable.power(2, 10.0, -1.0, true), 2.0 * d + (2.0 * d / 64.0 + 0.25) * 10.0))
+	# ---- co-op stage: Soma (slot 0) and Alucard (slot 1)
+	var k := _mk(["", "res://characters/alucard/alucard.tres"])
+	var ps: Array = k[0]
+	var s: StageSession = k[2]
+	var dc: DualCrush = s.dual_crush
+	th.check("co-op: a DualCrush node exists and players point at it", dc != null and ps[0].dual == dc and ps[1].dual == dc)
+	var a: Player = ps[0]
+	var b: Player = ps[1]
+	var st: Vector2 = k[1].start_point(0)
+	_place(a, st)
+	_place(b, st + Vector2(200, 0))
+	_frames(ps, dc, 120)   # settle on the floor, landing over, idle
+	th.check("both idle on the floor (DLL state 1)", a.on_ground and b.on_ground and a.exe_state in DualCrush.TRIGGER_STATES and b.exe_state in DualCrush.TRIGGER_STATES, "%d %d" % [a.exe_state, b.exe_state])
+	# range box between the anchors (body box centre x, feet - 1)
+	var cases := [[Vector2(24, 0), true], [Vector2(-24, 0), true], [Vector2(25, 0), false], [Vector2(0, 8), true], [Vector2(0, -8), true], [Vector2(0, 9), false], [Vector2(24, 8), true], [Vector2(24.5, 8), false]]
+	var rok := true
+	for c in cases:
+		_place(b, a.position + c[0])
+		rok = rok and DualCrush.in_range(a, b) == c[1]
+	th.check("range: only |dx| <= 24 and |dy| <= 8 px", rok)
+	_place(b, a.position + Vector2(20, 0))
+	b.facing = -1
+	# contact 0.05 s and the press
+	var pressed := {0: false, 1: false}
+	dc.press = func(sl: int) -> bool: return pressed[sl]
+	a.mp = 100.0
+	b.mp = 100.0
+	pressed[0] = true
+	dc.step(DT)
+	dc.step(DT)
+	th.check("contact: no standby before 0.05 s in range", not dc.rec(0).standby_req and dc.rec(0).partner == -1)
+	dc.step(DT)
+	dc.step(DT)
+	th.check("contact: standby request after 0.05 s, initiator, partner = slot 1", dc.rec(0).standby_req and dc.rec(0).initiator and dc.rec(0).partner == 1)
+	dc.rec(0).standby_req = false
+	dc.rec(0).partner = -1
+	# MP gate: the partner below 60
+	b.mp = 59.0
+	dc.rec(0).contact = 0.0
+	for _i in 6:
+		dc.step(DT)
+	th.check("MP gate: partner MP 59 -> no standby", not dc.rec(0).standby_req)
+	b.mp = 100.0
+	a.mp = 59.0
+	for _i in 2:
+		dc.step(DT)
+	th.check("MP gate: own MP 59 -> no standby", not dc.rec(0).standby_req)
+	a.mp = 100.0
+	dc.step(DT)
+	th.check("MP gate: both 100 -> standby request", dc.rec(0).standby_req)
+	# A enters standby on its own update
+	pressed[0] = false
+	a._physics_process(DT)
+	th.check("standby: A in 0x22, faces B (side 0 -> right), exe state 0x22", dc.state_of(0) == DualCrush.STANDBY and a.facing == 1 and a.exe_state == DualCrush.STANDBY)
+	th.check("standby: A's voice names the partner (VX_SOM_ALCD)", SePlayer.played.has("VX_SOM_ALCD"))
+	# B in range of A standing by for it: joiner
+	pressed[1] = true
+	for _i in 4:
+		dc.step(DT)
+	th.check("joiner: B's request points at A with flag 0", dc.rec(1).standby_req and not dc.rec(1).initiator and dc.rec(1).partner == 0)
+	pressed[1] = false
+	var mp_a := a.mp
+	var mp_b := b.mp
+	b._physics_process(DT)
+	th.check("joiner: B in standby, faces A (left)", dc.state_of(1) == DualCrush.STANDBY and b.facing == -1)
+	dc.step(DT)   # start checks -> start requests (0x8244fd40 fields)
+	th.check("start: both start requested, index = Megiddo (Soma A, Alucard B)", dc.rec(0).start_req and dc.rec(1).start_req and dc.rec(0).index == UnionTable.MEGIDDO and dc.rec(1).index == UnionTable.MEGIDDO)
+	th.check("start: joiner target x = initiator x + 24 (B on A's right), y = own y", is_equal_approx(dc.rec(1).tx, a.position.x + 24.0) and is_equal_approx(dc.rec(1).ty, b.position.y))
+	_frames(ps, dc, 1)   # -> 0x23
+	th.check("ready: both in 0x23", dc.state_of(0) == DualCrush.READY and dc.state_of(1) == DualCrush.READY)
+	_frames(ps, dc, 2)   # go -> 0x24
+	th.check("move: both in 0x24", dc.state_of(0) == DualCrush.MOVE and dc.state_of(1) == DualCrush.MOVE)
+	th.check("move: each paid 60 MP once (+ regen only)", absf((mp_a - a.mp) - 60.0) < 1.0 and absf((mp_b - b.mp) - 60.0) < 1.0, "%f %f" % [mp_a - a.mp, mp_b - b.mp])
+	th.check("move: SE 0x186 from the initiator", SePlayer.played.has(SePlayer.cue(DualCrush.SE_START)))
+	var spawned := []
+	dc.union_spawned.connect(func(sl, o): spawned.append([sl, o]))
+	_frames(ps, dc, int(0.3 / DT) + 1)
+	th.check("glide: B at the target x after 0.3 s, A kept its x", is_equal_approx(b.position.x, a.position.x + 24.0))
+	th.check("no union object before 0.3 + 0.5 s", spawned.is_empty())
+	_frames(ps, dc, int(0.5 / DT) + 2)
+	th.check("push: two union objects, one per player, joiner param 1", spawned.size() == 2 and spawned.any(func(e): return e[0] == 0 and e[1].param == 0) and spawned.any(func(e): return e[0] == 1 and e[1].param == 1))
+	th.check("push: Megiddo objects with the INT average", spawned.size() == 2 and spawned[0][1] is UnionMegiddo and is_equal_approx(spawned[0][1].power, UnionTable.power(2, UnionTable.int_of(spawned[0][1].owner_player), UnionTable.int_of(spawned[0][1].partner))))
+	th.check("push: WAZA03 voices", SePlayer.played.has("VX_SOM_WAZA03"))
+	await process_frame
+	var mg: UnionMegiddo = spawned[0][1]
+	th.check("Megiddo: the DRA3 dome runs with the ctor radius 96", is_instance_valid(mg.dome) and mg.dome.radius == 96.0 and mg.dome.is_inside_tree())
+	# the move ends o1a / 59.94 s after the push
+	_frames(ps, dc, int(UnionTable.duration(2) / DT) - 5)
+	th.check("move: still running just before o1a / 59.94 s", dc.state_of(0) == DualCrush.MOVE)
+	_frames(ps, dc, 10)
+	th.check("move: both idle again after o1a / 59.94 s", dc.state_of(0) == 0 and dc.state_of(1) == 0)
+	# no flinch in the move except Thousand Blades
+	dc.rec(0).state = DualCrush.MOVE
+	dc.rec(0).index = UnionTable.MEGIDDO
+	th.check("hit rule: 0x24 (not Thousand Blades) holds the hit", dc.holds_hit(a))
+	dc.rec(0).index = UnionTable.THOUSAND_BLADES
+	th.check("hit rule: Thousand Blades flinches", not dc.holds_hit(a))
+	dc.rec(0).state = 0
+	# early end: standby left when the floor goes
+	_place(b, a.position + Vector2(20, 0))
+	dc.rec(0).contact = 0.0
+	a.mp = 100.0   # both paid 60 in the move above
+	b.mp = 100.0
+	pressed[0] = true
+	for _i in 4:
+		dc.step(DT)
+	pressed[0] = false
+	a._physics_process(DT)
+	th.check("standby again", dc.state_of(0) == DualCrush.STANDBY)
+	a.on_ground = false
+	a._physics_process(DT)
+	th.check("early end: leaving the floor ends standby (fall)", dc.state_of(0) == 0)
+	_frames(ps, dc, 60)
+	# placeholder object: one hit per re-hit time, gone after its lifetime and with its owner
+	var w := CharacterAttack.new()
+	w.player = a
+	a.attack = w
+	var e := Dummy.new()
+	e.position = a.position + Vector2(40, 0)
+	root.add_child(e)
+	w.enemies = [e]
+	var ho := UnionObject.make(UnionTable.HOLY_CROSS)
+	ho.setup(a, null, UnionTable.HOLY_CROSS, 0)
+	root.add_child(ho)
+	ho.set_physics_process(false)
+	ho.step(DT)
+	th.check("placeholder: hits with the union power and flags", e.hits == 1 and is_equal_approx(e.last_power, UnionTable.power(0, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(0))
+	var n := int(UnionTable.rehit(0) / DT)
+	for _i in n - 2:
+		ho.step(DT)
+	th.check("placeholder: no second hit inside o18 / 59.94 s", e.hits == 1)
+	for _i in 4:
+		ho.step(DT)
+	th.check("placeholder: hits again after the re-hit time", e.hits == 2)
+	for _i in int(UnionTable.duration(0) / DT) + 2:
+		if ho.dead: break
+		ho.step(DT)
+	th.check("placeholder: dead after o1a / 59.94 s", ho.dead)
+	var own := Node2D.new()   # a stand-alone owner (freeing a stage player would leave the gimmicks pointing at it)
+	own.position = a.position
+	root.add_child(own)
+	var ho2 := UnionObject.make(UnionTable.AURA_BLAST)
+	ho2.setup(own, a, UnionTable.AURA_BLAST, 1)
+	root.add_child(ho2)
+	var th2 := UnionObject.make(UnionTable.THOR) as UnionThor
+	th2.setup(own, a, UnionTable.THOR, 1)
+	root.add_child(th2)
+	th.check("Thor: joiner param 1 -> mirrored kind 1, ctor delay 1.0 s, at the point + (0, -16)", is_instance_valid(th2.thor) and th2.thor.kind == 1 and th2.thor.sgn == -1.0 and th2.thor.delay == 1.0 and th2.thor.position == own.position + Vector2(0, -16))
+	await process_frame
+	var thor_node := th2.thor
+	th.check("Thor: the DRA3 object runs in the level", is_instance_valid(thor_node) and thor_node.is_inside_tree())
+	own.queue_free()
+	await process_frame
+	await physics_frame
+	await physics_frame
+	await process_frame
+	th.check("objects free themselves with their owner", not is_instance_valid(ho2) and not is_instance_valid(th2) and not is_instance_valid(thor_node))
+	th.finish()

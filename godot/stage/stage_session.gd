@@ -80,6 +80,7 @@ var objects: StageObjects = null   # the stage objects (hit map, pickup list); s
 var players: Array = []          # slot order; slot index = list position
 var coop := false                # = original F / play mode (0x8243f6d0): 2+ players
 var coop_death: CoopDeath = null # co-op only (stage/coop_death.gd)
+var dual_crush: DualCrush = null # co-op only, not Survival (stage/dual_crush.gd)
 var own_loot := {}               # offline co-op: chest -> {slot: item id} of the non-opener players' own rolls (tests)
 
 func init_players(p_players: Array) -> void:
@@ -177,6 +178,11 @@ func setup(player, so: StageObjects, p_hud: Hud) -> void:
 		add_child(coop_death)
 		coop_death.setup(self, so, p_hud, so)
 		coop_death.survival = survival()   # Survival: grave, 2.0 s, back in NORMAL form at full HP, respawn point = the newest grave else the start point, 5.0 s invincibility, no time penalty
+		if not survival():   # Dual Crush (M5/14, stage/dual_crush.gd): co-op only, off in Survival (the trigger 0x8244f608 skips play mode 2)
+			dual_crush = DualCrush.new()
+			add_child(dual_crush)
+			dual_crush.setup(players, coop_death.local_slots, so)
+			dual_crush.hard = SaveData.sel_hard
 
 func hook_chests(chests: Array) -> void:
 	for c in chests:

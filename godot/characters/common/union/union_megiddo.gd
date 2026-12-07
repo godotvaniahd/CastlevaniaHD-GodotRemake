@@ -1,0 +1,43 @@
+# Dual Crush Demonic Megiddo (union index 2, ctor 0x8251ddb8; docs/COOP.md "Dual Crush", enemies/DRA3.md "RE pass 4 / 5 / 8"). The player's object IS the
+# dome DRA3 casts (DraculaMegiddo: rise 1 s, hold to 3.0 s, collapse 2 s, three circles of radius 0.75 R sin u while rising / holding, particles, dome draw),
+# with the ctor defaults DRA3 overrides: radius +0x170 = 0x60 = 96 (DRA3 sets 0xc0 = 192), so the circles are 72 sin u. CONFIRMED from the ctor read.
+# Power / re-hit / flags / partner INT: the union core (UnionObject; player owner: d = o0e, not DRA3's ATK). Region test = the dome's circles (HitCircle).
+# INFERRED (M5/14 "Left open"): the point the push passes (taken as the owner's feet: the ctor puts the object at (x, y + 16) and DRA3 then snaps it to the
+# floor itself), the rise height +0x208 (DRA3 sets 58; the ctor default is unread, 58 kept), what the joiner's param 1 changes (nothing here).
+# Rule 9: not breakable (no hurt box; flags without bit 3).
+class_name UnionMegiddo extends UnionObject
+
+const CTOR_RADIUS := 96.0   # 0x8251ddb8: +0x170 = 0x60
+
+var dome: DraculaMegiddo = null
+
+func _ready() -> void:
+	super._ready()
+	dome = DraculaMegiddo.new()
+	dome.boss = owner_player   # frees itself when the owner is gone (DraculaMegiddo._physics_process)
+	dome.radius = CTOR_RADIUS
+	dome.atk = power
+	dome.floor_pt = position
+	var parent := get_parent()
+	if parent != null:
+		parent.add_child.call_deferred(dome)
+
+func regions() -> Array:
+	if dome == null or not is_instance_valid(dome) or dome.dead or not dome.harmful:
+		return []
+	var out := []
+	for c in dome.circles():
+		if float(c[1]) > 0.0:
+			out.append(HitCircle.new(c[0], c[1]))
+	return out
+
+func _life_step(_dt: float) -> bool:   # the dome's own clock ends the object (3.0 s + 2 s collapse, no region in the collapse)
+	return dome == null or not is_instance_valid(dome) or dome.dead
+
+func finish() -> void:
+	if dome != null and is_instance_valid(dome) and not dome.dead and _owner_gone():
+		dome.queue_free()
+	super.finish()
+
+func _draw() -> void:
+	pass   # the dome draws itself

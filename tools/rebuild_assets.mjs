@@ -422,7 +422,7 @@ async function rebuild() {
   for (const t of ['weaponset', 'guardset', 'subweaponset', 'soulset', 'darkmagicset', 'martialartsset', 'useset']) fs.copyFileSync(P('assets/json', t + '.json'), P('godot/assets/items', t + '.json'));
   log('2c  item catalog tables -> godot/assets/json (ItemCatalog / SomaSouls read them in the packaged build)');
   fs.mkdirSync(P('godot/assets/json'), { recursive: true });
-  for (const t of ['weaponset_named', 'guardset_named', 'subweaponset_named', 'soulset_named', 'darkmagicset_named', 'specialset_named', 'learningset_named', 'glyphset_named', 'martialartsset_named', 'useset_named', 'spiritset_named', 'beast4set_named', 'personalskillset', 'weaponskillset', 'player_default', 'EnemyParam_named']) fs.copyFileSync(P('assets/json', t + '.json'), P('godot/assets/json', t + '.json'));
+  for (const t of ['weaponset_named', 'guardset_named', 'subweaponset_named', 'soulset_named', 'darkmagicset_named', 'specialset_named', 'learningset_named', 'glyphset_named', 'martialartsset_named', 'useset_named', 'spiritset_named', 'beast4set_named', 'personalskillset', 'weaponskillset', 'unionset_named', 'player_default', 'EnemyParam_named']) fs.copyFileSync(P('assets/json', t + '.json'), P('godot/assets/json', t + '.json'));
 
   if (NO_AUDIO) log('3/6 audio skipped (--no-audio)');
   else { log('3/6 audio -> assets/audio (needs ffmpeg + vgmstream-cli)'); node('convert_audio.mjs', path.join(data, 'sound'), P('assets/audio')); }

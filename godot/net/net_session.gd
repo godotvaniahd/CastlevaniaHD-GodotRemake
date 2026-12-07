@@ -13,13 +13,13 @@ const MAX_PLAYERS := 2            # legacy debug entry (host() / join() without 
 const LOBBY_MAX := 6              # player slots (FACTS "Co-op")
 const PVP_MODE_NORMAL := 0         # hit report effect mode (0x8244c950): 0 = spark + damage number
 const PVP_MODE_SPARK_ONLY := 2    # mode 2: the branch that shows only the spark (no damage, no number); the cases that send it are not read yet
-const PROTOCOL := 3               # lobby protocol version (HELLO, refused on mismatch). 2: STAGE_END (a version-1 peer never sends it and would be dropped after 30 s). 3: the end-of-stage score message is gone, so the later message numbers moved
+const PROTOCOL := 4               # lobby protocol version (HELLO, refused on mismatch). 4: DUAL (Dual Crush fields, M5/14). 2: STAGE_END (a version-1 peer never sends it and would be dropped after 30 s). 3: the end-of-stage score message is gone, so the later message numbers moved
 const StageEndWait := preload("res://net/stage_end_wait.gd")   # the wait of page 0x25
 const SEND_HZ := 30.0             # player and enemy state streams
 const SNAP_DIST := 96.0           # a jump this far is a respawn / teleport: no interpolation
 enum { HELLO = 1, START, PLAYER, ENEMIES, HIT, HIT_DONE, CHEST_REQ, CHEST, VIS,
 	WELCOME, REFUSE, ROSTER, SETTINGS, CHAR, READY, REQUEST, LEAVE, DISBAND, KICKED, NOTICE,   # the second row = lobby messages (events, reliable)
-	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
+	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
 const CLOCK_HZ := 2.0
 enum State { WAITING, FINALIZED, STARTED }     # WAITING: joins allowed; FINALIZED: closed (host may reopen); STARTED: in the stage
 # roster entry = [peer id, character id, name, colour, ready, requested chapter, requested hard, ping ms, unlocked-chapter mask]
@@ -190,6 +190,8 @@ func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_c
 		session.ended.connect(_on_session_ended)   # host: END
 		if session.coop_death != null and not session.coop_death.water_used.is_connected(_water_send):
 			session.coop_death.water_used.connect(_water_send)
+		if session.dual_crush != null and not session.dual_crush.changed.is_connected(_dual_send):
+			session.dual_crush.changed.connect(_dual_send)
 
 # ---- Water of Life use (COOP.md "Revive"; message layout ours, M5/34): the user's console sends WATER [user slot, target slot] (reliable, a client's
 # through the host, which relays it); the target's own console revives it (0x82462834: only the console that controls the target), every other console plays
@@ -213,6 +215,29 @@ func _water_msg(from: int, m: Array) -> void:
 		SePlayer.play(CoopDeath.WATER_SE, u.position)
 	if target == local_slot:
 		session.coop_death.apply_water(target)
+
+# ---- Dual Crush (COOP.md "Dual Crush", M5/14; MA-12): the exe carries +0xa68 (message +0x1c bit 0x10) and +0xa70 (+0x40) in the player message and the
+# PAMA handler 0x824626f0 calls 0x8244fd40 for the copy when +0xa70 is set (0x824634fc), so every console fills the same DLL fields. Ours: the owner's console
+# sends DUAL [slot, DLL state 0 / 0x22 / 0x23 / 0x24, partner slot, initiator flag, side, index] (reliable, on every change of its local player's fields; a
+# client's goes through the host, which relays it); the copy's record takes them (DualCrush.apply_remote, which runs 0x8244fd40 on 0x23).
+func _dual_send(slot: int) -> void:
+	if net != null and slot == local_slot and session != null and session.dual_crush != null:
+		net.send(0 if is_host() else 1, [DUAL] + session.dual_crush.pack(slot))
+
+func _dual_msg(from: int, m: Array) -> void:
+	if not packet_ok(m, 7, [1, 2, 3, 4, 5, 6]):
+		return
+	if is_host():
+		for r in roster:
+			if int(r[R_PEER]) != 1 and int(r[R_PEER]) != from:
+				net.send(int(r[R_PEER]), m)
+	var slot := int(m[1])
+	if slot == local_slot or slot < 0 or slot >= players.size() or session == null or session.dual_crush == null:
+		return
+	var st := int(m[2])
+	if not st in [0, DualCrush.STANDBY, DualCrush.READY, DualCrush.MOVE]:
+		return
+	session.dual_crush.apply_remote(slot, st, clampi(int(m[3]), -1, players.size() - 1), bool(m[4]), int(m[5]) & 1, clampi(int(m[6]), 0, UnionTable.COUNT - 1))
 
 # ---- Phrase wheel (NETCODE.md 2 ch 0x11: {index, id} to all, 0x8247d630 -> message 0x113 to that member's player): every other console shows the line in a bubble
 # over that member's copy and plays its voice there; the sender did both itself (StageMenu.say).
@@ -896,6 +921,8 @@ func _on_packet(from: int, m: Array) -> void:
 				objs.spawn_net_shot(int(m[1]), str(m[2]), m[4])
 		WATER:
 			_water_msg(from, m)
+		DUAL:
+			_dual_msg(from, m)
 		PHRASE:
 			_phrase_msg(from, m)
 		SOUND:

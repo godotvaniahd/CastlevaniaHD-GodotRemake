@@ -315,6 +315,7 @@ var _remap := {}               # Soma OPD anim name -> this character's (Charact
 var _colour_off := {}         # own OPD names drawn with palette row 0 (CharacterDef.colour_off_opds)
 var _colour_shown := true     # the running anim uses the colour (DLL vt+0x3a0)
 var skill: CharacterSkill = null   # RB personal skill that owns the frame while busy (Alucard's Mist)
+var dual: Node = null             # the stage's DualCrush (co-op only; stage/dual_crush.gd): runs the Dual Crush states 0x22..0x24 of this player
 var guard_shield: Node = null   # SH-O1: a raised shield (AlucardShield) the damage entry asks for guard_rect() before the body query
 var replay: AttackReplay = null # Survival online: this console's attack replay (own player only, set by NetSession.attach); null = nothing is recorded
 var remote_guard := Rect2()     # a copy: the sender's shield guard region (PLAYER packet, Survival only); size 0 = none
@@ -1304,6 +1305,9 @@ func _player_update(delta: float) -> void:
 				_play_dll(0xfc)
 			_regen_mp(dt)
 			return
+	if dual != null and dual.player_update(self, dt):   # Dual Crush DLL states 0x22 / 0x23 / 0x24 own the frame (stage/dual_crush.gd; MP regen inside)
+		jump_held = not dead and (script_in.y > 0.5 if use_script else GameInput.held("jump"))
+		return
 	if skill != null and skill.update(dt):   # e.g. Alucard's Mist (states 0x25 / 0x26) moves the player itself
 		jump_held = not dead and (script_in.y > 0.5 if use_script else GameInput.held("jump"))
 		vacuum = false
