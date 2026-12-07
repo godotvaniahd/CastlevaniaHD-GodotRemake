@@ -1,6 +1,6 @@
 # Debug render (not headless): godot --path godot/godot --script res://tests/tools/dual_crush_render.gd -- <out prefix>
 # Dual Crush union objects (roadmap M5/14, docs/COOP.md "Dual Crush"): Demonic Megiddo (DRA3 dome, ctor radius 96), Thor's Hammer (joiner: mirrored kind 1),
-# and the Holy Cross PLACEHOLDER box (no tile map: bolts at full length); then Aura Blast (both sides: initiator and joiner) in a 00_00 room, tiles drawn grey, each owned by a stand-in player; snapshots through their lifetimes, region outlines in red; 5 s after the last one ends
+# Thunder Cross (4 bolts) and Holy Cross (8 orbs gather 4 s, then a 6-beam blast); then Aura Blast (both sides: initiator and joiner) in a 00_00 room, tiles drawn grey, each owned by a stand-in player; snapshots through their lifetimes, region outlines in red; 5 s after the last one ends
 # nothing may be left (prints the count), and freeing an owner frees its object.
 extends SceneTree
 
@@ -114,7 +114,7 @@ func _physics_process(_d: float) -> bool:
 		260: _snap("t4_3")
 		330:
 			_snap("t5_5")
-			print("left after the lifetimes: ", _left(), " (Megiddo collapses to ~5 s, Thor 4 s, Holy Cross 4 s)")
+			print("left after the lifetimes: ", _left(), " (Megiddo collapses to ~5 s, Thor 4 s, Holy Cross ~5.7 s: 4 s charge + 1.67 s blast)")
 		640:
 			print("left 5 s after: ", _left())
 			var u := UnionObject.make(UnionTable.MEGIDDO)

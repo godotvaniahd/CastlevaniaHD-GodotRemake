@@ -1,0 +1,150 @@
+# Dual Crush Holy Cross (union index 0, ctor 0x82523f48, vtable 0x821eecc0; orb child 0x82526520; docs/attacks/union/holy-cross.md, roadmap M5/14).
+# At the owner's BODY CENTRE (0x82448730 = target_point(), NOT feet, lifted 60 px): a ~4.0 s charge in which 8 holy orbs (0x82526520) gather and pulse (SE 0x1f),
+# then a holy blast — SE 0xbe, 6 beams fan out from the point (3 per side), grow with t^2 and fade to nothing over ~1.67 s. The object lives by its OWN phase clock
+# (charge 4.0 s + blast 1.667 s), NOT the player's o1a / 59.94 lock; a hit flag (+0x16d) forces the blast early. SE 0x183 opens the charge.
+# The exe's 5 phases (+0x290 0..4) collapse here to charge / blast / done. Region (base 0x824844b8) = the object's own hit rects = the 6 beam quads, key +0x9f = 0x20
+# (all beams share one re-hit entry per target: the base object's list). Rule 9: not breakable (flags 0x80020802 carry no bit 3 / 8; no hurt box).
+# The exe draw (0x825258b8 -> 0x82525900) billboards six 3D-projected quad records; here a clean 2D additive fan (roadmap M5/14: exact on-screen beam length / angles).
+class_name UnionHolyCross extends UnionObject
+
+const CHARGE := 4.0                   # DAT_821c070c: phase-2 blast threshold (+0x298 > 4.0); == the player o1a lock
+const BLAST := 1.0 / 0.6              # 1 / DAT_821c5144 (0.6): phase 3 ends at +0x298 > 1.667 s (alpha = (1 - 0.6 t) * 255)
+const ORBS := 8                       # Init 0x82524208: 8 orb handle slots +0x2d4
+const ORB_RELEASE := 0.5              # DAT_82103838: an orb is released every 0.5 s in phase 2
+const BEAMS := 6                      # ctor: 6 beam slots +0x170 (0x30 B each)
+const RISE := 60.0                    # _UNK_821f89a0: phase-0 one-time lift of the emit point (sign INFERRED up)
+const SE_CHARGE := 0x183              # phase 0
+const SE_BLAST := 0xbe                # phase 2 -> 3
+const SE_ORB := 0x1f                  # 0x82526760: each orb every 50 frames while active
+const PULSE_FRAMES := 5               # phase 2: a flash (0x82525D88) every 5 frames
+const ORB_SE_FRAMES := 50             # 0x82526760: (int)(orb_t * 60) % 50 == 0
+const BEAM_ACCEL := 0.3               # DAT_821c1240: blast reach t^2 term
+const BEAM_BASE := 0.05               # DAT_821bfa40
+# ---- 2D approximation (roadmap M5/14): the exe reach / spread (+0x2a0 / +0x2a4) are in a 3D-projected space (~27 units at full reach, not px). Here:
+const BEAM_CHARGE_LEN := 40.0         # reach at the end of the charge (short, matches the clamped +0x2a0)
+const BEAM_LEN := 360.0               # full blast reach in px
+const BEAM_HALF := 12.0               # hit-band / draw half-width
+const ORB_RING := 48.0                # orb gather ring radius (exe per-orb offset is a reinterpret-cast, approximated)
+const TICK := 1.0 / 60.0
+
+# the exe angles fan 3 beams each side from near-horizontal to near-vertical (far-edge offsets +0x2a4 * {75, 225, 300}); y-down, up = negative.
+const ANGLES := [-PI / 12.0, -PI / 4.0, -5.0 * PI / 12.0, -7.0 * PI / 12.0, -3.0 * PI / 4.0, -11.0 * PI / 12.0]
+
+var phase := 0                        # 0 charge (exe 0/1/2), 1 blast (exe 3), 2 done (exe 4)
+var t := 0.0                          # phase clock
+var emit := Vector2.ZERO              # the lifted emit point (local)
+var reach := 0.0                      # current beam reach (px)
+var orbs: Array = []                  # [{ang, phase0, rel}] gather state per orb (visual)
+var released := 0
+var release_acc := ORB_RELEASE
+var pulse_acc := 0.0
+var orb_se_acc := 0.0
+var _flash := 0.0                     # pulse flash decay
+
+func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
+	super.setup(p_owner, p_partner, p_index, p_param, hard)
+	if owner_player != null:   # host passes the body centre 0x82448730, not the feet
+		position = owner_player.target_point() if owner_player.has_method("target_point") else owner_player.position + Vector2(0.0, -20.0)
+	emit = Vector2(0.0, -RISE)   # phase-0 lift (+0x30 += 60; INFERRED up in Godot y-down)
+	for i in ORBS:
+		orbs.append({"ang": TAU * float(i) / float(ORBS), "t": 0.0, "rel": false})
+
+func _ready() -> void:
+	super._ready()
+	material = DraculaFx.add_material()   # additive
+	SePlayer.play(SE_CHARGE, position)
+
+## World hit shapes: the 6 beam quads from the emit point (base 0x824844b8 walks these against the owner's targets with the shared key 0x20).
+func regions() -> Array:
+	if phase == 2 or reach <= 0.0:
+		return []
+	var out := []
+	var o := position + emit
+	for a in ANGLES:
+		var d := Vector2(cos(a), sin(a))
+		var n := Vector2(-d.y, d.x) * BEAM_HALF
+		var e := o + d * reach
+		out.append(HitQuad.new(PackedVector2Array([o + n, e + n, e - n, o - n])))
+	return out
+
+func _life_step(dt: float) -> bool:
+	match phase:
+		0:   # charge: orbs gather and pulse; the beams stay short
+			t += dt
+			reach = BEAM_CHARGE_LEN * clampf(t / CHARGE, 0.0, 1.0)
+			# release the orbs one at a time (phase-2 +0x29c / 0.5 s), then absorb them
+			release_acc += dt
+			if released < ORBS and release_acc >= ORB_RELEASE:
+				release_acc -= ORB_RELEASE
+				orbs[released].rel = true
+				released += 1
+			for orb in orbs:
+				if orb.rel:
+					orb.t = minf(orb.t + dt, ORB_RELEASE)
+			# pulse flash every 5 frames
+			pulse_acc += dt
+			if pulse_acc >= PULSE_FRAMES * TICK:
+				pulse_acc -= PULSE_FRAMES * TICK
+				_flash = 1.0
+			# orb SE every 50 frames
+			orb_se_acc += dt
+			if orb_se_acc >= ORB_SE_FRAMES * TICK:
+				orb_se_acc -= ORB_SE_FRAMES * TICK
+				if released > 0:
+					SePlayer.play(SE_ORB, position)
+			_flash = maxf(0.0, _flash - dt / (PULSE_FRAMES * TICK))
+			# the blast fires at 4.0 s or when a hit flag was raised (+0x16d)
+			if t >= CHARGE or _hit_flag():
+				phase = 1
+				t = 0.0
+				reach = BEAM_CHARGE_LEN
+				SePlayer.play(SE_BLAST, position)
+		1:   # blast: 6 beams explode outward (t^2) and fade out over 1.667 s
+			t += dt
+			var u := clampf(t / BLAST, 0.0, 1.0)
+			reach = BEAM_CHARGE_LEN + (u * u) * (BEAM_LEN - BEAM_CHARGE_LEN)
+			if t >= BLAST:
+				phase = 2
+	queue_redraw()
+	return phase == 2
+
+## The exe forces the blast on the base hit flag +0x16d (a target was struck in the charge). INFERRED trigger here: an enemy is already inside a beam band.
+func _hit_flag() -> bool:
+	return not done.is_empty() or not rehit_list.is_empty()
+
+func _draw() -> void:
+	var o := emit
+	if phase == 0:
+		var cg := clampf(t / CHARGE, 0.0, 1.0)
+		# the gathering orbs
+		for orb in orbs:
+			var r: float = ORB_RING * (1.0 - (orb.t / ORB_RELEASE) if orb.rel else 1.0)
+			var p := o + Vector2(cos(orb.ang + t * 3.0), sin(orb.ang + t * 3.0)) * maxf(r, 2.0)
+			var a: float = 0.9 * (1.0 - orb.t / ORB_RELEASE) if orb.rel else 0.8
+			draw_circle(p, 5.0, Color(1.0, 0.98, 0.7, a))
+			draw_circle(p, 2.5, Color(1, 1, 1, a))
+		# the central charge glow + pulse flash
+		var core := 6.0 + 14.0 * cg + _flash * 8.0
+		draw_circle(o, core, Color(1.0, 0.97, 0.8, 0.25 + 0.4 * cg))
+		draw_circle(o, core * 0.45, Color(1, 1, 1, 0.5 + 0.4 * cg))
+		# short beams during the charge
+		_beams(o, 0.9)
+	elif phase == 1:
+		var fade := clampf(1.0 - 0.6 * t, 0.0, 1.0)   # alpha = (1 - 0.6 t)
+		_beams(o, fade)
+		draw_circle(o, 20.0 * fade + 6.0, Color(1, 1, 1, fade))
+
+func _beams(o: Vector2, a: float) -> void:
+	if reach <= 0.0 or a <= 0.0:
+		return
+	for ang in ANGLES:
+		var d := Vector2(cos(ang), sin(ang))
+		var n := Vector2(-d.y, d.x)
+		var e := o + d * reach
+		# tapered additive quad: wide white core at the base, narrowing to the tip
+		var w0 := BEAM_HALF
+		draw_primitive(
+			PackedVector2Array([o + n * w0, e + n * 1.5, e - n * 1.5, o - n * w0]),
+			PackedColorArray([Color(0.8, 0.85, 1.0, a), Color(1, 1, 1, a * 0.3), Color(1, 1, 1, a * 0.3), Color(0.8, 0.85, 1.0, a)]),
+			PackedVector2Array())
+		draw_line(o, e, Color(1, 1, 1, a), 2.0)

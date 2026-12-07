@@ -227,23 +227,24 @@ func _go() -> void:
 	e.position = a.position + Vector2(40, 0)
 	root.add_child(e)
 	w.enemies = [e]
-	var ho := UnionObject.make(UnionTable.HOLY_CROSS)
-	ho.setup(a, null, UnionTable.HOLY_CROSS, 0)
+	var ho := UnionObject.make(UnionTable.COCYTUS)   # a still-placeholder index (Holy Cross is built; see _holy)
+	ho.setup(a, null, UnionTable.COCYTUS, 0)
 	root.add_child(ho)
 	ho.set_physics_process(false)
 	ho.step(DT)
-	th.check("placeholder: hits with the union power and flags", e.hits == 1 and is_equal_approx(e.last_power, UnionTable.power(0, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(0))
-	var n := int(UnionTable.rehit(0) / DT)
+	th.check("placeholder: hits with the union power and flags", e.hits == 1 and is_equal_approx(e.last_power, UnionTable.power(UnionTable.COCYTUS, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(UnionTable.COCYTUS))
+	var n := int(UnionTable.rehit(UnionTable.COCYTUS) / DT)
 	for _i in n - 2:
 		ho.step(DT)
 	th.check("placeholder: no second hit inside o18 / 59.94 s", e.hits == 1)
 	for _i in 4:
 		ho.step(DT)
 	th.check("placeholder: hits again after the re-hit time", e.hits == 2)
-	for _i in int(UnionTable.duration(0) / DT) + 2:
+	for _i in int(UnionTable.duration(UnionTable.COCYTUS) / DT) + 2:
 		if ho.dead: break
 		ho.step(DT)
 	th.check("placeholder: dead after o1a / 59.94 s", ho.dead)
+	_holy(a, w, e)
 	_aura(a, w, e)
 	_thunder(a, w, e)
 	var own := Node2D.new()   # a stand-alone owner (freeing a stage player would leave the gimmicks pointing at it)
@@ -255,6 +256,9 @@ func _go() -> void:
 	var th2 := UnionObject.make(UnionTable.THOR) as UnionThor
 	th2.setup(own, a, UnionTable.THOR, 1)
 	root.add_child(th2)
+	var hc := UnionObject.make(UnionTable.HOLY_CROSS)
+	hc.setup(own, null, UnionTable.HOLY_CROSS, 0)
+	root.add_child(hc)
 	th.check("Thor: joiner param 1 -> mirrored kind 1, ctor delay 1.0 s, at the point + (0, -16)", is_instance_valid(th2.thor) and th2.thor.kind == 1 and th2.thor.sgn == -1.0 and th2.thor.delay == 1.0 and th2.thor.position == own.position + Vector2(0, -16))
 	await process_frame
 	var thor_node := th2.thor
@@ -264,7 +268,7 @@ func _go() -> void:
 	await physics_frame
 	await physics_frame
 	await process_frame
-	th.check("objects free themselves with their owner", not is_instance_valid(ho2) and not is_instance_valid(th2) and not is_instance_valid(thor_node))
+	th.check("objects free themselves with their owner", not is_instance_valid(ho2) and not is_instance_valid(th2) and not is_instance_valid(thor_node) and not is_instance_valid(hc))
 	var own2 := Node2D.new()
 	own2.position = a.position
 	root.add_child(own2)
@@ -285,6 +289,46 @@ func _go() -> void:
 	lvl.queue_free()
 	await process_frame
 	th.finish()
+
+## Holy Cross (docs/attacks/union/holy-cross.md): body-centre spawn, 8 orbs gather over the 4 s charge, then a 6-beam blast; own-clock lifetime, shared key 0x20, SE 0x183/0x1f/0xbe.
+func _holy(a: Player, w: CharacterAttack, e: Dummy) -> void:
+	SePlayer.played.clear()
+	var lvl := Node2D.new()
+	root.add_child(lvl)
+	var u := UnionObject.make(UnionTable.HOLY_CROSS) as UnionHolyCross
+	th.check("Holy Cross: the factory makes UnionHolyCross", u != null)
+	u.setup(a, null, UnionTable.HOLY_CROSS, 0)
+	th.check("Holy Cross: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
+	th.check("Holy Cross: 8 orbs gather", u.orbs.size() == 8)
+	lvl.add_child(u)
+	u.set_physics_process(false)
+	th.check("Holy Cross: charge SE 0x183", SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_CHARGE)))
+	# an enemy on the first beam, past the short charge beams (<= 40 px) so it is only hit by the blast
+	var o: Vector2 = u.position + u.emit
+	var d := Vector2(cos(UnionHolyCross.ANGLES[0]), sin(UnionHolyCross.ANGLES[0]))
+	e.position = o + d * 150.0 + Vector2(0, 16)   # the hurt box's centre (pos + (0,-16)) sits on the beam at reach 150
+	e.hits = 0
+	w.enemies = [e]
+	u.rehit_list.clear()
+	u.done.clear()
+	# the charge: no blast yet, no hit (the enemy is past the charge beams)
+	var frames := 0
+	while u.phase == 0 and frames < 360:
+		u.step(DT)
+		frames += 1
+	th.check("Holy Cross: ~4.0 s charge, then the blast (phase 1)", u.phase == 1 and absf(frames * DT - UnionHolyCross.CHARGE) < 0.1, "%.3f s" % (frames * DT))
+	th.check("Holy Cross: no enemy hit during the charge", e.hits == 0)
+	th.check("Holy Cross: blast SE 0xbe", SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_BLAST)))
+	th.check("Holy Cross: orb SE 0x1f during the charge", SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_ORB)))
+	# the blast: the beams expand and hit the enemy with the union power / flags
+	while u.phase == 1 and frames < 500:
+		u.step(DT)
+		frames += 1
+	th.check("Holy Cross: the blast beams hit with the union power and flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(0, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(0), "%d hits" % e.hits)
+	th.check("Holy Cross: the 6 beams share one re-hit list (<= 2 hits over ~1.67 s)", e.hits <= int(UnionHolyCross.BLAST / UnionTable.rehit(0)) + 1, "%d hits" % e.hits)
+	th.check("Holy Cross: ends by its own clock (4.0 + 1.667 s), not o1a 4.0 s", u.dead and absf(frames * DT - (UnionHolyCross.CHARGE + UnionHolyCross.BLAST)) < 0.1, "%.3f s" % (frames * DT))
+	th.check("Holy Cross: object freed", u.is_queued_for_deletion())
+	lvl.queue_free()
 
 ## Aura Blast (docs/attacks/union/aura-blast.md): angles, cadence, march / snap, beam and end-box regions, one re-hit list for all rays, own lifetime.
 func _aura(a: Player, w: CharacterAttack, e: Dummy) -> void:
