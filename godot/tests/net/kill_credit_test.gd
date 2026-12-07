@@ -1,6 +1,6 @@
 # Headless test: godot --headless --path godot --script res://tests/net/kill_credit_test.gd
 # Online kill credit and the Results player list (roadmap M5/25, docs/COOP.md "Stage clock and scores"), both [fan] values (Unity `ownATKHitted`, `SendScore` / `ReciveScore`):
-# 3 peers. A kill's points and kill counters go only to the player who struck the last blow; at the stage end every console sends its total to the others and the
+# 3 peers. A kill's points and kill counters go only to the player who struck the last blow; the stage-end reports (STAGE_END) carry every member's total and the
 # Results screen lists them.
 extends SceneTree
 var th := TestHarness.new(self)
@@ -96,11 +96,16 @@ func _init() -> void:
 	th.check("host's own attack marks the host's copy", z2.own_hit)
 	lv[0].session._on_enemy_died(z2)
 	th.check_eq("host kill score after its own hit", lv[0].session.kill, pts)
-	# stage end: every console sends its total; every console lists the others
+	# stage end: every console reports its total on page 0x25; every console's Results lists the others
 	lv[1].session.gold = 70
 	lv[2].session.item = 500
 	lv[0].session.end(1)
-	th.check("every console got the other two players' totals", await th.wait_for(func(): return lv.all(func(l): return l.session.other_scores.size() == 2), 180), str(lv.map(func(l): return l.session.other_scores.size())))
+	th.check("the result reached every console", await th.wait_for(func(): return lv.all(func(l): return l.session.result == 1), 180))
+	for l in lv:   # straight to page 0x25: the splash and jingle in front of it are not under test
+		l.session.set_process(false)
+		l.session._open_stage_end_page()
+	th.check("every console got the other two players' totals", await th.wait_for(func(): return lv.all(func(l): return l.session.results != null and l.session.other_scores.size() == 2), 900), str(lv.map(func(l): return l.session.other_scores.size())))
+	th.check_eq("the Results page each console opened lists the other two", lv.map(func(l): return l.session.results.others.size() if l.session.results != null else -1), [2, 2, 2])
 	var s1: StageSession = lv[1].session
 	th.check_eq("client 1 sees the host's total", int(s1.other_scores[0].total), lv[0].session.total())
 	th.check_eq("client 1 sees client 2's total (relayed by the host)", int(s1.other_scores[2].total), lv[2].session.total())

@@ -15,6 +15,7 @@
 # and the online view of a warp.
 class_name GimmickWarpFrame extends Node2D
 
+const NET_VARS := ["active"]       # online: only the lamp's side is shared; the warp sequence is this console's own player's (StageObjects.gimmick_vars)
 const SE_ARRIVE := 0x1a
 const WALK_T := 2.0
 const PROMPT := "Enter painting"   # text 0xc001b = cat 12 idx 27 = global 1137

@@ -13,13 +13,13 @@ const MAX_PLAYERS := 2            # legacy debug entry (host() / join() without 
 const LOBBY_MAX := 6              # player slots (FACTS "Co-op")
 const PVP_MODE_NORMAL := 0         # hit report effect mode (0x8244c950): 0 = spark + damage number
 const PVP_MODE_SPARK_ONLY := 2    # mode 2: the branch that shows only the spark (no damage, no number); the cases that send it are not read yet
-const PROTOCOL := 2               # lobby protocol version (HELLO, refused on mismatch). 2: STAGE_END (a version-1 peer never sends it and would be dropped after 30 s)
+const PROTOCOL := 3               # lobby protocol version (HELLO, refused on mismatch). 2: STAGE_END (a version-1 peer never sends it and would be dropped after 30 s). 3: the end-of-stage score message is gone, so the later message numbers moved
 const StageEndWait := preload("res://net/stage_end_wait.gd")   # the wait of page 0x25
 const SEND_HZ := 30.0             # player and enemy state streams
 const SNAP_DIST := 96.0           # a jump this far is a respawn / teleport: no interpolation
 enum { HELLO = 1, START, PLAYER, ENEMIES, HIT, HIT_DONE, CHEST_REQ, CHEST, VIS,
 	WELCOME, REFUSE, ROSTER, SETTINGS, CHAR, READY, REQUEST, LEAVE, DISBAND, KICKED, NOTICE,   # the second row = lobby messages (events, reliable)
-	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, SCORE, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); SCORE = [slot, total] from every console at the stage end (relayed by the host) [fan]   # GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
+	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
 const CLOCK_HZ := 2.0
 enum State { WAITING, FINALIZED, STARTED }     # WAITING: joins allowed; FINALIZED: closed (host may reopen); STARTED: in the stage
 # roster entry = [peer id, character id, name, colour, ready, requested chapter, requested hard, ping ms, unlocked-chapter mask]
@@ -187,7 +187,7 @@ func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_c
 	if session != null:
 		if session.hud != null:
 			session.hud.net_clock = not is_host()   # the host runs the one clock, clients show its value
-		session.ended.connect(_on_session_ended)   # host: END + SCORE; client: SCORE
+		session.ended.connect(_on_session_ended)   # host: END
 		if session.coop_death != null and not session.coop_death.water_used.is_connected(_water_send):
 			session.coop_death.water_used.connect(_water_send)
 
@@ -590,20 +590,6 @@ func _on_session_ended(code: int) -> void:
 		return
 	if is_host():
 		_send_members([END, code])
-	if StageSession.survival():
-		return   # Survival: the live table in the player packets replaces the end-only SCORE message
-	var msg := [SCORE, local_slot, session.total()]   # [fan] Unity SendScore: this console's own total to everyone else
-	if is_host():
-		_send_members(msg)
-	else:
-		net.send(1, msg)
-
-func _score_apply(m: Array) -> void:
-	var slot := int(m[1])
-	if session == null or slot == local_slot or slot < 0 or slot >= roster.size():
-		return
-	var nm := str(roster[slot][R_NAME]) if roster[slot].size() > R_NAME else "Player"
-	session.other_scores[slot] = {"name": nm, "total": int(m[2])}
 
 # ---- stage-end wait (page 0x25, stage_end_wait.gd)
 func connection_up() -> bool:
@@ -945,12 +931,6 @@ func _on_packet(from: int, m: Array) -> void:
 		GONE:   # [slot]: a member left (the host knows first)
 			if not is_host() and packet_ok(m, 2, [1]) and int(m[1]) >= 0 and int(m[1]) < roster.size() and int(m[1]) != local_slot:
 				_member_gone(int(roster[int(m[1])][R_PEER]))
-		SCORE:
-			_score_apply(m)
-			if is_host():
-				for r in roster:   # relay to the other clients (not the sender, not the host)
-					if int(r[R_PEER]) != 1 and int(r[R_PEER]) != from:
-						net.send(int(r[R_PEER]), m)
 		WELCOME, REFUSE, ROSTER, SETTINGS, DISBAND, KICKED, NOTICE:
 			_lobby_client_msg(m)
 		CHAR, READY, REQUEST, LEAVE:

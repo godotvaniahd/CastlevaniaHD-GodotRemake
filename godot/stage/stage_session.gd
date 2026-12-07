@@ -343,10 +343,10 @@ func total() -> int:
 
 var _remote_end := false
 
-# Online Results per-player list (corrected 2026-12-06 by M5/30, RESULTS.md "Co-op score ownership", NETCODE.md 4): the exe computes scores per console like ours, and it DOES carry every
-# player's Total on the wire (in the PAMA player stream and on channel 8 every 500 ms at the stage-end page) -- our `NetSession.SCORE` = [slot, total] is close to that channel 8. What stays
-# our addition is the "name + Total" LIST drawn on the Results screen (modelled on Unity `SendScore`/`ReciveScore`, V-approved 2026-11-08; the exe's own Results display was not re-read). At the
-# stage end every console sends its own total to the others and the screen lists them. slot -> {name, total}; `local_slot` (above) = this console's slot (NetSession.attach).
+# Online Results per-player list (RESULTS.md "Co-op score ownership", NETCODE.md 4): the exe computes scores per console like ours and carries every player's Total on the
+# wire (in the PAMA player stream and on channel 8 every 500 ms at the stage-end page). The "name + Total" LIST drawn on the Results screen is our addition (modelled on
+# Unity `SendScore`/`ReciveScore`, V-approved 2026-11-08; the exe's own Results display was not re-read). Co-op fills it from the channel 8 reports (STAGE_END,
+# `_stage_end_scores_to_results`), Survival from the live table. slot -> {name, total}; `local_slot` (above) = this console's slot (NetSession.attach).
 var other_scores := {}
 var player_names: Array = []
 # Survival (SURVIVAL.md "Scoring"): the live Total table of every player (exe save +0x4bd0), filled by the player-state packets (net/net_session.gd).
@@ -476,14 +476,23 @@ func survival_connection_lost() -> void:
 	else:
 		_host_ended = true
 
-# The Results list of the other players in Survival comes from the live table (the end-only SCORE message is not used).
+# The Results list of the other players in Survival comes from the live table.
 func _survival_scores_to_results() -> void:
 	other_scores.clear()
 	for e in scores.entries():
 		var slot := int(e[0]) - 1
 		if slot == local_slot or slot < 0:
 			continue
-		other_scores[slot] = {"name": str(player_names[slot]) if slot < player_names.size() else "Player", "total": int(e[1])}
+		_set_other_score(slot, int(e[1]))
+
+# Co-op: each member's Total is in its stage-end report (page 0x25 has waited for all of them).
+func _stage_end_scores_to_results() -> void:
+	other_scores.clear()
+	for slot: int in end_wait.reports:
+		_set_other_score(slot, int(end_wait.reports[slot][0]))
+
+func _set_other_score(slot: int, value: int) -> void:
+	other_scores[slot] = {"name": str(player_names[slot]) if slot < player_names.size() else "Player", "total": value}
 
 func _physics_process(dt: float) -> void:   # game logic on the physics tick (audit 2026-11-29)
 	if survival() and result == 0 and _phase == 0:
@@ -552,6 +561,8 @@ func stage_end_open() -> bool:
 func _open_results(page: RifflePage) -> void:
 	if end_wait != null:
 		end_wait.close()
+		if not survival():
+			_stage_end_scores_to_results()
 	stage_end_page = null
 	results = ResultsScreen.create(self)
 	add_child(results)

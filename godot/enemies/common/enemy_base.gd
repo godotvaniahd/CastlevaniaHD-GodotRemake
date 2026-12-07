@@ -52,6 +52,7 @@ var base_def := 0.0
 var hard := false
 var stat_f: Array = [1.0, 1.0, 1.0]   # set.dat stat floats [hp, atk, def] (0x82240538): the boss floats [3..5] for boss-flag enemies, set by StageObjects (statScale / statScaleHard)
 var n_players := 1                    # session player count: HP/ATK scaling (CvDamage.enemy_stats)
+var scaling_fn := Callable()           # () -> int: the count now; zone enemies read it again at each respawn (reset)
 var hit_attacker: Node2D = null       # set by HitCheck.mark_attack for the coming receive_hit: the attacking player (null = unknown / remote)
 var target: Node2D = null             # +0x2c player
 var spawn_pos := Vector2.ZERO         # +0x50
@@ -87,14 +88,14 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	target = p_target
 	hard = is_hard
 	rng.randomize()
-	var rec: Dictionary = stats.get("record", {})
-	var s := CvDamage.enemy_stats(_s32(rec, "o04", "o06"), _s32(rec, "o0c", "o0e"), _s32(rec, "o10", "o12"), boss, n_players, stat_f, hard)
+	var s := _scaled_stats(n_players)
 	max_hp = s.max_hp
 	hp = max_hp
 	atk = s.atk
 	def = s.def
 	base_atk = atk
 	base_def = def
+	var rec: Dictionary = stats.get("record", {})
 	for i in 11:   # element resist rec+0x30..0x3e (8), ailment resist rec+0x40..0x44 (3), s16 (COMBAT.md EnemyParam)
 		resist[i] = int(rec.get("o%02x" % (0x30 + 2 * i), 0))
 	sf = OpdLoader.load_object(dir)
@@ -105,6 +106,27 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	spr.frame_changed.connect(_place_sprite)
 	spr.animation_changed.connect(_place_sprite)
 	spawn_pos = position
+
+func _scaled_stats(members: int) -> Dictionary:
+	var rec: Dictionary = stats.get("record", {})
+	return CvDamage.enemy_stats(_s32(rec, "o04", "o06"), _s32(rec, "o0c", "o0e"), _s32(rec, "o10", "o12"), boss, members, stat_f, hard)
+
+# A zone respawn runs the stat setup again with the members of that moment (0x82240538 from 0x822498e8 / 0x823287f0, COOP.md "Enemy stat scaling").
+# A value a class replaced after setup (its own HP, a DLL's ATK) is left as the class set it.
+func _rescale() -> void:
+	if not scaling_fn.is_valid():
+		return
+	var members := int(scaling_fn.call())
+	if members == n_players:
+		return
+	var old := _scaled_stats(n_players)
+	var now := _scaled_stats(members)
+	n_players = members
+	if is_equal_approx(max_hp, old.max_hp):
+		max_hp = now.max_hp
+	if is_equal_approx(base_atk, old.atk):
+		atk = now.atk
+		base_atk = now.atk
 
 # EnemyParam s32 = (hi u16 << 16) | lo u16 (DATA_TABLES.md section 3).
 static func _s32(rec: Dictionary, hi: String, lo: String) -> int:
@@ -450,6 +472,7 @@ func reset() -> void:   # vt+0x78
 	_clear_scatter()
 	_terr_prev = Vector2.INF
 	clear_ailments()
+	_rescale()
 	hp = max_hp
 	removed = false
 	killed = false

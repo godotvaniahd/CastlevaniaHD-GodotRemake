@@ -518,6 +518,7 @@ func remove_net_shot(id: int) -> void:
 # object index ascending) each have a primitive state = their script variables of type bool / int / String / Vector2(i) plus `visible`. The host
 # sends the hash list every 2 s; a client whose hash differs asks for that node's vars and applies them (gimmick_vars_apply). Floats (timers,
 # animation phases) are in the vars that get sent but NOT in the hash: they drift by design and would re-sync every time.
+# A class whose other variables belong to each console's own player (the warp sequences) names the shared ones in `const NET_VARS`; only those and `visible` count.
 func gimmick_addresses() -> Array:
 	var ids: Array = []
 	for i in candles.size():
@@ -530,8 +531,10 @@ func gimmick_addresses() -> Array:
 
 func gimmick_vars(node: Object, with_floats := true) -> Dictionary:
 	var d := {"visible": node.visible if "visible" in node else true}
+	var sc: Script = node.get_script()
+	var shared = sc.get_script_constant_map().get("NET_VARS") if sc != null else null
 	for p in node.get_property_list():
-		if not (int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE):
+		if not (int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) or (shared != null and not shared.has(String(p.name))):
 			continue
 		var v = node.get(p.name)
 		match typeof(v):
@@ -712,6 +715,7 @@ func _add_zone(z: Dictionary) -> void:
 			_place_in_zone(e, z)
 		add_child(e)
 		e.n_players = session.scaling_players()
+		e.scaling_fn = session.scaling_players
 		e.stat_f = boss_stat_floats() if e.boss else normal_stat_floats()
 		e.setup(dir, json, session.nearest_player(e.position), hard)
 		e.hit = hit

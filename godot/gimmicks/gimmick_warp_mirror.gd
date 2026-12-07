@@ -31,6 +31,7 @@ var players: Array = []
 var warps := 0
 var prompt: ActionPrompt = null
 var use_pressed: Callable = Callable()
+const NET_VARS := []         # online: nothing is shared, the warp sequence is this console's own player's (StageObjects.gimmick_vars)
 var local_only := true       # reads the local player's input (online: StageObjects.localize_gimmicks)
 var weights := [0.0, 1.0]    # +0x120 / +0x150 (type 1: 0 / 1)
 var refl_mirror := -1        # +0x198: the mirror the frame overlaps (the other one is its pair), -1 = no reflection
