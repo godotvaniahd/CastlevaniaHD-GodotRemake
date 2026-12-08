@@ -107,6 +107,15 @@ static func import_bytes(b: PackedByteArray) -> bool:
 static func write_current() -> bool:
 	return current().write_file(path)
 
+# Reset Save (ours, QoL, V 2026-12-08; Help & Options > Settings, all builds): wipe to a fresh new game and persist, the
+# same current/pad/write path as import_bytes. Returns whether the file was written (the in-memory save is reset either way).
+static func reset_save() -> bool:
+	var s := new_game()
+	_current = s
+	save_exists = true
+	Controls.apply_pad(s)
+	return s.write_file(path)
+
 # A save moment (results Next, F4 close): writes the current save, but only after boot() (headless tests never touch user://).
 static var _booted := false
 static var save_exists := false   # S+0x4b18: set after a successful load or write; 0 -> the next save point asks "Create save data now?" (SaveMessage)

@@ -37,6 +37,8 @@ const WEB_ROWS := [
 	{"id": "export_save", "text": "Export Save", "hint": "Download your save file as a backup.", "no_check": true},
 	{"id": "import_save", "text": "Import Save", "hint": "Load a save file you exported. Replaces your current save.", "no_check": true},
 ]
+# Ours (QoL, V 2026-12-08): wipe the save to a fresh new game (progress AND settings). All builds, last in the Settings list; confirmed first.
+const RESET_ROW := {"id": "reset_save", "text": "Reset Save", "hint": "Erase all save data and start over.", "no_check": true}
 const K := 2.0 / 3.0
 const PAGE := "help_options"              # exe table of page 0x34: title 1, rows 2..6, red copies 7..11, OK / Back 12 / 13
 const PEN_DX := -20.0 * K                 # nib at the row widget - (20, 20)
@@ -93,8 +95,10 @@ func _draw_title() -> void:
 func _enter(m: Mode, row := 0) -> void:
 	mode = m
 	var rows: Array = (TOP_ROWS if m == Mode.TOP else SETTINGS_ROWS).duplicate(true)
-	if m == Mode.SETTINGS and web_build:
-		rows.append_array(WEB_ROWS.duplicate(true))
+	if m == Mode.SETTINGS:
+		if web_build:
+			rows.append_array(WEB_ROWS.duplicate(true))
+		rows.append(RESET_ROW.duplicate(true))
 	set_rows(rows)
 	list.index = row
 	list._place_pen()
@@ -121,6 +125,27 @@ func _on_confirm(i: int) -> void:
 			WebSave.export_save()
 			_show_message("Save file downloaded.")
 		"import_save": _import_save()
+		"reset_save": _confirm_reset()
+
+# Reset Save: a Yes / No card (LobbyPopup) first, since the wipe cannot be undone; the list waits until it is answered.
+var reset_popup: LobbyPopup = null
+func _confirm_reset() -> void:
+	list.set_active(false)
+	reset_popup = LobbyPopup.new()
+	add_child(reset_popup)
+	reset_popup.show_popup(LobbyPopup.TYPE_YES_NO, 0, "Erase all save data and start over?\nThis cannot be undone.")
+	reset_popup.answered.connect(_on_reset_answer)
+
+func _on_reset_answer(r: int) -> void:
+	if reset_popup != null:
+		reset_popup.queue_free()
+		reset_popup = null
+	list.set_active(true)
+	if r != 1:   # No / Back: nothing changed
+		return
+	var ok := SaveData.reset_save()
+	save = SaveData.current()   # the fresh save replaces the one this page edits
+	_show_message("Save reset." if ok else "Save reset (could not write to disk).")
 
 func _import_save() -> void:
 	web_save = WebSave.new()

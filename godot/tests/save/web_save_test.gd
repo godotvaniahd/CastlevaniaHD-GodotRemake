@@ -47,7 +47,8 @@ func _init() -> void:
 	root.add_child(h)
 	await process_frame
 	var texts: Array = h.list.rows.map(func(r): return r.text)
-	th.check_eq("web: Export / Import Save follow the 5 exe rows", texts.slice(5), ["Export Save", "Import Save"])
+	# web: the 5 exe rows, then Export / Import Save, then our Reset Save last (all builds)
+	th.check_eq("web: Export / Import Save follow the 5 exe rows, then Reset Save", texts.slice(5), ["Export Save", "Import Save", "Reset Save"])
 	h._on_imported("Not a valid save file.")
 	th.check_eq("refusal message shown on the hint line", h.hint_label.text, "Not a valid save file.")
 	h.queue_free()
@@ -55,7 +56,8 @@ func _init() -> void:
 	d.web_build = false
 	root.add_child(d)
 	await process_frame
-	th.check_eq("desktop: only the 5 exe rows", d.list.rows.size(), 5)
+	# desktop: the 5 exe rows + our Reset Save (no web Export / Import)
+	th.check_eq("desktop: 5 exe rows + Reset Save last, no web rows", [d.list.rows.size(), d.list.rows[5].text], [6, "Reset Save"])
 	d.queue_free()
 	DirAccess.remove_absolute(SaveData.path)
 	th.finish()
