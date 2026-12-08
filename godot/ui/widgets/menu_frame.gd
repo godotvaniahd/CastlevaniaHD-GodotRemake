@@ -149,9 +149,16 @@ func _open_book() -> void:
 			break
 	_stack = _stack.filter(func(f): return is_instance_valid(f))
 	_stack.append(self)
-	if prev == null:
+	# A page REPLACEMENT (go(): the old frame is freed) links to and turns from the frame it replaces -- book.open then
+	# reuses that frame's page leaves, which is safe because it is gone. An OVERLAY (_open: a frame added as a child of a
+	# still-live frame -- compendiums, the Settings sub-page) must NOT: reusing the parent's leaves mutates them, blanking
+	# the parent's page (right half) AND the overlay's own. Open fresh over the live parent instead. (V 2026-12-08)
+	if prev == null or prev.is_ancestor_of(self):
+		if prev != null:
+			layer = prev.layer + 1   # an overlay draws on top of the live parent (same CanvasLayer order is unreliable)
 		book.open(vp.get_texture(), null, turn_back)
-		wall_fade(true)
+		if prev == null:
+			wall_fade(true)
 		return
 	prev._linked_from = true
 	book.open(vp.get_texture(), prev.book.snapshot(prev._grab()), turn_back)

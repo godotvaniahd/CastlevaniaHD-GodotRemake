@@ -102,4 +102,19 @@ func _init() -> void:
 	hs.free()
 	h.queue_free()
 	await process_frame
+	# Settings sub-page (page 0x38) opens as an OVERLAY on the live Help & Options frame: it must draw ABOVE the parent
+	# (higher CanvasLayer) and open its book with its OWN page leaves, not steal the parent's -- sharing them blanked both
+	# pages in the real menu flow (V 2026-12-08, menu_frame._open_book).
+	var ho := HelpOptions.create(SaveData.current())
+	root.add_child(ho)
+	for _i in 40: await process_frame   # let the parent book settle
+	ho.list.index = 2   # Settings
+	ho.list.handle("menu_ok")
+	for _i in 80: await process_frame   # let the overlay open and settle
+	var so: HelpOptions = ho.sub
+	var shared := so != null and so.book.leaves_unique().any(func(lf): return ho.book.leaves_unique().has(lf))
+	th.check_eq("Settings overlay opens above the parent and shares none of its book leaves", [so != null, so.layer > ho.layer if so else false, shared], [true, true, false])
+	th.check_eq("the parent's book is intact (not mid-flip, its own content shows)", ho.book.content_hidden(), false)
+	ho.queue_free()
+	await process_frame
 	th.finish()
