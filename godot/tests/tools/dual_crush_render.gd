@@ -53,14 +53,14 @@ func _init() -> void:
 	stage.add_child(bg)
 	root.add_child(stage)
 	var hit: StageHit = null   # no tile map behind the stand-ins: the Thor bolts run their full 5000 px ray
-	for i in 7:
+	for i in 8:
 		var o := Owner.new()
 		o.hit = hit
 		o.position = Vector2(220 + 420 * i, 520)
 		stage.add_child(o)
 		owners.append(o)
-	var kinds := [UnionTable.MEGIDDO, UnionTable.THOR, UnionTable.THUNDER_CROSS, UnionTable.HOLY_CROSS, UnionTable.COCYTUS, UnionTable.THOUSAND_BLADES, UnionTable.BLOODY_CROSS]
-	for i in 7:
+	var kinds := [UnionTable.MEGIDDO, UnionTable.THOR, UnionTable.THUNDER_CROSS, UnionTable.HOLY_CROSS, UnionTable.COCYTUS, UnionTable.THOUSAND_BLADES, UnionTable.BLOODY_CROSS, UnionTable.PHLEGETHON]
+	for i in 8:
 		var u := UnionObject.make(kinds[i])
 		u.setup(owners[i], null, kinds[i], 1 if kinds[i] == UnionTable.THOR else 0)
 		stage.add_child(u)

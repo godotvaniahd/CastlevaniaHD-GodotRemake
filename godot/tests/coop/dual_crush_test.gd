@@ -227,8 +227,8 @@ func _go() -> void:
 	e.position = a.position + Vector2(40, 0)
 	root.add_child(e)
 	w.enemies = [e]
-	var ho := UnionObject.make(UnionTable.PHLEGETHON)   # a still-placeholder index (Cocytus is built; see _cocytus)
-	ho.setup(a, null, UnionTable.PHLEGETHON, 0)
+	var ho := UnionObject.new()   # the shared base, constructed directly (all nine indices now have real subclasses; see _phlegethon for index 7)
+	ho.setup(a, null, UnionTable.PHLEGETHON, 0)   # PHLEGETHON index only for its power / flags / re-hit / duration values
 	root.add_child(ho)
 	ho.set_physics_process(false)
 	ho.step(DT)
@@ -248,6 +248,7 @@ func _go() -> void:
 	_aura(a, w, e)
 	_thunder(a, w, e)
 	_cocytus(a, w, e)
+	_phlegethon(a, w, e)
 	_bloody(a, w, e)
 	await _blades(a, w, e, dc)
 	var own := Node2D.new()   # a stand-alone owner (freeing a stage player would leave the gimmicks pointing at it)
@@ -473,6 +474,67 @@ func _cocytus(a: Player, w: CharacterAttack, e: Dummy) -> void:
 		guard += 1
 	th.check("Cocytus: ends by its own clock (rise + field + fade), not o1a", u.dead and u.life >= u.life_max)
 	th.check("Cocytus: object freed", u.is_queued_for_deletion())
+	lvl.queue_free()
+
+## Phlegethon (docs/attacks/union/phlegethon.md): PS3 Shot_Phlegethon. Body-centre spawn, a ground field of scorching flames laid BOTH sides of the point (hit region, key 0x20),
+## FIRE element (0x100), re-hit 0.500 s, own clock (build 0.64 + hold 3.5 + fade 1.5 = 5.64 s) far outlasting the 1.001 s o1a lock; not breakable.
+func _phlegethon(a: Player, w: CharacterAttack, e: Dummy) -> void:
+	SePlayer.played.clear()
+	var lvl := Node2D.new()
+	root.add_child(lvl)
+	var u := UnionObject.make(UnionTable.PHLEGETHON) as UnionPhlegethon
+	th.check("Phlegethon: the factory makes UnionPhlegethon", u != null)
+	u.setup(a, null, UnionTable.PHLEGETHON, 0)   # param 0 -> dir +1
+	th.check("Phlegethon: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
+	th.check("Phlegethon: FIRE element flag 0x100, no 0x20000 (o08 200 > 0), no bit 3 / 8 (not breakable)", UnionTable.flags(7) == 0x80000102 and (UnionTable.flags(7) & 8) == 0, "%x" % UnionTable.flags(7))
+	th.check("Phlegethon: own clock (build + hold + fade = 5.64 s), not o1a / 59.94 = 1.001 s", absf(u.life_max - (UnionPhlegethon.BUILD + UnionPhlegethon.HOLD + UnionPhlegethon.FADE)) < 1e-4 and u.life_max > UnionTable.duration(7))
+	th.check("Phlegethon: param 0 -> dir +1", u.dir == 1.0)
+	var u1 := UnionObject.make(UnionTable.PHLEGETHON) as UnionPhlegethon
+	lvl.add_child(u1)
+	u1.set_physics_process(false)
+	u1.setup(a, null, UnionTable.PHLEGETHON, 1)   # param 1 -> dir -1 (flames lean the other way)
+	th.check("Phlegethon: param 1 -> dir -1", u1.dir == -1.0)
+	lvl.add_child(u)
+	u.set_physics_process(false)
+	# an enemy standing in the ground flame band, to the right of the point
+	e.position = u.position + Vector2(60, 16 + UnionPhlegethon.FIELD_TOP + UnionPhlegethon.FIELD_H * 0.5)   # hurt box centre (pos + (0,-16)) sits inside the band
+	e.hits = 0
+	w.enemies = [e]
+	u.rehit_list.clear()
+	u.done.clear()
+	# step through the build so the field reaches full reach
+	var frames := 0
+	while u.life < UnionPhlegethon.BUILD and frames < 60:
+		u.step(DT)
+		frames += 1
+	th.check("Phlegethon: a ground flame-field region once the field is built (both sides of the point)", not u.regions().is_empty() and u.regions()[0] is Rect2 and u.regions()[0].position.x < u.position.x and u.regions()[0].end.x > u.position.x)
+	# hit with the union power and FIRE flags, once per re-hit time
+	e.hits = 0
+	u.rehit_list.clear()
+	u.done.clear()
+	u.step(DT)
+	th.check("Phlegethon: hits with the union power and FIRE flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(7, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(7), "%d" % e.hits)
+	var n := int(UnionTable.rehit(7) / DT)
+	var before := e.hits
+	for _i in n - 2:
+		u.step(DT)
+	th.check("Phlegethon: re-hit o18 / 59.94 = 0.500 s (no second hit inside it)", e.hits == before, "%d" % e.hits)
+	for _i in 4:
+		u.step(DT)
+	th.check("Phlegethon: hits again after the re-hit time", e.hits == before + 1)
+	# it is still alive well after o1a (own clock outlasts the 1.001 s lock)
+	var guard := 0
+	while not u.dead and u.life < UnionTable.duration(7) + 0.5 and guard < 200:
+		u.step(DT)
+		guard += 1
+	th.check("Phlegethon: still alive after the o1a / 59.94 lock (own clock)", not u.dead and u.life > UnionTable.duration(7))
+	# region gone by the end of the fade, dead by its own clock
+	guard = 0
+	while not u.dead and guard < 600:
+		u.step(DT)
+		guard += 1
+	th.check("Phlegethon: ends by its own clock (build + hold + fade), not o1a", u.dead and u.life >= u.life_max)
+	th.check("Phlegethon: object freed", u.is_queued_for_deletion())
 	lvl.queue_free()
 
 ## Bloody Cross (docs/attacks/union/bloody-cross.md): PS3 Shot_BloodyCross, NOT a status-ailment move. Body-centre Grand Cross (vertical + horizontal bars = the hit region),
