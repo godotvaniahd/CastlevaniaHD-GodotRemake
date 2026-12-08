@@ -3,8 +3,9 @@
 # (bolt 0 fixed, bolts 1..3 circling), bolts ended at 3.0 s, the object at 4.0 s; with the ctor default delay +0x188 = 1.0 s (DRA3 sets 1.5). CONFIRMED.
 # Power: the bolts use the union core (UnionObject: d = o0e with the INT term); the hammer object takes the union's p' x 1.2 (int) with its own re-hit 0.0667 s
 # (weapon skill row 10 o26 = 4 f) and flags 0x80000002 | 0x400 (category 4 row 10 for a player owner: element bit 5), each object its own re-hit list.
-# INFERRED (M5/14 "Left open"): the push's point (taken as the owner's feet), the joiner's param 1 = the ctor's kind 1 (mirrored, `+0x184` = -1, as DRA3's
-# two calls use it), the hammer's knock (0 here; weaponskillset row 10 o08 not checked).
+# The push passes the owner's BODY CENTRE (0x82448730 = target_point(), the host 0x8246fb18, like all unions); the hammer sits at that point + (0, -16).
+# INFERRED (M5/14 "Left open"): the joiner's param 1 = the ctor's kind 1 (mirrored, `+0x184` = -1, as DRA3's two calls use it), the hammer's knock (0 here;
+# weaponskillset row 10 o08 not checked).
 # Rule 9: not breakable (the union has no region of its own, bolts and hammer carry no bit 3 and no hurt box).
 class_name UnionThor extends UnionObject
 
@@ -15,6 +16,11 @@ const HAMMER_FLAGS := UnionTable.PLAYER_OWNER | 0x400
 var thor: DraculaThor = null
 var hammer_rehit := {}
 var hammer_done := {}
+
+func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
+	super.setup(p_owner, p_partner, p_index, p_param, hard)
+	if owner_player != null:   # the host passes the body centre 0x82448730, not the feet (like all unions)
+		position = owner_player.target_point() if owner_player.has_method("target_point") else owner_player.position + Vector2(0.0, -20.0)
 
 func _ready() -> void:
 	super._ready()

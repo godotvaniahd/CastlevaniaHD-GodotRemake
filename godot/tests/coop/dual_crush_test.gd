@@ -263,7 +263,8 @@ func _go() -> void:
 	var hc := UnionObject.make(UnionTable.HOLY_CROSS)
 	hc.setup(own, null, UnionTable.HOLY_CROSS, 0)
 	root.add_child(hc)
-	th.check("Thor: joiner param 1 -> mirrored kind 1, ctor delay 1.0 s, at the point + (0, -16)", is_instance_valid(th2.thor) and th2.thor.kind == 1 and th2.thor.sgn == -1.0 and th2.thor.delay == 1.0 and th2.thor.position == own.position + Vector2(0, -16))
+	var own_centre: Vector2 = own.target_point() if own.has_method("target_point") else own.position + Vector2(0, -20)
+	th.check("Thor: joiner param 1 -> mirrored kind 1, ctor delay 1.0 s, at the body centre (0x82448730) + (0, -16)", is_instance_valid(th2.thor) and th2.thor.kind == 1 and th2.thor.sgn == -1.0 and th2.thor.delay == 1.0 and th2.thor.position == own_centre + Vector2(0, -16))
 	await process_frame
 	var thor_node := th2.thor
 	th.check("Thor: the DRA3 object runs in the level", is_instance_valid(thor_node) and thor_node.is_inside_tree())

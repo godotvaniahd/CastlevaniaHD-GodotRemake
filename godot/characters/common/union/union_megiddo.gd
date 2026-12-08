@@ -2,14 +2,19 @@
 # dome DRA3 casts (DraculaMegiddo: rise 1 s, hold to 3.0 s, collapse 2 s, three circles of radius 0.75 R sin u while rising / holding, particles, dome draw),
 # with the ctor defaults DRA3 overrides: radius +0x170 = 0x60 = 96 (DRA3 sets 0xc0 = 192), so the circles are 72 sin u. CONFIRMED from the ctor read.
 # Power / re-hit / flags / partner INT: the union core (UnionObject; player owner: d = o0e, not DRA3's ATK). Region test = the dome's circles (HitCircle).
-# INFERRED (M5/14 "Left open"): the point the push passes (taken as the owner's feet: the ctor puts the object at (x, y + 16) and DRA3 then snaps it to the
-# floor itself), the rise height +0x208 (DRA3 sets 58; the ctor default is unread, 58 kept), what the joiner's param 1 changes (nothing here).
+# The push passes the owner's BODY CENTRE (0x82448730 = target_point(), the host 0x8246fb18, like all unions); the dome then snaps itself to the floor (DraculaMegiddo).
+# INFERRED (M5/14 "Left open"): the rise height +0x208 (DRA3 sets 58; the ctor default is unread, 58 kept), what the joiner's param 1 changes (nothing here).
 # Rule 9: not breakable (no hurt box; flags without bit 3).
 class_name UnionMegiddo extends UnionObject
 
 const CTOR_RADIUS := 96.0   # 0x8251ddb8: +0x170 = 0x60
 
 var dome: DraculaMegiddo = null
+
+func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
+	super.setup(p_owner, p_partner, p_index, p_param, hard)
+	if owner_player != null:   # the host passes the body centre 0x82448730, not the feet (like all unions)
+		position = owner_player.target_point() if owner_player.has_method("target_point") else owner_player.position + Vector2(0.0, -20.0)
 
 func _ready() -> void:
 	super._ready()
