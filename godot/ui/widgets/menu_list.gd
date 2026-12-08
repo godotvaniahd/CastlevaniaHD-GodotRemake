@@ -302,8 +302,13 @@ func _unhandled_input(e: InputEvent) -> void:
 	if not is_visible_in_tree():
 		return
 	var a := MenuInput.action_of(e)
-	if a != "" and handle(a, not MenuInput.is_repeat(e)):
-		get_viewport().set_input_as_handled()
+	if a == "":
+		return
+	# handle() can tear this list out of the tree in the same call (e.g. RB on a compendium spread opens a
+	# new spread and frees the old one), leaving get_viewport() null -- capture it first, then guard. (V 2026-12-08)
+	var vp := get_viewport()
+	if handle(a, not MenuInput.is_repeat(e)) and vp != null and is_instance_valid(vp):
+		vp.set_input_as_handled()
 
 static func text_width(f: Font, txt: String, px: int, scale_x := 1.0, track := 0.0) -> float:
 	var w := 0.0

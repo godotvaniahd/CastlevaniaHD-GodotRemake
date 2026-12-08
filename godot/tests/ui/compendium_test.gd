@@ -153,6 +153,16 @@ func _spread_graph() -> void:
 	th.check_eq("RB steps forward", got, [1])
 	th.check_eq("the owner re-opened the page on the next known spread", (c.spread as MonsterEntryPage).left, 6)
 	th.check_eq("the old spread is gone, the new one has a previous", [sp.is_queued_for_deletion(), (c.spread as MonsterEntryPage).prev_left], [true, 0])
+	# RB through the real input path: handle() detaches this list in the same call (opens the next spread, frees the old),
+	# so get_viewport() is null right after -- it must not crash (V 2026-12-08, menu_list.gd:305). Spread is at left 6, next 8.
+	var sp6 := c.spread as MonsterEntryPage
+	sp6.age = 1.0
+	var rb := InputEventAction.new()
+	rb.action = "menu_rb"
+	rb.pressed = true
+	sp6.list._unhandled_input(rb)
+	await process_frame
+	th.check_eq("RB via _unhandled_input steps to the next spread with no null-viewport crash", (c.spread as MonsterEntryPage).left, 8)
 	c.queue_free()
 	await process_frame
 
