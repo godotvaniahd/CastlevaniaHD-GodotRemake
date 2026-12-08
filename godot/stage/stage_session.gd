@@ -205,12 +205,13 @@ func offline_loot(c, opener) -> void:
 		return
 	var slots: Array = coop_death.local_slots if coop_death != null else range(players.size())
 	for s in slots:
-		var q = players[s] if s >= 0 and s < players.size() else null
+		var q: Variant = players[s] if s >= 0 and s < players.size() else null
 		if q == null or not is_instance_valid(q) or q == opener:
 			continue
-		var kind: int = q.def.char_id if q.get("def") != null and q.def != null else 1
-		var lck := float(q.get("lck")) + float(q.get("lck_bonus")) if q.get("lck") != null and q.get("lck_bonus") != null else 0.0
-		var st: Dictionary = q.get("equip_stat") if q.get("equip_stat") is Dictionary else {}
+		var pl: Player = q
+		var kind: int = pl.def.char_id if pl.def != null else 1
+		var lck: float = pl.lck + pl.lck_bonus
+		var st: Dictionary = pl.equip_stat
 		var id: int = c.roll(kind, lck, int(st.get(0x0e, 0)), int(st.get(0x0a, 0)))
 		if id > 0:
 			c.queue_give(q, id)

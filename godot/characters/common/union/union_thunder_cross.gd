@@ -25,7 +25,7 @@ var _flash_seed := 0
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
 	super.setup(p_owner, p_partner, p_index, p_param, hard)
 	if owner_player != null:   # the host passes the body centre 0x82448730, not the feet
-		position = owner_player.target_point() if owner_player.has_method("target_point") else owner_player.position + Vector2(0.0, -20.0)
+		position = _spawn_point()
 	life_max = LIFE   # the object's own 3.5 s clock, not o1a / 59.94
 
 func _ready() -> void:
@@ -33,7 +33,7 @@ func _ready() -> void:
 	SePlayer.play(SE_CAST, position)
 
 func _stage_hit() -> StageHit:
-	return owner_player.get("hit") as StageHit if owner_player != null and is_instance_valid(owner_player) else null
+	return _owner_hit()
 
 func regions() -> Array:
 	var out := []

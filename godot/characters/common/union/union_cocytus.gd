@@ -32,7 +32,7 @@ var _seed := 0
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
 	super.setup(p_owner, p_partner, p_index, p_param, hard)
 	if owner_player != null:   # the host passes the body centre 0x82448730, not the feet
-		position = owner_player.target_point() if owner_player.has_method("target_point") else owner_player.position + Vector2(0.0, -20.0)
+		position = _spawn_point()
 	position.x += -POINT_X if param != 0 else POINT_X   # side offset +-12 (+0x5d direction)
 	field = UnionTable.duration(index)   # o1a / 59.94 = 3.003 s, the field-active span (INFERRED own-clock stand-in)
 	life_max = RISE + field + FADE       # own clock, not o1a

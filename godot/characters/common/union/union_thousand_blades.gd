@@ -38,7 +38,7 @@ var sign_x := 1.0                  # -1 if side (+0x17c = param != 0), else +1
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
 	super.setup(p_owner, p_partner, p_index, p_param, hard)
 	if owner_player != null:   # the host passes the body centre 0x82448730, not the feet
-		position = owner_player.target_point() if owner_player.has_method("target_point") else owner_player.position + Vector2(0.0, -20.0)
+		position = _spawn_point()
 	sign_x = -1.0 if param != 0 else 1.0   # ctor +0x17c = (param != 0); spawn sign = (+0x17c) ? -1 : +1
 	life_max = COUNT * INTERVAL + BLADE_LIFE + 0.5   # a cap; the real end is "all spawned and no knife left" (_life_step)
 

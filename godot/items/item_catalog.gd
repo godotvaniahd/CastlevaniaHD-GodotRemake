@@ -39,7 +39,7 @@ const DLC_TABLES := {
 }
 
 static var json_dir := ""   # default: <godot project>/../assets/json
-static var _tables := {}    # kind -> records Array (cache)
+static var _tables := {}    # kind (or named_records file) -> records Array (cache)
 static var _base_counts := {}   # kind -> number of base rows (the DLC rows start there)
 
 # Kind of a global item id, or -1 for a negative id. Unidentified kinds are returned as their number.
@@ -83,6 +83,22 @@ static func table(k: int) -> Array:
 		_base_counts[k] = records.size()
 		_tables[k] = _with_dlc(k, records)
 	return _tables[k]
+
+# Records of a table file that belongs to no item kind (unionset), cached beside the kind tables. An empty result is not kept (read again next time).
+static func named_records(file: String) -> Array:
+	if not _tables.has(file):
+		var dir := json_dir if json_dir != "" else default_json_dir()
+		var f := FileAccess.open(dir.path_join(file + ".json"), FileAccess.READ)
+		if f == null:   # a game-side json copy made before the file joined the rebuild copy list: the root assets/json (godot/assets junction)
+			f = FileAccess.open(ProjectSettings.globalize_path("res://").path_join("../assets/json").path_join(file + ".json"), FileAccess.READ)
+		if f == null:
+			return []
+		var data: Variant = JSON.parse_string(f.get_as_text())
+		var records: Array = data.get("records", []) if data is Dictionary else []
+		if records.is_empty():
+			return records
+		_tables[file] = records
+	return _tables[file]
 
 # Rows of the base table of a kind; DLC rows follow at this index.
 static func base_count(k: int) -> int:

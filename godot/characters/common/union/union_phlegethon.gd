@@ -39,7 +39,7 @@ var _flicker := 0
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
 	super.setup(p_owner, p_partner, p_index, p_param, hard)
 	if owner_player != null:   # the host passes the body centre 0x82448730, not the feet
-		position = owner_player.target_point() if owner_player.has_method("target_point") else owner_player.position + Vector2(0.0, -20.0)
+		position = _spawn_point()
 	dir = 1.0 if param == 0 else -1.0   # ctor +0x174 = DAT_82102fdc (+1) / DAT_821030c8 (-1)
 	life_max = BUILD + HOLD + FADE      # own clock (~5.64 s), NOT o1a / 59.94
 	_seed = randi()

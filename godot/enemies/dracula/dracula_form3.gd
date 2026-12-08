@@ -77,7 +77,6 @@ var fader_rate := 0.0
 var fader_target := 0.0
 var death_t2 := 0.0
 var shake_hook: Callable = Callable()
-static var _com00_sf_ready := false
 var wing_l: DeathPart = null
 var wing_r: DeathPart = null
 var hand_l: DeathPart = null

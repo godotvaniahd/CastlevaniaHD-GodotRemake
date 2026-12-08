@@ -57,7 +57,7 @@ static func make(i: int) -> UnionObject:
 
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
 	owner_player = p_owner
-	partner = p_partner if p_partner != null and is_instance_valid(p_partner) and not bool(p_partner.get("dead")) else null
+	partner = p_partner if p_partner != null and is_instance_valid(p_partner) and not (p_partner is Player and (p_partner as Player).dead) else null
 	index = p_index
 	param = p_param
 	var pi := UnionTable.int_of(partner) if partner != null else -1.0
@@ -66,7 +66,7 @@ func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard 
 	flags = UnionTable.flags(index)
 	knock = UnionTable.knock(index)
 	life_max = UnionTable.duration(index)
-	walker = owner_player.get("attack") as CharacterAttack if owner_player != null else null
+	walker = (owner_player as Player).attack if owner_player is Player else null
 	position = owner_player.position if owner_player != null else Vector2.ZERO
 	name = "Union%d" % index
 
@@ -75,6 +75,14 @@ func _ready() -> void:
 
 func _owner_gone() -> bool:
 	return owner_player == null or not is_instance_valid(owner_player) or owner_player.get("removed") == true
+
+## The owner's body centre (0x82448730), where the host pushes every move; an owner without target_point() (tests): 20 px above its feet.
+func _spawn_point() -> Vector2:
+	return owner_player.target_point() if owner_player.has_method("target_point") else owner_player.position + Vector2(0.0, -20.0)
+
+## The owner's hit walk (null: no owner, or not a Player).
+func _owner_hit() -> StageHit:
+	return (owner_player as Player).hit if is_instance_valid(owner_player) and owner_player is Player else null
 
 ## World attack shapes of this frame (Rect2 / HitCircle / HitQuad). Placeholder for the unbuilt moves.
 func regions() -> Array:

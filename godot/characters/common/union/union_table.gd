@@ -34,8 +34,6 @@ const WAZA_VOICE := [0x12, 0x13, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1b]   # W
 const WEAPON_FLAG_TABLE := [0x20, 0x40, 0x80, 0x100, 0x200, 0x400, 0x800, 0x1000, 0, 0x2000, 0x4000, 0x8000]   # 0x821ca1e4 (ItemDef.WEAPON_FLAG_TABLE)
 const PLAYER_OWNER := 0x80000002      # 0x82533088: the builder starts from 0x80000000 | 2 for a player owner (attacks/art/README.md)
 
-static var _rows: Array = []
-
 ## ids outside 1..9 (Simon 10, Fuma 11) give Aura Blast on either side (CONFIRMED).
 static func pair_index(id_a: int, id_b: int) -> int:
 	if id_a < 1 or id_a > 9 or id_b < 1 or id_b > 9:
@@ -43,16 +41,7 @@ static func pair_index(id_a: int, id_b: int) -> int:
 	return int(PAIR[(id_a - 1) * 9 + (id_b - 1)])
 
 static func rows() -> Array:
-	if _rows.is_empty():
-		var dir := ItemCatalog.json_dir if ItemCatalog.json_dir != "" else ItemCatalog.default_json_dir()
-		var f := FileAccess.open(dir.path_join("unionset_named.json"), FileAccess.READ)
-		if f == null:   # a game-side json copy made before unionset joined the rebuild copy list: the root assets/json (godot/assets junction)
-			f = FileAccess.open(ProjectSettings.globalize_path("res://").path_join("../assets/json/unionset_named.json"), FileAccess.READ)
-		if f != null:
-			var data = JSON.parse_string(f.get_as_text())
-			if data is Dictionary:
-				_rows = data.get("records", [])
-	return _rows
+	return ItemCatalog.named_records("unionset_named")
 
 static func row(index: int) -> Dictionary:
 	var all := rows()
@@ -101,13 +90,12 @@ static func power(index: int, own_int: float, partner_int := -1.0, hard := false
 static func int_of(p: Object) -> float:
 	if p == null or not is_instance_valid(p):
 		return 0.0
-	var s = p.get("soul")
-	if s != null and s.has_method("intel"):
-		return float(s.intel())
-	var d = p.get("def")
-	return float(d.int_stat) if d != null else 5.0
+	var pl := p as Player
+	if pl != null and pl.soul != null:
+		return pl.soul.intel()
+	return float(pl.def.int_stat) if pl != null and pl.def != null else 5.0
 
 ## DLL vt+0x240 character id of a player (CharacterDef.char_id, Soma 1 .. Fuma 11).
 static func char_id(p: Object) -> int:
-	var d = p.get("def") if p != null else null
-	return int(d.char_id) if d != null else 1
+	var pl := p as Player
+	return pl.def.char_id if pl != null and pl.def != null else 1

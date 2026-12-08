@@ -31,7 +31,7 @@ static func step_angles(n: int) -> Array:
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
 	super.setup(p_owner, p_partner, p_index, p_param, hard)
 	if owner_player != null:   # the host's cast point 0x82448730
-		position = owner_player.target_point() if owner_player.has_method("target_point") else owner_player.position + Vector2(0.0, -20.0)
+		position = _spawn_point()
 	position.x += -POINT_X if param != 0 else POINT_X
 
 func _ready() -> void:
@@ -64,7 +64,7 @@ func _spawn_step(n: int) -> void:
 	for a in step_angles(n):
 		var r := UnionAuraBlast.Ray.new()
 		r.boss = owner_player
-		r.stage_hit = owner_player.get("hit") as StageHit if owner_player != null else null
+		r.stage_hit = _owner_hit()
 		r.angle = a
 		r.position = position
 		r.harmful = false

@@ -20,7 +20,7 @@ var hammer_done := {}
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
 	super.setup(p_owner, p_partner, p_index, p_param, hard)
 	if owner_player != null:   # the host passes the body centre 0x82448730, not the feet (like all unions)
-		position = owner_player.target_point() if owner_player.has_method("target_point") else owner_player.position + Vector2(0.0, -20.0)
+		position = _spawn_point()
 
 func _ready() -> void:
 	super._ready()
@@ -32,7 +32,7 @@ func _ready() -> void:
 	thor.atk = power
 	thor.flags = flags
 	thor.position = position + Vector2(0.0, -16.0)
-	var hit: StageHit = owner_player.get("hit") as StageHit if owner_player != null else null
+	var hit := _owner_hit()
 	if hit != null:
 		thor.is_solid = func(p: Vector2) -> bool: return hit.solid(int(floor(p.x)), int(floor(p.y)))
 	var parent := get_parent()

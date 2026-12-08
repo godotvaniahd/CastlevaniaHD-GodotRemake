@@ -79,7 +79,7 @@ func rec(slot: int) -> Dictionary:
 			"start_x": 0.0, "ready_seen": false}
 	return recs[slot]
 
-func player(slot: int) -> Node2D:
+func player(slot: int) -> Player:
 	return players[slot] if slot >= 0 and slot < players.size() and is_instance_valid(players[slot]) else null
 
 func slot_of(p: Node) -> int:
@@ -100,22 +100,20 @@ func step(dt: float) -> void:
 	_show_prompt(shown)
 
 # ---- body-rect anchor 0x82448998 (standing rect, + draw offset): (body box centre x, feet + rect bottom)
-static func anchor(p: Node2D) -> Vector2:
-	var d = p.get("def")
-	var r: Rect2 = d.body_box if d != null else Player.BODY_BOX
-	var off = p.get("draw_offset")
-	return p.position + Vector2(r.get_center().x, r.end.y) + (off if off is Vector2 else Vector2.ZERO)
+static func anchor(p: Player) -> Vector2:
+	var r: Rect2 = p.def.body_box if p.def != null else Player.BODY_BOX
+	return p.position + Vector2(r.get_center().x, r.end.y) + p.draw_offset
 
-static func in_range(a: Node2D, b: Node2D) -> bool:
+static func in_range(a: Player, b: Player) -> bool:
 	var d := (anchor(b) - anchor(a)).abs()
 	return d.x <= RANGE_X and d.y <= RANGE_Y
 
 # 0x82449450(p, 0, 0, 1): able to act (Player.exe_can_act)
-static func can_act(p: Node2D) -> bool:
-	return p != null and is_instance_valid(p) and (not p.has_method("exe_can_act") or p.exe_can_act())
+static func can_act(p: Player) -> bool:
+	return p != null and is_instance_valid(p) and p.exe_can_act()
 
-static func hurt(p: Node2D) -> bool:
-	return float(p.get("hurt_t")) > 0.0 or bool(p.get("knock")) or bool(p.get("dead")) or SkeletonForm.is_skeleton(p) or p.get("possessed_by") != null
+static func hurt(p: Player) -> bool:
+	return p.hurt_t > 0.0 or p.knock or p.dead or SkeletonForm.is_skeleton(p) or p.possessed_by != null
 
 func _clear(r: Dictionary) -> void:
 	r.partner = -1
@@ -133,7 +131,7 @@ func dispatch(slot: int, dt: float) -> int:
 		return -1
 	match int(r.state):
 		0:
-			if int(p.get("exe_state")) in TRIGGER_STATES:
+			if p.exe_state in TRIGGER_STATES:
 				return trigger(slot, dt)
 			_clear(r)
 		STANDBY:
@@ -201,8 +199,8 @@ func mp_ok(slot: int, partner: int, initiator: bool) -> bool:
 	var b := player(partner)
 	return a != null and b != null and _mp(a) >= c and _mp(b) >= c
 
-static func _mp(p: Node2D) -> float:
-	return float(p.mp_available()) if p.has_method("mp_available") else float(p.get("mp"))
+static func _mp(p: Player) -> float:
+	return p.mp_available()
 
 ## 0x8244fd40 index: A = the initiator on both consoles.
 func pair_of(slot: int, partner: int, initiator: bool) -> int:
@@ -219,8 +217,8 @@ func side_of(slot: int, partner: int, initiator: bool) -> int:
 	if a.position.x < b.position.x:
 		return 0
 	if initiator:
-		return 1 if int(a.get("facing")) < 0 else 0
-	return 0 if int(b.get("facing")) < 0 else 1
+		return 1 if a.facing < 0 else 0
+	return 0 if b.facing < 0 else 1
 
 static func facing_of_side(side: int) -> int:   # facing = side, exe facing 1 = left (FACTS: facing flag 0 = right)
 	return -1 if side == 1 else 1
@@ -265,7 +263,7 @@ func fill(slot: int) -> void:
 	r.cost = UnionTable.cost(int(r.index))
 
 # ---- DLL states 0x22 / 0x23 / 0x24 (Player._player_update calls this first; true = the state owns the frame)
-func player_update(p: Node2D, dt: float) -> bool:
+func player_update(p: Player, dt: float) -> bool:
 	var slot := slot_of(p)
 	if slot < 0:
 		return false
@@ -274,7 +272,7 @@ func player_update(p: Node2D, dt: float) -> bool:
 	if int(r.state) == 0:
 		if r.standby_req:
 			r.standby_req = false
-			if local and bool(p.get("on_ground")) and not hurt(p) and int(p.get("exe_state")) in TRIGGER_STATES:   # 0x830ac1e8: from idle only
+			if local and p.on_ground and not hurt(p) and p.exe_state in TRIGGER_STATES:   # 0x830ac1e8: from idle only
 				_enter_standby(slot, p)
 				return true
 		return false
@@ -284,7 +282,7 @@ func player_update(p: Node2D, dt: float) -> bool:
 				r.state = READY   # Enter 0x830a9df0
 				changed.emit(slot)
 				return _hold(p, dt)
-			if not bool(p.get("on_ground")):
+			if not p.on_ground:
 				_leave(slot, p, true)
 				return false
 			if hurt(p):
@@ -308,28 +306,27 @@ func player_update(p: Node2D, dt: float) -> bool:
 			return _move_update(slot, p, dt)
 	return false
 
-func _hold(p: Node2D, dt: float) -> bool:
+func _hold(p: Player, dt: float) -> bool:
 	p.vel = Vector2.ZERO
 	_publish_state(p)
-	if p.has_method("_regen_mp"):
-		p._regen_mp(dt)   # MP regenerates every frame while alive (Player._regen_mp)
+	p._regen_mp(dt)   # MP regenerates every frame while alive (Player._regen_mp)
 	return true
 
-func _publish_state(p: Node2D) -> void:   # DLL state vt+0x3c0 (copies' motion word, diffusionFloor)
+func _publish_state(p: Player) -> void:   # DLL state vt+0x3c0 (copies' motion word, diffusionFloor)
 	var s := int(rec(slot_of(p)).state)
 	if s != 0 and "exe_state" in p and int(p.exe_state) != s:
 		p.exe_prev_state = p.exe_state
 		p.exe_state = s
 
-func _any_press(p: Node2D) -> bool:   # pressed mask (old ^ new) & new != 0
-	if bool(p.get("use_script")):
+func _any_press(p: Player) -> bool:   # pressed mask (old ^ new) & new != 0
+	if p.use_script:
 		return false
 	for a in GameInput.PLAYER_ACTIONS:
 		if InputMap.has_action(a) and GameInput.just(a):
 			return true
 	return false
 
-func _enter_standby(slot: int, p: Node2D) -> void:
+func _enter_standby(slot: int, p: Player) -> void:
 	var r := rec(slot)
 	r.state = STANDBY
 	r.start_req = false
@@ -349,7 +346,7 @@ func _enter_standby(slot: int, p: Node2D) -> void:
 	SePlayer.voice(SePlayer.voice_prefix(p) + cue, p.position, p)
 	changed.emit(slot)
 
-func _stop(p: Node2D) -> void:
+func _stop(p: Player) -> void:
 	p.vel = Vector2.ZERO
 	if "dash_t" in p:
 		p.dash_t = -1.0
@@ -358,7 +355,7 @@ func _stop(p: Node2D) -> void:
 	if "turn_t" in p:
 		p.turn_t = 0.0
 
-func _leave(slot: int, p: Node2D, fall: bool) -> void:
+func _leave(slot: int, p: Player, fall: bool) -> void:
 	var r := rec(slot)
 	r.state = 0
 	r.start_req = false
@@ -366,13 +363,13 @@ func _leave(slot: int, p: Node2D, fall: bool) -> void:
 	r.sub = 0
 	r.ready_seen = false
 	_clear(r)
-	if fall and p.has_method("start_fall"):
+	if fall:
 		p.start_fall()
 	elif "cur_anim" in p:
 		p.cur_anim = ""   # idle picks its anim again
 	changed.emit(slot)
 
-func _enter_move(slot: int, p: Node2D) -> void:
+func _enter_move(slot: int, p: Player) -> void:
 	var r := rec(slot)
 	r.state = MOVE
 	r.sub = 1
@@ -380,26 +377,23 @@ func _enter_move(slot: int, p: Node2D) -> void:
 	r.start_x = p.position.x
 	r.countdown = float(r.duration)
 	if r.initiator:
-		if p.has_method("se"):
-			p.se(SE_START)
-		else:
-			SePlayer.play(SE_START, p.position)
+		p.se(SE_START)
 	p.facing = facing_of_side(int(r.side))
-	if slot in local_slots and p.has_method("spend_mp"):
+	if slot in local_slots:
 		p.spend_mp(float(r.cost))   # vt+0x94(-cost) when +0x22c == 1: each player pays on his own console
 	p._play_dll(ANIM_MOVE)
 	_publish_state(p)
 	started.emit(slot, int(r.index))
 	changed.emit(slot)
 
-func _move_update(slot: int, p: Node2D, dt: float) -> bool:
+func _move_update(slot: int, p: Player, dt: float) -> bool:
 	var r := rec(slot)
 	if int(r.req) == REQ_ABORT:
 		r.req = 0
 		r.countdown = 0.0
 		_leave(slot, p, false)
 		return false
-	if not bool(p.get("on_ground")):
+	if not p.on_ground:
 		r.countdown = 0.0
 		_leave(slot, p, true)
 		return false
@@ -433,13 +427,13 @@ func _move_update(slot: int, p: Node2D, dt: float) -> bool:
 			return false
 	return true
 
-func _set_x(p: Node2D, x: float) -> void:
+func _set_x(p: Player, x: float) -> void:
 	p.position.x = x
 	if "fx" in p:
 		p.fx = x
 
 ## Sub-step 3: 0x830ab720(index, kind 0xb, param, 0, 0, 0, 6) on the local instance only + voice WAZA by index.
-func _push(slot: int, p: Node2D) -> UnionObject:
+func _push(slot: int, p: Player) -> UnionObject:
 	var r := rec(slot)
 	var i := int(r.index)
 	var param := 0 if r.initiator else 1
@@ -459,7 +453,7 @@ func _push(slot: int, p: Node2D) -> UnionObject:
 	return obj
 
 ## The take_hit rule (INFERRED, header): true while the running state never enters the hurt states (0x23; 0x24 except Thousand Blades).
-func holds_hit(p: Node2D) -> bool:
+func holds_hit(p: Player) -> bool:
 	var slot := slot_of(p)
 	if slot < 0:
 		return false
