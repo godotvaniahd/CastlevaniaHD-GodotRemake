@@ -33,7 +33,9 @@ func update(dt: float, players: Array) -> void:   # called by StageObjects each 
 	var d := position - before
 	if d == Vector2.ZERO:
 		return
+	var top := rect().position.y
 	for p in riders:
 		p.fx += d.x
-		p.fy = rect().position.y if d.y != 0.0 else p.fy
+		if d.y != 0.0:   # feet on the surface row: a one-way top is row floor(top) (StageHit.oneway_floor), a solid box's first row inside it is ceil(top) (StageHit.solid); a fractional top (furiko bob) must not leave the feet a row above the box
+			p.fy = ceilf(top) if solid_kind() else top
 		p.position = Vector2(int(floor(p.fx)), int(floor(p.fy)))

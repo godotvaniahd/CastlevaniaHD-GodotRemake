@@ -1052,6 +1052,37 @@ func _lose_ground(x: int, y: int) -> int:
 	_air(Air.FALL)   # walked off a ledge: double jump still available
 	return y
 
+# Horizontal push-out (exe 0x82456EF8, run every frame after the vertical move; docs/gimmicks/furiko.md "Side contact"): the wall test 0x82455AD0
+# checks the right body edge first -> push left (0x82456280), else the left edge -> push right (0x82456668), at most 16 px per frame; the column
+# test covers tiles and solid room boxes (line probe mask 0x203) but not a box met only at the feet row. Godot runs it for solid movers only
+# (tiles never move into the body) on the body rows above the feet, the same rows as `_blocked`. INFERRED: when the push lands in a wall the exe
+# (0x82377470, unread) may push the other way; Godot tries the other side and stays put if both are blocked.
+const PUSH_MAX := 16
+func _mover_edge(col: int, y: int) -> bool:
+	var top := y + int(col_box().position.y)
+	var yy := y - 1
+	while yy > top:
+		if hit.mover_solid(col, yy):
+			return true
+		yy -= 8
+	return hit.mover_solid(col, top)
+
+func _mover_push_out(x: int, y: int) -> int:
+	if hit == null or hit.movers.is_empty() or dead:
+		return x
+	var b := col_box()
+	var r := _mover_edge(x + int(b.end.x), y)
+	if not r and not _mover_edge(x + int(b.position.x), y):
+		return x
+	var order := [-1, 1] if r else [1, -1]
+	for s in order:
+		var k := 1
+		while k < PUSH_MAX and _mover_edge(x + s * k + int(b.end.x if s < 0 else b.position.x), y):
+			k += 1
+		if k == PUSH_MAX or not _blocked(x + s * k, y):   # deeper than 16 px: the 16 px step anyway (exe clamp -0x10), the rest next frame
+			return x + s * k
+	return x
+
 func _floor_below(x: int, y: int, check_oneway: bool) -> bool:  # support directly under feet row y
 	var b := col_box()
 	for dx in [int(b.position.x), 0, int(b.end.x)]:   # the same edge columns as _blocked: an inset probe let an edge resting on a ledge's last column fall past it into the ledge (bug report 2026-12-01)
@@ -1502,6 +1533,10 @@ func _player_update(delta: float) -> void:
 	jump_held = raw_jump
 	var pull_x := pull_acc.x
 	pull_acc = Vector2.ZERO
+	var px := _mover_push_out(x, y)   # a solid mover that moved into the body (furiko bob ...) pushes it out (0x82456EF8)
+	if px != x:
+		fx += px - x
+		x = px
 	var target := fx + vx + pull_x
 	if on_ground and int(floor(target)) == x:   # no horizontal move: the exe still runs the body once with step 0
 		y = _ground_follow(x, x, y)
