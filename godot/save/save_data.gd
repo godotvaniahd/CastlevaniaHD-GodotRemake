@@ -102,6 +102,9 @@ static func import_bytes(b: PackedByteArray) -> bool:
 	_current = s
 	save_exists = true
 	Controls.apply_pad(s)
+	var last := s.block[O_LAST_CHAR]   # the imported save's last character, as boot() picks it (its start equipment is set)
+	if last >= 1 and last <= CHARS:
+		sel_char = last
 	return true
 
 static func write_current() -> bool:
@@ -109,10 +112,13 @@ static func write_current() -> bool:
 
 # Reset Save (ours, QoL, V 2026-12-08; Help & Options > Settings, all builds): wipe to a fresh new game and persist, the
 # same current/pad/write path as import_bytes. Returns whether the file was written (the in-memory save is reset either way).
+# The selected character goes back to the fresh save's last character (Soma), as boot() does: the one picked before
+# has no start-equipment flag in the fresh block, and the lobby would otherwise send it into a stage with nothing equipped.
 static func reset_save() -> bool:
 	var s := new_game()
 	_current = s
 	save_exists = true
+	sel_char = s.block[O_LAST_CHAR]
 	Controls.apply_pad(s)
 	return s.write_file(path)
 

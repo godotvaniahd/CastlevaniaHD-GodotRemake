@@ -20,9 +20,12 @@ func _init() -> void:
 
 	# --- reset_save(): fresh new game, current replaced, file written
 	SaveData.set_current(_dirty())
+	SaveData.current().init_character(2, ItemCatalog.START_EQUIPMENT["Alucard"])
+	SaveData.sel_char = 2   # Alucard was the selected character before the reset
 	var ok := SaveData.reset_save()
 	th.check("reset_save() wrote the file", ok)
 	var s := SaveData.current()
+	th.check_eq("selection back to Soma (Alucard has no start equipment on the fresh save)", [SaveData.sel_char, s.char_initialized(2)], [SaveData.SOMA, false])
 	th.check("current is the fresh save", s.gold() == 0 and s.count(2000) == 0 and not s.cleared(1, false))
 	th.check("settings back to defaults (button 0 = 2, volumes 100)", s.byte_at(SaveData.O_BUTTONS) == 2 and s.byte_at(SaveData.O_VOLUMES) == 100)
 	th.check("Soma start equipment restored (Skeleton soul level 1)", s.count(1674) == 1 and s.char_initialized(1))

@@ -503,6 +503,9 @@ func _start() -> void:
 		_msg = MenuPopup.ask(root, "This chapter is not available yet.", list, true, LobbyPopup.TYPE_BACK)   # ours (no such chapter in the exe); the trial notice's type 3
 		return
 	SaveData.sel_hard = SaveData.sel_hard and SaveData.current().hard_unlocked()
+	# the start equipment of a character never confirmed on this save (0x82224dd0 runs on every character select in the
+	# exe; here the colour popup does it, so a character still selected from before a Reset / Import Save gets it now)
+	SaveData.current().init_character(SaveData.sel_char, _start_equipment(SaveData.sel_char))
 	if LevelRegistry.has_records(ch):
 		SaveData.current().set_byte_at(SaveData.O_LAST_STAGE, ch)   # a save byte: chapters 1..SaveData.CHAPTERS only
 	SaveData.current().set_byte_at(SaveData.O_LAST_CHAR, SaveData.sel_char)

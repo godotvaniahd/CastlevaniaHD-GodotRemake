@@ -104,4 +104,11 @@ func _init() -> void:
 	SaveData.sel_chapter = 1
 	lob._start()
 	th.check_eq("chapter 1 starts", started[0], 1)
+	var fresh := SaveData.new_game()   # a character still selected from before a Reset Save: not initialized on the fresh save
+	SaveData.set_current(fresh)
+	SaveData.sel_char = 2
+	lob._start()
+	th.check_eq("start gives a never-confirmed character its start equipment", [fresh.char_initialized(2), fresh.equip(2, 1)],
+			[true, ItemCatalog.START_EQUIPMENT["Alucard"].get(1, 0)])
+	SaveData.set_current(cur)
 	th.finish()
