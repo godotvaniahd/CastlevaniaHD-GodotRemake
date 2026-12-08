@@ -120,8 +120,12 @@ func _input(e: InputEvent) -> void:
 	if has_popup():   # the flat popup above the book takes the input (its list listens in the main viewport); the page gets none
 		return
 	vp.push_input(e, false)
+	# push_input can run a handler that closes this frame (confirm / back -> go() / queue_free) within the call, after
+	# which get_viewport() is null -- guard it, else "set_input_as_handled on a null value" floods. (V 2026-12-08)
 	if vp.is_input_handled():
-		get_viewport().set_input_as_handled()
+		var mv := get_viewport()
+		if mv != null:
+			mv.set_input_as_handled()
 
 func has_popup() -> bool:
 	for c in get_children():

@@ -153,16 +153,23 @@ func _spread_graph() -> void:
 	th.check_eq("RB steps forward", got, [1])
 	th.check_eq("the owner re-opened the page on the next known spread", (c.spread as MonsterEntryPage).left, 6)
 	th.check_eq("the old spread is gone, the new one has a previous", [sp.is_queued_for_deletion(), (c.spread as MonsterEntryPage).prev_left], [true, 0])
-	# RB through the real input path: handle() detaches this list in the same call (opens the next spread, frees the old),
-	# so get_viewport() is null right after -- it must not crash (V 2026-12-08, menu_list.gd:305). Spread is at left 6, next 8.
+	# RB through the REAL top-level input path (MenuFrame._input -> vp.push_input): the pushed event runs the list handler,
+	# which steps the spread and frees THIS frame within the call, so back in _input get_viewport() is null -- it must not
+	# crash ("set_input_as_handled on a null value", V 2026-12-08, menu_frame.gd:_input). Spread is at left 6, next 8.
 	var sp6 := c.spread as MonsterEntryPage
 	sp6.age = 1.0
 	var rb := InputEventAction.new()
 	rb.action = "menu_rb"
 	rb.pressed = true
-	sp6.list._unhandled_input(rb)
+	sp6._input(rb)
 	await process_frame
-	th.check_eq("RB via _unhandled_input steps to the next spread with no null-viewport crash", (c.spread as MonsterEntryPage).left, 8)
+	th.check_eq("RB via the frame _input steps to the next spread with no null-viewport crash", (c.spread as MonsterEntryPage).left, 8)
+	# and once more from the last spread (8): RB finds no neighbour, nothing is freed, still no crash
+	var sp8 := c.spread as MonsterEntryPage
+	sp8.age = 1.0
+	sp8._input(rb)
+	await process_frame
+	th.check_eq("RB on the last spread does nothing and does not crash", (c.spread as MonsterEntryPage).left, 8)
 	c.queue_free()
 	await process_frame
 
