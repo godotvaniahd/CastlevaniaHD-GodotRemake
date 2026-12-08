@@ -248,6 +248,7 @@ func _go() -> void:
 	_aura(a, w, e)
 	_thunder(a, w, e)
 	_cocytus(a, w, e)
+	_bloody(a, w, e)
 	await _blades(a, w, e, dc)
 	var own := Node2D.new()   # a stand-alone owner (freeing a stage player would leave the gimmicks pointing at it)
 	own.position = a.position
@@ -472,6 +473,65 @@ func _cocytus(a: Player, w: CharacterAttack, e: Dummy) -> void:
 		guard += 1
 	th.check("Cocytus: ends by its own clock (rise + field + fade), not o1a", u.dead and u.life >= u.life_max)
 	th.check("Cocytus: object freed", u.is_queued_for_deletion())
+	lvl.queue_free()
+
+## Bloody Cross (docs/attacks/union/bloody-cross.md): PS3 Shot_BloodyCross, NOT a status-ailment move. Body-centre Grand Cross (vertical + horizontal bars = the hit region),
+## own 3-phase clock grow 0.5 + hold 3.0 + fade 0.2 = ~3.7 s (NOT o1a / 59.94 = 3.5 s), shared key 0x20, no own SE; a per-enemy crimson cross burst on each new hit.
+func _bloody(a: Player, w: CharacterAttack, e: Dummy) -> void:
+	SePlayer.played.clear()
+	var lvl := Node2D.new()
+	root.add_child(lvl)
+	var u := UnionObject.make(UnionTable.BLOODY_CROSS) as UnionBloodyCross
+	th.check("Bloody Cross: the factory makes UnionBloodyCross", u != null)
+	u.setup(a, null, UnionTable.BLOODY_CROSS, 0)
+	th.check("Bloody Cross: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
+	th.check("Bloody Cross: own clock grow 0.5 + hold 3.0 + fade 0.2 = ~3.7 s, not o1a / 59.94 = 3.5 s", absf(u.life_max - (UnionBloodyCross.GROW + UnionBloodyCross.HOLD + UnionBloodyCross.FADE)) < 1e-6 and u.life_max > UnionTable.duration(1))
+	th.check("Bloody Cross: not breakable (flags 0x80020022 = player | o0c bit0 0x20 | 0x20000 (o08 < 0); no bit 3 / 8)", UnionTable.flags(1) == (0x80000002 | 0x20 | 0x20000) and (UnionTable.flags(1) & 8) == 0, "%x" % UnionTable.flags(1))
+	lvl.add_child(u)
+	u.set_physics_process(false)
+	# an enemy on the vertical bar, above the body centre (hurt box centre pos + (0,-16))
+	e.position = u.position + Vector2(0, -40 + 16)
+	e.hits = 0
+	w.enemies = [e]
+	u.rehit_list.clear()
+	u.done.clear()
+	# grow phase: the cross forms and the region grows
+	u.step(DT)
+	th.check("Bloody Cross: a Grand Cross region (vertical + horizontal bars) once it grows", u.regions().size() == 2 and u.regions().all(func(r): return r is Rect2))
+	var frames := 1
+	while u.phase == 0 and frames < 60:
+		u.step(DT)
+		frames += 1
+	th.check("Bloody Cross: grow -> hold after ~0.5 s", u.phase == 1 and absf(frames * DT - UnionBloodyCross.GROW) < 0.05, "%.3f s" % (frames * DT))
+	# hit with the union power and flags, once per re-hit time, and a per-enemy burst spawned
+	e.hits = 0
+	u.rehit_list.clear()
+	u.done.clear()
+	u.bursts.clear()
+	u.step(DT)
+	th.check("Bloody Cross: hits with the union power and flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(1, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(1), "%d" % e.hits)
+	th.check("Bloody Cross: a crimson cross burst spawns on the struck enemy (the 0x8253D6D0 sub-object)", u.bursts.size() == 1)
+	var n := int(UnionTable.rehit(1) / DT)
+	var before := e.hits
+	for _i in n - 2:
+		u.step(DT)
+	th.check("Bloody Cross: re-hit o18 / 59.94 = 0.834 s (no second hit inside it)", e.hits == before, "%d" % e.hits)
+	for _i in 4:
+		u.step(DT)
+	th.check("Bloody Cross: hits again after the re-hit time", e.hits == before + 1)
+	# hold -> fade -> dead by the own clock; the region ends in the fade
+	var guard := 0
+	while u.phase < 2 and guard < 400:
+		u.step(DT)
+		guard += 1
+	th.check("Bloody Cross: the region ends in the fade (no box)", u.regions().is_empty())
+	th.check("Bloody Cross: still alive after the o1a / 59.94 lock (own clock outlasts it)", not u.dead and u.life > UnionTable.duration(1))
+	guard = 0
+	while not u.dead and guard < 120:
+		u.step(DT)
+		guard += 1
+	th.check("Bloody Cross: ends by its own clock (grow + hold + fade), not o1a", u.dead and u.life >= u.life_max)
+	th.check("Bloody Cross: object freed", u.is_queued_for_deletion())
 	lvl.queue_free()
 
 ## Thousand Blades (docs/attacks/union/thousand-blades.md): body-centre spawner, 50 knives over ~2.0 s (interval 0.04 s), throw side = param (0 +x / 1 -x),
