@@ -220,6 +220,8 @@ func die(hit_type: int) -> void:
 		ailments.clear_at_death()
 	dead = true
 	down = false
+	if _is_local():
+		ErrorLog.event("death", "hit type %d" % hit_type)
 	hurt_t = 0.0
 	knock = false; knock_vx = 0.0
 	slide_t = -1.0; dash_t = -1.0; land = 0

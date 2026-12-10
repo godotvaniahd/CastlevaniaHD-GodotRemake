@@ -29,6 +29,10 @@ window/stretch/mode="canvas_items"
 
 project/assembly_name="ReCastlevaniaHD"
 
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/build_stamp/plugin.cfg")
+
 [rendering]
 
 textures/canvas_textures/default_texture_filter=0

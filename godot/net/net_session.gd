@@ -1221,6 +1221,7 @@ func _on_lost() -> void:
 			refused.emit("unreachable")
 		return
 	print("net: connection to the host lost")
+	ErrorLog.event("net", "connection to the host lost")
 	net.close()
 	players = []   # nothing more to send; puppets stay as they were
 	if session != null:

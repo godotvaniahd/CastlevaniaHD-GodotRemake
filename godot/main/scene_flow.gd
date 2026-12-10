@@ -15,6 +15,7 @@ const MUSIC_STOP_MS := 200
 var menu_music := MenuMusic.new()   # the book's menu music manager (select per page, shared-widgets.md section 9)
 
 func _ready() -> void:
+	ErrorLog.install(self)   # error files + general log (ours, QoL; debug/error_log.gd); skipped on headless runs
 	add_child(menu_music)
 	GameInput.setup()
 	MenuInput.setup()
@@ -40,6 +41,10 @@ func go(scene: String, args := {}) -> void:
 		stage.queue_free()
 		stage = null
 	current_name = scene
+	ErrorLog.set_context({"scene": scene})
+	if scene != "loading" and scene != "chapter":
+		ErrorLog.set_context({"stage": "", "char": "", "mode": "", "np": "", "hard": ""})   # stage context only while a stage is up
+	ErrorLog.event("scene", scene)
 	match scene:
 		"logos":
 			var l := LogoScene.new()
@@ -131,6 +136,7 @@ func _online_host(settings: Dictionary, m: OnlineMenu) -> void:
 		m.show_notice("Unable to create the team.")   # ours: the port is in use / cannot be opened (INFERRED text)
 		return
 	net = n
+	ErrorLog.event("net", "host team")
 	go("online_lobby")
 
 func _online_join(ip: String, port: int, m: OnlineMenu) -> void:
@@ -140,6 +146,7 @@ func _online_join(ip: String, port: int, m: OnlineMenu) -> void:
 		m.show_notice(NetSession.reason_text("unreachable"))
 		return
 	net = n
+	ErrorLog.event("net", "join by address")
 	m.set_busy("Searching for the team...")
 	n.refused.connect(_join_refused.bind(m), CONNECT_ONE_SHOT)
 	n.roster_changed.connect(_join_welcomed.bind(n, m, ip, port))
@@ -179,6 +186,7 @@ func _join_welcomed(n: NetSession, m: OnlineMenu, ip: String, port: int) -> void
 		go("online_lobby", {"invite": "%s:%d" % [ip, port] if ip != "" else "Internet play"})
 
 func _team_left(kind: String) -> void:   # host disband -> Create a Team; client leave / team lost -> Co-op Mode (Match Setup) (exe 0xe / 0xf)
+	ErrorLog.event("net", "team left: " + kind)
 	match kind:
 		"host": go("online", {"page": OnlineMenu.Page.CREATE, "graceful": true, "back": true})
 		"client": go("online", {"page": OnlineMenu.Page.MATCH, "graceful": true, "back": true})
@@ -218,6 +226,7 @@ func _chapter_page() -> ChapterPage:
 
 # the session is lost while a book page other than the lobby pages is open (Loading here; Results in main.gd): the exe task opens page 0x2b (MN-network-error-1)
 func _net_lost(reason: String) -> void:
+	ErrorLog.event("net", "lost: " + reason)
 	if current_name == "loading" or current_name == "chapter":
 		go("network_error", {"text": NetSession.reason_text(reason)})
 

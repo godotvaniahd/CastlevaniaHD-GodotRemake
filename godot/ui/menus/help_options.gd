@@ -37,6 +37,9 @@ const WEB_ROWS := [
 	{"id": "export_save", "text": "Export Save", "hint": "Download your save file as a backup.", "no_check": true},
 	{"id": "import_save", "text": "Import Save", "hint": "Load a save file you exported. Replaces your current save.", "no_check": true},
 ]
+# Ours (QoL, DECISIONS.md "Error logs"): all builds. Web downloads every error file + the game log as one text file; desktop opens the folder.
+const LOG_ROW_WEB := {"id": "error_logs", "text": "Export Error Logs", "hint": "Download the game's error logs to attach to a bug report.", "no_check": true}
+const LOG_ROW_DESKTOP := {"id": "error_logs", "text": "Open Error Logs", "hint": "Open the folder with the game's error logs to attach to a bug report.", "no_check": true}
 # Ours (QoL, V 2026-12-08): wipe the save to a fresh new game (progress AND settings). All builds, last in the Settings list; confirmed first.
 const RESET_ROW := {"id": "reset_save", "text": "Reset Save", "hint": "Erase all save data and start over.", "no_check": true}
 const K := 2.0 / 3.0
@@ -98,6 +101,7 @@ func _enter(m: Mode, row := 0) -> void:
 	if m == Mode.SETTINGS:
 		if web_build:
 			rows.append_array(WEB_ROWS.duplicate(true))
+		rows.append((LOG_ROW_WEB if web_build else LOG_ROW_DESKTOP).duplicate(true))
 		rows.append(RESET_ROW.duplicate(true))
 	set_rows(rows)
 	list.index = row
@@ -125,6 +129,9 @@ func _on_confirm(i: int) -> void:
 			WebSave.export_save()
 			_show_message("Save file downloaded.")
 		"import_save": _import_save()
+		"error_logs":
+			ErrorLog.export_logs()
+			_show_message("Error logs downloaded." if web_build else "Error log folder opened.")
 		"reset_save": _confirm_reset()
 
 # Reset Save: a Yes / No card (LobbyPopup) first, since the wipe cannot be undone; the list waits until it is answered.

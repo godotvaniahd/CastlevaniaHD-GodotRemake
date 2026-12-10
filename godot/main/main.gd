@@ -47,6 +47,7 @@ func _exit_tree() -> void:
 	SePlayer.stop_loops()   # looping SE of objects freed with the stage (they live under the root host)
 	SaveData.damage_hook = Callable()   # Survival: a lambda of the freed StageSession (the same static-lambda pattern as time_left_fn above)
 	Telemetry.stage_left()   # web demo stats: heartbeats stop (net/telemetry.gd)
+	ErrorLog.event("stage end", stage_id)
 
 func _load_stage() -> void:
 	SePlayer.stop_loops()   # a reload frees the old stage's objects without their own stop
@@ -68,7 +69,10 @@ func _load_stage() -> void:
 	var ld := StageLoader.new()   # stage/stage_loader.gd: the one builder for every stage and player count
 	var hard: bool = net.stage_hard() if net != null else SaveData.sel_hard   # StageObjects passes it to every enemy's setup
 	ld.build(self, stage_id, specs, local, hard)
-	Telemetry.stage_started(Telemetry.stage_info(int(specs[local].char), stage_id, StageSession.play_mode, specs.size()))   # web demo stats only (net/telemetry.gd)
+	var info := Telemetry.stage_info(int(specs[local].char), stage_id, StageSession.play_mode, specs.size())
+	Telemetry.stage_started(info)   # web demo stats only (net/telemetry.gd)
+	ErrorLog.set_context({"stage": info.ch, "char": info.char, "mode": info.mode, "np": info.np, "hard": hard})   # error log (debug/error_log.gd)
+	ErrorLog.event("stage start", "%s %s %s np=%d%s" % [info.ch, info.char, info.mode, info.np, " hard" if hard else ""])
 	hit = ld.hit
 	objs = ld.objs
 	cam = ld.cam

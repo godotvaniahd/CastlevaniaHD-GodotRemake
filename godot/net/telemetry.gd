@@ -91,6 +91,10 @@ static func _on_beat() -> void:
 static func _url() -> String:
 	return OnlineConfig.api_base() + PATH
 
+# The same id for the error reports (debug/error_log.gd), so a report can be matched to a play.
+static func browser_id() -> String:
+	return _web_pid()
+
 # The persistent browser id: read from localStorage, or a new one stored there (no storage: a fresh id each page).
 static func _web_pid() -> String:
 	var fresh := new_id()
