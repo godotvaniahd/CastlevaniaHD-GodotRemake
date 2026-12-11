@@ -14,7 +14,8 @@
 # Rule 9 (CLAUDE.md): BREAKABLE where the DLL's attack slot pops it: forms 0, 1, 5 and forms 3 / 4 after their first bounce (spec flags 0x4000010a / 0x4000100a / 0x4000900a / 0x400040aa
 # have bit 3); form 2 (flags 0x400040aa) and the form 0 companion (flags 0x40000042, bit 3 clear) are NOT breakable.
 # INFERRED (host unread): the pop anim list (current list, anim 5), the part vector of form 2 drawn like vector A, sin / cos assignment of the two helpers, the frame box = box 0 of the shown
-# frame, y up = negative, damage = the record power, host life 5 s.
+# frame, y up = negative, damage = the record power. The spec's int word 14 (5) is the DRAW LAYER (host 0x82485f88 stores it at shell +0x154 and hands it to every part), NOT a lifetime:
+# the shot lives by its own clock (5 s forms 0 / 1 / 2, 10 s forms 3 / 4 / 5), a hit or a bounce limit (PS3-dll-ryukotsu-1).
 class_name DllShotFumaRyukotsu extends DllShotBase
 const DIRS := [
 	"res://assets/enemies_dlc/03/dll_ryukotsu/ryukotsu",
@@ -39,8 +40,6 @@ var bounces := 0
 var state := 0                # +0x318: 0 flying, 1 pop
 var clock := 0.0
 var life := 5.0
-var host_life := 5.0
-var host_t := 0.0
 var dir := 1.0
 var vel := Vector2.ZERO
 var atk := 0.0
@@ -59,13 +58,12 @@ var _fx_done := false
 var _popping := false
 var _contact := [false, false, false, false]   # +0x234 bottom, +0x238 top, +0x23c left, +0x240 right
 
-# spec: {pos, mode, flags, power, face_left, life}
+# spec: {pos, mode, flags, power, face_left}
 static func make(spec: Dictionary, p_rng: RandomNumberGenerator = null) -> DllShotFumaRyukotsu:
 	var s := DllShotFumaRyukotsu.new()
 	s.position = spec.get("pos", Vector2.ZERO)
 	s.atk = float(spec.get("power", 0.0))
 	s.flags = int(spec.get("flags", 0x4000010a))
-	s.host_life = float(spec.get("life", 5.0))
 	s.rng = p_rng
 	s.dir = -1.0 if bool(spec.get("face_left", false)) else 1.0
 	s._init_word(int(spec.get("mode", 0)))
@@ -116,7 +114,7 @@ func _ready() -> void:
 
 func _companion() -> void:   # form 0: one record {0xb, 4, word 1, flags 0x40000042} at (x - dir x 4, y)
 	companions += 1
-	var c := DllShotFumaRyukotsu.make({"pos": position + Vector2(-dir * COMPANION_OFS, 0.0), "mode": 1, "flags": 0x40000042, "power": atk, "face_left": dir < 0.0, "life": host_life}, rng)
+	var c := DllShotFumaRyukotsu.make({"pos": position + Vector2(-dir * COMPANION_OFS, 0.0), "mode": 1, "flags": 0x40000042, "power": atk, "face_left": dir < 0.0}, rng)
 	c.is_solid = is_solid
 	c.spawn_shot = spawn_shot
 	if spawn_shot.is_valid():
@@ -207,10 +205,6 @@ func _physics_process(dt: float) -> void:
 	_build()
 	if dead:
 		queue_free()
-		return
-	host_t += dt
-	if host_life > 0.0 and host_t >= host_life:
-		_remove()
 		return
 	position += vel * dt   # AT-P3-3: base tick 0x824823a0 first (old v); the probes read the moved position, then the DLL update (incl. the bounce mover), then one tile test
 	_probe_contacts()

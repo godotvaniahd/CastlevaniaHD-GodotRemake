@@ -53,10 +53,14 @@ func _init() -> void:
 	th.check("attack: take_player_hit bursts it", not b.harmful and r == 0.0)
 	_step(b, 1)
 	th.check("broken spear freed", b.dead)
-	# spec life 5 s removes a stray shot (nothing solid, flying away)
-	var f := _spawn({"pos": Vector2.ZERO, "flags": 0x4000010a, "power": 1.0, "life": 0.5})
-	_step(f, 40)
-	th.check("spec life 0.5 s removes it", f.dead)
+	# the spec's int word 14 (5) is the draw layer, not a life (PS3-dll-ryukotsu-1): a stray shot (nothing solid) flies past 5 s and ends by its own 300 s clock
+	var f := _spawn({"pos": Vector2.ZERO, "flags": 0x4000010a, "power": 1.0})
+	_step(f, 360)
+	th.check("stray spear alive at 6 s (no host cap)", not f.dead and f.state == 0)
+	_step(f, 17640 - 1)
+	th.check("still alive just before 300 s", not f.dead)
+	_step(f, 10)
+	th.check("burst by its own 300 s clock: one puff, removed", f.dead and f.puffs == 1, "%.2f" % f.life)
 	# the puff effect frees itself
 	var holder := Node2D.new()
 	root.add_child(holder)

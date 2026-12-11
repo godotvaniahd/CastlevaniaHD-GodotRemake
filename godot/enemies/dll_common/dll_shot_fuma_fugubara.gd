@@ -10,7 +10,7 @@
 #   2 crawl: vx = dir x 80 along the floor. Wall probe on the motion side (right for dir >= 0, left otherwise) -> burst. Ground probe (x, y + 12) finds nothing -> v.x = 0, state 1 (falls
 #      off ledges); else y = surface - 4 (follows slopes, steps).
 #   burst (any of: wall, life over, player contact / attack slot): v = 0, vt+0x19c(0) = hit box off, pending flag; the next update -> state 3: part hidden, probes off; then state 4 -> removed (vt+0x158).
-#   Life: timer > 3.0 s in states < 3 -> burst. Host life 5 s.
+#   Life: timer > 3.0 s (+ 0.25 s per soul rank for Soma's soul) in states < 3 -> burst. The spec int word 14 (5) is the draw layer, NOT a life (host 0x82485f88; PS3-dll-ryukotsu-1).
 # Player contact (vt+0x40) and attack (vt+0x48) run the same burst handler; the descriptor flags 0x42 / record flags 0x40000042 have bit 3 clear, so the host never routes an attack to it:
 # NOT BREAKABLE by the player's attacks (CLAUDE.md rule 9), it only bursts on contact. INFERRED (host unread): ground probe result = "solid at the probe point, surface = top of the solid column above",
 # the hit box = box 0 of the shown frame, the pending flag clears one update later.
@@ -27,9 +27,7 @@ const ANIM_MOVE := "a002"
 
 var state := 0
 var timer := 0.0
-var host_life := 5.0
 var life_s := LIFE            # 3 + 0.25 rank s (rank = soul level - 1 for the player soul, SO-B2-D1b)
-var host_t := 0.0
 var dir := 1.0
 var vel := Vector2.ZERO
 var atk := 0.0
@@ -45,13 +43,12 @@ var spr: AnimatedSprite2D = null
 var _sf: SpriteFrames = null
 var _mirror := false
 
-# spec: {pos, vel, flags, power, face_left, life}
+# spec: {pos, vel, flags, power, face_left}
 static func make(spec: Dictionary) -> DllShotFumaFugubara:
 	var s := DllShotFumaFugubara.new()
 	s.position = spec.get("pos", Vector2.ZERO)
 	s.flags = int(spec.get("flags", 0x40000042))
 	s.atk = float(spec.get("power", 0.0))
-	s.host_life = float(spec.get("life", 5.0))
 	s.dir = -1.0 if bool(spec.get("face_left", false)) else 1.0   # Init 0x84f11ac0: [+0x21c] == 0 -> +1 else -1
 	s._mirror = s.dir >= 0.0                                       # part flip 2
 	s.vel = Vector2.ZERO
@@ -154,10 +151,6 @@ func _physics_process(dt: float) -> void:
 	if dead:
 		return
 	_build()
-	host_t += dt
-	if host_life > 0.0 and host_t >= host_life:
-		_remove()
-		return
 	_move(dt)   # DLC shot frame order (souls pass 7): the base tick 0x824823a0 moves by the previous update's v BEFORE the DLL update
 	_update(dt)
 

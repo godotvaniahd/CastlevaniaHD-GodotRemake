@@ -86,10 +86,10 @@ func _init() -> void:
 		n += 1
 	th.check("tile contact pops it in front of the wall", w.burst_flag and w.position.x < 160.0, str(w.position))
 	wall_x = 1.0e9
-	# spec life
-	var f := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0), "flags": 0x4000000a, "power": 1.0, "life": 0.5})
-	_step(f, 40)
-	th.check("spec life 0.5 s removes it", f.dead)
+	# the spec's int word 14 (5) is the draw layer, not a life (PS3-dll-ryukotsu-1): no early removal, the orb lives to its own 3 s clock
+	var f := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0), "flags": 0x4000000a, "power": 1.0})
+	_step(f, 170)
+	th.check("orb alive at 2.8 s", not f.dead and f.state == 0)
 	# frees with its owner node
 	var stage := Node2D.new()
 	root.add_child(stage)

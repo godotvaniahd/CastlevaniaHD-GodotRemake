@@ -1,5 +1,5 @@
 # DLL shot (type 0xb, id 2) = `dllshotPSberriganshot` (Lord_of_Flies/dll/shot, base 0x84b80000; docs/enemies/DLL_PSberrigan.md "Shots", docs/DLC_ENEMIES.md "Shot (0xb, 2)"),
-# thrown by DLL_PSberrigan (spec {pos (x + dir x 72, y - 7), facing flag, power ATK x 1.2, flags 0x4000010a, life 5 s}). Decompile re/dllshotPSberriganshot_decompiled.c.
+# thrown by DLL_PSberrigan (spec {pos (x + dir x 72, y - 7), facing flag, power ATK x 1.2, flags 0x4000010a, int word 14 = 5 = the draw layer, not a life}). Decompile re/dllshotPSberriganshot_decompiled.c.
 # Sprite list 0 = data/enemy/DLL_PSberrigan/p_beriga.opd (the knight's own OPD): part 0 = vt+0x2cc(0xf, 1, 0) = anim 0xf (the spear picture, looped), flip 2 (mirrored) when dir >= 0
 # (the art faces left), layer 5, one box of the frame. Vtable 0x84b81d38: Init vt+0x10 0x84b91b88, Update vt+0x24 0x84b91d08, ONE handler 0x84b91e40 in the contact slots vt+0x38
 # (tile) / vt+0x40 (player contact) / vt+0x44 / vt+0x48 (player attack): vt+0x19c(0) (hit box off), state 1.
@@ -9,7 +9,7 @@
 # Rule 9 (CLAUDE.md): BREAKABLE. Evidence: spec flags 0x4000010a have bit 3 (8) set, and the DLL binds its burst handler to vt+0x48 (the player-attack slot, the slot the breakable Fuma
 # fragments use) as well as the tile / contact slots. A broken spear bursts like a contact (one puff, SE 0x37).
 # INFERRED (host unread): the puff anim (6 + rand) and the record type 1 = p_com00 as in the knight's own death code; tile contact = burst at the first solid sample of the move; the
-# host life 5 s removes the shot silently; power -> contact damage `atk`.
+# (no host life: the 300 s clock, a contact or a tile ends it; PS3-dll-ryukotsu-1); power -> contact damage `atk`.
 class_name DllShotPsBerrigan extends DllShotBase
 const DIR := "res://assets/enemies_dlc/01/dll_psberrigan/beriga"
 const ANIM := "a015"          # beriga anim 0xf (the spear)
@@ -24,8 +24,6 @@ var flags := 0x4000010a       # spec word 10: bit 3 = breakable by the player's 
 var dir := 1.0
 var state := 0                # +0x318: 0 flying, 1 burst
 var life := 0.0
-var host_life := 5.0
-var host_t := 0.0
 var is_solid: Callable = Callable()
 var spawn_shot: Callable = Callable()
 var rng: RandomNumberGenerator = null
@@ -34,13 +32,12 @@ var puffs := 0                # effect records pushed by the burst (1)
 var _sf: SpriteFrames
 var _played_se := false
 
-# spec: {pos, flags, power, face_left, life}
+# spec: {pos, flags, power, face_left}
 static func make(spec: Dictionary, p_rng: RandomNumberGenerator = null) -> DllShotPsBerrigan:
 	var s := DllShotPsBerrigan.new()
 	s.position = spec.get("pos", Vector2.ZERO)
 	s.atk = float(spec.get("power", 0.0))
 	s.flags = int(spec.get("flags", 0x4000010a))
-	s.host_life = float(spec.get("life", 5.0))
 	s.rng = p_rng if p_rng != null else RandomNumberGenerator.new()
 	s.dir = -1.0 if bool(spec.get("face_left", false)) else 1.0
 	s.vel = Vector2(s.dir * SPEED, 0.0)
@@ -122,10 +119,6 @@ func _physics_process(dt: float) -> void:
 		return
 	_build()
 	position += vel * dt   # AT-P3-3: base tick 0x824823a0 first (old v), then the DLL update, then one tile test
-	host_t += dt
-	if host_life > 0.0 and host_t >= host_life:
-		_remove()
-		return
 	if state == 0:
 		life += dt
 		if life > LIFE:

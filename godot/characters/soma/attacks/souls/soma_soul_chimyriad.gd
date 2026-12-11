@@ -37,7 +37,7 @@ static func _tag_child(c: Node2D) -> void:
 	c.set_meta("knock_speed", 100.0)
 
 func _jet(pos: Vector2, m: int) -> void:
-	var j := DllShotFumaSoul.make({"pos": pos, "vel": Vector2(dir, 0), "mode": m, "flags": FLAGS, "power": power, "face_left": dir <= 0, "life": 5.0, "player_owner": true}, rng)
+	var j := DllShotFumaSoul.make({"pos": pos, "vel": Vector2(dir, 0), "mode": m, "flags": FLAGS, "power": power, "face_left": dir <= 0, "player_owner": true}, rng)
 	j.is_solid = is_solid
 	var host := on_shot
 	j.spawn_shot = func(c: Node2D) -> void:

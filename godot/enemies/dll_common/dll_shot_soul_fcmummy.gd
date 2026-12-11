@@ -1,5 +1,5 @@
 # DLL shot (type 0, id 0x4c) = `dllshotSoulFCmummy` (Origins/dll/shot, base 0x84380000; docs/DLC_ENEMIES.md "Shot (0, 0x4c)", docs/enemies/DLL_FCmummy.md "Shots"), thrown by
-# DLL_FCmummy (1 spec on Normal, 3 on Hard: velocity (1, 0), (1, -0.3), (1, -0.6); pos (x, y - 24); facing flag dir <= 0; power ATK x 1.2; flags 0x4000000a; word 8 = 1; life 5 s).
+# DLL_FCmummy (1 spec on Normal, 3 on Hard: velocity (1, 0), (1, -0.3), (1, -0.6); pos (x, y - 24); facing flag dir <= 0; power ATK x 1.2; flags 0x4000000a; word 8 = 1; int word 14 = 5 = the draw layer, not a life).
 # Decompile re/dllshotSoulFCmummy_decompiled.c. Sprite lists: 0 = data/enemy/DLL_FCmummy/p_FCmummy.opd (anim 3 "hotai", frames 6 / 7, 9 ticks each, box (-7, -3, 13, 7)), 1 = FCcommon
 # (anim 2 "fire small", the pop). Vtable 0x84381db8: Init vt+0x10 0x84391af0, Update vt+0x24 0x84391df0 (dispatch on byte +0x32a: 1 -> 0x84391e08 orb, 0 -> 0x84391fe8 spawner),
 # ONE handler 0x843922d8 in the contact slots vt+0x38 (tile) / vt+0x40 (player contact) / vt+0x44 / vt+0x48 (player attack): orb only (+0x32a != 0), once: v = 0, hit box off
@@ -11,9 +11,9 @@
 #     (the art faces right), layer 5; part 1 = vt+0x2cc(2, 0, 1) FCcommon anim 2 once, hidden, flip 2 when rand(0..1000) < 500, layer 5.
 #   Update (orb, state 0): phase += dt (wraps at 1.5 s, UNK 0x84381d0c); origin += v dt; position = (origin x, origin y + 20 sin(2 pi phase x 0.6667)) (UNK 0x84381d10, 6.2832).
 #     Life: clock > 3.0 s (UNK 0x84381d54) in states < 3, not yet burst: v = 0, hit box off, pending. Pending -> state 3: part 0 hidden, part 1 shown -> state 4 waits for the part 1
-#     anim end -> state 5 -> removed (vt+0x158). Host life 5 s.
+#     anim end -> state 5 -> removed (vt+0x158). No host life (PS3-dll-ryukotsu-1).
 # Rule 9 (CLAUDE.md): BREAKABLE. Evidence: spec flags 0x4000000a have bit 3 set, and the DLL binds its burst handler to the player-attack slot vt+0x48. A broken orb pops like a contact.
-# INFERRED (host unread): the host moving v (zeroed), tile contact = pop at the first solid sample of the move, the host life 5 s removes it silently, damage = ATK x 1.2.
+# INFERRED (host unread): the host moving v (zeroed), tile contact = pop at the first solid sample of the move, damage = ATK x 1.2.
 class_name DllShotSoulFcMummy extends DllShotBase
 const OWN_DIR := "res://assets/enemies_dlc/02/dll_fcmummy/fcmummy"
 const COMMON_DIR := "res://assets/enemies_dlc/02/dll_fccommon/fccommon"
@@ -33,8 +33,6 @@ var flags := 0x4000000a       # spec word 10: bit 3 = breakable by the player's 
 var dir := 1.0
 var state := 0                # +0x318
 var timer := 0.0              # +0x320
-var host_life := 5.0
-var host_t := 0.0
 var burst_flag := false       # +0x329
 var pending := false          # +0x328
 var is_solid: Callable = Callable()
@@ -43,13 +41,12 @@ var spr: AnimatedSprite2D = null
 var _sf: SpriteFrames
 var _fx_done := false
 
-# spec: {pos, vel, flags, power, face_left, life}
+# spec: {pos, vel, flags, power, face_left}
 static func make(spec: Dictionary, p_rng: RandomNumberGenerator = null) -> DllShotSoulFcMummy:
 	var s := DllShotSoulFcMummy.new()
 	s.position = spec.get("pos", Vector2.ZERO)
 	s.atk = float(spec.get("power", 0.0))
 	s.flags = int(spec.get("flags", 0x4000000a))
-	s.host_life = float(spec.get("life", 5.0))
 	s.dir = -1.0 if bool(spec.get("face_left", false)) else 1.0
 	var v: Vector2 = spec.get("vel", Vector2(1.0, 0.0))
 	if absf(v.x) < 0.00001 and absf(v.y) < 0.00001:   # UNK 0x84381cdc
@@ -137,10 +134,6 @@ func _physics_process(dt: float) -> void:
 	if dead:
 		return
 	_build()
-	host_t += dt
-	if host_life > 0.0 and host_t >= host_life:
-		_remove()
-		return
 	_update(dt)
 
 func _update(dt: float) -> void:   # 0x84391e08

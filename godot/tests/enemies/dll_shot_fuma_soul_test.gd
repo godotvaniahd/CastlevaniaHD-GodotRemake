@@ -151,7 +151,7 @@ func _init() -> void:
 	th.check("wisp: after 2 s it flies at the target (vx < 0)", wn.vel.x < 0.0, str(wn.vel))
 	wn.queue_free()
 
-	# --- mode 5 flash: anim "kao" plays once and holds the last frame (speed 0), the host life (5 s) removes it
+	# --- mode 5 flash: anim "kao" plays once and holds the last frame (speed 0); its removal is unread, FLASH_HOLD_CAP (5 s, a stand-in) ends it
 	var fl := _spawn({"pos": Vector2(576, 624), "vel": Vector2.ZERO, "mode": 5, "flags": 0x40000042, "power": 0.0})
 	th.check("flash: state 7, no hit box", fl.state == 7 and not fl.harmful)
 	_step(fl, 2)
@@ -159,7 +159,7 @@ func _init() -> void:
 	_step(fl, 118)
 	th.check("flash: frame 15 held (speed 0, state 10)", fl.state == 10 and fl.spr.speed_scale == 0.0 and fl.spr.frame == 5, "%d %d" % [fl.state, fl.spr.frame])
 	n = _until_dead(fl)
-	th.check("flash: removed by the host life at 5 s", fl.dead and absf((n + 120) * DT - 5.0) < 0.05, "%d" % n)
+	th.check("flash: removed by the stand-in cap at 5 s", fl.dead and absf((n + 120) * DT - 5.0) < 0.05, "%d" % n)
 
 	# --- mode 0 head (Ryukotsu): shown on alternate updates, two jet pairs at 1 s and 2 s, removed after ~3 s
 	kids.clear()
@@ -181,12 +181,17 @@ func _init() -> void:
 	for k in kids: k.queue_free()
 	kids.clear()
 
-	# --- host life of the spec cuts a shot short; every mode ends (no leaked shot)
-	var lf := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0), "mode": 0x1, "flags": 0x40001042, "power": 20.0, "life": 1.0})
-	n = _until_dead(lf)
-	th.check("spec life 1 s removes a jet", absf(n * DT - 1.0) < 0.05, "%d" % n)
+	# --- the spec's int word 14 (5) is the draw layer, not a life (PS3-dll-ryukotsu-1): a jet lives by its own 4 s clock, a far wisp past 5 s; every mode ends (no leaked shot)
+	var lf := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0), "mode": 0x1, "flags": 0x40001042, "power": 20.0})
+	_step(lf, 210)
+	th.check("jet alive at 3.5 s (no host cap)", not lf.dead)
+	n = 210 + _until_dead(lf)
+	th.check("jet removed by its own 4 s clock", absf(n * DT - 4.0) < 0.15, "%d" % n)
+	var wf := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0), "mode": 4, "flags": 0x40000042, "power": 0.0}, Vector2(9000, 0))
+	_step(wf, 400)
+	th.check("wisp still flying at 6.7 s (own life 20 s, no host cap)", not wf.dead)
 	for m in [0, 1, 2, 3, 4, 5, 6, 7]:
-		var sx := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0), "mode": m, "flags": 0x40001042, "power": 1.0, "life": 30.0}, Vector2(9000, 0))
+		var sx := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0), "mode": m, "flags": 0x40001042, "power": 1.0}, Vector2(9000, 0))
 		var nn := _until_dead(sx, 3000)
 		th.check("mode %d ends and frees itself" % m, sx.dead and nn < 3000, "%d frames" % nn)
 	for k in kids: k.queue_free()

@@ -43,7 +43,7 @@ func _update(dt: float) -> void:
 	if not pushed:
 		pushed = true
 		var b := DllShotFumaDokugan.make({"pos": position + Vector2(10.0 * dir, 16.0), "vel": Vector2(dir, 0.5), "mode": ball_mode(rank), "flags": FLAGS, "power": power,
-				"face_left": dir <= 0, "life": 5.0, "player_owner": true}, rng)
+				"face_left": dir <= 0, "player_owner": true}, rng)
 		b.is_solid = is_solid
 		var host := on_shot
 		b.spawn_shot = func(c: Node2D) -> void:

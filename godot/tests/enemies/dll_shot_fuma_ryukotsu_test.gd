@@ -67,7 +67,13 @@ func _init() -> void:
 	while lf.state == 0 and t < 600:
 		_step(lf, 1)
 		t += 1
-	th.check("form 1: clock pops it at about 5 s (host life 5 s may remove first)", lf.state == 1 or lf.dead, "%d" % t)
+	th.check("form 1: its own 5 s clock pops it", lf.state == 1 and absf(t * DT - 5.0) < 0.1, "%d" % t)
+	# the spec's int word 14 (5) is the draw layer, not a life: the 10 s forms fly past 5 s and end by their own clock (PS3-dll-ryukotsu-1)
+	var lb := _spawn(0x02_00_03, 0x4000100a, false, Vector2(0, 0))   # form 3, angle 0 (right), open room
+	_step(lb, 360)
+	th.check("form 3 ball alive at 6 s (no host cap)", not lb.dead and lb.state == 0)
+	var nb := 360 + _until_dead(lb)
+	th.check("form 3 ball gone by its own 10 s clock + pop", lb.dead and absf(nb * DT - 10.0) < 0.5, "%d" % nb)
 	# form 2: unbreakable, removed at once on a hit
 	var f2 := _spawn(0x1000002, 0x400040aa)
 	th.check("form 2: ryukotsu anim 0, v 150, not breakable", f2.vel == Vector2(150, 0) and f2.spr.animation == &"a000" and not f2.breakable())

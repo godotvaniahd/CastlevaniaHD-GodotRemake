@@ -160,12 +160,14 @@ func _init() -> void:
 	for k in kids: k.queue_free()
 	kids.clear()
 
-	# --- every mode ends (no leaked shot); spec life
-	var lf := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0), "mode": 1, "flags": 0x40001102, "power": 20.0, "life": 1.0})
-	n = _until_dead(lf)
-	th.check("spec life 1 s removes a ball", absf(n * DT - 1.0) < 0.05, "%d" % n)
-	for m in [0, 1, 2, 3, 4, 5]:
-		var sx := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0.2), "mode": m, "flags": 0x40001102, "power": 1.0, "life": 30.0})
+	# --- the spec's int word 14 (5) is the draw layer, not a life: a ball lives by its own 3 s clock (PS3-dll-ryukotsu-1); every mode ends (no leaked shot)
+	var lf := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0), "mode": 1, "flags": 0x40001102, "power": 20.0})
+	_step(lf, 150)
+	th.check("ball alive at 2.5 s (no host cap)", not lf.dead)
+	n = 150 + _until_dead(lf)
+	th.check("ball removed by its own 3 s clock", absf(n * DT - 3.0) < 0.15, "%d" % n)
+	for m in [0, 1, 2, 3, 4]:
+		var sx := _spawn({"pos": Vector2.ZERO, "vel": Vector2(1, 0.2), "mode": m, "flags": 0x40001102, "power": 1.0})
 		var nn := _until_dead(sx, 3000)
 		th.check("mode %d ends and frees itself" % m, sx.dead and nn < 3000, "%d frames" % nn)
 	for k in kids: k.queue_free()

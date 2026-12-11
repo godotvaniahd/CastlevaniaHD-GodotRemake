@@ -27,7 +27,7 @@ const SHOT_OFF := Vector2(0.0, -24.0)    # 0x88b92ab0: spec position (x, y - 24)
 const SHOT_V := [Vector2(1.0, 0.0), Vector2(1.0, -0.3), Vector2(1.0, -0.6)]   # table 0x88b81cec: 1 spec on Normal, 3 on Hard
 const SHOT_FLAGS := 0x4000000a   # bit 3 set = breakable by the project rule (the object itself unread)
 const SHOT_POWER := 1.2          # DAT 0x88b81d0c x vt+0x260
-const SHOT_LIFE := 5.0
+const SHOT_LIFE := 5.0           # record int word 14 = the draw layer (host 0x82485f88), logged only; not a lifetime
 
 var timer := 0.0              # +0x44c8
 var walk_t := 0.0             # +0x44f4: the walk time
@@ -215,7 +215,7 @@ func _shoot() -> void:   # 0x88b92ab0: spec {pos (x, y - 24), velocity, type 0, 
 	for i in (3 if hard else 1):
 		var spec := {"type": 0, "id": 0x4c, "pos": position + SHOT_OFF, "vel": SHOT_V[i], "left": dir <= 0.0, "power": SHOT_POWER, "flags": SHOT_FLAGS, "life": SHOT_LIFE}
 		shots.append(spec)
-		shot_nodes.append(DllShotSoulFcMummy.emit(self, {"pos": spec.pos, "vel": spec.vel, "face_left": dir <= 0.0, "power": float(atk) * SHOT_POWER, "flags": SHOT_FLAGS, "life": SHOT_LIFE}))
+		shot_nodes.append(DllShotSoulFcMummy.emit(self, {"pos": spec.pos, "vel": spec.vel, "face_left": dir <= 0.0, "power": float(atk) * SHOT_POWER, "flags": SHOT_FLAGS}))
 
 func _reset() -> void:   # Reset vt+0x144 = the base no-op: the host re-runs Load + Init
 	done = false

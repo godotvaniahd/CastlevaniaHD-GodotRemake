@@ -88,10 +88,15 @@ func _init() -> void:
 	th.check("player contact: burst handler (v 0, hit box off)", c.burst_flag and not c.harmful and c.vel == Vector2.ZERO)
 	_step(c, 4)
 	th.check("contact: removed", c.dead)
-	# host life 5 s / frees itself
-	var hl := _spawn({"pos": Vector2(0, 40), "flags": 0x40000042, "power": 1.0, "life": 0.5})
+	# the spec's int word 14 (5) is the draw layer, not a life (PS3-dll-ryukotsu-1): a rank-13 soul (3 + 0.25 x 12 = 6 s) is alive at 5.5 s and bursts at 6 s
+	var hl := DllShotFumaFugubara.make_player(Vector2(0, 40), 1, 1.0, 13)
+	hl.is_solid = _solid
+	root.add_child(hl)
+	hl._build()
+	_step(hl, 330)
+	th.check("rank-13 soul alive at 5.5 s (no host cap)", not hl.dead and not hl.burst_flag)
 	_step(hl, 40)
-	th.check("spec life 0.5 s removes it", hl.dead)
+	th.check("it bursts at its own 6 s life", hl.burst_flag and absf(hl.timer - 6.0) < 3.0 * DT, "%.3f" % hl.timer)
 	# frees with the stage / parent
 	var stage := Node2D.new()
 	root.add_child(stage)

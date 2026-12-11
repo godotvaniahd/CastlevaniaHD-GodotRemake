@@ -14,7 +14,8 @@
 #   4: rain skull: dokugan anim 0 "gaikotsu" once (post-init loop off), flip 2 when dir > 0, v from the spec ((0, 40)), vy += 460 dt, flags |= 8 (BREAKABLE); state 7 (any end) spawns
 #      the effect record {fumacom anim 5, layer 5, life mode 1} at its position (the splash).
 # Slots: tile contact stops modes 2 4 (mode 1 bursts, 3 / 0 ignore it); player contact stops 2 3 4 (mode 1 only with the owner flag vt+0x57c, enemies INFERRED 0); player attack
-# stops 2 4. INFERRED (host unread): slot roles, the contact normal (axis of the blocked step), the extents added to burst positions (0), the post-init call, the host life 5 s,
+# stops 2 4. INFERRED (host unread): slot roles, the contact normal (axis of the blocked step), the extents added to burst positions (0), the post-init call,
+# the spec int word 14 (5) is the draw layer, not a life (host 0x82485f88; every mode ends by its own 3 s clock, PS3-dll-ryukotsu-1),
 # palette row = palette_offset, anim time `+0x54` in seconds, part flip bit 0 = vertical.
 class_name DllShotFumaDokugan extends DllShotBase
 const DIR_LISTS := [
@@ -39,8 +40,6 @@ var sub := 0
 var state := 0
 var timer := 0.0
 var life := 0.0
-var host_life := 5.0
-var host_t := 0.0
 var dir := 1.0
 var unit := Vector2.RIGHT
 var vel := Vector2.ZERO
@@ -69,7 +68,7 @@ var _spec_vel := Vector2.ZERO
 var _left := false
 var _splashed := false
 
-# spec: {pos, vel, mode (word 11), flags, power, face_left, life}
+# spec: {pos, vel, mode (word 11), flags, power, face_left}
 static func make(spec: Dictionary, p_rng: RandomNumberGenerator = null) -> DllShotFumaDokugan:
 	var word := int(spec.get("mode", 0))
 	var m := word & 0xf
@@ -81,7 +80,6 @@ static func make(spec: Dictionary, p_rng: RandomNumberGenerator = null) -> DllSh
 	s.atk = float(spec.get("power", 0.0))
 	s.power = s.atk
 	s.player_owner = bool(spec.get("player_owner", false))
-	s.host_life = float(spec.get("life", 5.0))
 	s.rng = p_rng
 	s._init_spec(word)
 	return s
@@ -302,12 +300,6 @@ func _physics_process(dt: float) -> void:
 	if dead:
 		queue_free()
 		return
-	host_t += dt
-	if host_life > 0.0 and host_t >= host_life:
-		if mode == 4:
-			_splash()
-		_remove()
-		return
 	if mode != 0 and mode != 3:   # base tick 0x824823a0: moves by the previous update's v first (AT-P3-3)
 		position += vel * dt
 	match mode:
@@ -350,7 +342,7 @@ func _update_head(dt: float) -> void:   # 0x85212270
 			_remove()
 
 func _child(pos: Vector2, v: Vector2, m: int) -> void:
-	var c := DllShotFumaDokugan.make({"pos": pos, "vel": v, "mode": m, "flags": flags, "power": atk, "face_left": dir <= 0.0, "life": 5.0, "player_owner": player_owner}, rng)
+	var c := DllShotFumaDokugan.make({"pos": pos, "vel": v, "mode": m, "flags": flags, "power": atk, "face_left": dir <= 0.0, "player_owner": player_owner}, rng)
 	c.is_solid = is_solid
 	c.hit = hit
 	c.spawn_shot = spawn_shot

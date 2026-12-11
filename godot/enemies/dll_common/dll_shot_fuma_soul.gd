@@ -14,12 +14,12 @@
 #   3: state 5, as 2 without the accel (flags |= 8, BREAKABLE).
 #   4: wisp: state 6, hit box off, part (anim 5 "soul", loop, list 2), angle = atan2(unit), y offset = -16 x sub, speed 500 (post-init); homing toward the owner point + (0, offset): the
 #      turn rate ramps timer x 0.6667 (1.5 s) up to 4 x 2 pi = 25.13 rad/s (statics 0x85325d48), the part blinks for the first 0.5 s, arrives within 16 px (d2 < 256) -> removed.
-#   5: flash: state 7, hit box off, part (anim 4 "kao" frames 10..15, once, list 2); at frame 15 the anim speed is 0 (it holds; the host spec life removes it).
+#   5: flash: state 7, hit box off, part (anim 4 "kao" frames 10..15, once, list 2); at frame 15 the anim speed is 0 (it holds; state 10 and no DLL code removes it: open, FLASH_HOLD_CAP stands in).
 #   6: fan ball: state 8, v = unit x 250, hit box on, part (anim 9, loop, list 1); palette cycle as mode 1.
 # Common life (0x853129c0): 4 s (modes 0 1 2 3 6), then a self hit (v = 0, hit box off) -> state 9 (part hidden) -> 10 removed; the wisp lives 20 s. Slots: tile contact stops modes 2 3 6
 # (and bursts mode 1), player contact stops 2 3 6 (mode 1 only reacts with the owner flag vt+0x57c, enemies INFERRED 0), player attack stops 2 3 (the breakable ones).
 # INFERRED (host unread): which slot is which (by what each handler does), the contact normal (vt+0x144: here the axis of the blocked move), the extents added to the burst position
-# (here 0), the post-init call, the host spec life (int word 14, 5 s) removing a held flash, palette row = palette_offset (part record +0x5c).
+# (here 0), the post-init call, the flash's removal (spec int word 14 = 5 is the draw layer, not a life), palette row = palette_offset (part record +0x5c).
 class_name DllShotFumaSoul extends DllShotBase
 const DIR_LISTS := [
 	"res://assets/enemies_dlc/03/dll_ryukibi/ryukibi",
@@ -33,7 +33,8 @@ const SPEED_FRAG_STRONG := 300.0
 const SPEED_TAN := 200.0           # UNK 0x85301d20
 const ACCEL := 460.0               # UNK 0x85301d18
 const LIFE := 4.0                  # UNK 0x85301da0
-const WISP_LIFE := 20.0            # UNK 0x85301d78
+const FLASH_HOLD_CAP := 5.0        # INFERRED stand-in, NOT from the exe: Update 0x85312010 mode 5 stops at state 10 and nothing in the DLL removes it (the old "host life 5 s" was the draw layer); open item in DLL_FuRyukibi.md
+const WISP_LIFE := 20.0           # UNK 0x85301d78
 const WISP_SPEED := 500.0          # UNK 0x85301d74 (post-init)
 const WISP_TURN := 25.132742       # 4 x 2 pi: statics 0x85325d48 (0x853311f4 x UNK 0x85301da0)
 const WISP_RAMP := 1.5             # UNK 0x85301d68
@@ -56,8 +57,7 @@ var strong := false                # +0x340: bit 9
 var state := 0                     # +0x318
 var timer := 0.0                   # +0x31c
 var life := 0.0                    # +0x320
-var host_life := 5.0               # spec int word 14 (host removal, INFERRED)
-var host_t := 0.0
+var flash_t := 0.0                 # mode 5 only: stand-in clock for the flash's unread removal (FLASH_HOLD_CAP)
 var dir := 1.0                     # +0x324
 var unit := Vector2.RIGHT          # +0x74 / +0x78
 var vel := Vector2.ZERO
@@ -87,7 +87,7 @@ var _last_owner := Vector2.ZERO
 var _spec_vel := Vector2.ZERO
 var _left := false
 
-# spec: {pos, vel, mode (word 11), flags, power, face_left, life}
+# spec: {pos, vel, mode (word 11), flags, power, face_left}
 static func make(spec: Dictionary, p_rng: RandomNumberGenerator = null) -> DllShotFumaSoul:
 	var word := int(spec.get("mode", 0))
 	var m := word & 0xf
@@ -99,7 +99,6 @@ static func make(spec: Dictionary, p_rng: RandomNumberGenerator = null) -> DllSh
 	s.atk = float(spec.get("power", 0.0))
 	s.power = s.atk
 	s.player_owner = bool(spec.get("player_owner", false))
-	s.host_life = float(spec.get("life", 5.0))
 	s.rng = p_rng
 	s._init_spec(word)
 	return s
@@ -249,10 +248,11 @@ func _physics_process(dt: float) -> void:
 	if dead:
 		queue_free()
 		return
-	host_t += dt
-	if host_life > 0.0 and host_t >= host_life:   # host spec life (INFERRED)
-		_remove()
-		return
+	if mode == 5:   # the flash holds its last frame; the exe code that ends it is unread (FLASH_HOLD_CAP)
+		flash_t += dt
+		if flash_t >= FLASH_HOLD_CAP:
+			_remove()
+			return
 	if mode == 1 or mode == 2 or mode == 3 or mode == 6 or mode == 4:   # base tick 0x824823a0: moves by the previous update's v first (AT-P3-3)
 		position += vel * dt
 	match mode:
@@ -320,7 +320,7 @@ func _update_head(dt: float) -> void:   # Function_85312160 (+ 0x85312a80 / 0x85
 			_remove()
 
 func _child(pos: Vector2, v: Vector2, m: int) -> void:   # 0x4b4: a spec record (id 0x59 again), power / flags inherited
-	var c := DllShotFumaSoul.make({"pos": pos, "vel": v, "mode": m, "flags": flags, "power": atk, "face_left": dir <= 0.0, "life": 5.0, "player_owner": player_owner}, rng)
+	var c := DllShotFumaSoul.make({"pos": pos, "vel": v, "mode": m, "flags": flags, "power": atk, "face_left": dir <= 0.0, "player_owner": player_owner}, rng)
 	c.is_solid = is_solid
 	c.hit = hit
 	c.spawn_shot = spawn_shot
@@ -378,7 +378,7 @@ func _owner_point() -> Vector2:
 			_last_owner = p
 	return _last_owner
 
-# Spawns the shot a DLL enemy's spec record asks for (rec: {pos, vel, mode, flags, power, life, face_left}): wired to the enemy's `spawn_shot` (stage damage list) or its parent.
+# Spawns the shot a DLL enemy's spec record asks for (rec: {pos, vel, mode, flags, power, face_left}): wired to the enemy's `spawn_shot` (stage damage list) or its parent.
 static func emit(e: Node2D, rec: Dictionary) -> DllShotFumaSoul:
 	var s := make(rec, e.get("rng"))
 	if "is_solid" in e:
