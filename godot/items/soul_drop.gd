@@ -1,5 +1,5 @@
 # Soul drop object: class 0x82239560 (vtable 0x821e1170, update 0x822398d0), spawned only by the soul roll 0x82243248 at the dead enemy.
-# docs/SOULS.md "Soul drop object". A p_com00 orb (anim 5 ani_fire05) that fades in, homes in on the local player, bursts on touch,
+# docs/SOULS.md "Soul drop object". A p_com00 orb (anim 0 ani_fire00, additive: +0x5b / sprite +0x8c = 1 at 0x8223a600) that fades in, homes in on the local player, bursts on touch,
 # fades out and then posts the pick-up event 0x104 (handler 0x82460f40: soul level + 1, name notice).
 #   SoulDrop.spawn(parent, pos, soul_id, player, on_absorb)   # on_absorb(soul_id, player) when the pick-up event fires
 # CONFIRMED (code): states and timings, speeds, kind palettes and colours (table 0x821de128), sounds SE_PL_SOUL / SE_PL_SOUL_GET.
@@ -14,7 +14,7 @@
 class_name SoulDrop extends Node2D
 
 const COM := "res://assets/fx/common/com00"
-const ANIM := 5                                   # vt+0x38(5) after the ctor (0x82243248)
+const ANIM := 0                                   # the orb copies 0x8223a600: base ctor 0x82233840 leaves +0x66 = 0 (ani_fire00); vt+0x38(5) after the ctor (0x82243248) is the render LAYER (+0x30 = 5, copied to the children)
 # Per kind (0x8246ec70: 0 bullet, 1 guardian, 2 enchant), table 0x821de128 rows of 0x18 bytes: palette rows for the orb (+0),
 # the spawn / absorb particles (+4), the trail (+8), the sparkles (+0xc), then two RGBA colours (+0x10, +0x14).
 const KIND_PAL := [[0, 0xfc, 0x1d, 0xfc], [4, 0, 0x1e, 0], [2, 0xfe, 0x1f, 0xfe]]
@@ -44,7 +44,7 @@ const ABSORB_LIFE := 0.6                          # 0x821c5144
 const SPRAY_LIFE := 1.2708                        # sqrt(1.615) (0x821e0148)
 
 static var _com: SpriteFrames
-static var _mat: ShaderMaterial
+static var _mat: ShaderMaterial     # additive (the orb)
 
 var soul_id := 0
 var kind := 0
@@ -93,7 +93,8 @@ func _ready() -> void:
 		return
 	if _com == null:
 		_com = OpdLoader.load_object(COM)
-		_mat = OpdLoader.make_material(COM)
+		_mat = OpdLoader.make_material(COM, OpdLoader.BLEND_ADD)
+		_com.set_meta("mat_normal", OpdLoader.make_material(COM))   # the particles
 	_orb = _sprite(KIND_PAL[kind][0])
 	add_child(_orb)
 	_burst.call_deferred([1.0, 2.0], BURST_GROW, APPEAR)   # 0x8223a600
@@ -107,7 +108,7 @@ static func _rgba(v: int) -> Color:
 func _sprite(_pal: int, anim := ANIM) -> AnimatedSprite2D:
 	var s := AnimatedSprite2D.new()
 	s.sprite_frames = _com
-	s.material = _mat.duplicate()
+	s.material = (_mat if anim == ANIM else _com.get_meta("mat_normal")).duplicate()   # the orb copies are additive (0x8223a600); the sparkle particles keep normal blend (class 0x8222db70 not read)
 	s.material.set_shader_parameter("palette_offset", WHITE_PAL)
 	s.self_modulate = Color(_rgba(KIND_RGBA[kind][1]), 1.0)
 	s.centered = false

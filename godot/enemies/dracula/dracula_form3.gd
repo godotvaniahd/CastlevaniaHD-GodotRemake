@@ -2,7 +2,7 @@
 # Think 0x82284478 over S0 start, S1 idle (picker 0x82285360 + decision 0x8228c1d8), S2 claw thrusts, S3 claw web, S4 / S5 strafe, S6 charm, S7 Demonic Megiddo, S8, S9 fireballs,
 # S10 hunting pillars, S11 immunity, S12 death. Floats (no gravity). P = the body pivot; frames 22..37 share the pivot (128, 128) = the body assembled at P (parts 1..7).
 # Draw (RE pass 3, applied 2026-11-10): body part 0 (anim 0) is never drawn; the wings are the DRA3_wing mesh (`DraculaWingMesh`, folded by the two sway oscillators; the grow-in mesh in S0);
-# hands follow the shoulder frame (table 0x828f6184); the claw arms are 10 frame-16 beads per claw; S3 tip markers (part 15, additive); magic circles (p_com00 anim 5, additive, front);
+# hands follow the shoulder frame (table 0x828f6184); the claw arms are 10 frame-16 beads per claw; S3 tip markers (part 15, additive); magic circles (p_com00 anim 2, additive, front);
 # the death is the S12 timeline (white fade, p_x1dr00 frame 11 as a 64 x 64 cell crumble, camera shake). Frame 53 is never drawn.
 # Shots (RE pass 4, built 2026-11-10 pass 4): the web + flying copies (dracula_web.gd / dracula_web_copy.gd), the charm ring of 16 hearts (dracula_charm.gd / dracula_heart.gd), the S8 ray fan
 # (dracula_ray_fan.gd), Demonic Megiddo (dracula_megiddo.gd), Thor's Hammer + bolts (dracula_thor.gd), the S7 Hard six pillars, the S9 Hard row point, the S4 / S5 wing gusts (dracula_gust.gd),
@@ -492,8 +492,8 @@ func _update_mesh() -> void:
 	mesh.sway2 = sway_val[1]
 	mesh.queue_redraw()
 
-# ---- magic circle 0x8228d3d0(speed, DRA3, point, -, kind, &colour) (RE pass 7 C, 8 call sites; CONFIRMED): a p_com00 effect (anim 5 at `speed`, layer 5 front, additive), always at P (`addi r4, r31, 0x58`
-# at every site); `kind` = the p_com00 palette row of anim 5 (sprite +0x54; kind 0 = the plain palette), the colour word is RGBA (low byte alpha). No box. Call table: S6 charm start kind 0 colour
+# ---- magic circle 0x8228d3d0(speed, DRA3, point, -, kind, &colour) (RE pass 7 C, 8 call sites; CONFIRMED): a p_com00 effect (anim 2 at `speed`, corrected 2026-12-11: `+0x66` = 2, the 5 is the layer, layer 5 front, additive), always at P (`addi r4, r31, 0x58`
+# at every site); `kind` = the p_com00 palette row of anim 2 (sprite +0x54; kind 0 = the plain palette), the colour word is RGBA (low byte alpha). No box. Call table: S6 charm start kind 0 colour
 # 0xff00ffff = magenta (R 255, B 255), S7 Megiddo 4, S8 ray fan 0, S9 start 2, S9 normal latch (cast fireballs) 2, S9 Hard latch (Thor's Hammers) 0, S10 start 2 at speed 5, S10 each hunting pillar 2
 # (colour white, speed 1 elsewhere); S11 makes none.
 static var _circle_mats := {}
@@ -511,7 +511,7 @@ func _circle(speed := 1.0, colour := Color.WHITE, kind := 0) -> void:
 	var par := get_parent()
 	if par == null:
 		return
-	var fx := FxSprite.spawn(par, 5, position)
+	var fx := FxSprite.spawn(par, 2, position)   # 0x8228d3d0: +0x66 = 2 (the vt+0x38(5) is the render layer)
 	if fx == null:
 		return
 	var cm := circle_material(kind)

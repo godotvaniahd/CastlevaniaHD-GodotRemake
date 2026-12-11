@@ -47,6 +47,7 @@ func _init() -> void:
 	th.check("PS3-majo-1: the broom sparkle is additive", sp.spr != null and (sp.spr.material as ShaderMaterial).shader == add_shader)
 	var med := FileAccess.get_file_as_string("res://enemies/medusa_head/enemy_medusa_head.gd")
 	th.check("PS3-medusa-1: the death spark is made in render layer 5", med.contains("FxSprite.spark(par, 0, position, 5)"))
+	th.check("Dracula's magic circle 0x8228d3d0 is p_com00 anim 2 (+0x66), the 5 is the layer", FileAccess.get_file_as_string("res://enemies/dracula/dracula_form3.gd").contains("FxSprite.spawn(par, 2, position)"))
 	for f in FAMILIES:
 		var src := FileAccess.get_file_as_string("res://" + f)
 		var left := src.contains("FxSprite.spawn(par, 0,") or src.contains("FxSprite.spawn(parent, 0,") or src.contains("FxSprite.spawn(get_parent(), 0,") or src.contains("AttackFx.fx_sprite(get_parent(), 0,") or src.contains("AttackFx.fx_sprite(par, 0,")

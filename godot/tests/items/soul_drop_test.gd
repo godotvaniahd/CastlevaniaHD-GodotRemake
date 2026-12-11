@@ -40,6 +40,10 @@ func _init() -> void:
 	var got := []
 	var d := SoulDrop.spawn(world, Vector2(240, 260), 38, p, func(sid, who): got.append([sid, who]))
 	await physics_frame
+	# the orb copies are p_com00 anim 0, additive (0x8223a600); vt+0x38(5) is the render layer, not anim 5
+	var orbs: Array = d.get_children().filter(func(c): return c is AnimatedSprite2D)
+	th.check("orb copies: anim 0, additive shader", orbs.size() >= 1 and orbs.all(func(o): return o.animation == &"a000" and (o.material as ShaderMaterial).shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD]), str(orbs.size()))
+	th.check("drop is drawn in render layer 5", d.z_index == DrawOrder.FRONT)
 	var ticks := 0
 	var touch_tick := -1
 	var max_alpha := 0.0
