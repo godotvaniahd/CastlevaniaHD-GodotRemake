@@ -149,8 +149,9 @@ func _init() -> void:
 	var fs := GDScript.new()
 	fs.source_code = "extends Node2D
 var removed := false
+var hp := 10.0
 func link_object() -> Dictionary:
-	return {\"dead\": removed, \"power\": 40.0}
+	return {\"dead\": hp <= 0.0 or removed, \"power\": 40.0}
 "
 	fs.reload()
 	var fr: Node2D = fs.new()
@@ -200,6 +201,30 @@ func link_object() -> Dictionary:
 				sh.queue_free()
 		zk.queue_free()
 		tp.queue_free()
+	# 8c. death follows the franc's dead byte: HP 0 (franc not removed yet), and removal alone
+	eagles.erase(fr)   # the earlier stand-in sits at the same point
+	for by_removal in [false, true]:
+		var fd: Node2D = fs.new()
+		fd.set_meta("set_name", "DLL_FCfranc")
+		root.add_child(fd)
+		eagles.append(fd)
+		var tq := Node2D.new()
+		root.add_child(tq)
+		tq.position = Vector2(9000, 9000)
+		var zd := _nomi(hit, Vector2(3300, 616), -1, tq, 16)
+		fd.position = zd.position + Vector2(0, 24)
+		_step(zd, 3)
+		th.check("death link: linked (state 8)", zd.state == EnemyDllFcNomi.S_F_WAIT, str(zd.state))
+		if by_removal:
+			fd.removed = true
+		else:
+			fd.hp = 0.0
+		_step(zd, 2)
+		th.check("franc %s: nomi dies at once" % ["removed" if by_removal else "HP 0 (not removed)"], zd.death_flag or zd.state == EnemyDllFcNomi.S_DYING or zd.removed, "state %d" % zd.state)
+		eagles.erase(fd)
+		fd.queue_free()
+		zd.queue_free()
+		tq.queue_free()
 	eagles.erase(fr)
 	fr.queue_free()
 

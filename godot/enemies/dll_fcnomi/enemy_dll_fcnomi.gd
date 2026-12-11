@@ -150,7 +150,7 @@ func _pre_think() -> void:   # vt+0x18 0x88891d28
 		if not removed and hp > 0.0:
 			if hp < max_hp:
 				hit_blink = true
-			if franc != null and is_instance_valid(franc) and franc.get("removed") == true:   # the franc DLL object's first byte (dead): kill itself
+			if franc != null and is_instance_valid(franc) and franc.link_object().dead:   # the franc block's dead byte (rewritten each frame from vt+0x84, host dead at HP 0): kill itself
 				death_flag = true
 	elif state == S_RIDE:
 		_ride_link()
