@@ -1,6 +1,7 @@
 # Dual Crush Bloody Cross (union index 1, ctor 0x8250fa28, vtable 0x821ee340; PS3 class Shot_BloodyCross; docs/attacks/union/bloody-cross.md, roadmap M5/14).
 # PS3 demo pass (CLAUDE.md rule 3): the EBOOT symbol table names this whole object `Shot_BloodyCross` (Make/Draw CenterLine, SideLine, Cross, Rubble, Aura;
-# SetAttackCollision / RegistAttackCollision(D3DRECT); OnNoneShieldHitCallback(uint, Hit::HitResult*); StartAbsorb/UpdateAbsorb/EndAbsorb). It is a SHOT, NOT a
+# SetAttackCollision / RegistAttackCollision(D3DRECT); OnNoneShieldHitCallback(uint, Hit::HitResult*); non-virtual StartAbsorb/UpdateAbsorb/EndAbsorb, whose PS3 role is open --
+# Xenon has no HP-absorb code, 0x8253de08 registers a 0-power quad). It is a SHOT, NOT a
 # status-ailment move: the earlier doc's "two status ailments via 0x8253D6D0" was WRONG (re-read 2026-12-08). slot5 tick 0x82510548 walks the frame's hit list and,
 # for each hit ENEMY, spawns a per-target drawn+hitbox sub-object via 0x8253D6D0 -- ONCE owned by the caster (field +0x5e = owner handle = ctor param_2) and ONCE owned
 # by the partner (+0x5f = +0xa70, non-zero only in co-op). The "+0x5e/+0x5f ids" are game-object HANDLES, not ailment ids (base ctor 0x82534a18 resolves +0x5e via
@@ -9,14 +10,14 @@
 #
 # At the owner BODY CENTRE (0x82448730 = target_point(), NOT feet): a Grand Cross whose OWN 3-phase clock +0x5c (NOT the player o1a / 59.94 = 3.5 s lock) runs:
 #   grow 0.5 s (DAT_82103838) -> hold 3.0 s (DAT_821be748) -> fade 0.2 s (partial zero at 0.1 s DAT_821037d8, end at 0.2 s DAT_82103d38). Total ~3.7 s. +0xbf phase word.
-#   A hit flag +0x16d forces the fade early. Own region 0x82515088 registers the cross attack rects (vt+0x74 RegistAttackCollision): phase 1 grows the arms, phase 2 is a
+#   +0x16d is the host slot-0 release (0x82487e28 -> vt+0x5c 0x8249c260), not an enemy hit; normal lock end / hits do not set it. Own region 0x82515088 registers the cross attack rects (vt+0x74 RegistAttackCollision): phase 1 grows the arms, phase 2 is a
 #   fixed set of ~6 boxes forming the cross. Particles 0x82510E78: up to 5/frame every 0.1 s in the hold, blood debris floor-probed around the point, x sign-alternating.
 #   Init 0x825103f8 builds the cross vertex lists (10 sub-inits) and spawns a blood decal/pool child (vtable 0x821e5798, obj 0x8228E5C0) stored +0x2cc.
-# power +0x110 d = o0e 130 (TU), formula as shared; re-hit o18/59.94 = 0.834 s; flags 0x80000003 (o0c=1); knock |o08| 300; shared hit key +0x9f = 0x20. No own SE (SE is the
+# power +0x110 d = o0e 130 (TU), formula as shared; re-hit o18/59.94 = 0.834 s; flags 0x80020022 (player | o0c=1 -> 0x20 | 0x20000); knock |o08| 300; shared hit key +0x9f = 0x20. No own SE (SE is the
 #   DLL state 0x24 SE 0x186 + voice WAZA02, and the blood child). Rule 9: NOT breakable (flags carry no bit 3 / 8; registers hit boxes, no hurt box).
 # 2D approximation (roadmap M5/14): the exe's 3D-projected cross sprite stack (center/side lines, rolls, auras, rubble) + the per-frame Grand Cross boxes + the per-enemy
 #   sub-object (and its co-op double) collapse here to one upright crimson cross (vertical + horizontal bars = the hit region), blood debris, a ground blood pool, and a short
-#   crimson cross burst on each newly struck enemy (visual; the sub-object's own hit / HP-absorb is unread -- roadmap). Exact box offsets / arm lengths are the sp OPD, unread.
+#   crimson cross burst on each newly struck enemy (visual; the sub-object's own hit geometry is approximated -- roadmap; Xenon has no HP-absorb code). Exact box offsets / arm lengths are the sp OPD, unread.
 class_name UnionBloodyCross extends UnionObject
 
 const GROW := 0.5                     # DAT_82103838: phase 1 -> 2 (clock +0x5c)
@@ -84,7 +85,7 @@ func _life_step(dt: float) -> bool:
 			if t >= GROW:
 				phase = 1
 				t = 0.0
-		1:   # hold: blood debris batches, forced to fade early on a hit (+0x16d)
+		1:   # hold: blood debris batches; +0x16d (host slot-0 release, not an enemy hit) forces the fade early
 			part_acc += dt
 			var n := 0
 			while part_acc >= PARTICLE_INT and n < PARTICLE_MAX:
@@ -109,7 +110,7 @@ func _life_step(dt: float) -> bool:
 	queue_redraw()
 	return phase == 3
 
-## The exe forces the fade on the base hit flag +0x16d (a target was struck). INFERRED trigger here: never force early (the cross runs its full hold); kept for parity.
+## The exe forces the fade on +0x16d, the host slot-0 release (0x82487e28 -> vt+0x5c 0x8249c260), not an enemy hit. Slot 0 is not polled per-frame (0x8244ce88), so normal lock end / hits never set it here.
 func _hit_flag() -> bool:
 	return false
 

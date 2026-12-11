@@ -6,12 +6,12 @@
 # the field spreads BOTH ways from the caster. Update 0x8252e750 is a 4-phase machine (phase word +0x1a4): phase 0 projects the 3D field; phase 1 lays flames into both lists
 # every 0.02 s (DAT_821c2cb4) while each list < 30 (DAT_82900f64), -> phase 2 after the clock reaches (30+2)*0.02 = 0.64 s; phase 2 (slot5 spawner 0x8252e620, gated on phase==2)
 # re-adds a flame every 0.15 s (DAT_821c448c) while the clock is in (0.6, 3.5 s) (DAT_82900f64*DAT_821c2cb4 .. DAT_821ca2ac), kills the flames at clock 5.0 s (DAT_821d8700);
-# a hit flag +0x16d forces the kill. Net active ~0.64 + 5.0 = 5.6 s; a hard safety cap 60 s on the +0x178 clock (DAT_821c3000). The field vastly outlives the 1.001 s player lock.
+# +0x16d (the host slot-0 release 0x82487e28 -> vt+0x5c 0x8249c260, not an enemy hit) forces the kill. Net active ~0.64 + 5.0 = 5.6 s; a hard safety cap 60 s on the +0x178 clock (DAT_821c3000). The field vastly outlives the 1.001 s player lock.
 # Values (skill base 0x82534a18, category 9, index 7): power d = o0e 40 (TU), element o0c 8 -> FIRE 0x100 -> flags 0x80000102 (o08 200 >= 0, no 0x20000), re-hit o18/59.94 = 0.500 s,
 # knock |o08| 200, shared hit key +0x9f = 0x20, cost o14 60. Own clock, NOT the player o1a/59.94 = 1.001 s state lock.
 # 2D approximation (roadmap M5/14): the exe's 3D-projected flame field + the per-flame swept collision (SetAttackCollisionFromTwoPoints) + the rising prominence pillars collapse
 # here to one ground flame band both sides of the point (the hit region) drawn as flame tongues with occasional rising prominences; the exact field geometry / slope-follow and the
-# prominence's own hit are the OPD / 3D data, unread (approximated). SE: a looping handle is set in the ctor (0x825c0558 / 0x825c07c8), cue number unread -> no SE played (not invented).
+# prominence's own hit are the OPD / 3D data, unread (approximated). SE: none -- the ctor pair 0x825c0558 / 0x825c07c8 is per-object ID registration + RNG seed init (not an SE handle), and no parent / prominence routine plays an SE.
 # Rule 9: NOT breakable (flags 0x80000102 carry no bit 3 / 8; the object registers attack collisions only, no hurt box).
 class_name UnionPhlegethon extends UnionObject
 

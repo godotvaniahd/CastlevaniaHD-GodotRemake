@@ -5,7 +5,7 @@
 # parent ends when the counter hits 0 (safety cap DAT_821c3000 = 60 s). Each knife spawns at the body centre + (sign * (16 + rand[-8,8]), rand[-18,-5]) (DAT_821bdd38=16,
 # DAT_821c0320/0328=[-8,8], DAT_821dfa64/821d8f54=[-18,-5]); sign = -1 if side (+0x17c) else +1. The parent copies its power (+0x110) / re-hit (+0x114) / flags (+0xb0) /
 # partner (+0xa8) and the shared hit key +0x9f = 0x20 onto every knife, so all 50 knives share ONE re-hit list on this object (re-hit o18/59.94 = 0.017 s = 1 frame: a target
-# inside the flurry is hit almost every frame). Rule 9: NOT breakable (flags 0x80020004 carry no bit 3 / 8; the knives register a hit box, no hurt box).
+# inside the flurry is hit almost every frame). Rule 9: NOT breakable (flags 0x80000082 carry no bit 3 / 8; the knives register a hit box, no hurt box).
 #
 # Blade child (0x8252b158, vt 0x821ef2f8): Load (slot2 0x8252b578) plays SE 0xb4 (knife) and seeds x-velocity +0x44 = sign * DAT_821c6d4c = +-600; Init (slot24 0x8252b6a8)
 # sets the base forward drift +0x34 = +-2 px/f and dies if it spawns inside a wall (823C29C8); Tick (slot5 0x8252b7b0) is only the 60 s safety cap; Update (slot26 0x8252b7e8)
