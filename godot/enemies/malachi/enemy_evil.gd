@@ -1,7 +1,7 @@
 # Malachi ("evil") per docs/enemies/evil.md (vtable 0x821e3408, ctor 0x822dccc0, Init 0x822dcee8, Think 0x822dd1a0, state entry 0x822dd280,
 # states 0x822dd9f0 (pick) / 0x822dd730 (hover-descend) / 0x822ddcc8 (aim) / 0x822dddb0 (cast) / 0x822ddf88 (death), OnDeath = shared 0x822e98a0).
-# A tall cloaked figure (body box 39 x 77, pivot (78, 71) = the body centre) that hovers, then descends, aims at the player and throws a spinning
-# scythe (EvilScythe) + a weapon shot 0x824c85c0; on death it darkens and crumbles into 240 cells. It floats (the set.dat point is the body centre).
+# A tall cloaked figure (body box 39 x 77, pivot (78, 71) = the body centre) that leaps and hovers, aims at the player and casts: a magic circle
+# (EvilScythe, CEffect_EvilMagicCircle) + a weapon shot 0x824c85c0 (MalachiShot, the Nightmare ball); on death it darkens and crumbles into 240 cells.
 # States 0..4 by +0xf3a4; the pick 0x822dd9f0 chooses approach / aim / cast by the player distance (32 / 70 / 144 / 336).
 class_name EnemyMalachi extends EnemyBase
 
@@ -33,7 +33,8 @@ var spawn_shot: Callable = Callable()
 var on_se: Callable = Callable()
 var leap_sign := -1.0                    # +0xf3c8.x: ctor -1 (the art faces left); negated by every pick turn and wall bounce, normalised again by the state 1 entry
 
-const LEAP_SPEED := 90.0                 # +0xf3d8 (0x821dab1c)
+const PIVOT := Vector2(78, 71)           # p_evil body frames (EVIL_xx px / py)
+const LEAP_SPEED := 90.0                # +0xf3d8 (0x821dab1c)
 const LEAP_UP := -3.0                    # 0x821bd5b0
 const HEAD_PROBE := Vector2(0, -36)      # Init 0x822dcee8: (0, box top + 1); body box 39 x 77 at (58, 34), pivot (78, 71) -> top -37
 const FOOT_PROBE := Vector2(0, 39)       # (0, box bottom - 1), bottom 40
@@ -42,6 +43,7 @@ const WALL_INSET := 6.0                  # 0x821bd5bc
 
 func _init() -> void:
 	art_dir = -1
+	origin_shift = -PIVOT   # canvas-origin OPD: the frame pivot (78, 71) is the exe part 0 point = the position (every shot / effect offset is from it)
 	exe_terrain = EnemyTerrain.new()   # BT-4: the base terrain step (EnemyBase._terrain_frame); the exe point is the body centre = the position
 
 func _se(id: int) -> void:
@@ -124,7 +126,8 @@ func _enter(s: int) -> void:
 	next = -1
 	state = s
 
-func _make_scythe() -> void:
+# The exe direction (sprite flip clear = left) is the side the Malachi visibly faces: `facing` -1 = left (EnemyBase mirrors the left-facing art when facing = 1).
+func _make_scythe() -> void:   # the magic circle 0x822decc0, 32 px toward the facing
 	var s := EvilScythe.make(position, facing < 0, sf, spr.material)
 	scythe = s
 	if spawn_shot.is_valid():
@@ -132,11 +135,10 @@ func _make_scythe() -> void:
 	elif get_parent() != null:
 		get_parent().add_child(s)
 
-# 0x822dd060: the weapon shot 0x824c85c0 at position + (facing x +-24, 0).
+# 0x822dd060: the weapon shot 0x824c85c0 (the Nightmare ball) at part 0 + (24 toward the facing, 0); the ctor adds 32 more.
 func _shoot() -> void:
-	var left := facing < 0
-	var at := position + Vector2((1.0 if left else -1.0) * 24.0, 0.0)
-	var s := MalachiShot.make(at, left, atk)
+	var s := MalachiShot.launch(position, facing < 0, atk)
+	s.is_solid = is_solid
 	CharlotteBound.tag(s, self)   # BS-C2: Nightmare 1861
 	if spawn_shot.is_valid():
 		spawn_shot.call(s)
@@ -247,7 +249,7 @@ func _cast(dt: float) -> void:
 			timer -= dt
 			if timer < 0.0:
 				if scythe != null and is_instance_valid(scythe):
-					scythe.release(float(facing))
+					scythe.release()
 					scythe = null
 				play(2, false)
 				sub = 7

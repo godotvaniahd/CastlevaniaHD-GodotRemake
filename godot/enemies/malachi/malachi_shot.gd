@@ -1,62 +1,32 @@
-# Malachi weapon shot ("evil" child, ctor 0x824c85c0, vtable 0x821ebc18; base weapon object 0x82534a18, row 0xf). A flying projectile the Malachi
-# launches from its cast (Aux 0x822dd060 at position + (facing x +-24, 0)), speed 80 px/s (+0x178 = 0x821d64d0), SE 0x94 on the wind-up, then it flies
-# and decelerates. Rule 9: BREAKABLE -- the base weapon object 0x82534a18 has the hit response (vt+0x5c -> +0x16d), as the Specter's scythe / the Disc.
-class_name MalachiShot extends Node2D
+# Malachi weapon shot ("evil" child, ctor 0x824c85c0, vtable 0x821ebc18, PS3 CShot_Evil): the NIGHTMARE BALL, the same exe class as Charlotte's Nightmare
+# (docs/attacks/spell/nightmare.md), here with an enemy owner. The Aux 0x822dd060 makes it at part 0 + (24 toward the facing, 0) (0x821cba90 / 0x821d62b0) and the
+# ctor adds 32 more toward the same side (0x821bf808): total +-56. Grow 0.5 s (hit off), fly 80 -> 160 px/s for 2 s, brake with fade, after-images, SE 0x94: all
+# inherited from CharlotteNightmare (p_evil frame 44). Damage = the owner's ATK (power / atk).
+# Rule 9: NOT breakable (vtable slots +0x7c / 0x80 / 0x84 / 0x88 / 0x94 are the stub 0x825f4170: no reaction to a player attack, evil.md "Shots"); it passes
+# through the player and flies on. Only +0x90 0x824c90d0 (the guard region) reacts: while flying, hit off, velocity 0, state 2 (fade out). It is not tracked by the owner
+# (outlives the Malachi). The hit flags are the category 8 row 0 builder value (0x82533088, nightmare.md "Hit flags"), INFERRED the same for an enemy owner.
+class_name MalachiShot extends CharlotteNightmare
 
-const SPEED := 80.0                      # 0x821d64d0 (+0x178)
-const LIFE := 20.0
-const SE_LAUNCH := 0x94
+const AUX_OFFSET := 24.0                 # 0x821cba90 (right) / 0x821d62b0 (left)
+const FLAGS := 0x80021002
 
 var atk := 0.0
-var vel := Vector2.ZERO
-var dead := false
-var life := 0.0
-var hit_flag := false
-var face_left := false
-var spr := Sprite2D.new()
-var on_se: Callable = Callable()
+var flags := FLAGS
 
-static func make(at: Vector2, left: bool, p_atk: float) -> MalachiShot:
+## `part0` = the Malachi's part 0 position, `left` = the exe direction byte (sprite flip clear): the shot flies, and starts, toward that side.
+static func launch(part0: Vector2, left: bool, p_atk: float) -> MalachiShot:
 	var s := MalachiShot.new()
-	s.face_left = left
+	s.dir = -1 if left else 1
 	s.atk = p_atk
-	s.position = at
-	s.vel = Vector2((1.0 if left else -1.0) * SPEED, 0.0)
-	s.spr.texture = null   # the weapon shot has no sprite of its own (the scythe child is the visual)
-	s.add_child(s.spr)
+	s.power = p_atk
+	s.harmful = false
+	s.position = part0 + Vector2((AUX_OFFSET + OFFSET) * s.dir, 0.0)
+	s.z_index = DrawOrder.WEAPON
 	return s
 
-func _exit_tree() -> void:
-	free_now()
-
-func free_now() -> void:
-	dead = true
-	visible = false
-	queue_free()
-
-# Rule 9: breakable (the base weapon-object hit response).
-func take_player_hit(_power: float, _flags: int, _from: Vector2, _kick := false) -> float:
-	if dead:
-		return 0.0
-	hit_flag = true
-	return 0.0
-
-func hit_rects() -> Array:
-	return [Rect2(position.x - 12.0, position.y - 12.0, 24.0, 24.0)] if not dead else []
-
-func hurt_rect() -> Rect2:
-	return Rect2(position.x - 12.0, position.y - 12.0, 24.0, 24.0) if not dead else Rect2()
-
-func _physics_process(dt: float) -> void:
-	dt = minf(dt, Player.DT_MAX)
-	if dead:
-		return
-	life += dt
-	if life > LIFE or hit_flag:
-		free_now()
-		return
-	position += vel * dt
-
-## SH-G3 (shield.md "Shot guard reaction", CONFIRMED +0x90 0x824c90d0 (the Godot shot has one end state: its hit flag frees it, as a player strike)): the shot touched Alucard's guard region.
+## SH-G3 (shield.md, CONFIRMED +0x90 0x824c90d0): while flying (state 1) the shot touching Alucard's guard region turns hit off, velocity 0, state 2.
 func on_guarded() -> void:
-	take_player_hit(0.0, 0, Vector2.ZERO)
+	if state == 1:
+		harmful = false
+		speed = 0.0
+		state = 2

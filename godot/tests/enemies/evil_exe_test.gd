@@ -68,6 +68,142 @@ func _leap_checks(p: Node2D) -> void:
 		r.queue_free()
 	q.queue_free()
 
+# A Malachi in the cast state, its own think off (the checks step the child objects by hand), the player on the `left` / right side so it faces that way.
+func _frozen_cast(p: Node2D, left: bool) -> EnemyMalachi:
+	p.position = Vector2(100.0 if left else 500.0, 200.0)
+	var m := _make(p, 300)
+	m.set_physics_process(false)
+	m._enter(EnemyMalachi.S_CAST)
+	return m
+
+func _gone(id: int) -> bool:   # freed, or ended (dead / queued)
+	var n: Object = instance_from_id(id)
+	return n == null or n.dead or n.is_queued_for_deletion()
+
+func _last_shot() -> MalachiShot:
+	var out: MalachiShot = null
+	for c in root.get_children():
+		if c is MalachiShot:
+			out = c
+	return out
+
+func _step(o: Node, n: int) -> void:
+	for i in n:
+		o._physics_process(DT)
+
+# PS3-evil-2 (evil.md): the magic circle 0x822decc0: 32 px toward the facing, anim 7 once then 8 looped, fixed position, released: scale 1 -> 1.5 and alpha 1 -> 0 over 1 s, then freed.
+func _circle_checks(p: Node2D, left: bool) -> void:
+	var side := "left" if left else "right"
+	var m := _frozen_cast(p, left)
+	var sc: EvilScythe = m.scythe
+	var d := -1.0 if left else 1.0
+	th.check("circle %s: Malachi faces %s, the body mirror and the circle mirror agree" % [side, side], m.facing == int(d) and sc.spr.flip_h == m.spr.flip_h, "%s %s" % [m.facing, sc.spr.flip_h])
+	th.check("circle %s: made at part 0 + 32 toward the facing" % side, sc.position == m.position + Vector2(32.0 * d, 0.0), "%s %s" % [sc.position, m.position])
+	th.check("circle %s: anim 7 first, played once" % side, sc.spr.animation == &"a007" and not sc.sf.get_animation_loop("a007"))
+	var at := sc.position
+	th.check("circle %s: anim 8 follows, looped" % side, await th.wait_until(func(): return sc.spr.animation == &"a008", 120) and sc.sf.get_animation_loop("a008"))
+	sc.set_physics_process(false)
+	_step(sc, 120)
+	th.check("circle %s: held 2 s: no motion, scale 1, alpha 1" % side, sc.position == at and sc.scale_v == 1.0 and sc.alpha == 1.0 and not sc.dead)
+	sc.release()
+	_step(sc, 30)
+	th.check("circle %s: 0.5 s after the release scale 1.25, alpha 0.5" % side, absf(sc.scale_v - 1.25) < 0.001 and absf(sc.alpha - 0.5) < 0.001 and sc.position == at, "%s %s" % [sc.scale_v, sc.alpha])
+	_step(sc, 40)
+	th.check("circle %s: ended after 1 s and freed" % side, sc.dead and sc.is_queued_for_deletion() and sc.scale_v > 1.49 and sc.scale_v < 1.52, str(sc.scale_v))
+	var held := EvilScythe.make(m.position, left, m.sf, m.spr.material)
+	root.add_child(held)
+	m.scythe = held
+	var hid := held.get_instance_id()   # by id: a lambda must not capture the node that is about to be freed
+	m.queue_free()
+	th.check("circle %s: a held circle frees with the Malachi" % side, await th.wait_until(func(): return _gone(hid), 10))
+
+# PS3-evil-1: the weapon shot 0x824c85c0 = the Nightmare ball with an enemy owner.
+func _shot_checks(p: Node2D, left: bool) -> void:
+	var side := "left" if left else "right"
+	var d := -1.0 if left else 1.0
+	var m := _frozen_cast(p, left)
+	m._shoot()
+	var s := _last_shot()
+	th.check("shot %s: exists, hurts through bones (harmful / atk / flags)" % side, s != null and "harmful" in s and s.atk == m.atk and s.power == m.atk and m.atk > 0.0 and s.flags == 0x80021002)
+	th.check("shot %s: starts 24 + 32 = 56 px toward the facing, flies that way" % side, s.position == m.position + Vector2(56.0 * d, 0.0) and s.dir == int(d), "%s %s" % [s.position, s.dir])
+	th.check("shot %s: hit off while growing" % side, not s.harmful and s.hit_rects().is_empty())
+	s.set_physics_process(false)
+	_step(s, 29)
+	th.check("shot %s: grows 2 / s: scale 0.967 at 29 steps, still no hit" % side, absf(s.scale_v - 29.0 * 2.0 / 60.0) < 0.001 and not s.harmful and s.state == 0, str(s.scale_v))
+	th.check("shot %s: after-images made while growing" % side, s.wisps_made > 0, str(s.wisps_made))
+	_step(s, 3)
+	th.check("shot %s: grown (0.5 s): flying, hit on, speed 80" % side, s.state == 1 and s.harmful and s.scale_v == 1.0 and absf(s.speed - 80.0) < 1.0, "%s %s" % [s.state, s.speed])
+	var x0 := s.position.x
+	_step(s, 60)
+	th.check("shot %s: +40 / s: speed 120 after 1 s, moving toward the facing" % side, absf(s.speed - 120.0) < 1.5 and (s.position.x - x0) * d > 80.0, "%s %s" % [s.speed, s.position.x - x0])
+	var want := Rect2(s.position + Vector2(-24.0 if left else -21.0, -22.0), Vector2(45, 45))
+	th.check("shot %s: hit box = the frame box 45 x 45, mirrored, not scaled" % side, s.hit_rects().size() == 1 and s.hit_rects()[0] == want, str(s.hit_rects()))
+	_step(s, 62)
+	th.check("shot %s: after 2 s of flight the brake: hit off, state 3" % side, s.state == 3 and not s.harmful and s.hit_rects().is_empty() and s.speed <= 160.0, "%s %s" % [s.state, s.speed])
+	var v := s.speed
+	_step(s, 6)
+	th.check("shot %s: braking 200 / s with a fade" % side, s.speed < v - 15.0 and s.alpha < 1.0, "%s %s" % [s.speed, s.alpha])
+	_step(s, 60)
+	th.check("shot %s: faded out and freed itself" % side, s.dead and s.is_queued_for_deletion())
+	await _shot_rules(m, left)   # frees the Malachi
+
+# unbreakable (rule 9), pierces the player, tile contact, guard, co-op look; PS3-evil-1.
+func _shot_rules(m: EnemyMalachi, left: bool) -> void:   # frees the Malachi (the last check: the shot outlives it)
+	var side := "left" if left else "right"
+	m._shoot()
+	var s := _last_shot()
+	s.set_physics_process(false)
+	_step(s, 40)
+	th.check("shot %s: NOT breakable and no hit reaction (passes through the player)" % side, not s.has_method("take_player_hit") and not s.has_method("hurt_rect") and not s.has_method("on_player_hit"))
+	th.check("shot %s: co-op: streamed by script path, a Sprite2D look" % side, "harmful" in s and String(s.get_script().resource_path).ends_with("malachi_shot.gd") and s.spr is Sprite2D and NetSession.shot_look(s).size() >= 9)
+	var copy := MalachiShot.new()   # StageObjects.spawn_net_shot: scr.new(), the plain variables, add_child
+	copy.dir = s.dir
+	copy.state = s.state
+	root.add_child(copy)
+	th.check("shot %s: a client copy builds its sprite" % side, copy.spr != null and copy.spr.texture != null)
+	copy.queue_free()
+	s.is_solid = func(_q: Vector2) -> bool: return true
+	_step(s, 1)
+	th.check("shot %s: tile contact: hit off, state 2" % side, s.state == 2 and not s.harmful)
+	s.queue_free()
+	m._shoot()
+	var g := _last_shot()
+	g.set_physics_process(false)
+	g.on_guarded()
+	th.check("shot %s: guard reaction ignored while growing" % side, g.state == 0)
+	_step(g, 40)
+	g.on_guarded()
+	th.check("shot %s: guard region: hit off, velocity 0, state 2" % side, g.state == 2 and not g.harmful and g.speed == 0.0)
+	g.queue_free()
+	m._shoot()
+	var o := _last_shot()
+	var oid := o.get_instance_id()
+	m.free()
+	await _frames(3)
+	th.check("shot %s: outlives its Malachi, then frees itself" % side, not _gone(oid) and await th.wait_until(func(): return _gone(oid), 400))
+
+# The cast: circle at the entry, shot at sub 5 -> 6, circle released 2.0 s later.
+func _cast_flow_checks(p: Node2D) -> void:
+	for c in root.get_children():
+		if c is MalachiShot:
+			c.free()
+	var m := _frozen_cast(p, false)
+	var sc: EvilScythe = m.scythe
+	sc.set_physics_process(false)
+	m.spr.stop()
+	m._cast(0.01)
+	th.check("cast: sub 4 -> 5 (anim 3 0.5 s), circle held, no shot yet", m.sub == 5 and not sc.released and _last_shot() == null)
+	m._cast(0.6)
+	var s := _last_shot()
+	th.check("cast: the shot is made at 0.5 s (sub 6), the circle still held", m.sub == 6 and s != null and not sc.released)
+	m._cast(1.9)
+	th.check("cast: 1.9 s later the circle is still held", not sc.released and m.scythe == sc)
+	m._cast(0.2)
+	th.check("cast: 2.0 s after the shot the circle is released", sc.released and m.scythe == null and m.sub == 7)
+	s.free()
+	sc.free()
+	m.queue_free()
+
 func _init() -> void:
 	SePlayer.enabled = false
 	var p := Node2D.new()
@@ -113,11 +249,7 @@ func _init() -> void:
 	m.state = EnemyMalachi.S_CAST
 	m._enter(EnemyMalachi.S_CAST)
 	await _frames(2)
-	th.check("cast: scythe child held (anim 7)", m.scythe != null and not m.scythe.dead, str(m.scythe))
-	var sc = m.scythe
-	m._cast(0.6)
-	await _frames(2)
-	th.check("cast releases the scythe (it falls)", sc.vel.y > 0.0 or m.scythe == null, str(sc.vel))
+	th.check("cast: magic circle held (anim 7)", m.scythe != null and not m.scythe.dead and m.scythe.spr.animation == &"a007", str(m.scythe))
 	m.queue_free()
 
 	# ---- death: fade 1.333 s then removed, scythe freed
@@ -148,7 +280,11 @@ func _init() -> void:
 	for c in root.get_children():
 		if c is EvilScythe: left += 1
 		if c is FxSprite: sparks += 1
-	th.check("the scythe freed itself with the owner", left == 0, str(left))
+	th.check("the magic circle freed itself with the owner", left == 0, str(left))
 	th.check("the sparks freed themselves (nothing left 3 s after)", sparks == 0, str(sparks))
 	await _leap_checks(p)
+	for left_side in [false, true]:
+		await _circle_checks(p, left_side)
+		await _shot_checks(p, left_side)
+	await _cast_flow_checks(p)
 	th.finish()

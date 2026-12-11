@@ -24,26 +24,28 @@ func _init() -> void:
 	bg.position = Vector2(-2000, -2000)
 	bg.z_index = -4000
 	root.add_child(bg)
-	stage.scale = Vector2(2.0, 2.0)
-	stage.position = Vector2(0, -120)
+	stage.scale = Vector2(1.5, 1.5)
+	stage.position = Vector2(0, -60)
 	root.add_child(stage)
 	var floor_r := ColorRect.new()
 	floor_r.color = Color(0.25, 0.2, 0.2)
 	floor_r.position = Vector2(0, FLOOR_Y)
 	floor_r.size = Vector2(1000, 100)
-	floor_r.z_index = -10
+	floor_r.z_index = -3999   # behind every enemy / effect layer (above the background)
 	stage.add_child(floor_r)
 	var gs := GDScript.new()
 	gs.source_code = STUB
 	gs.reload()
 	for i in 2:
 		var pl: Node2D = gs.new()
-		pl.position = Vector2(400 if i == 0 else 800, FLOOR_Y - 80)
+		pl.position = Vector2(400 if i == 0 else 500, FLOOR_Y - 80)   # the second Malachi (x 700) has its player on its LEFT: it casts left
 		stage.add_child(pl)
 		pls.append(pl)
 		var e := EnemyMalachi.new()
 		e.position = Vector2(300 if i == 0 else 700, FLOOR_Y - 80)
 		stage.add_child(e)
+		e.hit = TestHarness.flat_floor(int(FLOOR_Y))   # a real floor (without one the Malachi falls out of the picture)
+		e.is_solid = e.hit.point
 		e.setup("res://assets/enemies/evil", JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/evil/enemy.json")), pl)
 		es.append(e)
 
@@ -54,8 +56,8 @@ func _physics_process(_d: float) -> bool:
 	f += 1
 	match f:
 		3:
-			es[0].facing = 1
-			es[1].facing = -1
+			es[0].facing = 1   # its player is on the right
+			es[1].facing = -1   # on the left
 			for e in es: e.timer = 100.0
 		10, 30, 50, 70, 90, 110: _snap("idle%d" % f)
 		130:
@@ -65,8 +67,15 @@ func _physics_process(_d: float) -> bool:
 			for e in es: e._enter(EnemyMalachi.S_AIM)
 		330, 350, 370, 390, 410: _snap("aim%d" % f)
 		450:
-			for e in es: e._enter(EnemyMalachi.S_CAST)
-		460, 480, 500, 520, 540, 560, 580, 600, 620, 640: _snap("cast%d" % f)
+			for e in es:
+				e.vel = Vector2.ZERO
+				e.spr.stop()   # as after a landing (anim 6 ended): the cast waits for the anim to finish
+				e._enter(EnemyMalachi.S_CAST)
+		500:
+			for e in es:
+				print("pos ", e.position, " spr ", e.spr.position, " flip ", e.spr.flip_h, " facing ", e.facing, " box ", e.hurt_boxes(), " circle ", e.scythe.position if e.scythe != null else "-")
+			_snap("cast%d" % f)
+		460, 480, 520, 540, 560, 580, 600, 620, 640, 660, 680, 700: _snap("cast%d" % f)
 		720:
 			for e in es: e.receive_hit(9999.0)
 		722, 726, 732, 740, 750, 765, 780, 800, 840: _snap("dead%d" % f)

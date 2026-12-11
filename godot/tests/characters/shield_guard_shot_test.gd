@@ -184,9 +184,12 @@ func _slots() -> void:
 	var mm := EnemyMermanShot.new()
 	mm.on_guarded()
 	th.check_eq("SH-G3 Merman shot: freed", mm.dead, true)
-	var ms := MalachiShot.make(Vector2.ZERO, false, 10.0)
+	var ms := MalachiShot.launch(Vector2.ZERO, false, 10.0)
+	ms.state = 1
+	ms.speed = 120.0
+	ms.harmful = true
 	ms.on_guarded()
-	th.check_eq("SH-G3 Malachi shot: hit flag", ms.hit_flag, true)
+	th.check_eq("SH-G3 Malachi shot: 0x824c90d0 hit off, velocity 0, state 2", [ms.state, ms.speed, ms.harmful], [2, 0.0, false])
 	var bi := BraunerInk.new()
 	bi.vel = Vector2(40, 40)
 	bi.on_guarded()
