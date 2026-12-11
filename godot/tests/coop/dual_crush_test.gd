@@ -360,6 +360,24 @@ func _holy(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	th.check("Holy Cross: the 6 beams share one re-hit list (<= 2 hits over ~1.67 s)", e.hits <= int(UnionHolyCross.BLAST / UnionTable.rehit(0)) + 1, "%d hits" % e.hits)
 	th.check("Holy Cross: ends by its own clock (4.0 + 1.667 s), not o1a 4.0 s", u.dead and absf(frames * DT - (UnionHolyCross.CHARGE + UnionHolyCross.BLAST)) < 0.1, "%.3f s" % (frames * DT))
 	th.check("Holy Cross: object freed", u.is_queued_for_deletion())
+	# released orbs register their own attack quad while scale +0x18c >= 0.2 (0x82526e30, PS3-holy-cross-2)
+	th.check("Holy Cross: orb scale min(1,(3t)^2) then shrink; live from 0.149 s", UnionHolyCross.orb_scale(0.149) < 0.2 and UnionHolyCross.orb_scale(0.15) >= 0.2 and UnionHolyCross.orb_scale(0.4) == 1.0 and UnionHolyCross.orb_scale(0.9) == 0.0)
+	var u3 := UnionObject.make(UnionTable.HOLY_CROSS) as UnionHolyCross
+	u3.setup(a, null, UnionTable.HOLY_CROSS, 0)
+	lvl.add_child(u3)
+	u3.set_physics_process(false)
+	u3.step(DT)   # first orb released, scale 0
+	var beams_only := u3.regions().size()
+	for _i in 10:
+		u3.step(DT)   # 0.167 s after release
+	th.check("Holy Cross: a released orb adds its quad once scale >= 0.2", u3.regions().size() == beams_only + 1 and u3.released == 1, "%d -> %d" % [beams_only, u3.regions().size()])
+	var oq: HitQuad = u3.regions()[-1]
+	var oc: Vector2 = u3.position + u3._orb_pos(u3.orbs[0])
+	th.check("Holy Cross: orb quad = x +-30, y -115..+15 about the orb", oq.pts[0].is_equal_approx(oc + Vector2(-30, -115)) and oq.pts[2].is_equal_approx(oc + Vector2(30, 15)))
+	for _i in 70:
+		u3.step(DT)   # 0.87 s after release: shrunk below 0.2 -> only the newer orb(s) remain
+	th.check("Holy Cross: an absorbed orb's quad ends when its scale falls below 0.2", u3.orbs[0].age > 0.85 and UnionHolyCross.orb_scale(u3.orbs[0].age) < 0.2)
+	u3.queue_free()
 	# host release (+0x16d = 1 via 0x824ce540 / vt+0x5c 0x8249c260): request_release() during charge blasts on the next step
 	SePlayer.played.clear()
 	var u2 := UnionObject.make(UnionTable.HOLY_CROSS) as UnionHolyCross

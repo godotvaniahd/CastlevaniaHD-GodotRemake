@@ -26,6 +26,10 @@ const BEAM_LEN := 360.0               # full blast reach in px
 const BEAM_HALF := 12.0               # hit-band / draw half-width
 const ORB_RING := 48.0                # orb gather ring radius (exe per-orb offset is a reinterpret-cast, approximated)
 const TICK := 1.0 / 60.0
+const ORB_HIT_SCALE := 0.2            # DAT_82103d38: the orb registers its attack quad while +0x18c >= 0.2 (0x82526e30)
+const ORB_QUAD_HALF_X := 30.0         # _UNK_821f8b50
+const ORB_QUAD_UP := 115.0            # _UNK_821f93a0
+const ORB_QUAD_DOWN := 15.0           # _UNK_821f8a70 (high word)
 
 # the exe angles fan 3 beams each side from near-horizontal to near-vertical (far-edge offsets +0x2a4 * {75, 225, 300}); y-down, up = negative.
 const ANGLES := [-PI / 12.0, -PI / 4.0, -5.0 * PI / 12.0, -7.0 * PI / 12.0, -3.0 * PI / 4.0, -11.0 * PI / 12.0]
@@ -48,7 +52,7 @@ func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard 
 		position = _spawn_point()
 	emit = Vector2(0.0, -RISE)   # phase-0 lift (+0x30 += 60; INFERRED up in Godot y-down)
 	for i in ORBS:
-		orbs.append({"ang": TAU * float(i) / float(ORBS), "t": 0.0, "rel": false})
+		orbs.append({"ang": TAU * float(i) / float(ORBS), "t": 0.0, "age": 0.0, "rel": false})
 
 func _ready() -> void:
 	super._ready()
@@ -66,7 +70,28 @@ func regions() -> Array:
 		var n := Vector2(-d.y, d.x) * BEAM_HALF
 		var e := o + d * reach
 		out.append(HitQuad.new(PackedVector2Array([o + n, e + n, e - n, o - n])))
+	if phase == 0:
+		for orb in orbs:
+			if orb.rel and orb_scale(orb.age) >= ORB_HIT_SCALE:
+				out.append(_orb_quad(position + _orb_pos(orb)))
 	return out
+
+## Orb scale +0x18c (0x82526760 state 2): grows min(1, (3 t)^2) from release, then shrinks 1 - (3 t')^2 once absorbed (t' = time since the shrink starts).
+static func orb_scale(age: float) -> float:
+	if age < ORB_RELEASE:
+		return minf(pow(3.0 * age, 2.0), 1.0)
+	return maxf(1.0 - pow(3.0 * (age - ORB_RELEASE), 2.0), 0.0)
+
+## The orb's attack quad (0x82526e30): x -/+ 30 (0x821f8b50), y -115 (0x821f93a0) .. +15 (0x821f8a70) about the orb point (axis-aligned).
+static func _orb_quad(c: Vector2) -> HitQuad:
+	var lo := c + Vector2(-ORB_QUAD_HALF_X, -ORB_QUAD_UP)
+	var hi := c + Vector2(ORB_QUAD_HALF_X, ORB_QUAD_DOWN)
+	return HitQuad.new(PackedVector2Array([lo, Vector2(hi.x, lo.y), hi, Vector2(lo.x, hi.y)]))
+
+## Local position of a gathering orb (the drawn ring; the exe's per-orb offset is a reinterpret-cast, approximated).
+func _orb_pos(orb: Dictionary) -> Vector2:
+	var r: float = ORB_RING * (1.0 - (orb.t / ORB_RELEASE) if orb.rel else 1.0)
+	return emit + Vector2(cos(orb.ang + t * 3.0), sin(orb.ang + t * 3.0)) * maxf(r, 2.0)
 
 func _life_step(dt: float) -> bool:
 	match phase:
@@ -82,6 +107,7 @@ func _life_step(dt: float) -> bool:
 			for orb in orbs:
 				if orb.rel:
 					orb.t = minf(orb.t + dt, ORB_RELEASE)
+					orb.age += dt
 			# pulse flash every 5 frames
 			pulse_acc += dt
 			if pulse_acc >= PULSE_FRAMES * TICK:
@@ -119,8 +145,7 @@ func _draw() -> void:
 		var cg := clampf(t / CHARGE, 0.0, 1.0)
 		# the gathering orbs
 		for orb in orbs:
-			var r: float = ORB_RING * (1.0 - (orb.t / ORB_RELEASE) if orb.rel else 1.0)
-			var p := o + Vector2(cos(orb.ang + t * 3.0), sin(orb.ang + t * 3.0)) * maxf(r, 2.0)
+			var p := _orb_pos(orb)
 			var a: float = 0.9 * (1.0 - orb.t / ORB_RELEASE) if orb.rel else 0.8
 			draw_circle(p, 5.0, Color(1.0, 0.98, 0.7, a))
 			draw_circle(p, 2.5, Color(1, 1, 1, a))
