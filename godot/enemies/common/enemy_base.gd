@@ -135,12 +135,25 @@ func _rescale() -> void:
 static func _s32(rec: Dictionary, hi: String, lo: String) -> int:
 	return ((int(rec.get(hi, 0)) & 0xffff) << 16) | (int(rec.get(lo, 0)) & 0xffff)
 
-func play(anim: int, loop := true, speed := 1.0) -> void:
+# The part anim speed (part vt+0xec 0x8225d170, +0x50): the anim start 0x8225cec0 does not write it, so it persists across play() until a class
+# sets it again (FACTS "Sprite part slot vt+0xec"; docs/ENEMY_AI.md "Part anim speed"). `speed` >= 0 is a vt+0xec write made together with
+# the start; the default (-1) keeps it. A hold (spr.speed_scale = 0, the exe's play mode +0x4c = 0) is not part of it: the start restores the speed.
+var part_speed := 1.0
+
+func set_part_speed(s: float) -> void:   # vt+0xec(s)
+	part_speed = s
+	spr.speed_scale = s
+
+func play(anim: int, loop := true, speed := -1.0) -> void:
 	var n := "a%03d" % anim
+	if speed >= 0.0:
+		part_speed = speed
 	if spr.animation == n and spr.is_playing():
+		if speed >= 0.0:
+			spr.speed_scale = part_speed
 		return
 	sf.set_animation_loop(n, loop)
-	spr.speed_scale = speed
+	spr.speed_scale = part_speed
 	spr.play(n)
 	_place_sprite()   # a000 is already the current animation at setup: no animation_changed, so a still first frame was never placed
 

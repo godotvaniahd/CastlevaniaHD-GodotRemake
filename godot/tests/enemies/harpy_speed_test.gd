@@ -50,7 +50,7 @@ func _init() -> void:
 	for s in 400:
 		m.state = EnemyHarpy.S_HOVER
 		m.sub = 1
-		m.spr.speed_scale = 0.7
+		m.set_part_speed(0.7)
 		m.vel = Vector2(1, 0)   # |v| 0.01 -> 0.7 is overwritten; the roll then resets
 		m.rng.seed = s
 		m._wrapped = true

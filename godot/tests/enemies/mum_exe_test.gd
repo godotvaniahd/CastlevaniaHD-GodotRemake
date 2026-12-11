@@ -76,6 +76,7 @@ func _init() -> void:
 	_run(m, 1)
 	th.check("wait over and player seen -> attack state, anim 2", m.state == EnemyMum.S_ATTACK and String(m.spr.animation) == "a002" and m.vel == Vector2.ZERO, "state %d" % m.state)
 	th.check("attack part 1 (anim 7) shown", m.fx.visible and String(m.fx.animation) == "a007")
+	th.check_near("attack entry writes vt+0xec(1.0) (0x8233cfc0)", m.spr.speed_scale, 1.0, 0.0001)
 	var k := 0
 	while m.sub == 0 and k < 200:
 		_run(m, 1)
@@ -102,6 +103,7 @@ func _init() -> void:
 	th.check("kill sets +0x1d2 (killed) at the blow, zone wait counts from it (the exe never frees the mum)", m.killed and m.zone_wait_from_kill and not m.removed)
 	_run(m, 1)
 	th.check("death: state flag, anim 9, no boxes", m.dying and String(m.spr.animation) == "a009" and m.hurt_boxes().is_empty() and m.contact_boxes().is_empty())
+	th.check_near("death anim 9 keeps the walk speed 0.5: 0x8233d3f8 never writes vt+0xec", m.spr.speed_scale, 0.5, 0.0001)
 	_run(m, 8)
 	th.check("death palette flash 0..3 (t 0.15 -> 2)", m.spr.material is ShaderMaterial and m.spr.material.get_shader_parameter("palette_offset") == 2, str(m.spr.material.get_shader_parameter("palette_offset")))
 	_run(m, 14)

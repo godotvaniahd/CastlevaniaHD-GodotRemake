@@ -189,10 +189,7 @@ func _fly(dt: float, flap: float) -> void:
 func _wing_speed() -> void:
 	var s := vel.length() * 0.01
 	if s > 0.0:
-		spr.speed_scale = s
-
-func play(anim: int, loop := true, _speed := 1.0) -> void:
-	super.play(anim, loop, spr.speed_scale)
+		set_part_speed(s)
 
 func _patrol(dt: float) -> void:
 	var jx := rng.randf_range(-JITTER, JITTER)
@@ -210,7 +207,7 @@ func _patrol(dt: float) -> void:
 		go_right = position.x <= spawn_pos.x
 	_wing_speed()
 	if target != null and _sees():
-		spr.speed_scale = 1.0
+		set_part_speed(1.0)
 		sub = 0
 		state = S_HOVER
 
@@ -256,7 +253,7 @@ func _side() -> float:   # -1 when the player is right of the harpy (point on th
 func _kick(dt: float) -> void:
 	match sub:
 		0:
-			spr.speed_scale = 1.0   # hover -> attack: vt+0xec(1.0), here on the first frame of the attack state
+			set_part_speed(1.0)   # hover -> attack: vt+0xec(1.0), here on the first frame of the attack state
 			play(1, true)
 			t = 0.0
 			home = _tp() + Vector2(_side() * KICK_RISE.x, KICK_RISE.y) if target != null else position
@@ -292,7 +289,7 @@ func _knife(dt: float) -> void:
 		0:
 			tilt = 0.0
 			tilt_v = SPIN_START
-			spr.speed_scale = 1.0
+			set_part_speed(1.0)
 			play(3, true)
 			t = 0.0
 			home = _tp() + Vector2(_side() * KNIFE_RISE.x, KNIFE_RISE.y) if target != null else position
@@ -354,7 +351,7 @@ func _throw() -> void:
 func _feather(dt: float) -> void:
 	match sub:
 		0:
-			spr.speed_scale = 1.0
+			set_part_speed(1.0)
 			play(3 if has_knife else 1, true)
 			t = 0.0
 			home = _tp() + Vector2(_side() * FEATHER_RISE.x, FEATHER_RISE.y) if target != null else position

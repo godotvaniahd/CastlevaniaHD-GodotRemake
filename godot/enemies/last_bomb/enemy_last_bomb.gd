@@ -75,7 +75,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 
 func _load() -> void:   # vt+0x08 0x822d6df8
 	play(ANIM_BOM, true)   # 0x8225cec0(part 0, anim 5, loop 1, force 0, speed 1)
-	spr.speed_scale = 1.0
+	set_part_speed(1.0)
 	atk *= 0.5   # +0xa8 *= 0.5 (0 x 0.5)
 	def = 0.0    # +0xb0 = 0
 
@@ -106,7 +106,7 @@ func _play(anim: int) -> void:   # 0x8225cec0(0, part0, anim, loop 1, force 0, s
 	var n := "a%03d" % anim
 	if spr.animation != n:
 		_atick = 0.0
-	play(anim, true, spr.speed_scale)
+	play(anim, true)
 
 func _step_anim(dt: float) -> void:   # the part update 0x8225c688: +0x4a = 0 on the update the anim reaches its loop point
 	_adv = true
@@ -125,7 +125,7 @@ func launch(point: Vector2, p_target: Node2D) -> bool:
 	scale_k = 0.0        # +0xf3cc = 0
 	part_scale = 0.0     # part vt+0x50(0)
 	t = 0.0
-	spr.speed_scale = 1.0   # part vt+0xec(1.0)
+	set_part_speed(1.0)   # part vt+0xec(1.0)
 	visible = true       # +0x15 = 1
 	spr.visible = true   # part vt+0x20(1)
 	position = point     # +0x58 / +0x5c
@@ -299,7 +299,7 @@ func _s12_fade(dt: float) -> void:   # case 0xc
 		_se(SE_FIRE_OUT, Vector2(int(position.x), int(position.y)))   # 0x82250ad8
 	t += dt * 120.0
 	vel = Vector2.ZERO
-	spr.speed_scale = 2.0   # vt+0xec(2.0)
+	set_part_speed(2.0)   # vt+0xec(2.0)
 	if 255.0 - t > 0.0:
 		var c := maxf(255.0 - 2.0 * t, 0.0) / 255.0
 		tint = Color(c, c, c, (255.0 - t) / 255.0)   # R = G = B = max(255 - 2t, 0), A = 255 - t
