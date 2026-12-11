@@ -99,13 +99,27 @@ func _reset() -> void:
 	play(1, true)
 	_first = true
 
+# The entry's anim start (tail of 0x822dd280): 0x8225cec0 runs only when the current anim (+0xf3b4) differs, with the loop flag of the state.
+# Every state that waits for the anim to end (aim, cast sub 4, hover sub 3) starts a ONE-SHOT here: the exe tests the part's running flag
+# (+0x49, set by 0x8225cec0, cleared when a one-shot ends), so a looping idle anim 1 left running would never finish (EV-cast).
+func _entry_anim(a: int, loop: bool) -> void:
+	if cur_anim == a:
+		return
+	cur_anim = a
+	play(a, loop)
+
+func _play_now(a: int, loop: bool) -> void:   # the in-state 0x8225cec0 calls (restart flag 1): always start, remember the anim
+	cur_anim = a
+	play(a, loop)
+
 func _enter(s: int) -> void:
 	match s:
 		S_IDLE:
 			timer = 1.0
+			_entry_anim(1, true)   # looped
 		S_HOVER:   # entry 0x822dd280: anim 5 (no loop), v = unit(sign, -3) x 90, hover timer frand(0, 0.7) + 1.5, puff timer 0.2, gravity on
 			sub = 0
-			play(5, false)
+			_entry_anim(5, false)
 			vel = Vector2(leap_sign, LEAP_UP).normalized() * LEAP_SPEED
 			leap_sign = 1.0 if vel.x >= 0.0 else -1.0
 			timer = rng.randf_range(0.0, 0.7) + 1.5
@@ -113,12 +127,15 @@ func _enter(s: int) -> void:
 			exe_terrain.gravity_on = true
 		S_AIM:
 			aim_se = 0.0
+			_entry_anim(0, false)   # 0x822dd280 falls to uVar17 = 0, loop 0
 		S_CAST:
 			sub = 4
+			_entry_anim(2, false)   # uVar17 = 2, loop 0: sub 4 waits for THIS one-shot to end
 			_face_target()
 			_make_scythe()
 		S_DEATH:
 			sub = 8
+			_entry_anim(2, false)   # the state 4 branch: uVar17 = 2, loop 0
 			_puff_t = 0.0
 			timer = DEATH_FADE
 			vel = Vector2.ZERO
@@ -199,7 +216,7 @@ func _hover(dt: float) -> void:
 	match sub:
 		0:
 			if vel.y >= 0.0:   # apex: anim 4 loop, gravity off
-				play(4, true)
+				_play_now(4, true)
 				exe_terrain.gravity_on = false
 				sub = 1
 		1:
@@ -213,7 +230,7 @@ func _hover(dt: float) -> void:
 				sub = 2
 		2:
 			if not exe_terrain.in_air:   # 0x82240348(this, 1, 0) false: on the ground
-				play(6, false)
+				_play_now(6, false)
 				vel = Vector2.ZERO
 				sub = 3
 		3:
@@ -222,7 +239,6 @@ func _hover(dt: float) -> void:
 
 # ---- 2 aim 0x822ddcc8: wind-up (anim 0), the aim sound every 10 s, then idle.
 func _aim(dt: float) -> void:
-	play(0, true)
 	aim_se -= dt
 	if aim_se < 0.0:
 		_se(SE_AIM)
@@ -235,7 +251,7 @@ func _cast(dt: float) -> void:
 	match sub:
 		4:
 			if anim_finished():
-				play(3, false)
+				_play_now(3, false)
 				timer = 0.5
 				sub = 5
 		5:
@@ -251,7 +267,7 @@ func _cast(dt: float) -> void:
 				if scythe != null and is_instance_valid(scythe):
 					scythe.release()
 					scythe = null
-				play(2, false)
+				_play_now(2, false)
 				sub = 7
 		7:
 			if anim_finished() and next == -1:

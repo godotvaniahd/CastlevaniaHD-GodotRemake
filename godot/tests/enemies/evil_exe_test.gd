@@ -190,7 +190,8 @@ func _cast_flow_checks(p: Node2D) -> void:
 	var m := _frozen_cast(p, false)
 	var sc: EvilScythe = m.scythe
 	sc.set_physics_process(false)
-	m.spr.stop()
+	th.check("cast: entry plays anim 2 once (not looped)", m.spr.animation == &"a002" and not m.sf.get_animation_loop("a002"))
+	th.check("cast: sub 4 waits for the one-shot to end", await th.wait_until(func(): return m.anim_finished(), 300))
 	m._cast(0.01)
 	th.check("cast: sub 4 -> 5 (anim 3 0.5 s), circle held, no shot yet", m.sub == 5 and not sc.released and _last_shot() == null)
 	m._cast(0.6)
@@ -203,6 +204,35 @@ func _cast_flow_checks(p: Node2D) -> void:
 	s.free()
 	sc.free()
 	m.queue_free()
+
+# EV-cast: from the natural start (idle, anim 1 LOOPING, untouched sprite) a far player with a seed that picks the cast: the cast must run to the
+# shot and back to idle; the aim state (wind-up anim 0) must also end.
+func _natural_checks(p: Node2D) -> void:
+	for c in root.get_children():
+		if c is MalachiShot or c is EvilScythe:
+			c.free()
+	p.position = Vector2(300, 200)
+	var seed_cast := -1
+	for s in 500:
+		var probe := RandomNumberGenerator.new()
+		probe.seed = s
+		if probe.randi_range(-10, 4) <= 0:
+			seed_cast = s
+			break
+	var m := _make(p, 100)
+	m.rng.seed = seed_cast
+	m.timer = 0.0
+	th.check("natural: idle anim 1 is looping", m.spr.animation == &"a001" and m.spr.is_playing() and m.sf.get_animation_loop("a001"))
+	th.check("natural: the seeded pick enters the cast", await th.wait_until(func(): return m.state == EnemyMalachi.S_CAST, 120), str(m.state))
+	th.check("natural: the cast reaches the shot", await th.wait_until(func(): return _last_shot() != null, 400), str(m.sub))
+	th.check("natural: and returns to idle", await th.wait_until(func(): return m.state == EnemyMalachi.S_IDLE and m.spr.animation == &"a001", 600), "%s %s" % [m.state, m.sub])
+	m.queue_free()
+	p.position = Vector2(150, 200)   # 50 px: the aim state
+	var a := _make(p, 100)
+	a.timer = 0.0
+	th.check("natural: mid distance enters the aim", await th.wait_until(func(): return a.state == EnemyMalachi.S_AIM, 120))
+	th.check("natural: the aim wind-up (anim 0, one-shot) ends and returns to idle", await th.wait_until(func(): return a.state == EnemyMalachi.S_IDLE, 600), str(a.sub))
+	a.queue_free()
 
 func _init() -> void:
 	SePlayer.enabled = false
@@ -287,4 +317,5 @@ func _init() -> void:
 		await _circle_checks(p, left_side)
 		await _shot_checks(p, left_side)
 	await _cast_flow_checks(p)
+	await _natural_checks(p)
 	th.finish()

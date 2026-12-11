@@ -69,7 +69,6 @@ func _physics_process(_d: float) -> bool:
 		450:
 			for e in es:
 				e.vel = Vector2.ZERO
-				e.spr.stop()   # as after a landing (anim 6 ended): the cast waits for the anim to finish
 				e._enter(EnemyMalachi.S_CAST)
 		500:
 			for e in es:
