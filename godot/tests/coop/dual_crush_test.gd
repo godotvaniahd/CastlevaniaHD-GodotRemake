@@ -509,23 +509,29 @@ func _cocytus(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	u.setup(a, null, UnionTable.COCYTUS, 0)   # param 0 -> +12 px by side
 	th.check("Cocytus: at the owner's body centre (0x82448730) + 12 px, not the feet", u.position == a.target_point() + Vector2(UnionCocytus.POINT_X, 0))
 	th.check("Cocytus: ICE element flag 0x200, no 0x20000 (o08 300 > 0), no freeze status bit", UnionTable.flags(6) == 0x80000202, "%x" % UnionTable.flags(6))
-	th.check("Cocytus: own clock (rise + field + fade), not o1a / 59.94", absf(u.life_max - (UnionCocytus.RISE + UnionTable.duration(6) + UnionCocytus.FADE)) < 1e-4 and u.life_max > UnionTable.duration(6))
+	th.check("Cocytus: sp06 clock rise 1.2179 + wait 0.2 + field 3.0447 s (PS3-cocytus-1)", absf(UnionCocytus.RISE - 1.21789) < 1e-3 and absf(UnionCocytus.FIELD - 3.0447) < 1e-3 and absf(u.life_max - (UnionCocytus.RISE + 0.2 + UnionCocytus.FIELD + UnionCocytus.FADE)) < 1e-4)
+	th.check("Cocytus: own clock outlasts the o1a / 59.94 lock", u.life_max > UnionTable.duration(6))
 	lvl.add_child(u)
 	u.set_physics_process(false)
 	th.check("Cocytus: rise SE 0x1cb (SE_WAZA_COCYTUS1)", SePlayer.played.has(SePlayer.cue(UnionCocytus.SE_RISE)))
-	# an enemy standing in the ground band near the point
-	e.position = u.position + Vector2(40, 16 + UnionCocytus.FIELD_TOP + UnionCocytus.FIELD_H * 0.5)   # hurt box centre (pos + (0,-16)) sits inside the band
+	# an enemy inside frame 7's hit2 rect (x -29..27, y -96..0 from the point)
+	e.position = u.position + Vector2(0, -32)   # hurt box centre (pos + (0,-16)) = point + (0, -48)
 	e.hits = 0
 	w.enemies = [e]
 	u.rehit_list.clear()
 	u.done.clear()
-	# step through the rise so the field reaches full width (and the field SE fires)
+	# rise + wait + frames 0..6 at 0.4x: no field box (and no hit), SE 0x1cc at the state-2 restart
 	var frames := 0
-	while u.life < UnionCocytus.RISE and frames < 30:
+	while u.life < UnionCocytus.FIELD_START + 0.1 and frames < 200:
 		u.step(DT)
 		frames += 1
-	th.check("Cocytus: a ground ice-field region once the field forms", not u.regions().is_empty() and u.regions()[0] is Rect2)
-	th.check("Cocytus: field SE 0x1cc (SE_WAZA_COCYTUS2) after the rise", SePlayer.played.has(SePlayer.cue(UnionCocytus.SE_FIELD)))
+	th.check("Cocytus: no field box during the rise, wait and frames 0..6 (PS3-cocytus-2)", u.regions().is_empty() and e.hits == 0, "%d" % e.hits)
+	th.check("Cocytus: field SE 0x1cc (SE_WAZA_COCYTUS2) at the state-2 restart", SePlayer.played.has(SePlayer.cue(UnionCocytus.SE_FIELD)))
+	while u.regions().is_empty() and frames < 400:
+		u.step(DT)
+		frames += 1
+	th.check("Cocytus: frame 7 box goes live 0.876 s into state 4", absf(u.life - (UnionCocytus.FIELD_START + UnionCocytus.BOX_DELAY)) < 0.04 and absf(UnionCocytus.BOX_DELAY - 0.876) < 1e-3, "%.3f" % u.life)
+	th.check("Cocytus: the box is frame 7's hit2 rect (-29, -48, 56, 96) on the 48 px lifted point", u.regions().size() == 1 and u.regions()[0] == Rect2(u.position + Vector2(-29, -96), Vector2(56, 96)))
 	# hit with the union power and flags, once per re-hit time
 	e.hits = 0
 	u.rehit_list.clear()
@@ -542,11 +548,11 @@ func _cocytus(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	th.check("Cocytus: hits again after the re-hit time", e.hits == before + 1)
 	# region gone during the fade, dead by its own clock
 	var guard := 0
-	while not u.dead and u.life < UnionCocytus.RISE + UnionTable.duration(6) + 0.01 and guard < 400:
+	while not u.dead and u.life < UnionCocytus.FIELD_END + 0.01 and guard < 600:
 		u.step(DT)
 		guard += 1
-	th.check("Cocytus: the region ends when the field is over (fade has no hit)", u.regions().is_empty())
-	# it is still alive after o1a (own clock = rise + field + fade outlasts the o1a lock)
+	th.check("Cocytus: the region ends when state 4 is over (fade has no hit)", u.regions().is_empty())
+	# it is still alive after o1a (own clock outlasts the o1a lock)
 	th.check("Cocytus: still alive after the o1a / 59.94 lock (own clock)", not u.dead and u.life > UnionTable.duration(6))
 	guard = 0
 	while not u.dead and guard < 120:
