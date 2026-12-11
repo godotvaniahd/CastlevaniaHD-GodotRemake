@@ -26,6 +26,8 @@ class Dummy extends Node2D:
 	var hits := 0
 	var last_power := 0.0
 	var last_flags := 0
+	var hit_from := Vector2.ZERO
+	var hit_knock := 0.0
 	func hurt_boxes() -> Array:
 		return [Rect2(position + Vector2(-8, -32), Vector2(16, 32))]
 	func receive_hit(pw: float, fl: int) -> float:
@@ -192,6 +194,19 @@ func _go() -> void:
 	await process_frame
 	var mg: UnionMegiddo = spawned[0][1]
 	th.check("Megiddo: the DRA3 dome runs with the ctor radius 96", is_instance_valid(mg.dome) and mg.dome.radius == 96.0 and mg.dome.is_inside_tree())
+	mg.dome.set_physics_process(false)
+	for _i in 60:
+		mg.dome._physics_process(DT)
+	var mcs: Array = mg.dome.circles()
+	var mc: Vector2 = mg.dome.centre()
+	th.check("Megiddo: player ctor rise 16 px from spawn.y + 16", mg.dome.rise_px == 16.0 and mg.dome.floor_pt.is_equal_approx(mg.position + Vector2(0.0, 16.0)))
+	th.check("Megiddo: at full rise (u = pi/2) the dome centre returns to spawn.y", mg.dome.u == PI * 0.5 and absf(mc.y - mg.position.y) < 0.5, str(mc, mg.position))
+	th.check("Megiddo: the 3 hit circles sit on the 16 px rise, not spawn.y - 58",
+		mcs.size() == 3 and mcs[0][0].is_equal_approx(mc + Vector2(0, -48)) and mcs[1][0].is_equal_approx(mc + Vector2(48, -24)) and mcs[2][0].is_equal_approx(mc + Vector2(-48, -24))
+		and is_equal_approx(mcs[0][1], 72.0) and absf(mcs[0][0].y - (mg.position.y - 48.0)) < 0.5 and absf(mc.y - (mg.position.y - 58.0)) > 40.0, str(mcs))
+	var dra3_dome := DraculaMegiddo.new()
+	th.check("Megiddo: DRA3's default rise stays 58 px", dra3_dome.rise_px == 58.0)
+	dra3_dome.free()
 	# the move ends o1a / 59.94 s after the push
 	_frames(ps, dc, int(UnionTable.duration(2) / DT) - 5)
 	th.check("move: still running just before o1a / 59.94 s", dc.state_of(0) == DualCrush.MOVE)
@@ -250,6 +265,7 @@ func _go() -> void:
 	_cocytus(a, w, e)
 	_phlegethon(a, w, e)
 	_bloody(a, w, e)
+	await _thor(a, w, e)
 	await _blades(a, w, e, dc)
 	var own := Node2D.new()   # a stand-alone owner (freeing a stage player would leave the gimmicks pointing at it)
 	own.position = a.position
@@ -316,8 +332,19 @@ func _holy(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	w.enemies = [e]
 	u.rehit_list.clear()
 	u.done.clear()
-	# the charge: no blast yet, no hit (the enemy is past the charge beams)
+	# an enemy inside the short charge beam band is struck during the charge, but enemy contact never triggers the blast (+0x16d is host release only)
+	e.position = o + d * 10.0 + Vector2(0, 16)
 	var frames := 0
+	for _i in 90:
+		u.step(DT)
+		frames += 1
+	th.check("Holy Cross: the charge beam hits a dummy inside its band", e.hits >= 1 and (not u.done.is_empty() or not u.rehit_list.is_empty()), "%d hits" % e.hits)
+	th.check("Holy Cross: enemy contact during the charge does NOT trigger an early blast", u.phase == 0 and frames * DT < UnionHolyCross.CHARGE)
+	e.position = o + d * 150.0 + Vector2(0, 16)   # back past the short charge beams, on the blast's path
+	e.hits = 0
+	u.rehit_list.clear()
+	u.done.clear()
+	# the rest of the charge: no blast yet, no hit (the enemy is past the charge beams)
 	while u.phase == 0 and frames < 360:
 		u.step(DT)
 		frames += 1
@@ -333,6 +360,55 @@ func _holy(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	th.check("Holy Cross: the 6 beams share one re-hit list (<= 2 hits over ~1.67 s)", e.hits <= int(UnionHolyCross.BLAST / UnionTable.rehit(0)) + 1, "%d hits" % e.hits)
 	th.check("Holy Cross: ends by its own clock (4.0 + 1.667 s), not o1a 4.0 s", u.dead and absf(frames * DT - (UnionHolyCross.CHARGE + UnionHolyCross.BLAST)) < 0.1, "%.3f s" % (frames * DT))
 	th.check("Holy Cross: object freed", u.is_queued_for_deletion())
+	# host release (+0x16d = 1 via 0x824ce540 / vt+0x5c 0x8249c260): request_release() during charge blasts on the next step
+	SePlayer.played.clear()
+	var u2 := UnionObject.make(UnionTable.HOLY_CROSS) as UnionHolyCross
+	u2.setup(a, null, UnionTable.HOLY_CROSS, 0)
+	lvl.add_child(u2)
+	u2.set_physics_process(false)
+	for _i in 30:
+		u2.step(DT)
+	u2.request_release()
+	th.check("Holy Cross: request_release() during charge waits for the next step", u2.phase == 0 and not SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_BLAST)))
+	u2.step(DT)
+	th.check("Holy Cross: request_release() during charge blasts on the next step (phase 1, SE 0xbe)", u2.phase == 1 and SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_BLAST)))
+	u2.request_release()   # harmless in phase 1 and after finish()
+	var phase_after := u2.phase
+	for _i in int(UnionHolyCross.BLAST / DT) + 2:
+		u2.step(DT)
+	u2.request_release()
+	u2.step(DT)
+	th.check("Holy Cross: request_release() in blast / after finish is harmless", phase_after == 1 and u2.dead)
+	lvl.queue_free()
+
+## Thor's Hammer (docs/attacks/union/thors-hammer.md): the hammer object takes weaponskillset id 124 (category 4 row 10) o08 = 100 knock; the bolts keep union row 149's knock 300.
+func _thor(a: Player, w: CharacterAttack, e: Dummy) -> void:
+	var lvl := Node2D.new()
+	root.add_child(lvl)
+	var u := UnionObject.make(UnionTable.THOR) as UnionThor
+	u.setup(a, null, UnionTable.THOR, 0)
+	lvl.add_child(u)
+	u.set_physics_process(false)
+	await process_frame   # the deferred DraculaThor add_child
+	u.thor.set_physics_process(false)
+	u.thor._physics_process(DT)   # first update: spawns the hammer
+	var h := u.thor.hammer
+	th.check("Thor: the first update spawns the hammer", is_instance_valid(h))
+	h.set_physics_process(false)
+	e.position = h.position + Vector2(0, 16)   # hurt box centre (pos + (0,-16)) on the hammer point
+	e.hits = 0
+	e.hit_knock = 0.0
+	w.enemies = [e]
+	h._physics_process(DT)   # the hammer's own first update arms it
+	var guard := 0
+	while h.boxes.is_empty() and guard < 4:
+		h._physics_process(DT)   # 3 / 60 s > 0.04 s: four sparks make the hit boxes for that single update
+		guard += 1
+	th.check("Thor: the hammer spark boxes are live", not h.boxes.is_empty(), "%d boxes" % h.boxes.size())
+	u.step(DT)   # UnionThor.step walks the hammer boxes with HAMMER_KNOCK
+	th.check("Thor: the hammer hit lands with the union hammer power / flags", e.hits == 1 and is_equal_approx(e.last_power, u.hammer_power()) and e.last_flags == UnionThor.HAMMER_FLAGS, "%d hits" % e.hits)
+	th.check("Thor: the hammer hit applies knockback 100 (weaponskillset id 124 o08), not 0", is_equal_approx(e.hit_knock, 100.0), str(e.hit_knock))
+	th.check("Thor: the bolts keep union row 149's knock 300", is_equal_approx(u.knock, 300.0), str(u.knock))
 	lvl.queue_free()
 
 ## Aura Blast (docs/attacks/union/aura-blast.md): angles, cadence, march / snap, beam and end-box regions, one re-hit list for all rays, own lifetime.
@@ -617,7 +693,7 @@ func _blades(a: Player, w: CharacterAttack, e: Dummy, dc: DualCrush) -> void:
 	th.check("Thousand Blades: first knife after the interval, flies +x (param 0)", u.spawned == 1 and u.blades.size() == 1 and u.sign_x == 1.0 and u.blades[0].vel.x > 0.0)
 	th.check("Thousand Blades: knife SE 0xb4 per spawn", SePlayer.played.has(SePlayer.cue(UnionThousandBlades.SE_KNIFE)))
 	# an enemy in the knives' band, in front of the body centre: hit by the stream, many times (shared short re-hit)
-	e.position = u.position + Vector2(50, -20)
+	e.position = u.position + Vector2(50, 16 + (UnionThousandBlades.Y_LO + UnionThousandBlades.Y_HI) * 0.5)   # hurt box centre (pos + (0, -16)) sits in the knife band [-18, -5]
 	e.hits = 0
 	w.enemies = [e]
 	u.rehit_list.clear()

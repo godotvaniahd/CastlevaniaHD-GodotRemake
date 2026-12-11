@@ -4,12 +4,13 @@
 # Power: the bolts use the union core (UnionObject: d = o0e with the INT term); the hammer object takes the union's p' x 1.2 (int) with its own re-hit 0.0667 s
 # (weapon skill row 10 o26 = 4 f) and flags 0x80000002 | 0x400 (category 4 row 10 for a player owner: element bit 5), each object its own re-hit list.
 # The push passes the owner's BODY CENTRE (0x82448730 = target_point(), the host 0x8246fb18, like all unions); the hammer sits at that point + (0, -16).
-# INFERRED (M5/14 "Left open"): the joiner's param 1 = the ctor's kind 1 (mirrored, `+0x184` = -1, as DRA3's two calls use it), the hammer's knock (0 here;
-# weaponskillset row 10 o08 not checked).
+# The hammer's knock = weaponskillset id 124 (category 4 row 10, Mjollnir) o08 = 100 -> hammer +0x18 via 0x82533088 (CONFIRMED); the bolts keep union row 149's knock 300.
+# INFERRED (M5/14 "Left open"): the joiner's param 1 = the ctor's kind 1 (mirrored, `+0x184` = -1, as DRA3's two calls use it).
 # Rule 9: not breakable (the union has no region of its own, bolts and hammer carry no bit 3 and no hurt box).
 class_name UnionThor extends UnionObject
 
 const CTOR_DELAY := 1.0             # 0x8254b470: +0x188 = 1.0
+const HAMMER_KNOCK := 100.0   # weaponskillset id 124 o08 -> hammer +0x18 (0x82533088)
 const HAMMER_REHIT := DraculaThorHammer.REHIT
 const HAMMER_FLAGS := UnionTable.PLAYER_OWNER | 0x400
 
@@ -67,7 +68,7 @@ func step(dt: float) -> void:
 		return
 	var keep_knock := walker.knock_speed
 	var keep_pvp := walker.skip_pvp
-	walker.knock_speed = 0.0
+	walker.knock_speed = HAMMER_KNOCK
 	walker.skip_pvp = true
 	walker.hit_targets(hb, hammer_done, hammer_power(), HAMMER_FLAGS, hammer_rehit, HAMMER_REHIT)
 	walker.knock_speed = keep_knock

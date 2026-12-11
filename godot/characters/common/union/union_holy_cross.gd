@@ -1,7 +1,7 @@
 # Dual Crush Holy Cross (union index 0, ctor 0x82523f48, vtable 0x821eecc0; orb child 0x82526520; docs/attacks/union/holy-cross.md, roadmap M5/14).
 # At the owner's BODY CENTRE (0x82448730 = target_point(), NOT feet, lifted 60 px): a ~4.0 s charge in which 8 holy orbs (0x82526520) gather and pulse (SE 0x1f),
 # then a holy blast — SE 0xbe, 6 beams fan out from the point (3 per side), grow with t^2 and fade to nothing over ~1.67 s. The object lives by its OWN phase clock
-# (charge 4.0 s + blast 1.667 s), NOT the player's o1a / 59.94 lock; a hit flag (+0x16d) forces the blast early. SE 0x183 opens the charge.
+# (charge 4.0 s + blast 1.667 s), NOT the player's o1a / 59.94 lock; host release / finish (+0x16d = 1, 0x824ce540 / net packet 7, never an enemy hit) forces the blast early. SE 0x183 opens the charge.
 # The exe's 5 phases (+0x290 0..4) collapse here to charge / blast / done. Region (base 0x824844b8) = the object's own hit rects = the 6 beam quads, key +0x9f = 0x20
 # (all beams share one re-hit entry per target: the base object's list). Rule 9: not breakable (flags 0x80020802 carry no bit 3 / 8; no hurt box).
 # The exe draw (0x825258b8 -> 0x82525900) billboards six 3D-projected quad records; here a clean 2D additive fan (roadmap M5/14: exact on-screen beam length / angles).
@@ -39,6 +39,7 @@ var released := 0
 var release_acc := ORB_RELEASE
 var pulse_acc := 0.0
 var orb_se_acc := 0.0
+var release_requested := false        # +0x16d: set to 1 by host release / finish (0x824ce540, vt+0x5c 0x8249c260), never on an enemy hit
 var _flash := 0.0                     # pulse flash decay
 
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
@@ -93,8 +94,8 @@ func _life_step(dt: float) -> bool:
 				if released > 0:
 					SePlayer.play(SE_ORB, position)
 			_flash = maxf(0.0, _flash - dt / (PULSE_FRAMES * TICK))
-			# the blast fires at 4.0 s or when a hit flag was raised (+0x16d)
-			if t >= CHARGE or _hit_flag():
+			# the blast fires at 4.0 s or when the host released the object (+0x16d)
+			if t >= CHARGE or release_requested:
 				phase = 1
 				t = 0.0
 				reach = BEAM_CHARGE_LEN
@@ -108,9 +109,9 @@ func _life_step(dt: float) -> bool:
 	queue_redraw()
 	return phase == 2
 
-## The exe forces the blast on the base hit flag +0x16d (a target was struck in the charge). INFERRED trigger here: an enemy is already inside a beam band.
-func _hit_flag() -> bool:
-	return not done.is_empty() or not rehit_list.is_empty()
+## Host release / finish (+0x16d = 1, 0x824ce540 / net packet 7): forces the blast on the next charge step; harmless in the blast / done phases.
+func request_release() -> void:
+	release_requested = true
 
 func _draw() -> void:
 	var o := emit

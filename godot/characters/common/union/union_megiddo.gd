@@ -2,12 +2,15 @@
 # dome DRA3 casts (DraculaMegiddo: rise 1 s, hold to 3.0 s, collapse 2 s, three circles of radius 0.75 R sin u while rising / holding, particles, dome draw),
 # with the ctor defaults DRA3 overrides: radius +0x170 = 0x60 = 96 (DRA3 sets 0xc0 = 192), so the circles are 72 sin u. CONFIRMED from the ctor read.
 # Power / re-hit / flags / partner INT: the union core (UnionObject; player owner: d = o0e, not DRA3's ATK). Region test = the dome's circles (HitCircle).
-# The push passes the owner's BODY CENTRE (0x82448730 = target_point(), the host 0x8246fb18, like all unions); the dome then snaps itself to the floor (DraculaMegiddo).
-# INFERRED (M5/14 "Left open"): the rise height +0x208 (DRA3 sets 58; the ctor default is unread, 58 kept), what the joiner's param 1 changes (nothing here).
+# The push passes the owner's BODY CENTRE (0x82448730 = target_point(), the host 0x8246fb18, like all unions); the dome's base y (+0x210) = spawn.y + 16 (no floor snap).
+# CONFIRMED from Xenon 0x8251ddb8 / 0x8251ede0: the dome rises 16 px (+0x208 = DAT_821bdd38, DRA3 overrides 58) from spawn.y + 16 (_UNK_821f89f0), so at full rise its centre is back at spawn.y.
+# INFERRED (M5/14 "Left open"): what the joiner's param 1 changes (nothing here).
 # Rule 9: not breakable (no hurt box; flags without bit 3).
 class_name UnionMegiddo extends UnionObject
 
 const CTOR_RADIUS := 96.0   # 0x8251ddb8: +0x170 = 0x60
+const CTOR_RISE := 16.0   # 0x8251ddb8: +0x208 = DAT_821bdd38
+const CTOR_BASE_Y := 16.0   # _UNK_821f89f0
 
 var dome: DraculaMegiddo = null
 
@@ -21,8 +24,9 @@ func _ready() -> void:
 	dome = DraculaMegiddo.new()
 	dome.boss = owner_player   # frees itself when the owner is gone (DraculaMegiddo._physics_process)
 	dome.radius = CTOR_RADIUS
+	dome.rise_px = CTOR_RISE
 	dome.atk = power
-	dome.floor_pt = position
+	dome.floor_pt = position + Vector2(0.0, CTOR_BASE_Y)
 	var parent := get_parent()
 	if parent != null:
 		parent.add_child.call_deferred(dome)

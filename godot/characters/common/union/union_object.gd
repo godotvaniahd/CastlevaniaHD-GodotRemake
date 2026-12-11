@@ -128,6 +128,10 @@ func apply_hits(shapes: Array) -> bool:
 	walker.skip_pvp = keep_pvp
 	return touched
 
+## Host release / finish (+0x16d = 1 via 0x824ce540 / vt+0x5c 0x8249c260): a no-op for most moves; UnionHolyCross blasts early.
+func request_release() -> void:
+	pass
+
 func finish() -> void:
 	if dead:
 		return

@@ -1,7 +1,7 @@
 # Dracula form 3 S7 Demonic Megiddo (union object 0x8251ddb8, 0x220 bytes, vtable 0x821eead0, union id 2 = unionset record 146; Load 0x8251e288, Init 0x8251e490, slot +0x14 0x8251ed98,
 # update 0x8251ede0, region 0x8251e978, draw 0x8251f8b0; docs/enemies/DRA3.md "RE pass 4" item U + fix list 6). The player's Dual Crush dome as DRA3 casts it: placed at the floor point
 # below P; radius R = 192 (DRA3 sets 0xc0), 32 rings x 32 segments, rise speed 1.0. Clock > 3.0 s -> ended. State 0 (rise): u += speed x pi/2 x dt (1 s to pi/2) -> state 1 (hold); the dome
-# scale / height / region factor = sin u; centre y = floor - 58 sin u; every 0.1 s five particles while fewer than 80. State 2 (collapse, after the end, speed x -0.5): u falls to 0 over
+# scale / height / region factor = sin u; centre y = floor - rise_px sin u (DRA3 +0x208 = 58, player ctor 16); every 0.1 s five particles while fewer than 80. State 2 (collapse, after the end, speed x -0.5): u falls to 0 over
 # 2 s, alpha = sin(1.5 u) while u <= pi/3; removed when no particle is left and u = 0. REGION (states 0 / 1 only): three circles of radius 0.75 R sin u = 144 sin u at (x, y - 48), (x + 48,
 # y - 24), (x - 48, y - 24) (y = the rising centre). Particles: rise speed frand(48, 96), ring point (cos t, sin t) x (R + rand(0, 16)) x sin u, start y frand(-12, -6), size frand(0.3, 0.7), spin
 # frand(-pi/2, pi/2), alpha 0.8 + frand(0, 0.2), fade frand(0.5, 1.0) / s, atlas cell rand(0, 6) of the 4 x 4 grid, 32 x 32 quad, layer 3, 1 in 4 in the front list. Draw: back floor ring,
@@ -28,7 +28,8 @@ var flags := 0x40000102
 var harmful := true
 var dead := false
 var radius := R0
-var floor_pt := Vector2.ZERO     # +0x2c / +0x30 y += 58: back on the floor (the centre when u = 0)
+var rise_px := RISE_PX           # +0x208: DRA3 sets 58; the player union ctor leaves 16
+var floor_pt := Vector2.ZERO     # +0x210 (the centre at u = 0: +0x30 = +0x210 - +0x208 sin u)
 var state := 0
 var u := 0.0
 var speed := 1.0
@@ -44,7 +45,7 @@ func s() -> float:
 	return sin(u)
 
 func centre() -> Vector2:   # the rising centre
-	return floor_pt + Vector2(0.0, -RISE_PX * sin(u))
+	return floor_pt + Vector2(0.0, -rise_px * sin(u))
 
 func circles() -> Array:   # [[centre, radius]] only in states 0 / 1
 	if state > 1:
@@ -276,13 +277,13 @@ class FrontPass extends Node2D:   # one particle list (0x8251f900 with the front
 	var front := true
 	func _draw() -> void:
 		if m != null:
-			m._draw_particles(self, front, Vector2(0.0, -DraculaMegiddo.RISE_PX * sin(m.u)))
+			m._draw_particles(self, front, Vector2(0.0, -m.rise_px * sin(m.u)))
 
 func _draw_dome(ci: CanvasItem, pass_no: int) -> void:
 	var sn := sin(u)
 	if sn <= 0.001 or _tex_dome == null:
 		return
-	var origin := Vector2(0.0, -RISE_PX * sn)
+	var origin := Vector2(0.0, -rise_px * sn)
 	var al := alpha()
 	var cu: float = scroll[0]
 	var cv: float = scroll[2]
@@ -305,7 +306,7 @@ func _draw() -> void:
 	var sn := sin(u)
 	if sn <= 0.001 and parts.is_empty():
 		return
-	var origin := Vector2(0.0, -RISE_PX * sn)   # local: the node sits on the floor point
+	var origin := Vector2(0.0, -rise_px * sn)   # local: the node sits on the floor point
 	var al := alpha()
 	var R := radius * sn
 	# floor ring (32 quads, inner R s, outer s (R + 33 s), black: alpha inside, 0 outside)
