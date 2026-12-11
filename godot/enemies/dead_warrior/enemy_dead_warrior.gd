@@ -354,7 +354,7 @@ func _piece_puffs(at: Vector2) -> void:
 	if par == null:
 		return
 	FxBurst.start(par, at, 3.0, 0.1, 3, func(q: Vector2) -> void:
-		var f := FxSprite.spawn(par, 0, q)
+		var f := FxSprite.spark(par, 0, q)
 		if f != null:
 			f.vel = Vector2(0.0, -5.0)
 			f.accel = Vector2(0.0, -rng.randf_range(100.0, 400.0)))

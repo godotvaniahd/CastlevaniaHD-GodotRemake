@@ -300,13 +300,13 @@ func _death_effects() -> void:   # Think state 7, listing 0x8233f4c8..0x8233f7f8
 		return
 	var at := _pt()
 	var r := rng
-	var big := FxSprite.spawn(par, 0, at)   # 0x8222d4d0 type 0, scale 1.5 (0x821c67c8)
+	var big := FxSprite.spark(par, 0, at)   # 0x8222d4d0 type 0, scale 1.5 (0x821c67c8)
 	if big != null:
 		big.scale = Vector2.ONE * 1.5
 		big.vel = Vector2(0.0, -5.0)
 		big.accel = Vector2(0.0, -r.randf_range(100.0, 400.0))
 	FxBurst.start(par, at, 10.0, 0.2, 5, func(p: Vector2) -> void:   # factory 0x8233f928
-		var f := FxSprite.spawn(par, 0, p)
+		var f := FxSprite.spark(par, 0, p)
 		if f != null:
 			f.vel = Vector2(0.0, -10.0)
 			f.accel = Vector2(0.0, -r.randf_range(100.0, 400.0)))

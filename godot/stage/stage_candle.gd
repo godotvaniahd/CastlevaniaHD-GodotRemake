@@ -152,7 +152,7 @@ func _draw() -> void:
 # Puff 0x82382900(duration, radius, pos, -, count): burst emitter {pos, radius, duration, count}, objects = p_com00 effect 0x8222d4d0 with type rand % 6 = anims 0..5
 # (ani_fire00..05). Break without pieces: (0.2, 6, drop point, 3); the piece callback 0x82382d98: (0.1, 1, piece position, 1).
 static func puff(parent: Node, at: Vector2, dur: float, radius: float, n: int) -> void:
-	FxBurst.start(parent, at, radius, dur, n, func(p: Vector2): FxSprite.spawn(parent, randi() % 6, p))
+	FxBurst.start(parent, at, radius, dur, n, func(p: Vector2): FxSprite.spark(parent, randi() % 6, p))
 # Breakable interface for player attacks. Break (state 2 of 0x82381638): SE by b7, then pieces of frame b3 (b3 >= 0) or the puff (b3 < 0).
 # `burst`: the hit's push vector (the 0x20f packet carries it online); ~0 -> the vector between the two boxes' centres (candle - attacker: query 0x823c5098 rec[0] = found attacker region, rec[1] = the candle's rect; CONFIRMED 2026-12-06).
 func take_hit(power: float, by: Node2D = null, burst := Vector2.ZERO) -> bool:

@@ -231,7 +231,7 @@ class DraculaFireball extends Node2D:
 			return
 		var at := position + Vector2(10.0 * sgn * scl, 0.0)
 		FxBurst.start(p, at, 10.0, 0.1, 7, func(q: Vector2) -> void:
-			var f := FxSprite.spawn(p, 0, q)
+			var f := FxSprite.spark(p, 0, q)
 			if f != null:
 				f.vel = Vector2(0.0, -randf_range(1.0, 5.0))
 				f.accel = Vector2(0.0, -randf_range(100.0, 400.0)))

@@ -330,7 +330,7 @@ func _debris() -> void:
 		return
 	debris += 1
 	var p := _pt() + Vector2((DEBRIS_X if facing > 0 else -DEBRIS_X) + rng.randf_range(-DEBRIS_RX, DEBRIS_RX), rng.randf_range(-DEBRIS_RY, DEBRIS_RY))
-	var s := FxSprite.spawn(parent, 0, p)
+	var s := FxSprite.spark(parent, 0, p)
 	if s != null:
 		s.vel = DEBRIS_V
 		s.accel = Vector2(0.0, -rng.randf_range(DEBRIS_ACC.x, DEBRIS_ACC.y))

@@ -142,7 +142,7 @@ func struck() -> void:
 
 func _burst() -> void:
 	if is_inside_tree():
-		FxSprite.spawn(get_parent(), 0, position)   # 0x8222d4d0 type 0
+		FxSprite.spark(get_parent(), 0, position)   # 0x8222d4d0 type 0
 	_remove()
 
 # Spells / shots reach breakable shots through take_player_hit (CharacterSpells.hit_bones): the same callback.

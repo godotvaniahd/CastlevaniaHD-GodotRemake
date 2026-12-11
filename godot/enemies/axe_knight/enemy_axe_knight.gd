@@ -594,7 +594,7 @@ func _death_fx() -> void:
 		return
 	var r := rng
 	FxBurst.start(par, part0() + Vector2(0, 10), 20.0, 0.8, 60, func(p: Vector2) -> void:
-		var f := FxSprite.spawn(par, 0, p)
+		var f := FxSprite.spark(par, 0, p)
 		if f != null:
 			f.vel = Vector2(0, -5)
 			f.accel = Vector2(0, -r.randf_range(100.0, 400.0)))

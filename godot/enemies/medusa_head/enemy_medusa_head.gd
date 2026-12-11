@@ -253,7 +253,7 @@ func _dying() -> void:
 		SePlayer.play(SE_DEATH_A, at)
 		SePlayer.play(SE_DEATH_B, at)
 		var par := get_parent()
-		var s := FxSprite.spawn(par, 0, position)
+		var s := FxSprite.spark(par, 0, position, 5)   # vt+0x38(5) = render layer 5 (PS3-medusa-1)
 		if s != null:
 			s.vel = SPARK_V
 			s.accel = Vector2(0, -rng.randf_range(SPARK_ACC.x, SPARK_ACC.y))

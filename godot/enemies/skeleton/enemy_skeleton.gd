@@ -299,7 +299,7 @@ func _dying(dt: float) -> void:
 				if skull_t < 0.0:
 					p[3] = 0
 					(p[0] as Sprite2D).modulate.a = 0.0
-					FxSprite.spawn(get_parent(), 0, (p[0] as Sprite2D).global_position)   # p_com00 `0x8222d4d0` type 0 (ani_fire00) at the skull
+					FxSprite.spark(get_parent(), 0, (p[0] as Sprite2D).global_position)   # p_com00 `0x8222d4d0` type 0 (ani_fire00) at the skull
 					SePlayer.play_cue("SE_EN_ZAKO_OUT_SMALL", position)   # cue name 0x821e54c8
 					skull_t = 1.0
 					skull_flag = true

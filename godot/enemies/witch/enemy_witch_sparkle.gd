@@ -37,7 +37,7 @@ func _ready() -> void:
 		for i in [3, 4]:
 			var f = data.frames[i]
 			_tex.append({"tex": load(DIR + "/" + f.png), "off": Vector2(f.ox, f.oy)})
-		_mat = OpdLoader.make_material(DIR)
+		_mat = OpdLoader.make_material(DIR, OpdLoader.BLEND_ADD)   # PS3-majo-1: part vt+0xb8(1) = sprite +0x8c = additive (sparkle update 0x822e9c68)
 	spr = Sprite2D.new()
 	spr.centered = false
 	spr.material = _mat

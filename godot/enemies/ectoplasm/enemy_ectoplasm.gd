@@ -311,7 +311,7 @@ func _death(dt: float, f: float) -> void:
 # in front of the Ectoplasm's own layer-5 parts; the blob factory sets no layer (effect base default 3) at depth 65.536 + 0x8291fc70 = 15065.536:
 # in front of the players (15000 + slot), behind the Ectoplasm (layer 5).
 func _spark(at: Vector2, parent: Node) -> void:   # 0x822d2090
-	var s := FxSprite.spawn(parent, 0, at)
+	var s := FxSprite.spark(parent, 0, at)
 	if s != null:
 		s.z_index = DrawOrder.FRONT + 1
 		s.vel = SPARK_V

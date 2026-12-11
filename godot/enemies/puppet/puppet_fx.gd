@@ -14,7 +14,7 @@ const SPARKLE_ANIMS := [0x1f, 0x1b, 0x23, 0x1e, 0x1c, 0x25, 0x28, 0x24]
 static func puff(parent: Node, at: Vector2) -> void:
 	if parent == null:
 		return
-	FxBurst.start(parent, at, 8.0, 0.1, 3, func(p: Vector2) -> void: FxSprite.spawn(parent, [1, 2, 0][randi() % 3], p))
+	FxBurst.start(parent, at, 8.0, 0.1, 3, func(p: Vector2) -> void: FxSprite.spark(parent, [1, 2, 0][randi() % 3], p))
 
 # Doll explosion 0x824bad00: burst 0x8222b568 {radius 5, 0.1 s, 10 objects}, factory 0x8222e170 = fire 0x8222d5f8 type rand(0..3) (anims 6..9 ani_fire06..09, once).
 static func doll_fire(parent: Node, at: Vector2) -> void:

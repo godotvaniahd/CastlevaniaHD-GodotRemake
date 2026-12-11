@@ -435,7 +435,7 @@ func _pieces_think(dt: float) -> void:
 		var wp: Vector2 = position + c.position
 		if _type(wp) != 0:
 			if not p.landed:
-				FxSprite.spawn(_fx_parent(), (rng.randi() >> 3) % 6, wp)
+				FxSprite.spark(_fx_parent(), (rng.randi() >> 3) % 6, wp, 5, 5)   # 0x823679b8: ctor 0x8222d4d0 type rand % 6, palette row 5, layer 5
 				_se(SE_PIECE, wp)
 				p.landed = true
 				p.t = 0.0

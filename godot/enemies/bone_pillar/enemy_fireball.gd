@@ -115,7 +115,7 @@ static func break_effects(par: Node, position: Vector2) -> void:
 		return
 	FxBlob.fire_trail(par, position)
 	FxBurst.start(par, position, 10.0, 0.25, 1, func(p: Vector2) -> void:   # factory 0x824d9fc8
-		var f := FxSprite.spawn(par, 0, p)
+		var f := FxSprite.spark(par, 0, p)
 		if f != null:
 			f.vel = Vector2(0.0, -0.5)
 			f.accel = Vector2(0.0, randf_range(-400.0, -100.0))

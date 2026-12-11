@@ -70,7 +70,7 @@ func _burst() -> void:
 	harmful = false
 	dead = true
 	Player.attack_se(self, SE_BURST, position)
-	AttackFx.fx_sprite(get_parent(), 0, position)   # 0x824fa478: p_com00 effect ctor 0x8222d4d0 type 0 (anim 0) at the seed + cue 0xab (read 2026-11-02; was a HitSpark stand-in)
+	AttackFx.spark(get_parent(), 0, position)   # 0x824fa478: p_com00 effect ctor 0x8222d4d0 type 0 (anim 0) at the seed + cue 0xab (read 2026-11-02; was a HitSpark stand-in)
 	queue_free()   # 0x824fa478 sets +0x17 (removed); a burst from outside step() (player hit) used to leave the dead seed in the scene (CharlotteSpellObj only frees after step())
 
 func step(dt: float) -> void:

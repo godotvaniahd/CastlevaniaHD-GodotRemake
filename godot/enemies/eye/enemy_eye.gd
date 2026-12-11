@@ -226,7 +226,7 @@ func _burst(i: int) -> void:
 	var part := 7 - i
 	if part < tail.size():
 		at = position + _joint_of(part)
-	var fx := FxSprite.spawn(par, 0, at)
+	var fx := FxSprite.spark(par, 0, at)
 	if fx != null:
 		fx.vel = Vector2(0, -10)
 		fx.accel = Vector2(0, -300)

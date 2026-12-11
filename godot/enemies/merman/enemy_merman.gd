@@ -459,7 +459,7 @@ func _debris() -> void:
 	if par == null:
 		return
 	var at := _pt() + Vector2(rng.randf_range(-15.0, 15.0), -20.0 + rng.randf_range(-25.0, 25.0))
-	FxSprite.spawn(par, 0, at)
+	FxSprite.spark(par, 0, at)
 
 # Wall or edge ahead (0x822e18e0): x = pivot + box edge -+ 8 on the moving side (vx <= 0 left), y = the pivot; a wall edge probe there is a wall,
 # else the tile 8 px under the box bottom must be non-empty or it is an edge.

@@ -59,6 +59,31 @@ static func spawn_from(parent: Node, frames: SpriteFrames, mat: Material, anim: 
 	s._place()
 	return s
 
+# The p_com00 effect made by ctor 0x8222d4d0 (anim by the type table, `+0x5b` = 1 and sprite `+0x8c` = 1 = ADDITIVE blend, palette row 0; PS3-ent-1, EFFECTS.md).
+# Every spawn the exe makes with that ctor goes through here; the 0x8222de38 chunks and 0x8222dd18 smoke stay normal blend (`spawn` / `smoke`).
+# `layer` >= 0 = the vt+0x38 render layer call some users make (default: none = the effect layer).
+const SPARK_ANIMS := [0, 1, 2, 3, 4, 5, 10, 11]
+
+static func spark(parent: Node, type: int, at: Vector2, layer := -1, palette_row := 0) -> FxSprite:
+	var s := spawn(parent, SPARK_ANIMS[type], at, false)
+	if s == null:
+		return null
+	s.material = _spark_material(palette_row)
+	if layer >= 0:
+		s.z_index = DrawOrder.layer_depth(layer, 0.0)
+	return s
+
+# One additive material per palette row (the row is +0x58 mirrored to the sprite +0x54), cached on the frames.
+static func _spark_material(palette_row: int) -> ShaderMaterial:
+	var key := "spark_mat%d" % palette_row
+	if not _sf.has_meta(key):
+		var m := OpdLoader.make_material(DIR, OpdLoader.BLEND_ADD)
+		if m != null and palette_row != 0:
+			m.set_shader_parameter("palette_offset", palette_row)
+			m.set_shader_parameter("shift_all", true)
+		_sf.set_meta(key, m)
+	return _sf.get_meta(key)
+
 # The contact puff of effect 0x82233840 with p_com00 (zombie part-contact hook 0x82370490): anim 8, render layer 5, additive, palette row 5, played once, full alpha
 # until 0.1 s before the anim ends, then linear to 0 (docs/enemies/zombi.md "Part-contact puff").
 static func contact_puff(parent: Node, at: Vector2, anim := 8, palette_row := 5) -> FxSprite:

@@ -167,7 +167,7 @@ func _on_death() -> void:   # OnDeath 0x823548c0: base rewards, state 4, sub 0, 
 	state = S_DYING
 	counter = 0.0
 
-# Think state 4: p_com00 anim 5 (vt+0x38(5), ani_fire05) at part 0, scale 1.5, velocity (0, -10), acceleration (0, -300); then the puff emitter
+# Think state 4: p_com00 anim 0 (ctor 0x8222d4d0 type 0 ani_fire00, additive; vt+0x38(5) = render layer 5, not an anim) at part 0, scale 1.5, velocity (0, -10), acceleration (0, -300); then the puff emitter
 # 0x82354398: radius 5, 0.2 s, int(6 x +0x88 scale) + 1 = 7 objects, factory 0x82354498 = the Fleaman burn blob (drift (0, -frand(0.2, 0.5)),
 # damping frand(0.85, 0.95) per axis, colour 0xFFCC7F99, fade after 0.3 s).
 func _death_effects() -> void:
@@ -175,7 +175,7 @@ func _death_effects() -> void:
 	if par == null:
 		return
 	var at := position
-	var big := FxSprite.spawn(par, 5, at)
+	var big := FxSprite.spark(par, 0, at, 5)   # PS3-sf_bor-1: ctor 0x8222d4d0 type 0 (anim 0, additive), the 5 is the render layer (vt+0x38 0x822337c0)
 	if big != null:
 		big.scale = Vector2.ONE * 1.5
 		big.vel = Vector2(0.0, -10.0)

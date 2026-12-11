@@ -117,7 +117,7 @@ func _end() -> void:
 	Player.attack_se(self, 0x38, position)
 	var par := get_parent()
 	if par != null:
-		AttackFx.fx_sprite(par, 0, position + Vector2(0, -6))
+		AttackFx.spark(par, 0, position + Vector2(0, -6))
 	dead = true
 	queue_free()
 

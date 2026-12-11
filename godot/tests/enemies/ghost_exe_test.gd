@@ -41,7 +41,9 @@ func _init() -> void:
 	for i in 3: await physics_frame
 	var fx := func() -> int:
 		return root.get_children().filter(func(c): return c is FxSprite or c is FxBlob or c is FxBurst).size()
-	th.check("death: effects exist (anim 5 flame + emitter)", fx.call() >= 2, str(fx.call()))
+	th.check("death: effects exist (anim 0 flame + emitter)", fx.call() >= 2, str(fx.call()))
+	var rise: Array = root.get_children().filter(func(c): return c is FxSprite)   # PS3-sf_bor-1: p_com00 anim 0, additive, layer 5, scale 1.5
+	th.check("death: the rising effect is anim 0, additive, layer 5, scale 1.5", rise.size() == 1 and rise[0].animation == &"a000" and (rise[0].material as ShaderMaterial).shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD] and rise[0].z_index == DrawOrder.layer_depth(5, 0.0) and rise[0].scale == Vector2.ONE * 1.5, str(rise.size()))
 	th.check("ghost hidden, removed", g.removed and not g.visible)
 	for i in 600: await physics_frame
 	th.check("all effects freed after 10 s", fx.call() == 0, str(fx.call()))

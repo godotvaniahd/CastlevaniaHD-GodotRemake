@@ -24,6 +24,9 @@ static func hit_spark(parent: Node, pos: Vector2, flags := 0) -> HitSpark:
 static func fx_sprite(parent: Node, anim: int, at: Vector2, loop := false) -> FxSprite:
 	return tag(FxSprite.spawn(parent, anim, at, loop)) as FxSprite
 
+static func spark(parent: Node, type: int, at: Vector2) -> FxSprite:   # the 0x8222d4d0 effect (additive), FxSprite.spark
+	return tag(FxSprite.spark(parent, type, at)) as FxSprite
+
 static func fx_sprite_from(parent: Node, frames: SpriteFrames, mat: Material, anim: int, at: Vector2, loop := false, start_s := 0.0) -> FxSprite:
 	return tag(FxSprite.spawn_from(parent, frames, mat, anim, at, loop, start_s)) as FxSprite
 

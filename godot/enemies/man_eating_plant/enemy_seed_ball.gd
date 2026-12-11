@@ -85,7 +85,7 @@ func _burst() -> void:
 	dead = true
 	harmful = false
 	SePlayer.play(SE_BURST, position)
-	FxSprite.spawn(get_parent(), 0, position)   # burst 0x824fad08: p_com00 effect ctor 0x8222d4d0 type 0 (anim 0) at the ball position + SE 0x69, then removed
+	FxSprite.spark(get_parent(), 0, position)   # burst 0x824fad08: p_com00 effect ctor 0x8222d4d0 type 0 (anim 0) at the ball position + SE 0x69, then removed
 	queue_free()
 
 func _physics_process(dt: float) -> void:

@@ -408,7 +408,7 @@ func _landing_spark(at: Vector2) -> void:
 	var par := get_parent()
 	if par == null:
 		return
-	var f := FxSprite.spawn(par, 0, at + Vector2(rng.randf_range(-SPARK_DX, SPARK_DX), 0.0))
+	var f := FxSprite.spark(par, 0, at + Vector2(rng.randf_range(-SPARK_DX, SPARK_DX), 0.0))
 	if f != null:
 		f.vel = Vector2(0.0, -5.0)
 		f.accel = Vector2(0.0, -rng.randf_range(100.0, 400.0))

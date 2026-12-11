@@ -358,7 +358,7 @@ func _smoke_puff() -> void:
 	if par == null:
 		return
 	var at := position + Vector2(6.0 * float(facing) + rng.randf_range(-12.0, 12.0), -24.0 + rng.randf_range(-24.0, 24.0))
-	var f := FxSprite.spawn(par, 0, at)
+	var f := FxSprite.spark(par, 0, at)
 	if f != null:
 		f.vel = Vector2(0.0, -5.0)
 		f.accel = Vector2(0.0, -rng.randf_range(100.0, 400.0))

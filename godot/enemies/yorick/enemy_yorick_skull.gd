@@ -174,7 +174,7 @@ func destroy() -> void:   # vt+0x88 0x824f8c78 (enemy-owned skull)
 	harmful = false
 	var par := get_parent()
 	if par != null:   # effect 0x8222d4d0(depth 65535, type 0 = p_com00 ani_fire00) at the skull, velocity (0, -10) (vt+0x1c; 0x821c123c), drawn in front
-		var fx := FxSprite.spawn(par, 0, position)
+		var fx := FxSprite.spark(par, 0, position)
 		if fx != null:
 			fx.vel = Vector2(0, -10)
 	_break_puff()

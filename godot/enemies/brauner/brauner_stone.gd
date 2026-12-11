@@ -232,7 +232,7 @@ func _death_puff() -> void:
 	FxBurst.start(par, position + Vector2(0.0, 10.0), 15.0, 0.05, 8, func(p: Vector2) -> void:
 		FxBlob.spawn(par, p, Vector2(randf_range(-0.2, 0.2), randf_range(-1.0, -0.5)), Vector2(randf_range(0.85, 0.95), randf_range(0.85, 0.95)), FxBlob.COLOR, 1.2))
 	FxBurst.start(par, position, 15.0, 0.05, 5, func(p: Vector2) -> void:
-		var fx := FxSprite.spawn(par, 0, p)
+		var fx := FxSprite.spark(par, 0, p)
 		if fx != null:
 			fx.vel = Vector2(0.0, -0.5)
 			fx.accel = Vector2(0.0, randf_range(-400.0, -100.0)))
