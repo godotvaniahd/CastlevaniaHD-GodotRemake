@@ -12,6 +12,9 @@ const STEPS := 13
 const FADE_END := 1.7                 # 0x821de35c
 const PART_ANIMS := [0x25, 0x20, 0x12]   # Load 0x824bc020 (p_com00)
 const TICK := 1.0 / 60.0
+const PART2_SPEED := 0.7              # part 2 anim speed (vt+0xec(0.7) = 0x8225d170), not alpha
+const PART_Z := 2                     # DrawOrder.layer_depth(3, 17998.0) = WEAPON + 1
+const RAY_PART_DEPTH := 15065.536     # ray impact / spark parts (0x8250ab78)
 
 var rays: Array = []
 var steps_done := 0
@@ -39,7 +42,7 @@ func _ready() -> void:
 	fx = CharlotteSpellObj.new()
 	fx.harmful = false
 	fx.z_as_relative = false
-	fx.z_index = DrawOrder.FRONT
+	fx.z_index = PART_Z   # layer 3, depths 17998 / 17998 / 17999 (0x8250a1a8)
 	add_child(fx)
 	var add := OpdLoader.make_material(DraculaRayFan.COM, OpdLoader.BLEND_ADD)
 	for i in 3:
@@ -47,7 +50,6 @@ func _ready() -> void:
 		p.spr.material = add
 		p.spr.scale = Vector2(2, 2)
 		parts.append(p)
-	parts[2].spr.modulate.a = 0.7
 	SePlayer.play_cue(DraculaRayFan.SE_START, position)
 
 func regions() -> Array:
@@ -68,14 +70,14 @@ func _spawn_step(n: int) -> void:
 		r.angle = a
 		r.position = position
 		r.harmful = false
-		r.z_index = DrawOrder.EFFECT_ORTHO
+		r.z_index = DrawOrder.layer_depth(3, 15000.0)   # beam quads: layer 3, depth 15000 (0x8250ba58)
 		parent.add_child(r)
 		r.set_physics_process(false)   # stepped by this object
 		rays.append(r)
 
 func _life_step(dt: float) -> bool:
-	for p in parts:
-		fx.tick_part(p, dt)
+	for i in 3:
+		fx.tick_part(parts[i], dt * (PART2_SPEED if i == 2 else 1.0))
 	var burst: Dictionary = parts[2]
 	var total := 0.0
 	for st in burst.steps:
@@ -102,7 +104,7 @@ func _life_step(dt: float) -> bool:
 		return false
 	var a := clampf(FADE_END - life, 0.0, 1.0)
 	for i in 3:
-		parts[i].spr.modulate.a = a * (0.7 if i == 2 else 1.0)
+		parts[i].spr.modulate.a = a
 	return life >= FADE_END and rays.is_empty()
 
 func _clear() -> void:
@@ -124,6 +126,13 @@ func _draw() -> void:
 # ---- one ray 0x8250a8f0
 class Ray extends DraculaRayFan.FanRay:
 	var stage_hit: StageHit = null
+	func _ready() -> void:
+		super._ready()
+		var z := DrawOrder.layer_depth(3, UnionAuraBlast.RAY_PART_DEPTH)   # impact and spark parts sit in front of the beam (0x8250ab78)
+		impact.spr.z_index = z
+		for s in sparks:
+			s.part.spr.z_index = z
+
 	static func _blocks(t: int) -> bool:   # the march's stop test (0x8250ac98 state 0)
 		return (t & 0xc0) != 0 or ((t & 2) != 0 and not ((t & 8) != 0 and (t & 1) == 0))
 

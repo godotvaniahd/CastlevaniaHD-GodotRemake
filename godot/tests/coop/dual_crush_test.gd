@@ -440,6 +440,9 @@ func _aura(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	th.check("Aura Blast: the straight-up ray stops on a surface above", up_ray.e.y < up_ray.q.y and absf(up_ray.e.x - up_ray.q.x) < 0.01 and hit.solid(int(up_ray.e.x), int(up_ray.e.y) - 1), str(up_ray.q, up_ray.e))
 	th.check("Aura Blast: a young ray has its beam region", up_ray.shapes().size() >= 1)
 	th.check("Aura Blast: every ray has a length", u.rays.all(func(r): return r.e.distance_to(r.q) > 0.0))
+	var t0: float = u.parts[0].t
+	th.check("Aura Blast: part 2 plays at 0.7x anim speed with full alpha (PS3-aura-blast-1)", t0 > 0.0 and absf(u.parts[2].t / t0 - 0.7) < 0.01 and u.parts[2].spr.modulate.a == 1.0, "%f %f" % [t0, u.parts[2].t])
+	th.check("Aura Blast: parts z WEAPON+1, beam z PLAYER, impact / spark parts WEAPON+1", u.fx.z_index == DrawOrder.WEAPON + 1 and up_ray.z_index == DrawOrder.PLAYER and up_ray.impact.spr.z_index == DrawOrder.WEAPON + 1 and up_ray.sparks[0].part.spr.z_index == DrawOrder.WEAPON + 1)
 	th.check("Aura Blast: hits with the union power and flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(8, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(8), "%d" % e.hits)
 	th.check("Aura Blast: the rays share one re-hit list (at most one hit per 0.15 s)", e.hits <= int(frames * DT / UnionTable.rehit(8)) + 1, "%d" % e.hits)
 	while not u.dead and frames < 300:
