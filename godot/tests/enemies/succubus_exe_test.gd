@@ -120,6 +120,19 @@ func _init() -> void:
 	th.check("kiss: her depth 25000 (in front of the held player)", s.z_index == DrawOrder.EFFECT_ORTHO, str(s.z_index))
 	th.check("kiss snaps beside the player (x -+ 15)", absf(s.position.x - (p.position.x - 15.0 * s.facing)) < 0.5, str(s.position))
 	th.check("a 300 px snap leaves a fading copy of her (her current anim, depth 9999)", stage.get_children().any(func(c): return c is AnimatedSprite2D and c.z_index == DrawOrder.layer_depth(3, 9999.0)))
+	# PS3-sakyu-1: the copy is never mirrored (the exe never writes the flip byte +0x5a), whichever way she faces
+	var gh_ok := true
+	var saved_facing := s.facing
+	for fc in [1, -1]:
+		s.facing = fc
+		s._place_sprite()
+		var n0 := stage.get_child_count()
+		s._ghost(s.position)
+		var gnode = stage.get_child(stage.get_child_count() - 1)
+		if stage.get_child_count() != n0 + 1 or gnode.flip_h: gh_ok = false
+	s.facing = saved_facing
+	s._place_sprite()
+	th.check("kiss ghost copy is not mirrored, both facings (PS3-sakyu-1)", gh_ok)
 	for i in 24: await physics_frame
 	th.check("kiss blood at her mouth, red", s.hearts != null and is_instance_valid(s.hearts) and s.hearts.color == Color8(255, 0, 0, 255) and s.hearts.speed == 100.0)
 	th.check("kiss blood centre angle (facing right -2.356)", is_equal_approx(s.hearts.center, -2.356194496154785))

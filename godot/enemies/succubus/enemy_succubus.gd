@@ -471,11 +471,13 @@ func _ghost(at: Vector2) -> void:
 	g.sprite_frames = sf
 	g.material = spr.material
 	g.centered = false
-	g.flip_h = spr.flip_h
-	g.position = at + spr.position
 	g.z_index = DrawOrder.layer_depth(3, 9999.0)
 	g.play(spr.animation)
 	g.frame = 0
+	# PS3-sakyu-1: the exe never writes the effect's flip byte +0x5a (ctor 0x822334a8 clears it), so the copy is the art as stored, never mirrored
+	var offs: Array = sf.get_meta("offsets").get(spr.animation, [])
+	SpriteFlip.place(g, (offs[0] if offs.size() > 0 else Vector2.ZERO) + origin_shift, false, _pivot_x())
+	g.position += at
 	par.add_child(g)
 	var tw := g.create_tween()
 	tw.tween_property(g, "modulate:a", 0.0, GHOST_T)

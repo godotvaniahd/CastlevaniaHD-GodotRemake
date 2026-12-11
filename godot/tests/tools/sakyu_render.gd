@@ -66,6 +66,9 @@ func _physics_process(_d: float) -> bool:
 		40:
 			for e in es: e.receive_hit(1.0)
 		70: _snap("wake")
+		100:
+			for e in es: e._ghost(e.position + Vector2(-80 * e.facing, -30))   # kiss snap copy (PS3-sakyu-1: never mirrored), offset so it shows beside her
+		102: _snap("ghost")
 		160: _snap("fly")
 		250, 270, 290, 310, 330, 350, 370, 390, 410, 430, 450, 470, 490, 510, 530, 550, 600, 650, 700, 750, 800, 850, 900:
 			_snap("act%d" % f)
