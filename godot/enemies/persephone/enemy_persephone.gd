@@ -90,10 +90,11 @@ func _init_state() -> void:
 func _on_looped() -> void:
 	_looped = true
 
-func _start(anim: int, loop := true, speed_scale := 1.0) -> void:   # FUN_8225cec0: restarts the anim (arg 4 = loop)
+func _start(anim: int, loop := true, speed_scale := -1.0) -> void:   # FUN_8225cec0: restarts the anim (arg 4 = loop); it keeps the part speed (-1 = keep, PS3-pros-1)
 	var n := "a%03d" % anim
 	sf.set_animation_loop(n, loop)
-	spr.speed_scale = speed_scale
+	if speed_scale >= 0.0:
+		spr.speed_scale = speed_scale
 	spr.stop()
 	spr.play(n)
 	_looped = false
@@ -373,7 +374,7 @@ func _states(dt: float) -> void:
 				return
 			trail.start(TRAIL.x, TRAIL.y, TRAIL.z)   # afterimage on (state 11, 0x82233d28)
 			vel.x = facing * speed
-			_start(16)
+			_start(16, true, 1.0)   # vt+0xec(1.0) (0x82344e2c)
 			SePlayer.play_cue("VX_PROS_ATK", position)
 			state = S_DASH
 		S_DASH:
@@ -463,7 +464,7 @@ func _approach() -> void:   # state 8
 			state = S_SWING
 		_:
 			speed = SPEED_LONG_DASH if k == 3 else SPEED_SHORT_DASH
-			_start(15, true, 0.5 if k == 3 else 1.0)   # k 3: vt+0xec(0.5) (0x82103838)
+			_start(15, true, 0.5 if k == 3 else -1.0)   # k 3: vt+0xec(0.5) (0x82103838)
 			state = S_CHARGE
 
 func _on_hit_alive() -> void:   # damaged 0x82346138: +0x12818 = 1

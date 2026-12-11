@@ -184,6 +184,16 @@ func _fly(dt: float, flap: float) -> void:
 			vel.y = flap
 		vel.x = VX if go_right else -VX
 
+# The part anim speed (part vt+0xec, 0x8225d170; PS3 Harpy::GetAnimeSpeed): |v| x 0.01 every frame in states 1 and 2 (sub 1), skipped when 0,
+# 1.0 on patrol -> hover and hover -> attack. The anim start 0x8225cec0 leaves it alone, so it persists across play() (PS3-harpy-1).
+func _wing_speed() -> void:
+	var s := vel.length() * 0.01
+	if s > 0.0:
+		spr.speed_scale = s
+
+func play(anim: int, loop := true, _speed := 1.0) -> void:
+	super.play(anim, loop, spr.speed_scale)
+
 func _patrol(dt: float) -> void:
 	var jx := rng.randf_range(-JITTER, JITTER)
 	var jy := rng.randf_range(-JITTER, JITTER)
@@ -198,7 +208,9 @@ func _patrol(dt: float) -> void:
 		flap_up = true
 	if room_at.is_valid() and room_at.call(position) != home_room:   # strayed into another room: head back to the spawn side
 		go_right = position.x <= spawn_pos.x
+	_wing_speed()
 	if target != null and _sees():
+		spr.speed_scale = 1.0
 		sub = 0
 		state = S_HOVER
 
@@ -208,8 +220,9 @@ func _hover(dt: float) -> void:
 		_last_frame = 0
 		sub = 1
 		return
+	_wing_speed()
 	_fly(dt, FLAP_HOVER)
-	home = _tp() - Vector2(0, HOVER_Y) if target != null else home
+	home =_tp() - Vector2(0, HOVER_Y) if target != null else home
 	if position.x > home.x + HOVER_X:
 		go_right = false
 	elif position.x < home.x - HOVER_X:
@@ -243,6 +256,7 @@ func _side() -> float:   # -1 when the player is right of the harpy (point on th
 func _kick(dt: float) -> void:
 	match sub:
 		0:
+			spr.speed_scale = 1.0   # hover -> attack: vt+0xec(1.0), here on the first frame of the attack state
 			play(1, true)
 			t = 0.0
 			home = _tp() + Vector2(_side() * KICK_RISE.x, KICK_RISE.y) if target != null else position
@@ -278,6 +292,7 @@ func _knife(dt: float) -> void:
 		0:
 			tilt = 0.0
 			tilt_v = SPIN_START
+			spr.speed_scale = 1.0
 			play(3, true)
 			t = 0.0
 			home = _tp() + Vector2(_side() * KNIFE_RISE.x, KNIFE_RISE.y) if target != null else position
@@ -339,6 +354,7 @@ func _throw() -> void:
 func _feather(dt: float) -> void:
 	match sub:
 		0:
+			spr.speed_scale = 1.0
 			play(3 if has_knife else 1, true)
 			t = 0.0
 			home = _tp() + Vector2(_side() * FEATHER_RISE.x, FEATHER_RISE.y) if target != null else position
