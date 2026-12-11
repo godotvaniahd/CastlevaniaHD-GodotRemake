@@ -132,8 +132,7 @@ func _physics_process(dt: float) -> void:
 		return
 	state = 1
 	if _shell_tile_hit(position):
-		dead = true   # tile contact (host 0x82482ac0 response unread: removed, INFERRED)
-		queue_free()
+		_pop()   # tile contact: vt+0x38 -> 0x83a12018 (CONFIRMED Xenon): latch, state 2 pop, v = 0, hit box off
 		return
 
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED DLL vt+0x40 0x83a12018): the shot touched Alucard's guard region.

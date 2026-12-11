@@ -91,6 +91,12 @@ func _init() -> void:
 	g.take_player_hit(5.0, 0, Vector2.ZERO)
 	th.check("fireball: a player attack pops it (box off)", g.state >= 3 and g.hit_rects().is_empty())
 
+	# 4b. PS3-dll-fcbigbat/bonep-1: tile contact pops it (Xenon vt+0x38 -> 0x83a12018), not a silent free
+	f.hit = null
+	f.is_solid = func(_p: Vector2) -> bool: return true
+	f._physics_process(DT)
+	th.check("fireball: tile contact pops it (pop state, v 0, box off, not freed)", f.state >= 3 and f.vel == Vector2.ZERO and f.hit_rects().is_empty() and not f.dead and f.fx != null)
+
 	# 5. lost timer: player leaves the range for > 5 s -> state 0
 	p.position = Vector2(9000, 9000)
 	n = 0
