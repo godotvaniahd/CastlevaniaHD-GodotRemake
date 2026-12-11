@@ -12,6 +12,7 @@ var _pending_frame := 0
 var _pending_progress := 0.0
 var playing := false   # the walk is running (the engine's own play flag stays false: the sprite is paused)
 var completed := false # 823d3330 returns0 at both a nonloop endpoint and a loop wrap.
+var backwards := false # the part play mode +0x4c = 2 (0x823d3330): the clock runs down instead of up
 
 func _init(s: AnimatedSprite2D) -> void:
 	spr = s
@@ -46,8 +47,12 @@ func _advance(dt: float, publish: bool) -> void:
 	for i in spr.frame:
 		clock += sf.get_frame_duration(anim, i)
 	clock += sf.get_frame_duration(anim, spr.frame) * spr.frame_progress
-	clock += dt * sf.get_animation_speed(anim) * spr.speed_scale
+	var step_t := dt * sf.get_animation_speed(anim) * spr.speed_scale
 	var end := OpdLoader.clock_end_ticks(sf, anim)
+	if backwards:
+		_advance_back(sf, anim, clock - step_t, end, publish)
+		return
+	clock += step_t
 	if clock >= end:
 		completed = true
 		if sf.get_animation_loop(anim):
@@ -57,6 +62,22 @@ func _advance(dt: float, publish: bool) -> void:
 		else:
 			clock = end
 			playing = false
+	_publish(sf, anim, clock, publish)
+
+# Play mode 2 (0x823d3330): t -= speed dt; while t > 0 keep going, else a looping clock wraps (t += length), a non-looping one holds at 0 and finishes.
+func _advance_back(sf: SpriteFrames, anim: StringName, clock: float, end: float, publish: bool) -> void:
+	if clock <= 0.0:
+		completed = true
+		if sf.get_animation_loop(anim):
+			clock = clock + end if end > 0.0 else 0.0
+		else:
+			clock = 0.0
+			playing = false
+	_publish(sf, anim, clock, publish)
+
+# The frame / progress the clock (ticks) falls on, shown now or kept pending.
+func _publish(sf: SpriteFrames, anim: StringName, clock: float, publish: bool) -> void:
+	var last := sf.get_frame_count(anim) - 1
 	var frame := last
 	var prog := 1.0
 	for i in last + 1:

@@ -33,7 +33,7 @@ const ANIM_IDLE := 0
 const ANIM_WALK := 1
 const ANIM_THROW := 2
 const ANIM_CATCH := 3
-const BACK_RATE := 2.0                 # state 2 plays the walk anim at 2 x (sprite +0x4c = 2)
+const BACK_MODE := 2                  # state 2 starts the walk anim with the last argument of 0x8225cec0 = 2 (listing 0x822db07c, r23): part +0x4c = 2 = play BACKWARDS at normal speed
 const FALL_MIN := 80.0                 # death parts: frand(80, 120) px/s straight down (0x821d64d0, 0x821c3110)
 const FALL_MAX := 120.0
 const SPARK_DX := 24.0                 # landing spark x +- 24 (0x821d62b0, 0x821cba90)
@@ -91,6 +91,7 @@ func _init_state() -> void:
 	sub = -1
 	cur_anim = ANIM_IDLE
 	play(ANIM_IDLE, true)
+	spr.backwards = false
 
 func boxes() -> Array:
 	if state >= S_DEATH:
@@ -113,6 +114,7 @@ func _enter(s: int) -> void:
 	var anim := -1
 	var loop := false
 	var rate := 1.0
+	var mode := 1
 	t = []
 	match s:
 		S_IDLE:
@@ -127,7 +129,7 @@ func _enter(s: int) -> void:
 			t = [POLL, BACK_TIME]
 			anim = ANIM_WALK
 			loop = true
-			rate = BACK_RATE
+			mode = BACK_MODE
 			_face_target()
 		S_THROW:
 			sub = 0
@@ -148,6 +150,7 @@ func _enter(s: int) -> void:
 		return
 	if anim >= 0 and anim != cur_anim:
 		play(anim, loop, rate)
+		spr.backwards = mode == 2   # the anim start 0x8225cec0 writes part +0x4c (1 forward, 2 backwards) on every restart
 		cur_anim = anim
 
 func _free_disc() -> void:   # Godot-only reset
@@ -332,6 +335,7 @@ func _throw() -> void:
 			disc = null
 			cur_anim = ANIM_CATCH
 			play(ANIM_CATCH, false)
+			spr.backwards = false
 			sub = 2
 			_se(SE_CATCH)
 		2:
@@ -434,4 +438,5 @@ func _reset() -> void:
 	spr.visible = true
 	cur_anim = ANIM_IDLE
 	play(ANIM_IDLE, true)
+	spr.backwards = false
 	_first = true

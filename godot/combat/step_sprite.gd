@@ -7,6 +7,11 @@ class_name StepSprite extends AnimatedSprite2D
 ## `animation_finished` are emitted from the walk, as the engine did.
 
 var _walk: PlayerBodyAnim
+## The part play mode +0x4c = 2 (0x823d3330, set by the anim start 0x8225cec0's last argument): the clock runs down; 1 (the default) runs up.
+var backwards := false:
+	set(v):
+		backwards = v
+		_walk.backwards = v
 
 func _init() -> void:
 	process_physics_priority = 1000

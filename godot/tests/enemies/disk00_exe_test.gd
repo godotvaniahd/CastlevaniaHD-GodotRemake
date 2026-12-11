@@ -116,11 +116,18 @@ func _init() -> void:
 	p.position = Vector2(1040, FLOOR_Y)
 	m = _make(p, 1000)
 	await _until(func(): return m.state == EnemyDiscArmor.S_BACK, 300)
-	th.check("player 40 px away: state 2 walks backwards, facing the player, anim speed 2", m.state == EnemyDiscArmor.S_BACK and m.facing > 0 and is_equal_approx(m.spr.speed_scale, 2.0), str(m.state, m.spr.speed_scale))
+	th.check("player 40 px away: state 2 walks backwards, facing the player, anim 1 at normal speed in play mode 2 (backwards)", m.state == EnemyDiscArmor.S_BACK and m.facing > 0 and is_equal_approx(m.spr.speed_scale, 1.0) and m.spr.backwards and m.spr.animation == &"a001", str(m.state, m.spr.speed_scale, m.spr.backwards))
 	var neg := false
+	var downs := 0
+	var ups := 0
+	var f_prev: int = m.spr.frame
 	for i in 60:
 		await physics_frame
 		if m.vel.x < -27.9: neg = true
+		if m.spr.frame < f_prev: downs += 1
+		elif m.spr.frame > f_prev: ups += 1
+		f_prev = m.spr.frame
+	th.check("retreat plays the walk anim backwards: frames count down, wrapping once at the loop", downs >= 3 and ups <= 1, str(downs, " ", ups))
 	th.check("retreat speed 28 away from the player", neg and m.position.x < 1000.0)
 	m.queue_free()
 
