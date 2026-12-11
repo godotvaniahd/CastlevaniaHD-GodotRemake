@@ -622,12 +622,11 @@ func _death_fx() -> void:
 		FxBlob.spawn(par, at, Vector2(rng.randf_range(-0.2, 0.2), rng.randf_range(-1.0, -0.5)),
 			Vector2(rng.randf_range(0.85, 0.95), rng.randf_range(0.85, 0.95)), SMOKE_COLOR, 0.1).z_index = DrawOrder.FRONT)   # factory 0x8232da18: layer 5
 	FxBurst.start(par, position + Vector2(0, -8), 20.0, 0.5, 1, func(at: Vector2) -> void:
-		var f := FxSprite.spark(par, 0, at)
+		var f := FxSprite.spark(par, 0, at, 5, SPARK_PAL)   # 0x8232dc80: effect +0x58 = 6 = palette shift 6 on every pixel, additive (ctor 0x8222d4d0), layer 5
 		if f != null:
 			f.vel = Vector2(0, -0.5)
 			f.accel = Vector2(0, rng.randf_range(-400.0, -100.0))
-			f.z_index = DrawOrder.FRONT   # vt+0x38(5): layer 5, as the imp
-			f.material = Dust.shift_material(SPARK_PAL))   # 0x8232dc80: effect +0x58 = 6 and sprite +0x54 = 6: palette shift 6 on every pixel (as the Cave Troll / Fire Demon puffs)
+			f.z_index = DrawOrder.FRONT)   # vt+0x38(5): layer 5, as the imp
 
 func _reset() -> void:
 	_release()

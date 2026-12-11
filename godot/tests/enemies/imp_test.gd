@@ -260,7 +260,9 @@ func _init() -> void:
 			if c.z_index != DrawOrder.FRONT: blobs += 100   # layer 5
 		if c is FxSprite:
 			sparks += 1
-			if c.material != Dust.shift_material(EnemyImp.SPARK_PAL): sparks += 100   # 0x8232dc80: palette shift 6
+			var ref := FxSprite.spark(par, 0, Vector2.ZERO, 5, EnemyImp.SPARK_PAL)   # cached additive row-6 material (ctor 0x8222d4d0 + 0x8232dc80)
+			if c.material != ref.material or c.material == Dust.shift_material(EnemyImp.SPARK_PAL) or c.material.get_shader_parameter("palette_offset") != 6: sparks += 100
+			ref.free()
 	# 2 frames: each frame one blob emitter (first blob at once, 6 over 0.5 s) and one 1-spark emitter
 	th.check("death smoke: blob + spark emitter every state 9 frame (0x8232db30 / 0x8232dd80)", blobs == 2 and sparks == 2 and par.get_child_count() > before, "sparks=%d blobs=%d" % [sparks, blobs])
 	for i in 30: await physics_frame
