@@ -26,7 +26,7 @@ var tail_col := Color(0.773, 0.251, 0.0, 1.0)  # 0xc54000ff
 var collide: Callable = Callable()    # optional (pos, vel) -> {pos, vel} tile response (0x82237550)
 
 # One strip: pos, unit direction, cone, speed / variance, life / variance.
-static func spawn_strip(parent: Node, at: Vector2, dir: Vector2, cone: float, speed: float, speed_var: float, life: float, life_var: float, r: RandomNumberGenerator, cls: Script = null) -> RibbonSpark:
+static func spawn_strip(parent: Node, at: Vector2, dir: Vector2, cone: float, speed: float, speed_var: float, life: float, life_var: float, r: RandomNumberGenerator, cls: Script = null, z := DrawOrder.EFFECT) -> RibbonSpark:
 	if parent == null:
 		return null
 	var s: RibbonSpark = cls.new() if cls != null else RibbonSpark.new()
@@ -34,7 +34,7 @@ static func spawn_strip(parent: Node, at: Vector2, dir: Vector2, cone: float, sp
 	s.vel = dir.normalized().rotated(r.randf_range(-cone, cone)) * sp
 	s.life = r.randf_range(-life_var, life_var) + life
 	s.position = Vector2.ZERO
-	s.z_index = DrawOrder.EFFECT
+	s.z_index = z   # the effect render layer (vt+0x38 0x822337c0) with the ctor depth 65535 -> the caller passes DrawOrder.layer_depth(layer, 65535.0)
 	s.hist = [[at, 0.0]]
 	s.samples = [at]
 	parent.add_child(s)   # the node stays at the parent origin: hist / samples are parent-local positions

@@ -215,7 +215,7 @@ func _think(dt: float) -> void:
 
 # vt+0xc0 0x822cefb0: SE 0x38 at the body, a p_com00 effect (`0x8222d4d0` type 0, anim 0) at the point rising from (0, -10) with accel (0, -300), and the flame
 # emitter 0x822cf1c0 (burst emitter at the point + (0, 2), radius 5, 0.2 s, 1 object, blob factory 0x822cf2f8: drift (0, -frand(0.2, 0.5)), damping
-# frand(0.85, 0.95) per axis, colour 0xFFCC7F99, fade after 0.4 s). The point of segment i is the table entry i of +0xf3ac (INFERRED here: the part
+# frand(0.85, 0.95) per axis, colour 0xFFCC7F99, fade after 0.4 s). The point of segment i is the table entry i of +0xf3ac (CONFIRMED 2026-11-07: the part
 # that is hidden next, i.e. its joint).
 func _burst(i: int) -> void:
 	SePlayer.play(0x38, position)

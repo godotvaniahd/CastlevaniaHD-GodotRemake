@@ -389,12 +389,12 @@ func _death(dt: float) -> void:
 	if alpha < 0.0:
 		alpha = 0.0
 
-# 0x822cb910: a p_com00 effect (anim 5) at the flame, fading over 0.1 s
+# 0x822cb910: a p_com00 effect (anim 4 ani_fire04, palette row 2, additive, render layer 5: the 5 of the old reading) at the flame, full alpha until the last 0.1 s (PS3-buer-1)
 func _puff(at: Vector2) -> void:
 	var par := get_parent()
 	if par == null:
 		return
-	FxSprite.spawn(par, 5, at)
+	FxSprite.contact_puff(par, at, 4, 2)
 
 # Flame records 0x822cb3d0: position = centre + (0, -16) turned by i x 2 pi / 5 - angle; tilt eased to pi x clamp(vx x 22 / 400, +-0.25).
 func _update_flames(dt: float) -> void:
@@ -408,13 +408,15 @@ func _update_flames(dt: float) -> void:
 		var k := clampf(vel.x * TILT_K, -TILT_MAX, TILT_MAX)
 		r.rot = (1.0 - r.w) * r.prev + r.w * k * PI
 
-# Spark emitter 0x822cba88: pos + offset, direction (x, -1): two ribbon particles each, a 20 degree cone. INFERRED look (the ribbon class 0x82236468 is not read).
+# Spark emitter 0x822cba88: pos + offset, direction (x, -1): two ribbon particles each, a 20 degree cone (ribbon class 0x82236468, read 2026-11-09). One roll per call picks the
+# render layer of both strips (PS3-buer-2).
 func _spark(offset: Vector2, d: Vector2) -> void:
 	var par := get_parent()
 	if par == null:
 		return
+	var layer := BuerSpark.roll_layer(rng)
 	for i in 2:
-		BuerSpark.spawn(par, position + offset, d, rng)
+		BuerSpark.spawn(par, position + offset, d, rng, layer)
 
 func _move(dt: float) -> void:
 	blocked_x = false

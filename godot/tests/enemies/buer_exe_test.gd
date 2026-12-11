@@ -110,6 +110,27 @@ func _init() -> void:
 	var rev := await _until(func(): return w.dir == -1.0, 120)
 	th.check("wall ahead: dir flips and vel.x negates", rev and w.vel.x < 0.0, str(w.dir, " ", w.vel))
 	th.check("10 sparks + SE_HIT_NN", "SE_HIT_NN" in SePlayer.played and par.get_children().filter(func(c): return c is BuerSpark).size() >= 10, str(par.get_child_count()))
+	# PS3-buer-2: one layer roll per emitter call (rand(0, 10) = 0..9, > 4 -> layer 2 else 5): both strips of a call share it, both layers occur (about half)
+	for c in par.get_children():
+		if c is BuerSpark: c.free()
+	var lay_front := DrawOrder.layer_depth(5, 65535.0)
+	var lay_back := DrawOrder.layer_depth(2, 65535.0)
+	var n_back := 0
+	var shared := true
+	for i in 200:
+		w._spark(Vector2.ZERO, Vector2(1, -1))
+		var ss: Array = par.get_children().filter(func(c): return c is BuerSpark)
+		shared = shared and ss.size() == 2 and ss[0].z_index == ss[1].z_index and (ss[0].z_index == lay_front or ss[0].z_index == lay_back)
+		n_back += 1 if ss[0].z_index == lay_back else 0
+		for s in ss: s.free()
+	th.check("spark layers: the two strips of a call share one layer", shared)
+	th.check("spark layers: about half the calls are in layer 2 (behind), the rest layer 5", n_back > 70 and n_back < 130, str(n_back))
+	# PS3-buer-1: the flame puff = p_com00 anim 4, palette row 2, additive, layer 5
+	w._puff(Vector2(5, 5))
+	var pf: Array = par.get_children().filter(func(c): return c is FxSprite)
+	var pm: ShaderMaterial = pf[0].material if pf.size() == 1 else null
+	th.check("flame puff: anim 4, additive shader, palette row 2, layer 5", pm != null and pf[0].animation == &"a004" and pm.shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD] and int(pm.get_shader_parameter("palette_offset")) == 2 and pf[0].z_index == DrawOrder.layer_depth(5, 0.0), str(pf.size()))
+	for f in pf: f.free()
 	wall_x = 1e9
 	w.queue_free()
 	await _frames(1)
