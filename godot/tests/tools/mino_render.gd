@@ -73,6 +73,7 @@ func _physics_process(_d: float) -> bool:
 			for m in ms: m.kill()
 		1130: _snap("dead05")
 		1190: _snap("dead15")
+		1215, 1235, 1250, 1265: _snap("flames%d" % f)   # PS3-mino-1: additive palette-6 flames, rolled / squashed
 		1280: _snap("dead30")
 		1400: _snap("dead50")
 		1450:   # 5.8 s after the death: nothing may be left

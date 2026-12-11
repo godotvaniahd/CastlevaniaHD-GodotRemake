@@ -73,6 +73,13 @@ static func spark(parent: Node, type: int, at: Vector2, layer := -1, palette_row
 		s.z_index = DrawOrder.layer_depth(layer, 0.0)
 	return s
 
+# The same additive material for effect classes that write sprite +0x8c = 1 and the palette row themselves (the Minotaur death flame, 0x8233b6c8).
+static func spark_material(palette_row: int) -> ShaderMaterial:
+	if _sf == null:
+		_sf = OpdLoader.load_object(DIR)
+		_mat = OpdLoader.make_material(DIR)
+	return _spark_material(palette_row)
+
 # One additive material per palette row (the row is +0x58 mirrored to the sprite +0x54), cached on the frames.
 static func _spark_material(palette_row: int) -> ShaderMaterial:
 	var key := "spark_mat%d" % palette_row

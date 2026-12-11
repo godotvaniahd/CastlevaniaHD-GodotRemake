@@ -218,6 +218,18 @@ func _init() -> void:
 	th.check("fade darkens rgb with alpha (colour v v v v)", c.r < 0.95 and absf(c.r - c.a) < 0.001, str(c))
 	await _wait(1.0)
 	th.check("gone after the 1.06 s fade", l.removed and not l.visible)
+	# PS3-mino-1: the flame is additive with palette row 6; roll = atan2(-1, 30 sin 16 t), yaw = 8.75 t^2 squashes x by cos(yaw)
+	var fl := MinoFlame.spawn(root, Vector2(100, 100), 0)
+	var fm := fl.material as ShaderMaterial
+	var fx_ok: bool = fm == FxSprite.spark_material(6) and fm.get_shader_parameter("palette_offset") == 6
+	for i in 20: await physics_frame
+	var sway := sin(fl.t * MinoFlame.SWAY_W) * MinoFlame.SWAY
+	var roll_w := atan2(-1.0, sway)
+	var cy := cos(fl.spin)
+	var xa := fl.transform.x / MinoFlame.SCALE
+	var ya := fl.transform.y / MinoFlame.SCALE
+	var ang_ok := absf(fl.roll - roll_w) < 0.001 and absf(fl.spin - 8.75 * fl.t * fl.t) < 0.05 and absf(xa.x - cy * cos(-roll_w)) < 0.01 and absf(xa.y - sin(-roll_w)) < 0.01 and absf(ya.x + cy * sin(-roll_w)) < 0.01 and absf(ya.y - cos(-roll_w)) < 0.01
+	th.check("death flame: additive palette row 6, roll / yaw transform", fx_ok and ang_ok, "roll %.3f want %.3f spin %.3f t %.3f" % [fl.roll, roll_w, fl.spin, fl.t])
 	await _wait(3.0)
 	var left := root.get_children().filter(func(n): return n is MinoFlame or n is FxSprite or (n is EnemyMinoShot and not n.dead))
 	th.check("flames, puffs and rocks free themselves (5 s after death)", left.is_empty(), str(left.size()))
