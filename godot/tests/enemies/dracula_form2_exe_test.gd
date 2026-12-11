@@ -145,6 +145,19 @@ func _run() -> void:
 			rflags = int(cur[0].flags)
 			rtake = cur[0].has_method("take_player_hit")
 	th.check("S4: three RAY drops per 0.2125 s while in the air", int(made.get("DraculaRay", 0)) >= 3 and int(made.get("DraculaRay", 0)) % 3 == 0, str(made.get("DraculaRay", 0)))
+	# PS3-x1dr01-1: the RAY drop puffs (anim 16, accel (0, -100) from rest, scale 0.4..0.6, life 0.7 s fading), from a RAY held in the air
+	var ray := DraculaRay.new()
+	ray.boss = f
+	ray.position = Vector2(300, 100)
+	root.add_child(ray)
+	ray.slots[0] = 0.0
+	await physics_frame
+	var puff: FxSprite = null
+	for c in root.get_children():
+		if c is FxSprite and puff == null: puff = c
+	var puff_ok := puff != null and puff.animation == &"a016" and puff.accel == Vector2(0, -100) and puff.vel.x == 0.0 and puff.vel.y > -10.0 and puff.life == 0.7 and puff.fade_out and puff.scale.x >= 0.4 and puff.scale.x <= 0.6 and puff.speed_scale == 1.0
+	th.check("RAY puff: anim 16, accel (0, -100) from rest, scale 0.4..0.6, life 0.7 with fade", puff_ok, str(puff.animation, puff.accel, puff.vel, puff.life, puff.scale) if puff != null else "no puff")
+	ray.queue_free()
 	th.check("RAY: not breakable (no bit 8, no take_player_hit)", rflags >= 0 and not rtake and (rflags & 8) == 0)
 	await _frames(300)
 	th.check("RAY bursts on the floor and frees itself", _of(DraculaRay).is_empty())

@@ -1,11 +1,14 @@
 # Dracula form 2 RAY drop (ctor 0x824c25f0, vtable 0x821eb750, update 0x824c2868; docs/enemies/x1dr01.md "Shots"): three per latch at P + (0 / +64 / -64, 70), SE_BS_DRA_RAY once per
 # latch. State 0: anim 14 loop, speed 200 + 200 dt, falls straight down; a solid tile at (x, y + 14) -> v = 0, anim 15 (burst), alpha -= 32 per update, removed at the anim end.
 # Region = the frame boxes. Flags 0x4000 (poison) on top of the base enemy flags. Rule 9: NOT breakable (no bit 8). Puffs: five slots with timers rand(0.05, 0.2), the object's own
-# sprite at radius rand(8, 16), velocity (vx, -100), anim speed 0.7 (INFERRED: the anim of the puff is the burst anim 15).
+# sprite (anim 16) at radius rand(8, 16), acceleration (0, -100) from rest, scale rand(0.4, 0.6), life 0.7 s with fade (PS3-x1dr01-1, CONFIRMED).
 class_name DraculaRay extends Node2D
 
 const ANIM_FALL := 14
 const ANIM_BURST := 15
+const ANIM_PUFF := 16   # 0x824c2868 writes the effect +0x66 = 0x10 (PS3-x1dr01-1)
+const PUFF_ACCEL_Y := -100.0
+const PUFF_LIFE := 0.7
 
 var boss: Node = null
 var atk := 0.0
@@ -82,7 +85,9 @@ func _puffs(dt: float) -> void:
 			if p != null:
 				var a := randf_range(-PI, PI)
 				var r := randf_range(8.0, 16.0)
-				var f := FxSprite.spawn_from(p, DraculaFx.frames2(), DraculaFx.mat2(), ANIM_BURST, position + Vector2(cos(a), sin(a)) * r)
+				var f := FxSprite.spawn_from(p, DraculaFx.frames2(), DraculaFx.mat2(), ANIM_PUFF, position + Vector2(cos(a), sin(a)) * r)
 				if f != null:
-					f.vel = Vector2(0.0, -100.0)
-					f.speed_scale = 0.7
+					f.accel = Vector2(0.0, PUFF_ACCEL_Y)   # vt+0x20 = (the drop's vx = 0, -100): starts at rest
+					f.life = PUFF_LIFE   # 0x822338e0(0.7, mode 1): life 0.7 s, alpha 1 -> 0
+					f.fade_out = true
+					f.scale = Vector2.ONE * randf_range(0.4, 0.6)   # vt+0x28
