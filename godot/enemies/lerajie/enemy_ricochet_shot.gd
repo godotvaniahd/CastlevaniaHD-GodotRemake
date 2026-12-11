@@ -2,6 +2,9 @@
 # Built while Lerajie aims: a ray from the muzzle is marched in 0.5 px steps (up to 2000 px, 6 bounces) and reflected off solid tiles; the
 # path shows as a pulsing pale blue sight line (alpha |sin|, phase += 180 deg/s). On release the bullet runs the path at 2000 px/s, with a
 # spark and SE 0x65 at each corner (the last too); it is removed at the path end. Not breakable by the player (rule 9, snip0.md). Same interface as EnemyArrow for player_damage.gd.
+# PS3-snip0-1 / -2: at the release the shot also starts a line trail (0x82235320, keep 0.5 s, new 0xb0d0ffff -> old 0xb0d0ff00) fed with the bullet every flight
+# frame, and shows the enemy's own sprite frame 29 (anim 18 "cb", 8 x 8; load 0x824f1ef0 index 0x1d, the rifle is index 0x1e = frame 30 "rifle") turned by
+# pi - atan2(dir) at the release and at each corner (Godot rotation = -angle, as the other effect angles).
 class_name EnemyRicochetShot extends Node2D
 
 const STEP := 0.5               # 0x82103838
@@ -13,6 +16,9 @@ const PULSE := PI               # 0x821db888: 180 deg/s
 const SE_RICOCHET := 0x65
 const BOX := Rect2(-2, -2, 4, 4)   # 0x824f1fd0: +-2 px around the bullet (state 3 only)
 const LINE_COLOR := Color8(0xb0, 0xd0, 0xff)
+const BULLET_ANIM := "a018"      # frame 29 only
+const TRAIL_KEEP := 0.5         # 0x82103d38 (0.2) + 0x821c1240 (0.3)
+const TRAIL_FULL := 0.2
 
 var atk := 0.0
 var flags := 0x40000001   # no target bit 8 (SHOT_FLAGS.md)
@@ -27,7 +33,10 @@ var _seg := 1                   # +0x17c next corner
 var _phase := 0.0
 var _last := Vector2.ZERO       # bullet position at the start of the frame
 var _line: Line2D
-var _dot: Polygon2D
+var _dot: Node2D                # the bullet point (+0x2c); carries the sprite
+var frames: SpriteFrames = null # the enemy's own OPD frames (set by Lerajie); null = no sprite (tests)
+var bullet_material: Material = null
+var _trail: LineTrail = null
 
 # muzzle world position, angle in radians (0 = right, y down), facing -1 mirrors x
 func aim(muzzle: Vector2, angle_deg: float, facing: int) -> void:
@@ -88,11 +97,17 @@ func _ready() -> void:
 	for p in path:
 		_line.add_point(p)
 	add_child(_line)
-	_dot = Polygon2D.new()
-	_dot.polygon = PackedVector2Array([Vector2(-2, -2), Vector2(2, -2), Vector2(2, 2), Vector2(-2, 2)])
-	_dot.color = Color(1, 1, 0.85)
+	_dot = Node2D.new()
 	_dot.visible = false
 	add_child(_dot)
+	if frames != null and frames.has_animation(BULLET_ANIM):
+		var s := StepSprite.new()
+		s.sprite_frames = frames
+		s.material = bullet_material
+		s.centered = false
+		s.animation = BULLET_ANIM
+		SpriteFlip.place(s, frames.get_meta("offsets")[BULLET_ANIM][0], false, 0.0)
+		_dot.add_child(s)
 	if not path.is_empty():
 		_dot.position = path[0]
 
@@ -102,6 +117,8 @@ func release() -> void:   # Lerajie's fire frame: +0x179 = 1 -> state 3
 	_last = bullet_pos()
 	_line.visible = false
 	_dot.visible = true
+	_turn_bullet()
+	_start_trail()
 
 # vt+0x5c (base 0x8249c260: +0x16d = 1), sent by Lerajie's 0x82487e28 on petrify and death: vt+0x14 0x824f2400 removes the shot while its
 # state +0x1a0 <= 2 (held / tracing); a flying bullet (state 3) ignores it.
@@ -128,6 +145,9 @@ func _physics_process(dt: float) -> void:
 		_phase += PULSE * dt
 		_line.modulate.a = absf(sin(_phase))
 		return
+	_fly(dt)
+
+func _fly(dt: float) -> void:   # state 3: run the path, SE + spark + re-aim at each corner, feed the trail, end at the last corner
 	_last = _dot.position
 	var move := SPEED * dt
 	while move > 0.0 and _seg < path.size():
@@ -143,10 +163,31 @@ func _physics_process(dt: float) -> void:
 			_seg += 1
 			_se(SE_RICOCHET, to)
 			_spark(to)
+			_turn_bullet()
+	if _trail != null:
+		_trail.feed(_dot.global_position)   # 0x82235518 every flight frame, the corner frames too
 	if _seg >= path.size():
 		dead = true
 		harmful = false
 		queue_free()
+
+# 0x824f2450 state 2: the line trail (class 0x82235320) with the colours new 0xb0d0ffff, old 0xb0d0ff00; effect default layer. It frees itself once the shot is gone.
+func _start_trail() -> void:
+	if get_parent() == null:
+		return
+	_trail = LineTrail.new()
+	_trail.setup(TRAIL_KEEP, TRAIL_FULL, Color8(0xb0, 0xd0, 0xff, 0xff), Color8(0xb0, 0xd0, 0xff, 0), DrawOrder.EFFECT)
+	_trail.owner_ref = weakref(self)
+	get_parent().add_child.call_deferred(_trail)
+	_trail.feed(_dot.global_position)
+
+# vt+0x64(pi - atan2(dir.y, dir.x)) at the release and after every corner snap: the heading of the next segment.
+func _turn_bullet() -> void:
+	if _seg >= path.size():
+		return
+	var d: Vector2 = path[_seg] - _dot.position
+	if d.length_squared() > 0.0:
+		_dot.rotation = -(PI - atan2(d.y, d.x))
 
 # p_com00 hit effect 0x8222d6d0 type 0 (anim 0x3f), state 5 (vt+0x38), random rotation frand(0, pi / 2), at the corner; plays once, frees itself.
 func _spark(at: Vector2) -> void:

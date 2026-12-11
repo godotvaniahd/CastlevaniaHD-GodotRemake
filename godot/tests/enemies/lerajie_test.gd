@@ -137,6 +137,33 @@ func _init() -> void:
 	al.facing = -1
 	al._update_aware()
 	th.check("aware lane: in front only (behind no, level only facing right)", not l1 and l2 and l3 and not al.aware)
+	# PS3-snip0-1 / -2: the released bullet shows frame 29 of the enemy's OPD turned by pi - atan2(dir) at the release and at each corner, and leaves a line trail
+	var ts := EnemyRicochetShot.new()
+	ts.path = [Vector2(0, 0), Vector2(200, 0), Vector2(200, 300)]
+	ts.frames = OpdLoader.load_object(DIR)
+	ts.bullet_material = OpdLoader.make_material(DIR)
+	root.add_child(ts)
+	await physics_frame
+	ts.release()
+	await physics_frame
+	await physics_frame
+	var bspr := ts._dot.get_child(0) as AnimatedSprite2D
+	var tex_ok := bspr != null and bspr.sprite_frames.get_frame_texture("a018", 0).get_size() == Vector2(8, 8)
+	th.check("bullet sprite: frame 29 (8 x 8) shown from the release", tex_ok and ts._dot.visible, str(bspr))
+	th.check("bullet turned by pi - atan2(dir) at the release (heading +x)", absf(ts._dot.rotation - (-PI)) < 0.001, str(ts._dot.rotation))
+	var trails := root.get_children().filter(func(c): return c is LineTrail)
+	th.check("line trail made at the release, fed every flight frame, 0.5 s, colours 0xb0d0ffff -> 0xb0d0ff00", trails.size() >= 1 and trails[-1].pts.size() >= 2 and trails[-1].keep == 0.5 and trails[-1].col_new == Color8(0xb0, 0xd0, 0xff, 0xff) and trails[-1].col_old == Color8(0xb0, 0xd0, 0xff, 0), str(trails.size()))
+	var my_trail = trails[-1]
+	for i in 30:
+		await physics_frame
+		if ts._seg >= 2: break
+	th.check("bullet re-aimed at the corner (heading +y)", ts._seg >= 2 and absf(ts._dot.rotation - (-(PI - PI / 2.0))) < 0.001, "%d %f" % [ts._seg, ts._dot.rotation])
+	for i in 60:
+		await physics_frame
+	th.check("the shot is gone at the path end", not is_instance_valid(ts) or ts.dead)
+	for i in 70:
+		await physics_frame
+	th.check("the trail frees itself once the shot is gone", not is_instance_valid(my_trail))
 	# the bullet's hit boxes sweep its step (33 px a frame), no gaps
 	var sw := EnemyRicochetShot.new()
 	sw.path = [Vector2(0, 0), Vector2(400, 0)]
