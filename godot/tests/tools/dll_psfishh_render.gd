@@ -3,6 +3,7 @@
 extends SceneTree
 const DIR := "res://assets/enemies_dlc/04/dll_psfishh/fmhb"
 var f := 0
+var shot_at := {}
 var zs: Array = []
 var t := Node2D.new()
 var stage := Node2D.new()
@@ -55,6 +56,11 @@ func _snap(n: String) -> void:
 
 func _physics_process(_d: float) -> bool:
 	f += 1
+	for i in 2:   # the muzzle puff (PS3-dll-psfishh-1): one picture 6 frames after each fish's first breath
+		if zs[i].muzzle_puffs.size() > 0 and not shot_at.has(i):
+			shot_at[i] = f
+		if shot_at.has(i) and f == shot_at[i] + 6:
+			_snap("muzzle%d" % i)
 	match f:
 		30: _snap("wait")
 		200: _snap("turn")

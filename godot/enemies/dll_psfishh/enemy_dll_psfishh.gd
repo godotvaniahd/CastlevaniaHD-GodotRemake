@@ -28,6 +28,9 @@ const PUFF_GAP := 0.1
 const SE_PUFF := 0x38
 const FLAGS_BODY := 0x40000009
 const TICK := 60.0
+const MUZZLE_ANIM := 5            # effect record anim id (own OPD, frames 26..32)
+const MUZZLE_X := 18.0            # 0x88681d4c
+const MUZZLE_VEL := Vector2(0.0, -11.988)   # 0x88681d50
 
 var sub := 0
 var timer := 0.0                  # +0x44cc
@@ -43,7 +46,8 @@ var puff_n := 0                   # +0x44d8
 var find_enemy: Callable = Callable()   # host +0x4474 = 0x8225aba0 (StageObjects hands it to every DLL_* enemy)
 var shots_requested := 0          # shot records the DLL pushed (type 0xb, id 1 = DllShotPsFishh)
 var shot_log: Array = []
-var shots: Array = []             # spawned DllShotPsFishh nodes (tests)
+var muzzle_puffs: Array = []      # spawned muzzle DllPuff nodes (tests)
+var shots: Array = []           # spawned DllShotPsFishh nodes (tests)
 var spawn_shot: Callable = Callable()   # stage_objects: adds the shot to the stage and the damage list
 var base_b: Sprite2D = null       # vector B part 0
 var pieces: Array = []            # vector B parts 1..3
@@ -201,8 +205,9 @@ func _attack(dt: float) -> bool: # 0x88691c78
 				return false
 			_set_anim(2, false)
 			shots_requested += 1
-			# spec {type 0xb, id 1, pos (x + dir x 24, y + 2), facing flag, power = vt+0x260 x 1.2, flags 0x4000010a, life 5} -> DllShotPsFishh (dllshotPSfishhshot); a second 0x58-byte
-			# effect record (pos (x + dir x 18, y), velocity (0, -11.988)) is pushed too (muzzle puff, fields unread, not drawn)
+			# spec {type 0xb, id 1, pos (x + dir x 24, y + 2), facing flag, power = vt+0x260 x 1.2, flags 0x4000010a, life 5} -> DllShotPsFishh (dllshotPSfishhshot); the second
+			# record is the muzzle puff (PS3-dll-psfishh-1), see _muzzle_puff
+			_muzzle_puff()
 			var at := position + Vector2(dir * SHOT_OFS.x, SHOT_OFS.y)
 			shot_log.append({"pos": at, "face_left": dir < 0.0, "flags": SHOT_FLAGS, "power": SHOT_POWER_K})
 			var shot := DllShotPsFishh.make(at, dir < 0.0, atk * SHOT_POWER_K, rng, SHOT_FLAGS)
@@ -221,6 +226,13 @@ func _attack(dt: float) -> bool: # 0x88691c78
 				_face(-dir)
 				_set_anim(0, true)
 	return false
+
+func _muzzle_puff() -> void:     # 0x58-byte effect record (host 0x82259bf0): own OPD anim 5 once, (x + dir x 18, y), v (0, -11.988) px/s, part 0's layer / depth + 0.01, flip 0 (never mirrored), life mode 0 = ends with the anim
+	var par := get_parent()
+	if par == null:
+		return
+	var p := DllPuff.spawn(par, asset_dir, "a%03d" % MUZZLE_ANIM, position + Vector2(dir * MUZZLE_X, 0.0), z_index, MUZZLE_VEL, true)
+	muzzle_puffs.append(p)
 
 func _die(dt: float) -> bool:    # 0x88692080
 	match sub:

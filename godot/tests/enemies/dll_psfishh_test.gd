@@ -41,6 +41,18 @@ func _until(e: EnemyDllPSfishh, cond: Callable, max_n := 900) -> int:
 		n += 1
 	return n
 
+func _check_muzzle(z: EnemyDllPSfishh, origin: Vector2, d: float) -> void:   # PS3-dll-psfishh-1: the breath's 0x58-byte effect record = own OPD anim 5
+	var m: DllPuff = z.muzzle_puffs[0] if z.muzzle_puffs.size() == 1 else null
+	th.check("muzzle puff spawned with the shot, dir %d" % int(d), m != null and is_instance_valid(m) and z.shots_requested == 1)
+	if m == null:
+		return
+	th.check("muzzle: at (x + dir x 18, y) of the fish, anim 5 of the fish OPD, v (0, -11.988), not mirrored", absf(z.position.x - origin.x) < 0.01 and m.position == z.position + Vector2(d * 18.0, 0.0) and m.animation == "a005" and m.vel == Vector2(0.0, -11.988) and not m.flip_h and m.scale.x == 1.0, "%s %s" % [m.position, m.animation])
+	th.check("muzzle: part 0's layer / depth band, sibling of the fish (stage level)", m.z_index == z.z_index and m.get_parent() == z.get_parent())
+	th.check("muzzle: once anim (not looped)", not m.sprite_frames.get_animation_loop("a005"))
+	var y0 := m.position.y
+	m._physics_process(0.5)
+	th.check("muzzle: floats up 11.988 px/s", absf((m.position.y - y0) + 11.988 * 0.5) < 0.001, str(m.position.y - y0))
+
 func _init() -> void:
 	SePlayer.enabled = false
 	var hit := _flat()
@@ -70,8 +82,24 @@ func _init() -> void:
 	th.check("shot after the wait and 133 ticks of anim 1", z.shots_requested == 1 and z.spr.animation == "a002" and n * 2 > int((z.wait + 133.0 / 60.0) * 60.0) - 8, "n %d wait %f" % [n, z.wait])
 	th.check("shot record: flags 0x4000010a, power 1.2 x, (x + 24, y + 2)", z.shot_log[0].flags == 0x4000010a and z.shot_log[0].power == 1.2 and z.shot_log[0].pos == z.position + Vector2(24, 2))
 	th.check("shot object built: DllShotPsFishh, v (150, 0), power 1.2 x atk, breakable", z.shots.size() == 1 and z.shots[0] is DllShotPsFishh and z.shots[0].vel == Vector2(150, 0) and absf(z.shots[0].atk - z.atk * 1.2) < 0.001 and (z.shots[0].flags & 8) != 0)
+	_check_muzzle(z, Vector2(1600, 640), 1.0)
 	n = await _until(z, func(): return z.state == EnemyDllPSfishh.S_WAIT)
 	th.check("anim 2 played out, back to wait", z.state == EnemyDllPSfishh.S_WAIT and z.spr.animation == "a000", "%d %s" % [z.state, z.spr.animation])
+	# 3b. facing left: the puff at x - 18; the owner removed right after the breath: the puff frees itself at its anim end anyway
+	var lf := _make(hit, Vector2(2400, 640), -1, p)
+	p.position = Vector2(2400 - 60, 640)
+	await _until(lf, func(): return lf.shots_requested > 0)
+	_check_muzzle(lf, Vector2(2400, 640), -1.0)
+	var lm: DllPuff = lf.muzzle_puffs[0]
+	lf.queue_free()
+	await physics_frame
+	th.check("owner removed: the puff stays and runs on", is_instance_valid(lm) and not lm.is_queued_for_deletion())
+	for i in 200:
+		await physics_frame
+		if not is_instance_valid(lm) or lm.is_queued_for_deletion():
+			break
+	th.check("the muzzle puff frees itself at the end of its anim", not is_instance_valid(lm) or lm.is_queued_for_deletion())
+	p.position = Vector2(9000, 9000)
 	# 4. turn: the target behind -> anim 3 (turn), dir flips at its end
 	p.position = Vector2(9000, 9000)
 	var t := _make(hit, Vector2(1600, 640), 1, p)
