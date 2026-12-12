@@ -142,7 +142,7 @@ func _ready() -> void:
 	_marks = Node2D.new()
 	_marks.name = "Markers"
 	_marks.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_marks.z_index = 1   # above the panels and their busts (added later under Root); marker vs HUD depth order not read (HUD.md)
+	_marks.z_index = -1   # Markers draw behind both the local gauge and comrade panels (HUD.md).
 	root.add_child(_marks)
 	get_viewport().size_changed.connect(_fit)
 	_fit()

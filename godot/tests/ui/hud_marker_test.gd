@@ -69,6 +69,7 @@ func _init() -> void:
 	var h := Hud.create(ps)
 	root.add_child(h)
 	await _frames(2)
+	th.check("markers draw behind the HUD panels", h._marks.z_index < h._main.z_index)
 	var w2ui: Transform2D = h._ui_from_world()
 	var s := w2ui.x.length()
 	th.check("scale s = UI px per world px (1920 / 1280 view, no camera)", absf(s - 1.5) < 0.01, "s %.3f" % s)
