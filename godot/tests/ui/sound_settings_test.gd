@@ -5,6 +5,7 @@ var th := TestHarness.new(self)
 
 func _init() -> void:
 	await th.setup()
+	_check_book_gauge()
 	MenuInput.setup()
 	SaveData.set_current(SaveData.new_game())
 	var s := SoundSettings.create(SaveData.current())
@@ -168,3 +169,34 @@ func _leave_reapply() -> void:
 	th.check_eq("Play All SFX off: mode 10", SePlayer.cam_mode, 10)
 	host.queue_free()
 	await process_frame
+
+
+## Exercise fractional scrolling and a subpixel fill independently of the art assets.
+func _check_book_gauge() -> void:
+	const Gauge = GuidFrame.BookGauge
+	_check_slider_span(Vector2(SoundSettings.BAR_X, 258), SoundSettings.BAR_LEN, 238)
+	for x: float in WindowSettings.BAR_X:
+		_check_slider_span(Vector2(x, WindowSettings.BAR_Y[0]), WindowSettings.BAR_LEN, 350)
+	_check_slider_span(CameraSettings.BAR_AT, CameraSettings.BAR_LEN, 364)
+	var at: Vector2 = Vector2(10.75, -3.75)
+	var k: float = 2.0 / 3.0
+	th.check("track snaps after camera offset", Gauge.track_origin(at).is_equal_approx(Vector2(10, 2) * k))
+	var rates: Array[float] = [0.0, 0.01, 0.5, 1.0]
+	var lengths: Array[float] = [0.0, 0.75, 37.5, 75.0]
+	var centers: Array[int] = [10, 11, 48, 85]
+	for i: int in rates.size():
+		var rect: Rect2 = Gauge.fill_rect(at, 79.0, rates[i])
+		var expected: Rect2 = Rect2(Vector2(12.75, -8.75) * k, Vector2(lengths[i], 9) * k)
+		th.check("gauge fill at %s" % rates[i], rect.is_equal_approx(expected))
+		var center: Vector2 = Gauge.head_origin(at, 79.0, rates[i])
+		th.check("gauge head at %s" % rates[i], center.is_equal_approx(Vector2(centers[i], -2) * k))
+
+
+func _check_slider_span(at: Vector2, width: float, span: float) -> void:
+	const Gauge = GuidFrame.BookGauge
+	for rate: float in [0.0, 0.5, 1.0]:
+		var expected := Rect2(at + Vector2(2, -5), Vector2(span * rate, 9))
+		var rect := Gauge.fill_rect(at, width, rate)
+		th.check("fill at %s rate %s" % [at, rate], Rect2(rect.position * 1.5, rect.size * 1.5).is_equal_approx(expected))
+		var head := Gauge.head_origin(at, width, rate) * 1.5
+		th.check("head at %s rate %s" % [at, rate], head.is_equal_approx(Vector2(at.x + span * rate, int(at.y + 1))))

@@ -330,26 +330,18 @@ func _draw_deco() -> void:
 			_w(col, value_widget(l), str(value_of(col, l)), cur == l)
 		_w(col, 34, table.text(34), cur == 7)
 	_w(0, 35, table.text(35), row == DONE_ROW)
-	for col in 2:   # the bar fills (fill = value x 0.01)
+	for col in 2:
 		for l in 7:
-			var f := value_of(col, l) / 100.0
-			if f > 0.0:
-				var at := Vector2(BAR_X[col], BAR_Y[l])
-				deco.draw_rect(Rect2((at + Vector2(2, -10)) * K, Vector2(BAR_LEN * f - 2.0, 9.0) * K), word_color(BAR_COLORS[l]))
+			var at := Vector2(BAR_X[col], BAR_Y[l])
+			GuidFrame.BookGauge.draw_fill(deco, at, BAR_LEN, value_of(col, l) / 100.0, word_color(BAR_COLORS[l]))
 
-func _draw_gauges() -> void:   # track / head per bar, as Sound Settings (INFERRED ui_guid00 8 / 12 there)
+func _draw_gauges() -> void:
 	var track := _cached(GUID + "/frames/008.png")
 	var head := _cached(GUID + "/frames/012.png")
 	for col in 2:
 		for l in 7:
 			var at := Vector2(BAR_X[col], BAR_Y[l])
-			if track != null:
-				gauges.draw_set_transform(at * K, -PI * 0.5, Vector2(1.2142857 * K, BAR_LEN / track.get_height() * K))
-				gauges.draw_texture(track, Vector2.ZERO)
-			if head != null:
-				gauges.draw_set_transform((at + Vector2(BAR_LEN * value_of(col, l) / 100.0, -8.0)) * K, 0.0, Vector2.ONE * K)
-				gauges.draw_texture(head, Vector2.ZERO)
-	gauges.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			GuidFrame.BookGauge.draw_art(gauges, at, BAR_LEN, value_of(col, l) / 100.0, track, head)
 
 # 0x823f6788: [BG id, frame id (-1 none), count] runs per tile row
 static func preview_rows(col: int) -> Array:

@@ -62,3 +62,46 @@ static func add_vines(parent: Node) -> Array:
 	for v in VINES:
 		out.append(make(parent, 0, Vector2(v[0], v[1]), int(v[2])))
 	return out
+
+
+## Book gauges share a design grid. Keep the fill continuous while snapping the art
+## before scaling so fractional camera positions do not shift the frame edges.
+class BookGauge:
+	static func _distance(width: float, rate: float) -> float:
+		return (width - 4.0) * rate
+
+	## Both ends of the bar reserve two design pixels for the frame.
+	static func fill_rect(at: Vector2, width: float, rate: float) -> Rect2:
+		return Rect2((at + Vector2(2, -5)) * K, Vector2(_distance(width, rate), 9) * K)
+
+
+	## Snap in design coordinates with truncation toward zero, including offscreen.
+	static func track_origin(at: Vector2) -> Vector2:
+		return Vector2(int(at.x), int(at.y + 6.0)) * K
+
+
+	## The head follows the unrounded distance from the frame origin.
+	static func head_origin(at: Vector2, width: float, rate: float) -> Vector2:
+		var pivot := at + Vector2(_distance(width, rate), 1.0)
+		return Vector2(int(pivot.x), int(pivot.y)) * K
+
+
+	## Leave the unfilled segment transparent to show the page beneath it.
+	static func draw_fill(layer: CanvasItem, at: Vector2, width: float, rate: float, color: Color) -> void:
+		var rect: Rect2 = fill_rect(at, width, rate)
+		if rect.size.x > 0.0:
+			layer.draw_rect(rect, color)
+
+
+	## Stretch the rotated track lengthwise and mirror the head about its sprite origin.
+	static func draw_art(
+		layer: CanvasItem, at: Vector2, width: float, rate: float, track: Texture2D, head: Texture2D
+	) -> void:
+		if track != null:
+			layer.draw_set_transform(track_origin(at), -PI / 2.0, Vector2(1, width / 672.0) * K)
+			layer.draw_texture(track, Vector2.ZERO)
+		if head != null:
+			var frame: Dictionary = GuidFrame.info(GuidFrame.GUID, 12)
+			layer.draw_set_transform(head_origin(at, width, rate), 0.0, Vector2(-1, 1) * K)
+			layer.draw_texture(head, Vector2(frame.ox, frame.oy))
+		layer.draw_set_transform(Vector2.ZERO)

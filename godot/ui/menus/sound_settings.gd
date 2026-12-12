@@ -5,7 +5,7 @@
 #     270 / 323 / 376 / 429 / 507 / 951 / 1014, tracking -50 / -100 per row, red copy at (-1, -1), pen at the row - (20, 12)
 #   - pictures p_ui_equip0 frame 155 "sound00" at (464, 144) and 156 "sound01" at (1168, 144) + OPD origin, under the texts (MN-sound-settings-1)
 #   - values: volumes right-aligned at x 1120 on the row; Play All SFX "Off" / "On" centred at (912, 468)
-#   - bars (x 786, y = row - 12, length 242, orange 0xff6900ff, fill = v / 100; track / head sprites INFERRED as the save gauge's ui_guid00 8 / 12);
+#   - bars (x 786, y = row - 12, length 242, orange 0xff6900ff, fill = v / 100; ui_guid00 track 8 and head 12);
 #     two 1 px end ticks at x 1025 / 1026 from y - 17.5 to y - 9.5 (line list 0x824714e0, colour INFERRED black)
 #   - markers: left / right pairs at (753, y - 29) / (1031, y - 29) for the three volumes and Play All SFX (y 468); a change pulses that side;
 #     up / down pairs of the slot list (794, 550) / (794, 855) and the song list (1270, 280) / (1270, 900)
@@ -615,11 +615,9 @@ func _draw_deco() -> void:
 	for i in 3:
 		table.draw(deco, VALUE_W[i], str(volume(i)))
 	table.draw(deco, 19, "On" if play_all() else "Off")
-	for i in 3:   # the orange fill (no palette: drawn on the plain layer)
-		var f := volume(i) / 100.0
-		if f > 0.0:
-			var at := Vector2(BAR_X, row_y(i) - 12.0)
-			deco.draw_rect(Rect2((at + Vector2(2, -10)) * K, Vector2(BAR_LEN * f - 2.0, 9.0) * K), BAR_COLOR)
+	for i in 3:
+		var at := Vector2(BAR_X, row_y(i) - 12.0)
+		GuidFrame.BookGauge.draw_fill(deco, at, BAR_LEN, volume(i) / 100.0, BAR_COLOR)
 	_draw_jukebox()
 
 func _draw_jukebox() -> void:   # widgets 20..39 (0x823f1ae0 / 0x823f1d60 / 0x823f1e58 / 0x823f26b0)
@@ -641,15 +639,9 @@ func _draw_jukebox() -> void:   # widgets 20..39 (0x823f1ae0 / 0x823f1d60 / 0x82
 		if mode == 2 and i == song_cur:   # widget 39
 			table.draw(deco, 39, song_text(i), MenuWidgetTable.RED, table.pos(SONG_W + k).x + red.x, table.pos(SONG_W + k).y + red.y)
 
-func _draw_gauges() -> void:   # track (frame 8 turned -90 deg, scaled to the bar length) and head (frame 12) per bar, INFERRED as the save gauge
+func _draw_gauges() -> void:
 	var track := _cached(GUID + "/frames/008.png")
 	var head := _cached(GUID + "/frames/012.png")
 	for i in 3:
 		var at := Vector2(BAR_X, row_y(i) - 12.0)
-		if track != null:
-			gauges.draw_set_transform(at * K, -PI * 0.5, Vector2(1.2142857 * K, BAR_LEN / track.get_height() * K))
-			gauges.draw_texture(track, Vector2.ZERO)
-		if head != null:
-			gauges.draw_set_transform((at + Vector2(BAR_LEN * volume(i) / 100.0, -8.0)) * K, 0.0, Vector2.ONE * K)
-			gauges.draw_texture(head, Vector2.ZERO)
-	gauges.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+		GuidFrame.BookGauge.draw_art(gauges, at, BAR_LEN, volume(i) / 100.0, track, head)
