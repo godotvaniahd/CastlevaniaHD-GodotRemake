@@ -43,7 +43,8 @@ const WALK_T := [0.36, 0.61, 0.96, 1.18]   # 0x821da204..0x821da210: moving in [
 const TURN_T := 0.35                # 0x821d4f7c
 const GRAB_T := [0.78, 1.05, 2.1]   # 0x821dd6ac, 0x821dd690, 0x821c0aac
 const HOLD_T := [0.1, 0.2, 0.3, 0.8, 1.1]   # driver windows 0x821037d8 .. 0x821c4a90
-const BOLT_RAISE := 1.0             # 0x82102fdc
+const HOLD_FX := [Vector2(54, 7), Vector2(54, -17), Vector2(50, -23), Vector2(50, -23), Vector2(50, -23)]   # 0x8231af80: per window, from part 0's point (x by facing)
+const BOLT_RAISE := 1.0            # 0x82102fdc
 const BOLT_SHOT := 2.48             # 0x821dfb5c
 const BOLT_HOLD := 4.5              # 0x821da284
 const BOLT_HAND := Vector2(37.0, -34.0)   # 0x82315320: hand x 37 (0x821da28c) by facing, y + -34 (0x821f9870..7c, four equal lanes), from BODY_POINT
@@ -122,6 +123,8 @@ var land_t := 0.0            # +0xf438
 var trail: AfterimageTrail = null   # +0xf450
 var _se_once := false        # +0xf460
 var _grab_done := false
+var _hold_fired := 0         # +0xf414 per window: bit n = the burst of hold window n has been made
+var _dust_t := 0.0           # +0xf430 recoil dust timer
 var grabbed: Node2D = null   # +0xf410
 var bolt: EnemyCreatureBolt = null
 var ball_shot := false
@@ -390,7 +393,24 @@ func _think(dt: float) -> void:
 				visible = false
 				removed = true
 
+# PS3-frank-3 (AddMissileFootSmoke 0x8231b730): while |vx| > 5 and the dust timer > 0.1 s, two p_com00 smokes (one set of rolls: scale frand(0.2, 0.8) -> frand(0.1, 0.4),
+# life frand(0.6, 1.0), rise frand(16, 24), colour 0xffffff80) at (x + F x 20, y) and (x - F x 10, y); the timer restarts.
+func _recoil_dust(dt: float) -> void:
+	_dust_t += dt
+	if absf(vel.x) <= NEAR or _dust_t <= 0.1:
+		return
+	_dust_t = 0.0
+	var s0 := rng.randf_range(0.2, 0.8)
+	var s1 := rng.randf_range(0.1, 0.4)
+	var life := rng.randf_range(0.6, 1.0)
+	var rise := rng.randf_range(16.0, 24.0)
+	var p := _fx_parent()
+	for dx in [20.0, -10.0]:
+		if FxSprite.smoke(p, position + Vector2(_fsign() * dx, 0.0), life, s0, s1, rise, 128) != null:
+			fx_n += 1
+
 func _recoil(dt: float) -> void:   # 0x823191b0 / 0x82319390: v -= v x 5 dt; no floor (or a slope) 32 px behind stops it (0x8231ae30)
+	_recoil_dust(dt)
 	vel.x -= vel.x * RECOIL_DAMP * dt
 	var behind := position + Vector2(-_fsign() * RECOIL_PATH, 0.0)
 	if is_solid.is_valid() and not _solid(behind + Vector2(0, 1)):
@@ -448,12 +468,8 @@ func _chunk_flames() -> void:
 	var p := _fx_parent()
 	var at := _chunk_center()
 	FxBurst.start_rect(p, at, 30.0, 0.0, CHUNK_BURST_T, CHUNK_N, func(q: Vector2) -> void:
-		var c := CreatureChunk.spawn(p, q)
-		if c == null:
-			return
-		var a := rng.randf_range(0.0, TAU)
-		c.vel = Vector2(cos(a), sin(a)) * rng.randf_range(30.0, 90.0)
-		fx_n += 1)
+		if CreatureChunk.spawn(p, q) != null:
+			fx_n += 1)
 
 func _chunk_center() -> Vector2:
 	var f = _opd.frames[CHUNK_FRAME]
@@ -596,8 +612,23 @@ func _air(dt: float, first: bool) -> void:
 		vel.x -= vel.x * RECOIL_DAMP * dt
 	_trail_follow()
 	if t >= land_t + 0.9:
-		exe_terrain.gravity_on = true   # +0x11d = 1; landing debris 0x8231b218 (cosmetic, not drawn)
+		exe_terrain.gravity_on = true   # +0x11d = 1
+		_land_dust()
 		_go(S_LAND)
+
+# PS3-frank-2 (AddJumpLandEffect 0x8231b218): two p_com00 smokes 0x8222dd18 {scale 0.6 -> 1.0, life 1.3, colour 0xffffffff, rise 0}: A at (x + F x 20, y)
+# moving (F x 40, 0), turned -F pi/2; B at (x - F x 10, y) moving (-F x 40, 0), turned +F pi/2 (the exe angle is the negative of the Godot rotation).
+func _land_dust() -> void:
+	var f := _fsign()
+	var p := _fx_parent()
+	for k in 2:
+		var side := 1.0 if k == 0 else -1.0
+		var s := FxSprite.smoke(p, position + Vector2(f * (20.0 if k == 0 else -10.0), 0.0), 1.3, 0.6, 1.0, 0.0, 255)
+		if s == null:
+			continue
+		s.vel = Vector2(side * f * 40.0, 0.0)
+		s.rotation = side * f * PI * 0.5
+		fx_n += 1
 
 # 0x8224e890(point, (0, 1)): distance from the float point to the hit point of the axis line probe 0x823c37d0 mode 3, 4096 px down (0 when nothing is hit;
 # the walk samples every 16 px, so the hit lies 0..15 px inside the floor cell).
@@ -748,13 +779,35 @@ func _grab(first: bool) -> void:
 # hold plays and its hits land through the player's own damage (first packet at the grab, the throw at 0.8 s; power INFERRED = ATK).
 func _hold(first: bool) -> void:
 	if first:
-		play(2, true)
+		play(2, false)   # PS3-frank-1: FUN_8225cec0(.., 2, 0, 0, 1) = loop 0
+		_hold_fired = 0
 		_hold_hit(false)
+	_hold_fx()
 	if t >= HOLD_T[3] and grabbed != null:
 		_hold_hit(true)
 		_release_grab()
 	if t >= HOLD_T[4]:
 		_go(S_IDLE)
+
+# PS3-frank-1 (AddCatchShock / AddCatchExplosion, 0x8231af80 / 0x8231b070): one effect per window of the hold timer, each fired once (toggle +0xf414): a circle
+# burst (radius 15, 4 FRANK0B chunk objects, duration d) at part 0's point + (F x x, y), and in the last window (0.8..1.1 s) the impact burst + SE 0x7d.
+func _hold_fx() -> void:
+	var w := 0
+	while w < 5 and t >= HOLD_T[w]:
+		w += 1
+	if w >= 5 or _hold_fired & (1 << w):
+		return
+	_hold_fired |= 1 << w
+	var o: Vector2 = HOLD_FX[w]
+	var at := position + BODY_POINT + Vector2(o.x * _fsign(), o.y)
+	if w < 4:
+		var p := _fx_parent()
+		FxBurst.start(p, at, BURST_R, HOLD_T[w], 4, func(q: Vector2) -> void:
+			if CreatureChunk.spawn(p, q) != null:
+				fx_n += 1)
+	else:
+		_impact_burst(at)
+		_se(SE_SCATTER, position + BODY_POINT)
 
 func _hold_hit(strong: bool) -> void:
 	if grabbed == null or not ("damage" in grabbed) or grabbed.damage == null:

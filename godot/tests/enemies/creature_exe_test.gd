@@ -19,6 +19,81 @@ func _make(target: Node2D, at: Vector2) -> EnemyCreature:
 	m.setup("res://assets/enemies/frank", JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/frank/enemy.json")), target)
 	return m
 
+# the effect nodes of one class under root, freed so the next step counts only its own
+func _take(is_cls: Callable) -> Array:
+	var r := root.get_children().filter(is_cls)
+	for n in r:
+		root.remove_child(n)
+		n.queue_free()
+	return r
+
+# PS3-frank-1..4: the hold bursts, the landing dust, the recoil dust and the chunk sprite (no frames are awaited: the AI stays out of the way)
+func _ps3_effects(m: EnemyCreature) -> void:
+	var is_burst := func(n: Node) -> bool: return n is FxBurst
+	var is_smoke := func(n: Node) -> bool: return n is FxSprite
+	var f := float(m.facing)
+	var bp := m.position + EnemyCreature.BODY_POINT
+	_take.call(is_burst)
+	m.sounds.clear()
+	m._go(EnemyCreature.S_HOLD)
+	m.t = 0.0
+	m._hold(true)
+	m._hold(false)
+	var b: Array = _take.call(is_burst)
+	th.check("PS3-frank-1: hold t < 0.1: one burst (r 15, 4 objects, d 0.1) at part 0 + (F x 54, +7), anim 2 played once", b.size() == 1 and b[0].count == 4 and b[0].radius == 15.0 and is_equal_approx(b[0].duration, 0.1) and b[0].position.is_equal_approx(bp + Vector2(f * 54.0, 7.0)) and not m.sf.get_animation_loop("a002"), str(b.size()))
+	var want := [[0.15, 0.2, Vector2(54, -17)], [0.25, 0.3, Vector2(50, -23)], [0.5, 0.8, Vector2(50, -23)]]
+	for w in want:
+		m.t = w[0]
+		m._hold(false)
+		m._hold(false)
+		b = _take.call(is_burst)
+		th.check("PS3-frank-1: hold t %.2f: one burst, d %.1f, at (F x %d, %d)" % [w[0], w[1], w[2].x, w[2].y], b.size() == 1 and b[0].count == 4 and is_equal_approx(b[0].duration, w[1]) and b[0].position.is_equal_approx(bp + Vector2(f * w[2].x, w[2].y)), str(b.size()))
+	m.t = 0.9
+	m._hold(false)
+	m._hold(false)
+	b = _take.call(is_burst)
+	th.check("PS3-frank-1: hold 0.8..1.1 s: the impact (two bursts r 15, 0.05 s, 6) at (F x 50, -23) and SE 0x7d once", b.size() == 2 and b[0].count == 6 and b[1].count == 6 and b[0].position.is_equal_approx(bp + Vector2(f * 50.0, -23.0)) and m.sounds.count(0x7d) == 1, "%d %s" % [b.size(), m.sounds])
+	_take.call(is_smoke)
+	m._go(EnemyCreature.S_IDLE)
+	# PS3-frank-2: landing dust
+	m._go(EnemyCreature.S_AIR)
+	m.enter = false
+	m.t = 2.0
+	m.land_t = 0.1
+	m._air(0.016, false)
+	var d: Array = _take.call(is_smoke)
+	d.sort_custom(func(a, c): return a.vel.x * f > c.vel.x * f)
+	th.check("PS3-frank-2: landing: two smokes (life 1.3, 0.6 -> 1.0), A at x + F x 20 moving F x 40, B at x - F x 10 moving -F x 40, state land", d.size() == 2 and m.state == EnemyCreature.S_LAND and is_equal_approx(d[0].life, 1.3) and is_equal_approx(d[0].scale.x, 0.6) and d[0].position.is_equal_approx(m.position + Vector2(f * 20.0, 0.0)) and d[0].vel.is_equal_approx(Vector2(f * 40.0, 0.0)) and d[1].position.is_equal_approx(m.position + Vector2(-f * 10.0, 0.0)) and d[1].vel.is_equal_approx(Vector2(-f * 40.0, 0.0)), str(d.size()))
+	# PS3-frank-3: recoil dust only while |vx| > 5, every 0.1 s
+	m._go(EnemyCreature.S_RECOIL)
+	m.enter = false
+	m.vel.x = 100.0
+	var puffs := 0
+	for i in 30:   # 0.5 s of 1 / 60 steps
+		m._recoil(1.0 / 60.0)
+		puffs += _take.call(is_smoke).size()
+	th.check("PS3-frank-3: recoil at |vx| > 5: a pair of smokes about every 0.1 s (4..5 pairs in 0.5 s)", puffs >= 8 and puffs <= 10, str(puffs))
+	m.vel.x = 3.0
+	for i in 30:
+		m._recoil(1.0 / 60.0)
+		m.vel.x = 3.0
+	th.check("PS3-frank-3: no dust while |vx| <= 5", _take.call(is_smoke).is_empty())
+	m._go(EnemyCreature.S_IDLE)
+	m.vel = Vector2.ZERO
+	# PS3-frank-4: the chunk sprite is additive with a random angle and stays put
+	var cs := []
+	for i in 12:
+		cs.append(CreatureChunk.spawn(root, Vector2(50, 50)))
+	var angles := {}
+	var add_ok := true
+	for c in cs:
+		angles[snappedf(c.rotation, 0.001)] = true
+		add_ok = add_ok and c.get_child(0).material.shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD]
+		c._physics_process(0.02)
+	th.check("PS3-frank-4: chunk sprite additive, random angles, no velocity", add_ok and angles.size() > 6 and cs.all(func(c): return c.position == Vector2(50, 50) and absf(c.rotation) <= PI), "%d angles" % angles.size())
+	for c in cs:
+		c.free()
+
 func _init() -> void:
 	SePlayer.enabled = false
 	var target := Node2D.new()
@@ -75,6 +150,7 @@ func _init() -> void:
 	m.t = 1.1
 	th.check("no slam square from 1.1 s", m.slam_rect().size == Vector2.ZERO)
 	m._go(EnemyCreature.S_IDLE)
+	_ps3_effects(m)
 	# Death effects: chunk pieces (P_FRANK anim 0xb) + impact burst (sparks + smoke); every effect frees itself.
 	m.kill()
 	var fx_seen := false
