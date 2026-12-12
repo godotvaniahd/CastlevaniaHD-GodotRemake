@@ -21,6 +21,22 @@ func _make(target: Node2D, x: float, face := 1) -> EnemyFinalGuard:
 	m._ensure_init()
 	return m
 
+const VOICE_STUB := """extends Node2D
+signal sound_made(cue, pos)
+var cues: Array = []
+var def := {"key": "%s"}
+func _ready() -> void: sound_made.connect(func(c, _p): cues.append(c))
+"""
+
+# a player stand-in that records the voice cues it is made to say
+func _voice_stub(key: String) -> Node2D:
+	var gs := GDScript.new()
+	gs.source_code = VOICE_STUB % key
+	gs.reload()
+	var p: Node2D = gs.new()
+	root.add_child(p)
+	return p
+
 func _frames(n: int) -> void:
 	for i in n: await physics_frame
 
@@ -235,6 +251,23 @@ func _init() -> void:
 	m._go(EnemyFinalGuard.S_GUARD)
 	var up := await _until(func(): return m.guarding and m.jp.anim == 14, 200)
 	th.check("guard: anim 7 then anim 14 held", up)
+
+	# PS3-final-1: Shanoa voice 0x46, once, <= 50 % HP, only for Shanoa, 1 in 16
+	var sh := _voice_stub("Shanoa")
+	var so := _voice_stub("Soma")
+	var hp_keep := m.hp
+	m.hit_attacker = sh
+	m.hp = m.max_hp
+	for i in 400: m._on_hit_alive()
+	th.check("PS3-final-1: no voice above 50 % HP", sh.cues.is_empty(), str(sh.cues))
+	m.hp = m.max_hp * 0.5
+	m.hit_attacker = so
+	for i in 400: m._on_hit_alive()
+	th.check("PS3-final-1: no voice for another character", so.cues.is_empty() and not m._shanoa_talked)
+	m.hit_attacker = sh
+	for i in 400: m._on_hit_alive()
+	th.check("PS3-final-1: Shanoa at 50 % HP says ETC1 (0x46), once", sh.cues == ["VX_SHA_ETC1"], str(sh.cues))
+	m.hp = hp_keep
 
 	# death
 	m.kill()

@@ -712,6 +712,21 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		return 0.0
 	return super.receive_hit(power, flags, dragon_helm, berserker)
 
+# vt+0x84 0x8230f358 (PS3 Final::ShanoaTalk): once, at <= 50 % HP, when the attacker is Shanoa (character id 6) and (rand >> 3) % 16 == 0:
+# Player::PlayVoice(0x46) on her (cue VX_SHA_ETC1).
+var _shanoa_talked := false
+
+func _on_hit_alive() -> void:
+	if _shanoa_talked or hp > max_hp * 0.5:
+		return
+	var who := hit_attacker
+	if who == null or not is_instance_valid(who) or not "def" in who or SePlayer._key(who.def) != "Shanoa":
+		return
+	if (randi() >> 3) % 16 != 0:
+		return
+	_shanoa_talked = true
+	SePlayer.voice(0x46, who.position, who)
+
 # ---- death pieces (0x82312fe8 / 0x823142c8 / 0x823145d0) ------------------------------------------------------------------------------------------
 # Piece spin sign (0x823142c8): table 0x821df6e8 = (1, -1) indexed by (sprite angle +0x38 < 0); the piece then adds spin x dt to +0x38. The exe angle
 # is -(Godot rotation) (jnt draw 0x823d01a0 stores -0x822aa6e0(u16), FACTS "Sprite angle handedness") and lies in (-pi, pi]; Godot's rotation is not
