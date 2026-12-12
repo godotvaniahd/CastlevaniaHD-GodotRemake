@@ -22,6 +22,25 @@ func _stub(pos: Vector2) -> Node2D:
 	root.add_child(p)
 	return p
 
+const VOICE_STUB := """extends Node2D
+signal sound_made(cue, pos)
+var dead := false
+var cues: Array = []
+func _ready() -> void: sound_made.connect(func(c, _p): cues.append(c))
+func target_point() -> Vector2: return position + Vector2(0, -20.5)
+func body_rect() -> Rect2: return Rect2(position + Vector2(-4, -39), Vector2(8, 39))
+"""
+
+# a target that records the voice cues it is made to say; `player` adds the `def` a Player has
+func _voice_stub(player: bool) -> Node2D:
+	var gs := GDScript.new()
+	gs.source_code = VOICE_STUB + ("var def := {\"key\": \"Soma\"}\n" if player else "")
+	gs.reload()
+	var p: Node2D = gs.new()
+	p.position = Vector2(650, 480)
+	root.add_child(p)
+	return p
+
 var shots: Array = []
 
 func _make(target: Node2D, hard := false, bounded := true) -> EnemyDeath:
@@ -361,6 +380,19 @@ func _run() -> void:
 	th.check("  thrown scythe facing right (f = 1): exe angle > 0 (counter-clockwise) -> Godot rotation < 0", th_rot < 0.0, str(th_rot))
 	th.check("  facing right: dissolve image mirrored and wisp u swapped (flip mode 2)", mir_ok)
 	th.check("  boss clear byte +0x1d3 set after the 5 s dissolve", finished_at > 0 and absf((finished_at - dis_at) / 60.0 - 5.0) < 0.2, "%.2f s" % ((finished_at - dis_at) / 60.0))
+	# ---- PS3-death-1: the killer's FINISH voice, once, only for a player
+	var vp := _voice_stub(true)
+	var vm := _make(vp)
+	await _frames(2)
+	vm.kill()
+	await _frames(8)
+	th.check("PS3-death-1: one FINISH1 / FINISH2 voice (0x10 / 0x11) at the death", vp.cues.size() == 1 and vp.cues[0] in ["VX_SOM_FINISH1", "VX_SOM_FINISH2"], str(vp.cues))
+	var np := _voice_stub(false)
+	var nm := _make(np)
+	await _frames(2)
+	nm.kill()
+	await _frames(8)
+	th.check("PS3-death-1: no voice when the target is no player", np.cues.is_empty(), str(np.cues))
 	# ---- RE pass 3
 	var r3 := _make(tg)
 	await _frames(2)

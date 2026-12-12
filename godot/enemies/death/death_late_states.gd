@@ -97,6 +97,12 @@ func _sweep_scythe(going_right: bool) -> void:   # S9h 0x822c2d60: aim at the fl
 	own._make_scythe(4, own.position, h, (own.counter & 1) == 1)
 	own.counter += 1
 
+# Killer's victory voice (PS3-death-1, state 10 sub 1 0x822c0aa8: FINISH1 / FINISH2 = 0x10 | ((~r >> 8) & 1), 50 / 50); the hit player stands in for the killer handle.
+func _finish_voice() -> void:
+	var killer: Node2D = own.target
+	if killer != null and is_instance_valid(killer) and "def" in killer:
+		SePlayer.voice(0x10 | (randi() & 1), killer.position, killer)
+
 # ---- S10 death 0x822c0aa8
 func _s_death(dt: float) -> void:
 	_thrown_update(dt)
@@ -113,6 +119,7 @@ func _s_death(dt: float) -> void:
 			own.wisp_cd = 0.0
 			own.boss_music_stop.emit()
 			own._cue("VX_DEATH_OUT")
+			_finish_voice()
 			own.t = 0.0
 			own.sub = 2
 		2:
