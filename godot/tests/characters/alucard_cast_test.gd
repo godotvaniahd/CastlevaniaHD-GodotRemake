@@ -69,6 +69,30 @@ func _init() -> void:
 	for i in 40:
 		il.step(1.0 / 60.0)
 	th.check_eq("IL-B1 gone after 0.5 s", il.dead, true)
+	# PS3-indras-light-1: the Wp_Indra arc settings, per instance
+	var ia := AlucardIndrasLight.make_arc(Vector2(0, 0), Vector2(48, 0))
+	th.check_eq("IL-B1 arc settings", [ia.seg, ia.drift, ia.repick, ia.rebuild, ia.life, ia.fade, ia.y78, ia.y7c], [16.0, 0.0, false, false, 0.1, 0.5, 0.7, 0.9])
+	th.check_eq("IL-B1 arc spacing: 48 px / seg 16: int(3 + 0.5) + 1 = 4 segments, 5 points; no drift velocity", [ia.pts.size(), ia.vels.all(func(v): return v == Vector2.ZERO)], [5, true])
+	var pts0 := ia.pts.duplicate()
+	var fr0 := ia.frames.duplicate()
+	world.add_child(ia)
+	for i in 5:
+		ia.step(1.0 / 60.0)
+	th.check_eq("IL-B1 arc points and frames stable while active", [ia.pts == pts0, ia.frames == fr0, ia.state], [true, true, 0])
+	for i in 4:
+		ia.step(1.0 / 60.0)
+	th.check_eq("IL-B1 arc fading after 0.1 s, f = t / 0.5", [ia.state, ia.f > 0.0 and ia.f < 0.2], [1, true])
+	for i in 31:
+		ia.step(1.0 / 60.0)
+	th.check_eq("IL-B1 arc freed at 0.5 s of fade", ia.is_queued_for_deletion(), true)
+	th.check_eq("IL-B1 shared arc defaults untouched", [ThunderDemonArc.SEG, ThunderDemonArc.DRIFT, ThunderDemonArc.FADE, ThunderDemonArc.new().rebuild, ThunderDemonArc.new().y7c], [20.0, 500.0, 0.2, true, 1.5])
+	var il2 := AlucardIndrasLight.new()
+	il2.setup_light(1, pt, Vector2(100, 380), false, false)
+	world.add_child(il2)
+	for i in 20:
+		il2.step(1.0 / 60.0)
+	th.check_eq("IL-B1 attack still live at 0.33 s (arc clock independent)", [il2.dead, il2.hit_rects().size()], [false, 1])
+	il2.finish()
 	# HD-B1 Holbein Dagger: copy chain
 	var hd_kids: Array = []
 	var hsp := func(c) -> void:
@@ -117,6 +141,24 @@ func _init() -> void:
 	for i in 400:
 		hs.step(1.0 / 60.0)
 	th.check_eq("HS-B1 homes to the owner and fades", hs.dead, true)
+	# PS3-heavens-sword-1: guard contact = wall contact (turn + timer reset + slash spark at +(4 f, 0))
+	for fc in [1, -1]:
+		var sparks0 := world.get_children().filter(func(n): return n is HitSpark).size()
+		var hg := AlucardHeavensSword.new()
+		hg.setup_sword(fc, pt, Vector2(100, 380), false)
+		world.add_child(hg)
+		for i in 5:
+			hg.step(1.0 / 60.0)
+		hg.contacts(null)   # no atk: no contact, ordinary body contact is a no-op
+		th.check_eq("HS-B1 no guard: still outbound (facing %d)" % fc, [hg.state, hg.t > 0.0], [0, true])
+		var at := hg.position
+		hg._contact_turn()
+		th.check_eq("HS-B1 guard turn (facing %d): state 1, timer reset, v = (-200 f, -160)" % fc, [hg.state, hg.t, hg.vel], [1, 0.0, Vector2(-200.0 * fc, -160.0)])
+		var sparks := world.get_children().filter(func(n): return n is HitSpark)
+		th.check_eq("HS-B1 one slash spark at the sword + (4 f, 0) (facing %d)" % fc, [sparks.size() - sparks0, sparks.back().position if not sparks.is_empty() else Vector2.ZERO], [1, at + Vector2(4.0 * fc, 0.0)])
+		hg._contact_turn()   # repeated contact in state 1: nothing
+		th.check_eq("HS-B1 repeated contact: no second spark or reset (facing %d)" % fc, world.get_children().filter(func(n): return n is HitSpark).size() - sparks0, 1)
+		hg.free()
 	# DI-B1 / DI-G1 Dark Inferno
 	var di := AlucardDarkInferno.new()
 	di.setup_spell(1, 5.0, Vector2(100, 380))

@@ -31,6 +31,23 @@ func hit_rects() -> Array:
 	var c := start.lerp(end, t)
 	return [Rect2(c - Vector2(6, 6), Vector2(12, 12))]
 
+## The Wp_Indra arc (UpdateParallel 0x82583988, PS3-indras-light-1): seg 16, no drift, no repick / rebuild, active 0.1 s then a 0.5 s fade, core y scale 0.7 -> 0.9. Set per instance
+## (ThunderDemonArc's defaults stay the Thunder Demon's) and built once with them; the 0.5 s attack window (LIFE) is the weapon's own clock.
+static func make_arc(p_start: Vector2, p_end: Vector2) -> ThunderDemonArc:
+	var arc := ThunderDemonArc.make(p_start, p_end, RandomNumberGenerator.new())
+	arc.seg = 16.0
+	arc.drift = 0.0
+	arc.repick = false
+	arc.rebuild = false
+	arc.life = 0.1
+	arc.fade = 0.5
+	arc.y78 = 0.7
+	arc.y7c = 0.9
+	arc.z_index = DrawOrder.EFFECT
+	arc._rebuild()   # rebuild once with the final seg / drift (0x823638c8 builds after the spawner's stores)
+	arc._angles()
+	return arc
+
 func _update(dt: float) -> void:
 	if not _begun:
 		_begun = true
@@ -38,11 +55,7 @@ func _update(dt: float) -> void:
 		start = position + Vector2(randf_range(-3.0, 3.0), randf_range(-3.0, 3.0))
 		end = tip + Vector2(randf_range(-3.0, 3.0), randf_range(-3.0, 3.0))
 		if get_parent() != null:
-			var arc := ThunderDemonArc.make(start, end, RandomNumberGenerator.new())
-			arc.seg = 16.0
-			arc.life = LIFE
-			arc.z_index = DrawOrder.EFFECT
-			get_parent().add_child(arc)
+			get_parent().add_child(make_arc(start, end))
 	sweep_t += dt
 	if sweep_t > SWEEP:
 		sweep_t = 0.0

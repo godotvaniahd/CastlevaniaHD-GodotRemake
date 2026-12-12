@@ -50,7 +50,8 @@ func _init() -> void:
 	await physics_frame
 	th.check_eq("HS-B1 all copies freed", ghosts_seen.filter(func(g): return is_instance_valid(g) and not g.is_queued_for_deletion()).size(), 0)
 	# AS-S1
-	th.check_eq("AS-S2 sparkle +29 y: crouch + forward only", [AlucardAttack.sparkle_dy(true, 1.0), AlucardAttack.sparkle_dy(true, -1.0), AlucardAttack.sparkle_dy(true, 0.0), AlucardAttack.sparkle_dy(false, 1.0)], [29.0, 29.0, 0.0, 0.0])
+	th.check_eq("AS-S2 sparkle +29 y: crouch + sideways + Down only", [AlucardAttack.sparkle_dy(true, 1.0, 1.0), AlucardAttack.sparkle_dy(true, -1.0, 1.0), AlucardAttack.sparkle_dy(true, 0.0, 1.0), AlucardAttack.sparkle_dy(false, 1.0, 1.0)], [29.0, 29.0, 0.0, 0.0])
+	th.check_eq("AS-S2 no offset without Down (forced crouch, up, neutral)", [AlucardAttack.sparkle_dy(true, 1.0, 0.0), AlucardAttack.sparkle_dy(true, -1.0, 0.0), AlucardAttack.sparkle_dy(true, 1.0, -1.0), AlucardAttack.sparkle_dy(true, -1.0, -1.0), AlucardAttack.sparkle_dy(false, -1.0, 0.0)], [0.0, 0.0, 0.0, 0.0, 0.0])
 	var sp := AlucardSwordSparkle.new()
 	sp.setup_sparkle(1, Vector2(100, 380), false)
 	world.add_child(sp)

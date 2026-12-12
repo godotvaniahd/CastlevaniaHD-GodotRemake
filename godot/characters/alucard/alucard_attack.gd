@@ -503,15 +503,15 @@ func _vorpal() -> void:
 	o.setup_blade(player.facing if "facing" in player else 1, _cast_point_c, _cast_point(), accepted)
 	_spawn_cast(o)
 
-## AS-S2: the ctor adds 29 px in y when the swing was pressed crouching (posture 1) with left / right held (vt+0x3e0 0x830118d0; the held x is latched at the press, `knock_x`).
-static func sparkle_dy(crouching: bool, held_x: float) -> float:
-	return 29.0 if crouching and held_x != 0.0 else 0.0
+## AS-S2: the ctor adds 29 px in y when the swing was pressed crouching (posture 1) with left / right held AND Down held (vt+0x3e0 0x830118d0 clamps negative y to 0 and clears y without x; the held x / y are latched at the press, `knock_x` / `held_y`). A forced crouch without Down gets no offset.
+static func sparkle_dy(crouching: bool, held_x: float, p_held_y: float) -> float:
+	return 29.0 if crouching and held_x != 0.0 and p_held_y > 0.0 else 0.0
 
 ## AS-S1: the sword sparkle line (rows 0x10 / 0x87), cosmetic.
 func _sword_sparkle() -> void:
 	var o := AlucardSwordSparkle.new()
 	var crouching: bool = "crouching" in player and player.crouching and not air
-	o.setup_sparkle(player.facing if "facing" in player else 1, _cast_point() + Vector2(0.0, sparkle_dy(crouching, knock_x)), crouching)
+	o.setup_sparkle(player.facing if "facing" in player else 1, _cast_point() + Vector2(0.0, sparkle_dy(crouching, knock_x, held_y)), crouching)
 	var w: Node = player.get_parent() if player.get_parent() != null else self
 	w.add_child(o)
 
