@@ -33,6 +33,7 @@ func _init() -> void:
 	_al_i_9(world)
 	_al_i_10()
 	_al_i_16()
+	_di_v1(world)
 	th.finish()
 
 func _hellfire(world: Node2D, h: StageHit) -> AlucardHellfire:
@@ -384,6 +385,18 @@ func _al_i_10() -> void:
 		sp.free()
 	var share := float(left) / 2000.0
 	th.check_eq("AL-I-10 Summon Spirit wander side: left share 0.55 +- 0.03 (%.3f)" % share, absf(share - 0.55) <= 0.03, true)
+
+func _di_v1(world: Node2D) -> void:
+	var di := _inferno(world, _map())
+	for i in 20:
+		di._physics_process(DT)
+	var want := sin(20.0 * di.t) * 10.0
+	th.check_eq("DI-V1 Dark Inferno vel.y = sin(20 t) x 10 in state 2", absf(di.vel.y - want) < 0.001 and absf(di.vel.y) > 0.1, true)
+	di.state = 3
+	var t_frozen: float = di.t
+	di._physics_process(DT)
+	th.check_eq("DI-V1 t frozen in state 3, vel.y keeps sin(20 t) x 10", [di.t, absf(di.vel.y - sin(20.0 * t_frozen) * 10.0) < 0.001], [t_frozen, true])
+	di.queue_free()
 
 func _al_i_16() -> void:
 	var di := AlucardDarkInferno.new()

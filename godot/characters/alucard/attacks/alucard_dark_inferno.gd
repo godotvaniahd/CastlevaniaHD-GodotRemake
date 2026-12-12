@@ -114,7 +114,7 @@ func _physics_process(delta: float) -> void:
 			dead = true
 			queue_free()
 			return
-	vel = Vector2(dir * speed, 0.0)
+	vel = Vector2(dir * speed, sin(20.0 * t) * 10.0)   # DI-V1: exe + PS3 wobble sin(20 t) x 10 (t frozen in state 3)
 	position += vel * dt
 	var other_room: bool = room_of.is_valid() and room0 >= 0 and room_of.call(position + Vector2(AHEAD * dir, 0.0)) != room0
 	if state < 3 and ((overlay_at.is_valid() and overlay_at.call(position)) or other_room):

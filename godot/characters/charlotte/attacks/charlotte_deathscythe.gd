@@ -7,7 +7,7 @@
 ##   heading for 5 s (0x821d8700), then anim 3 again and removed; the spin adds `w` rad per frame to the sprite, w += 0.5 x dt up to 0.4 (0x82103838, 0x821c06c4),
 ##   minus on the flipped side; the tile callback (vt+0x6c 0x824f09b8) only stops enemy-owned scythes, so Charlotte's pass through walls; the hurt-box callback
 ##   (vt+0x84 0x824f08e8 -> 0x824f0a80) breaks a player scythe on its first enemy hit (effect, cue 0x177, removed); damage / re-hit of the spawner's row (8, 0x10).
-## CONFIRMED 2026-11-19 (DS-V1): the end anim plays anim 3 backwards (0x8225cec0 mode 2) and the per-scythe coin-flip spin side. INFERRED: the break effect look (0x8222d4d0 not traced, HitSpark stand-in), the box does not rotate with the sprite.
+## CONFIRMED 2026-11-19 (DS-V1): the end anim plays anim 3 backwards (0x8225cec0 mode 2) and the per-scythe coin-flip spin side. The break effect (0x824f0a80, CONFIRMED + PS3 ShotSmallSickle::createEffect) = the p_com00 fire spark 0x8222d4d0 type 0 (anim 0), scale 1.0, default palette / blend (AttackFx.spark), SE 0x177. The box does not rotate with the sprite.
 class_name CharlotteDeathscythe extends CharlotteSpellObj
 
 const SPR := "res://assets/fx/skill/gs/gs16"
@@ -97,7 +97,7 @@ func on_hit(_e: Node2D) -> void:
 	harmful = false
 	Player.attack_se(self, SE_BREAK, position)
 	if get_parent() != null:
-		AttackFx.hit_spark(get_parent(), position, 0x100)
+		AttackFx.spark(get_parent(), 0, position)
 
 func hit_rects() -> Array:
 	if spawner or dead or state == 0 or state >= 3:
@@ -174,6 +174,6 @@ func struck_by_player(striker: Node) -> bool:
 	harmful = false
 	Player.attack_se(self, SE_BREAK, position)
 	if get_parent() != null:
-		AttackFx.hit_spark(get_parent(), position, 0x100)
+		AttackFx.spark(get_parent(), 0, position)
 	return true
 

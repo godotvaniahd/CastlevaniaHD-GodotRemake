@@ -73,6 +73,13 @@ func hit_rects() -> Array:
 		return []
 	return [Rect2(position + Vector2(-24.0 if dir < 0 else -21.0, -22.0), BOX)]   # NM-B1 / TR-2: the frame box as is, never scaled, mirrored
 
+## NM-G1: slot +0x90 (PS3 OnShieldHitCallback, Xenon 0x824c90d0): a guard region stops the ball in state 1 (hit off, velocity 0, state 2).
+func _on_solid() -> void:
+	if state == 1:
+		harmful = false
+		speed = 0.0
+		state = 2
+
 func _precheck() -> bool:
 	if pre_hit == null:
 		return true

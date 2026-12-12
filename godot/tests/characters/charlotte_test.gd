@@ -595,6 +595,37 @@ func _spells_3b() -> void:
 	sc2.on_hit(null)
 	th.check_eq("Deathscythe: a scythe breaks on its first enemy hit", [sc2.state, sc2.hit_rects().is_empty()], [4, true])
 	sc2.free()
+	# NM-G1: a guard region stops the ball in state 1 only (CharacterSpells calls _on_solid on a guard contact)
+	var nmg := CharlotteNightmare.make(1, 1.0, Vector2(300, 200))
+	th.check_eq("NM-G1 Nightmare has _on_solid", nmg.has_method("_on_solid"), true)
+	nmg._on_solid()
+	th.check_eq("NM-G1 no effect while growing (state 0)", [nmg.state], [0])
+	nmg.state = 1
+	nmg.harmful = true
+	nmg._on_solid()
+	th.check_eq("NM-G1 guard region in state 1: hit off, speed 0, state 2", [nmg.state, nmg.harmful, nmg.speed], [2, false, 0.0])
+	nmg.free()
+	# GC-W2: the ribbon normal is the unrenormalised half sum: full width on a straight run and at the ends, narrower at a bend
+	var straight: Array = [Vector2(0, 0), Vector2(10, 0), Vector2(20, 0)]
+	var bent: Array = [Vector2(0, 0), Vector2(10, 0), Vector2(10, 10)]
+	th.check_eq("GC-W2 straight ribbon: unit normal inside and at the ends", [CharlotteGhostChaser.ribbon_normal(straight, 1).length(), CharlotteGhostChaser.ribbon_normal(straight, 0).length(), CharlotteGhostChaser.ribbon_normal(straight, 2).length()], [1.0, 1.0, 1.0])
+	th.check_eq("GC-W2 bent ribbon: the bend normal is narrower (cos 45 = 0.7071), the ends stay 1", [absf(CharlotteGhostChaser.ribbon_normal(bent, 1).length() - 0.70711) < 0.001, absf(CharlotteGhostChaser.ribbon_normal(bent, 0).length() - 1.0) < 0.001, absf(CharlotteGhostChaser.ribbon_normal(bent, 2).length() - 1.0) < 0.001], [true, true, true])
+	# DS-F1: the break effect = one p_com00 anim-0 spark (0x8222d4d0 type 0) that frees itself
+	var dsw := Node2D.new()
+	root.add_child(dsw)
+	var sc3 := CharlotteDeathscythe.new()
+	sc3.state = 2
+	dsw.add_child(sc3)
+	sc3.on_hit(null)
+	var sparks: Array = dsw.get_children().filter(func(c): return c is FxSprite)
+	th.check_eq("DS-F1 Deathscythe break leaves one FxSprite spark", sparks.size(), 1)
+	if sparks.size() == 1:
+		var spark: FxSprite = sparks[0]
+		th.check_eq("DS-F1 spark is p_com00 anim 0", spark.animation, &"a000")
+		var sid := spark.get_instance_id()
+		await th.wait_until(func(): return instance_from_id(sid) == null, 600)
+		th.check_eq("DS-F1 the spark frees itself", instance_from_id(sid) == null, true)
+	dsw.queue_free()
 	# Nightmare: grows in 0.5 s at cast + 32 px, then flies 80 -> 160 px/s for 2 s, brakes and fades (1.5 / s)
 	await _tr2_nightmare()
 	await _cast(1861)

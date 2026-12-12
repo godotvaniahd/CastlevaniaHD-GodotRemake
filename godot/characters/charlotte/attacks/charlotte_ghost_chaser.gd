@@ -249,13 +249,20 @@ func step(dt: float) -> void:
 		_dissolve()
 	queue_redraw()
 
+## GC-W2 (PS3 audit): the unrenormalised half sum of the two segment directions, 0.5 (n(P_i - P_i-1) + n(P_i+1 - P_i)), so a bend is narrower;
+## the first / last point use their single segment.
+static func ribbon_normal(p: Array, i: int) -> Vector2:
+	var last := p.size() - 1
+	var d0: Vector2 = (p[i] - p[i - 1]).normalized() if i > 0 else Vector2.ZERO
+	var d1: Vector2 = (p[i + 1] - p[i]).normalized() if i < last else Vector2.ZERO
+	var d := d0 + d1 if (i > 0 and i < last) else (d0 + d1) * 2.0
+	return (d * 0.5).orthogonal()
+
 func _ribbon_edges() -> Array:
 	var left: Array = []
 	var right: Array = []
 	for i in POINTS:
-		var a: Vector2 = pts[maxi(i - 1, 0)]
-		var b: Vector2 = pts[mini(i + 1, POINTS - 1)]
-		var n := (b - a).normalized().orthogonal() * WIDTH * 0.5
+		var n := ribbon_normal(pts, i) * WIDTH * 0.5
 		if n == Vector2.ZERO:
 			n = Vector2(0.0, WIDTH * 0.5)
 		left.append(pts[i] - position + n)
