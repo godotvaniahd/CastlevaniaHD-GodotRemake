@@ -11,6 +11,7 @@ var damp := Vector2.ONE
 const COLOR := Color(1.0, 0.8, 127.0 / 255.0)   # 0xFFCC7F99 (global 0x828f70a4)
 var color := COLOR
 var fade_after := 0.2
+var rise := -0.5                 # px per tick; 0 when the factory clears the flag +0xc8 (Sickle Moon contact spark, `0x824dfff0`)
 var t := 0.0
 var fade := 0.0
 var alpha := ALPHA               # start alpha = colour byte +0xbb (update 0x82497288 draws byte +0xbb - fade); 153 for 0xFFCC7F99, 204 for the Ectoplasm's 0xFFCC7FCC
@@ -19,10 +20,11 @@ var wob_rate := 0.0              # +0xc4 = frand(-5, 5) (0x821d8f54 / 0x821d8700
 var subs: Array = []             # [offset, velocity (px per tick)]
 var _rng := RandomNumberGenerator.new()
 
-static func spawn(parent: Node, at: Vector2, drift: Vector2, damping: Vector2, col: Color, fade_start: float, start_alpha := ALPHA) -> FxBlob:
+static func spawn(parent: Node, at: Vector2, drift: Vector2, damping: Vector2, col: Color, fade_start: float, start_alpha := ALPHA, rises := true) -> FxBlob:
 	if parent == null:
 		return null
 	var p := FxBlob.new()
+	p.rise = -0.5 if rises else 0.0
 	p._rng.randomize()
 	p.position = at
 	p.vel = drift
@@ -58,7 +60,7 @@ func _physics_process(dt: float) -> void:
 	var n := vel.normalized()
 	var w1 := cos(t * _rng.randf_range(0.5, 1.0) * wob_rate + wob_phase)
 	var w2 := cos(t * _rng.randf_range(0.5, 1.0) * wob_rate + wob_phase)
-	position += (vel + Vector2(-n.y * w1, n.x * w2) * 0.3 + Vector2(0.0, -0.5)) * k
+	position += (vel + Vector2(-n.y * w1, n.x * w2) * 0.3 + Vector2(0.0, rise)) * k
 	vel *= Vector2(pow(damp.x, k), pow(damp.y, k))
 	for s in subs:
 		s[0] += s[1] * k

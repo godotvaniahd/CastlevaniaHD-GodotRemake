@@ -1083,11 +1083,18 @@ func _sickle_moon() -> void:
 	for i in 4:
 		s.step(dt)
 	th.check_eq("SM-T1: the trail is deleted in state 3's second update", s.trail == null, true)
+	await physics_frame   # the emitter spawns its remaining objects over 0.01 s of real frames
+	await physics_frame
+	var sparks := root.get_children().filter(func(n): return n is FxBlob)
+	th.check_eq("SM-S1: one contact burst of 6 spark blobs (white, alpha 204, no rise), emitted once", [sparks.size(), sparks.size() > 0 and (sparks[0] as FxBlob).rise == 0.0 and (sparks[0] as FxBlob).alpha == 204.0], [6, true])
+	th.check_eq("ROT-1: the sprite turns by -exe angle (positive exe spin = counter-clockwise)", snappedf(s.spr.rotation, 0.0001), snappedf(-s.rot, 0.0001))
 	th.check_eq("Sickle Moon: brakes (accel = -v x 10) and grows from the hit scale", [s.vel.x < 500.0, s.scale_v > 1.0], [true, true])
 	for i in 18:
 		s.step(dt)
 	th.check_eq("Sickle Moon: removed 0.3 s after the contact", s.dead, true)
 	s.free()
+	await th.wait_until(func(): return root.get_children().filter(func(n): return n is FxBlob or n is FxBurst).is_empty(), 240, "SM-S1 spark frees itself")
+	th.check_eq("SM-S1: the spark effect frees itself", root.get_children().filter(func(n): return n is FxBlob or n is FxBurst).size(), 0)
 	var l := CharlotteSickleMoon.make(-1, 10.0, Vector2(100, 100), 8)
 	th.check_eq("Sickle Moon left: cast + (-25, -4), heading -x, base angle 0, level 9 scale 1.8", [l.position, l.heading, l.base_angle, l.scale_max], [Vector2(75, 96), Vector2(-1, 0), 0.0, 1.8])
 	l.is_solid = func(q: Vector2) -> bool: return q.x < 60.0

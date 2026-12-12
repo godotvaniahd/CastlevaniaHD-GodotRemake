@@ -14,7 +14,7 @@
 ##   0.3 s (0x821c1240) accel = -v x 10, alpha = (1 - 3.333 t) x 178.5, scale = (1 + 5 t) x remembered scale, angle = base -+ 6.667 x 2 pi t; then removed.
 ## SM-T1 / SM-P1 (CONFIRMED 2026-11-19): every part additive; at the launch an AfterimageTrail (frame 18, life 0.1 s, scale0 1.0, interval 0.02 s) follows the moon until the
 ## contact (deleted in state 3's second update); the tile probe is position + normalize(v) x 3 x scale (+0x34).
-## INFERRED: the spin sign against Godot's rotation (both y-down), alpha 1 at the launch, the cull (the shared 60 s shot age).
+## ROT-1: Godot rotation = -exe angle (`_draw_state`). SM-S1: contact spark burst (`_contact_spark`). INFERRED: alpha 1 at the launch, the cull (the shared 60 s shot age).
 class_name CharlotteSickleMoon extends CharlotteSpellObj
 
 const SPR := "res://assets/fx/skill/es/es00"
@@ -35,7 +35,13 @@ const END_FADE := 3.333333            # 0x821df7c8
 const END_ALPHA := 178.5              # 0x821d948c
 const END_GROW := 5.0                 # 0x821d8700
 const END_SPIN := 6.666667            # 0x821df918
-const CULL := 60.0   # DS-C1: the shared 60 s shot age
+const SPARK_OFFSET := 10.0            # 0x821f89d0
+const SPARK_RADIUS := 0.01            # 0x821c8af0 (radius and duration)
+const SPARK_COUNT := 6
+const SPARK_DAMP := 0.95              # 0x821ca2b4
+const SPARK_FADE_AFTER := 0.1         # 0x821037d8
+const SPARK_ALPHA := 204.0            # colour 0x828ffe28 = 0xffffffcc
+const CULL := 60.0  # DS-C1: the shared 60 s shot age
 
 var heading := Vector2.RIGHT          # +0x188
 var state := 1
@@ -101,6 +107,17 @@ func _stop_trail() -> void:
 		trail.queue_free()
 		trail = null
 
+## SM-S1 (`NSShotImp::AddSparkChild` = `0x824e0100`, once at the contact; CONFIRMED 2026-12-12): a burst emitter `0x82228780` at position + (10, 0)
+## (`0x821f89d0`), radius 0.01 (`0x821c8af0`), duration 0.01, 6 objects, factory `0x824dfff0` = a flame blob `0x824970a0`: drift (frand(-2, 2), frand(-2, 2))
+## px per tick (`0x828ffe18..24`), damping 0.95 (`0x821ca2b4`), colour `0x828ffe28` = white alpha 204, fade after 0.1 s (`0x821037d8`), no rise (+0xc8 = 0).
+## The emitter and the blobs run and free themselves; the moon's own fade is unchanged.
+func _contact_spark() -> void:
+	var host := get_parent()
+	if host == null:
+		return
+	FxBurst.start(host, position + Vector2(SPARK_OFFSET, 0.0), SPARK_RADIUS, SPARK_RADIUS, SPARK_COUNT, func(p: Vector2) -> void:
+		FxBlob.spawn(host, p, Vector2(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0)), Vector2(SPARK_DAMP, SPARK_DAMP), Color.WHITE, SPARK_FADE_AFTER, SPARK_ALPHA, false))
+
 func _draw_state() -> void:
 	if spr == null:
 		return
@@ -157,6 +174,7 @@ func step(dt: float) -> void:
 				Player.attack_se(self, CUE_END, position)
 				ended_sub = 1
 				_stop_trail()   # 0x822329c8: the trail object is deleted
+				_contact_spark()
 			else:
 				t += dt
 				if t <= END_T:
