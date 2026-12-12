@@ -201,18 +201,66 @@ func _st_hops(dt: float) -> void:   # 0x8bf13888
 				own._anim(5, 1.0)
 				own.phase = 1
 
-func _st_turn(dt: float) -> void:   # 0x8bf13b78: anim 6 once (17 + 27 ticks)
-	if own.phase == 0:
-		own._face(1.0 if own.dir_byte == 1 else -1.0)
-		own.sf.set_animation_loop("a006", false)
-		own.spr.play("a006")
-		own.spr.set_frame_and_progress(0, 0.0)
-		own.timer = 0.0
-		own.phase = 1
-	else:
-		own.timer += dt
-		if own.timer >= 44.0 / 60.0:
-			own._end()
+const JUMP_VX := 120.0   # DAT_8bf01ec4
+const JUMP_VY := -300.0  # DAT_8bf01eb4
+const JUMP_APEX_WAIT := 0.5   # DAT_8bf01d34
+const JUMP_LAND_WAIT := 0.4   # DAT_8bf01efc
+
+# State 7 = act_2ndJumpLarge (0x8bf13b78): the large jump. Phases (own.phase): 0 face + anim 6 once, 1 wait the anim-6 end (44 ticks; the doc's phase 2), 2 airborne rising (doc phase 3),
+# 3 apex wait 0.5 s (doc 4), 4 fall to the floor (doc 5), 5 land wait 0.4 s (doc 6). The landing spec / region record (0x8bf17e80) is not read (docs/enemies/DLL_FcDracula.md).
+func _st_turn(dt: float) -> void:
+	match own.phase:
+		0:
+			own._face(1.0 if own.dir_byte == 1 else -1.0)
+			own.sf.set_animation_loop("a006", false)
+			own.spr.play("a006")
+			own.spr.set_frame_and_progress(0, 0.0)
+			own.timer = 0.0
+			own.phase = 1
+		1:
+			own.timer += dt
+			if own.timer >= 44.0 / 60.0:
+				own.p_floor = true
+				own.p_floor_ofs = Vector2(0.0, 4.0)
+				own.move_sign = own.facing_f
+				own.vel = Vector2(own.move_sign * JUMP_VX, JUMP_VY)
+				own.set_gravity(true)
+				own.phase = 2
+		2:
+			_jump_wall()
+			if own.vel.y >= 0.0:
+				own._anim(7, 1.0)
+				own.origin_shift = Vector2(1.0, -15.0)
+				own._place_sprite()
+				own.timer = 0.0
+				own.phase = 3
+		3:
+			_jump_wall()
+			own.timer += dt
+			if own.timer >= JUMP_APEX_WAIT:
+				own._anim(10, 1.0)
+				own.origin_shift = Vector2.ZERO
+				own._place_sprite()
+				own.phase = 4
+		4:
+			_jump_wall()
+			if own.r_floor != 0:
+				own.position.x = float(int(own.position.x))
+				own.position.y = own.bottom
+				own.vel = Vector2.ZERO
+				own._anim(8, 1.0)
+				own.timer = 0.0
+				own.phase = 5
+		5:
+			own.timer += dt
+			if own.timer >= JUMP_LAND_WAIT:
+				own._anim(5, 1.0)
+				own._end()
+
+func _jump_wall() -> void:   # 0x8bf15020 in the move direction: flips vx and the move sign
+	if _leap_wall():
+		own.vel.x = -own.vel.x
+		own.move_sign = -own.move_sign
 
 const GLIDE_V := 800.0
 const GLIDE_SLOW_FROM := 160.0

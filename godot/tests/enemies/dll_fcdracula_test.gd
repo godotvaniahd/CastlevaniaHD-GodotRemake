@@ -195,6 +195,26 @@ func _init() -> void:
 	th.check("hop: vy -200 jump with vx 80 forward (table 0x19: fwd, back, fwd, end)", z.vel.y < -50.0 or z.terrain.in_air, "%s" % z.vel)
 	fr = _until(z, func() -> bool: return not z.running, 600)
 	th.check("hops end", fr > 0, "frame %d" % fr)
+	# state 7: the large jump (act_2ndJumpLarge)
+	z.pick_t = 999.0
+	z.dir_byte = 1
+	z._go(EnemyDllFcDracula.S_TURN)
+	var anims := {}
+	var launch := Vector2.ZERO
+	var max_rise := 0.0
+	var y0: float = z.position.y
+	var xj0: float = z.position.x
+	for i in 600:
+		_step(z, 1)
+		if not z.running:
+			break
+		anims[String(z.spr.animation)] = true
+		if z.phase == 2 and launch == Vector2.ZERO:
+			launch = z.vel
+		max_rise = maxf(max_rise, y0 - z.position.y)
+	th.check("jump: launch vx +120 (facing right) vy -300", absf(launch.x - 120.0) < 0.5 and absf(launch.y + 300.0) < 0.5, str(launch))
+	th.check("jump: anims 6, 7, 10, 8, 5 play", anims.has("a006") and anims.has("a007") and anims.has("a010") and anims.has("a008") and z.spr.animation == &"a005", str(anims.keys()))
+	th.check("jump: rises, lands on the floor with an int x, moved forward, ends", max_rise > 20.0 and absf(z.position.y - z.bottom) <= 2.0 and z.position.x > xj0 and not z.running and z.vel == Vector2.ZERO, "rise %.1f y %.1f x %.1f" % [max_rise, z.position.y, z.position.x])
 	# spiral
 	z.pick_t = 999.0
 	var s0: int = z.shots.size()
