@@ -34,6 +34,10 @@ const FALL_G := 192.0             # 0x8291f440
 const LEAP_VY := -240.0           # 0x828f602c
 const LEAP_D := 150.0             # 0x821c4468
 const HOLD_EXTRA := 5.96          # 0x828f6024
+const VOICE_CAUGHT := 0x5e        # Player::PlayVoice at the catch 0x82262ee0 (cue TEMP_01)
+const VOICE_RELEASED := 0x5f      # at the release 0x82263140 (cue TEMP_02)
+const VOICE_CHARLOTTE_ONE := 0x46   # CharlotteVoice 0x82263858: one held player
+const VOICE_CHARLOTTE_MANY := 0x47  # more than one
 const SWEEP_LEN := 64.0
 const SWEEP_Y0 := -44.0
 const SWEEP_Y1 := -32.0
@@ -241,6 +245,15 @@ func _free_players() -> Array:
 			out.append(p)
 	return out
 
+## 0x82266630 (PS3 IsMaleExistInRoom): the first player entry that is not female (DLL vt+0x248), not held (+0x93c) and stands in her room (the room at its body centre
+## equals the room at (x, y - 16)); the charm move 6 is only ever picked while one exists. No dead test (the exe has none).
+func _male_in_room() -> Node:
+	var src: Array = players if not players.is_empty() else ([target] if target != null else [])
+	for p in src:
+		if is_instance_valid(p) and not immune(p) and p.possessed_by == null and _same_area(_pt_of(p)):
+			return p
+	return null
+
 func _pick_target() -> void:   # 0x82266820: a random free player on her area
 	var c := []
 	for p in _free_players():
@@ -260,13 +273,14 @@ func _behind(pt: Vector2) -> bool:   # not 0x82266318: the target is not in fron
 func immune(p: Node) -> bool:   # vt+0x248 true (Charlotte-type): cannot be caught
 	return p.get("def") != null and bool(p.def.slide_se2)
 
-func catchable(p: Node) -> bool:   # 0x82262dc0 preconditions (vt+0x9c / 0xa8 busy tests = dead, INFERRED)
+func catchable(p: Node) -> bool:   # 0x82262ee0 preconditions: not female (vt+0x248), not dead (vt+0x9c), not skeleton (vt+0xa8), not already held (PS3 audit: names confirmed)
 	return not removed and hp > 0.0 and is_instance_valid(p) and not bool(p.get("dead")) and p.get("possessed_by") == null and p.get("held_by") == null \
-		and not immune(p) and not petrified
+		and not immune(p) and not SkeletonForm.is_skeleton(p) and not petrified
 
 func catch_player(p: Node) -> void:   # 0x82262dc0 -> 0x82262ee0
 	if not catchable(p):
 		return
+	SePlayer.voice(VOICE_CAUGHT, p.position, p)   # 0x82262ee0 end: Player::PlayVoice(0x5e)
 	p.possessed_by = self
 	p.forced_dir = 0
 	held.append({"p": p, "timer": hold_s + HOLD_EXTRA})
@@ -290,6 +304,24 @@ func release_all() -> void:   # 0x82263490
 		_release(h.p)
 	held.clear()
 
+## 0x82265008 first frame (PS3 TaskDeadBack -> SetPlayerVoice): the killer (+0xf41c; the target stands in) says FINISH1 / FINISH2 = 0x10 | the random bit.
+func finish_voice() -> void:
+	if target != null and is_instance_valid(target):
+		SePlayer.voice(0x10 | (rng.randi() & 1), target.position, target)
+
+## 0x82263858 (PS3 CharlotteVoice), after grab 1's 1.33 s: the first player whose character is Charlotte (DLL vt+0x240 == 7), not a skeleton and in her room says
+## 0x46 when one player is held, 0x47 when more (nothing when none); the routine returns after that first Charlotte.
+func charlotte_voice() -> void:
+	var src: Array = players if not players.is_empty() else ([target] if target != null else [])
+	for p in src:
+		if not is_instance_valid(p) or p.def == null or SePlayer._key(p.def) != "Charlotte" or SkeletonForm.is_skeleton(p) or not _same_area(_pt_of(p)):
+			continue
+		if held.size() == 1:
+			SePlayer.voice(VOICE_CHARLOTTE_ONE, p.position, p)
+		elif held.size() > 1:
+			SePlayer.voice(VOICE_CHARLOTTE_MANY, p.position, p)
+		return
+
 func _release(p) -> void:
 	if is_instance_valid(p):
 		if p.get("possessed_by") == self:
@@ -300,12 +332,16 @@ func _release(p) -> void:
 func _exit_tree() -> void:
 	release_all()
 
-func _held_update(dt: float) -> void:   # 0x82263140: timer, the hold ends when it runs out or the player is gone
+func _held_update(dt: float) -> void:   # 0x82263140: timer, the hold ends when it runs out or the player is gone (0x5f when it runs out, or the player is dead / a skeleton)
 	var i := held.size() - 1
 	while i >= 0:
 		var h = held[i]
 		h.timer -= dt
-		if h.timer <= 0.0 or not is_instance_valid(h.p) or bool(h.p.get("dead")) or removed or petrified:
+		var here: bool = is_instance_valid(h.p)
+		var busy: bool = here and (bool(h.p.get("dead")) or SkeletonForm.is_skeleton(h.p))   # vt+0x9c IsDead / vt+0xa8 IsSkeleton
+		if h.timer <= 0.0 or not here or busy or removed or petrified:
+			if here and (h.timer <= 0.0 or busy):
+				SePlayer.voice(VOICE_RELEASED, h.p.position, h.p)   # Player::PlayVoice(0x5f)
 			_release(h.p)
 			held.remove_at(i)
 		i -= 1
@@ -432,9 +468,10 @@ func _pick() -> void:
 	var far := false
 	var turn := false
 	var did_charm := false
-	if last_move != 6 and not _free_players().is_empty() and rng.randi() % 100 <= 29:
+	var male := _male_in_room() if last_move != 6 else null   # 0x82266630: a non-female, not held player in her room (PS3 IsMaleExistInRoom)
+	if male != null and rng.randi() % 100 <= 29:
 		move = 6
-		turn = tgt != null and _behind(_pt_of(tgt))
+		turn = _behind(_pt_of(male))   # 0x822663c8 takes the id that 0x82266630 found, not the target
 		did_charm = true
 	if not did_charm:
 		var pt: Vector2

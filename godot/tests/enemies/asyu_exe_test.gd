@@ -16,11 +16,15 @@ var possessed_by = null
 var held_by = null
 var forced_dir := 0
 var def = null
+signal sound_made(cue, pos)
+var cues: Array = []
+func _ready() -> void: sound_made.connect(func(c, _p): cues.append(c))
 func target_point() -> Vector2: return position + Vector2(0, -20.5)
 func body_rect() -> Rect2: return Rect2(position + Vector2(-4, -39), Vector2(8, 39))
 """
 const DEFSRC := """extends RefCounted
 var slide_se2 := false
+var key := "Soma"
 """
 
 func _stub(pos: Vector2, female := false) -> Node2D:
@@ -60,6 +64,84 @@ func _until(cond: Callable, n: int) -> bool:
 
 func _kids(cls) -> Array:
 	return root.get_children().filter(func(c): return is_instance_of(c, cls))
+
+func _charms(m: EnemyAsyu, n: int) -> int:
+	var c := 0
+	for i in n:
+		m.last_move = 0
+		m._pick()
+		if m.last_move == 6: c += 1
+		m.next_state = -1; m.after_walk = -1; m.after_turn = -1
+	return c
+
+# PS3-asyu-1..3: the charm only against a male in her room, the finish voice, the held-player voices and the skeleton / dead preconditions (no frames awaited)
+func _ps3_voices() -> void:
+	var male := _stub(Vector2(535, 304))
+	var fem := _stub(Vector2(535, 304), true)
+	var m := _make(fem)
+	m.players = [fem]
+	m.rng.seed = 11
+	th.check("PS3-asyu-1: a female alone: 1000 picks never give the charm", _charms(m, 1000) == 0)
+	m.room_at = func(pt: Vector2) -> int: return 0 if pt.x < 1000.0 else 1
+	male.position = Vector2(2000, 304)
+	m.players = [male]
+	th.check("PS3-asyu-1: a male in another room: never", _charms(m, 1000) == 0)
+	male.position = Vector2(535, 304)
+	var c := _charms(m, 1000)
+	th.check("PS3-asyu-1: a male in her room: about 30 %", c > 230 and c < 370, str(c))
+	m.players = [fem, male]
+	m.tgt = fem
+	male.position = Vector2(100, 304)   # behind her (facing right)
+	m.last_move = 0
+	m.rng.seed = 5
+	var turned := false
+	for i in 200:
+		m.last_move = 0
+		m._pick()
+		if m.last_move == 6 and m.next_state == EnemyAsyu.S_TURN: turned = true
+	th.check("PS3-asyu-1: the charm's turn test follows the male, not the target", turned)
+	m.room_at = Callable()
+	# finish voice at the death
+	var killer := _stub(Vector2(900, 304))
+	var dm := _make(killer)
+	dm._go(EnemyAsyu.S_D0)
+	dm._s_death(DT)
+	dm._s_death(DT)
+	th.check("PS3-asyu-2: the death entry plays FINISH1 / FINISH2 once", killer.cues.size() == 1 and killer.cues[0] in ["VX_SOM_FINISH1", "VX_SOM_FINISH2"], str(killer.cues))
+	# held-player preconditions and releases
+	var hm := _make(male)
+	hm.players = [male]
+	var skl := _stub(Vector2(520, 304))
+	skl.set_meta("skeleton", true)
+	th.check("PS3-asyu-3: a skeleton is never caught", not hm.catchable(skl) and hm.catchable(male))
+	hm.catch_player(male)
+	male.dead = true
+	hm._held_update(DT)
+	th.check("PS3-asyu-3: a held player who dies is released with voice 0x5f", hm.held.is_empty() and male.cues == ["VX_SOM_TEMP_01", "VX_SOM_TEMP_02"], str(male.cues))
+	male.dead = false
+	hm.catch_player(male)
+	male.set_meta("skeleton", true)
+	hm._held_update(DT)
+	th.check("PS3-asyu-3: a held player who becomes a skeleton is released with voice 0x5f", hm.held.is_empty() and male.cues.size() == 4 and male.cues[3] == "VX_SOM_TEMP_02", str(male.cues))
+	male.remove_meta("skeleton")
+	# Charlotte's reaction: 0x46 with one held player, 0x47 with more, none for a skeleton / without a held player
+	var ch := _stub(Vector2(560, 304), true)
+	ch.def.key = "Charlotte"
+	hm.players = [ch, male]
+	hm.charlotte_voice()
+	th.check("PS3-asyu-3: no held player: Charlotte says nothing", ch.cues.is_empty())
+	hm.catch_player(male)
+	hm.charlotte_voice()
+	th.check("PS3-asyu-3: one held player: Charlotte says 0x46 (VX_CHA_ETC1)", ch.cues == ["VX_CHA_ETC1"], str(ch.cues))
+	var male2 := _stub(Vector2(540, 304))
+	hm.catch_player(male2)
+	hm.charlotte_voice()
+	th.check("PS3-asyu-3: two held players: 0x47 (VX_CHA_ETC2), once per call", ch.cues == ["VX_CHA_ETC1", "VX_CHA_ETC2"], str(ch.cues))
+	ch.set_meta("skeleton", true)
+	hm.charlotte_voice()
+	th.check("PS3-asyu-3: a skeleton Charlotte stays silent", ch.cues.size() == 2)
+	for n in [male, fem, killer, skl, ch, male2, m, dm, hm]:
+		n.queue_free()
 
 func _init() -> void:
 	SePlayer.enabled = false
@@ -145,6 +227,7 @@ func _init() -> void:
 	m.players = [p, catcher]
 	await _frames(4)
 	th.check("a heart that catches a player keeps flying", catcher.possessed_by == m and not hw.dead and hw.state == AsyuHeart.FLY)
+	th.check("PS3-asyu-3: the catch plays voice 0x5e (VX_SOM_TEMP_01) on the held player", catcher.cues == ["VX_SOM_TEMP_01"], str(catcher.cues))
 	var charm_fx := root.get_children().filter(func(c): return c is AsyuCharm and c.player == catcher)
 	th.check("the caught player gets the charm effect (anim 3 heart at the point + (0, -32))", charm_fx.size() == 1 and charm_fx[0].global_position.distance_to(catcher.position + Vector2(0, -32)) < 0.5 and absf(charm_fx[0].life - (m.hold_s + 5.96)) < 0.01)
 	hw.queue_free()   # the heart would catch the player again
@@ -242,6 +325,8 @@ func _init() -> void:
 	m.held[0].timer = 0.01
 	await _frames(3)
 	th.check("released when the timer runs out", p.possessed_by == null and m.held.is_empty())
+	th.check("PS3-asyu-3: the timer release plays voice 0x5f (VX_SOM_TEMP_02) once", p.cues.count("VX_SOM_TEMP_02") == 1 and p.cues.count("VX_SOM_TEMP_01") >= 1, str(p.cues))
+	_ps3_voices()
 	var f := _stub(Vector2(560, 304), true)
 	th.check("a Charlotte-type player cannot be caught", not m.catchable(f))
 	for c in _kids(AsyuHeart): c.queue_free()

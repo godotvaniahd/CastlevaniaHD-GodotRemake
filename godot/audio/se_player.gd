@@ -49,7 +49,8 @@ const NO_VOICE := ["Fuma"]
 const VOICE_TABLE := {"Simon": {6: "VX_CIM_DAM", 7: "VX_CIM_DAM", 8: "VX_CIM_DAM", 9: "VX_CIM_DAM", 10: "VX_CIM_DAM", 0xb: "VX_CIM_DAM"}}
 const VOICE_SUFFIX := {1: "ATK1", 2: "ATK2", 3: "ATK3", 4: "ATK4", 5: "ATK5", 6: "ATK6", 7: "DAM1", 8: "DAM2", 9: "DAM3", 10: "DAM4",
 	0xd: "RECOVER", 0xe: "PROVOC", 0xf: "CONDITION", 0x10: "FINISH1", 0x11: "FINISH2", 0x1e: "WAZA11", 0x1f: "WAZA12", 0x20: "WAZA13", 0x21: "WAZA14", 0x22: "WAZA15",
-	0x23: "WAZA16", 0x24: "WAZA17", 0x25: "WAZA18", 0x26: "WAZA19", 0x27: "WAZA20", 0x28: "WAZA21", 0x29: "WAZA22", 0x2a: "WAZA23", 0x2b: "WAZA24", 0x2c: "WAZA25", 0x2d: "WAZA26", 0x2e: "WAZA27", 0x2f: "WAZA28", 0x30: "WAZA29", 0x31: "WAZA30", 0x32: "WAZA31", 0x33: "WAZA32", 0x34: "WAZA33", 0x3c: "WAZA41", 0x46: "ETC1", 0x47: "ETC2", 0x48: "ETC3", 0x49: "ETC4", 0x4a: "ETC5", 0x4b: "ETC6", 0x50: "WARP1", 0x51: "WARP2"}
+	0x23: "WAZA16", 0x24: "WAZA17", 0x25: "WAZA18", 0x26: "WAZA19", 0x27: "WAZA20", 0x28: "WAZA21", 0x29: "WAZA22", 0x2a: "WAZA23", 0x2b: "WAZA24", 0x2c: "WAZA25", 0x2d: "WAZA26", 0x2e: "WAZA27", 0x2f: "WAZA28", 0x30: "WAZA29", 0x31: "WAZA30", 0x32: "WAZA31", 0x33: "WAZA32", 0x34: "WAZA33", 0x3c: "WAZA41", 0x46: "ETC1", 0x47: "ETC2", 0x48: "ETC3", 0x49: "ETC4", 0x4a: "ETC5", 0x4b: "ETC6", 0x50: "WARP1", 0x51: "WARP2",
+	0x5e: "TEMP_01", 0x5f: "TEMP_02"}   # Astarte's charm: caught / released (cue tables of the male DLLs, entries 0x5e / 0x5f = <prefix>TEMP_01 / TEMP_02, read from Soma / Jonathan / Richter / Julius 2026-12-12; Simon: empty, in VOICE_TABLE)
 
 static var _data: Dictionary = {}
 static var _host: Node = null

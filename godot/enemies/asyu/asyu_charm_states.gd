@@ -51,6 +51,7 @@ func _s_charm(dt: float) -> void:
 				own._se("VX_ASH_WARAI")
 				own.ent = false
 			if own._wt(dt, 1.33):
+				own.charlotte_voice()   # 0x82263858 at the end of grab 1
 				own._go(own.S_GRAB2)
 		own.S_GRAB2:
 			if own.ent:

@@ -12,6 +12,7 @@ func _s_death(dt: float) -> void:
 		own.S_D0:
 			if own.ent:
 				own.boss_music_stop.emit()   # [0x8291d9d0]+0x24 = 1
+				own.finish_voice()   # 0x82265008
 				own.pair(56, false)
 				own.vel = Vector2.ZERO
 				own.ent = false
