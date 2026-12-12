@@ -273,12 +273,19 @@ func hit_rects() -> Array:
 			return _fulgur_boxes()
 	return _nitesco_boxes()
 
-## After a hit landed (0x824de518 / 0x824d5e10): Ignis and Grando end; Fulgur and Nitesco have no after-hit response (slot 0x84 is a stub) and pierce.
+## Ignis and Grando end on a hit. Fulgur and Nitesco pierce ordinary enemies.
 func on_hit(_e: Node2D) -> void:
 	if kind == 3:
 		block_at(_e)
 	if (kind == 0 or kind == 1) and state == 2:
 		_burst()
+
+## Guards cut the beam at the touched region. Other glyphs keep their enemy response.
+func _on_solid() -> void:
+	if kind != 3:
+		on_hit(null)
+	elif state == 1 and has_meta("guard_shape"):
+		_cut_beam(HitCheck.contact_point(_nitesco_boxes()[0], get_meta("guard_shape")).x)
 
 func _burst() -> void:   # state 3: hit disabled, speed 0, fade
 	spent = true
@@ -857,24 +864,18 @@ func _nitesco_step(dt: float) -> void:
 			_streaks_step(dt, far)
 			_sparkle_step(dt)
 
-## NI-C1 (after-hit slot 12 0x8250df58): a breakable shot / solid object cuts the beam: +0x45c = (contact x - origin x) + 30 d, no scan for 0.1 s, current reach = |contact x - origin x| / len.
-## The next updates read D = |+0x45c| like a scanned wall. Contact = 0x823c70a8: the point between the two region centres weighted by their sizes (here half diagonals, approximate).
+## Breakable projectiles cut the beam. A projectile without a shape uses equal weights.
 func block_at(e: Node2D) -> void:
 	if kind != 3 or state != 1 or e == null or not (e.has_method("take_player_hit") and not e.has_method("receive_hit")):
 		return
-	var bc := position
-	var br := 1.0
-	var bx := _nitesco_boxes()
-	if not bx.is_empty():
-		bc = (bx[0] as Rect2).get_center()
-		br = maxf((bx[0] as Rect2).size.length() * 0.5, 0.001)
-	var oc := e.global_position
-	var orr := br
+	var beam: Rect2 = _nitesco_boxes()[0]
 	if e.has_method("hurt_rect"):
-		var hr: Rect2 = e.hurt_rect()
-		oc = hr.get_center()
-		orr = maxf(hr.size.length() * 0.5, 0.001)
-	var cx := (bc + (oc - bc) * (br / (br + orr))).x
+		_cut_beam(HitCheck.contact_point(beam, e.hurt_rect()).x)
+	else:
+		_cut_beam(beam.get_center().lerp(e.global_position, 0.5).x)
+
+## Set current reach immediately. Subsequent updates read the signed cut as a wall.
+func _cut_beam(cx: float) -> void:
 	scan_signed = (cx - position.x) + 30.0 * float(dir)
 	block_len = absf(scan_signed)
 	block_t = 0.1

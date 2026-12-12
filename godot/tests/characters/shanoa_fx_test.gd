@@ -462,6 +462,21 @@ class NiStub extends Node2D:
 	func take_player_hit(_p, _f, _w) -> void:
 		pass
 
+## Two guard regions, with only the second one in reach of the beam.
+class BeamGuard extends Node2D:
+	var removed: bool = false
+	var hp: float = 1.0
+	var shield: HitCircle
+
+	func guard_boxes() -> Array:
+		return [Rect2(0, 0, 1, 1), shield]
+
+	func hurt_shapes() -> Array:
+		return guard_boxes()
+
+	func receive_hit(_power: float, _flags: int) -> float:
+		return 0.0
+
 ## NI-W1 / K1 / G1 / B1 / A1 / C1 / S1 (Nitesco pass 4, 2026-11-20): wall scan from 18 px behind, squeeze, box every update from 8 px behind, alpha, contact cut, sparkle.
 func _nitesco(world: Node2D) -> void:
 	var tick := 1.0 / 60.0
@@ -512,15 +527,31 @@ func _nitesco(world: Node2D) -> void:
 	var stub := NiStub.new()
 	stub.position = nc.position + Vector2(40.0, 0.0)
 	world.add_child(stub)
+	var beam: Rect2 = nc.hit_rects()[0]
+	var cx: float = (beam.get_center().x + stub.position.x) * 0.5 - nc.position.x
 	nc.on_hit(stub)
-	var bx: Array = nc.hit_rects()
-	var cx := (stub.position.x - nc.position.x)
-	th.check_eq("NI-C1 contact cut: signed value = contact x + 30, no scan for 0.1 s, reach set from the contact", [nc.block_t > 0.0, nc.scan_signed > 60.0 and nc.scan_signed < 100.0, nc.reach > 0.0 and nc.reach < 1.5 and cx > 0.0], [true, true, true])
+	th.check_near("NI-C1 shot contact changes current reach immediately", nc.reach, absf(cx) / 60.0, 0.0001)
+	th.check_near("NI-C1 signed cut includes the forward offset", nc.scan_signed, cx + 30.0, 0.0001)
 	nc._physics_process(tick)
 	th.check_eq("NI-C1 blocked (D < len + 41.67) after the cut", nc.unblocked, false)
 	for i in 10:
 		nc._physics_process(tick)
 	th.check_eq("NI-C1 the scan resumes after 0.1 s (open field: unblocked)", nc.unblocked, true)
+	var guard := BeamGuard.new()
+	guard.shield = HitCircle.new(nc.position + Vector2(12, 0), 6.0)
+	world.add_child(guard)
+	var spells := CharacterSpells.new()
+	spells.enemies = [guard]
+	spells.shots = [nc]
+	beam = nc.hit_rects()[0]
+	cx = HitCheck.contact_point(beam, guard.shield).x - nc.position.x
+	var target: float = nc.reach_to
+	spells._physics_process(tick)
+	th.check_near("Nitesco guard cut uses the touched shield", nc.scan_signed, cx + 30.0, 0.0001)
+	th.check_near("Guard changes current reach immediately", nc.reach, absf(cx) / 60.0, 0.0001)
+	th.check_eq("Guard delays the next scan and leaves the target alone", [nc.block_t, nc.reach_to], [0.1, target])
+	spells.free()
+	guard.queue_free()
 	nc.queue_free()
 	stub.queue_free()
 	await physics_frame
