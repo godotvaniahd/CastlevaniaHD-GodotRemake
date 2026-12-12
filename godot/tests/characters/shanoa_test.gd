@@ -342,6 +342,18 @@ func _shot_tests(world: Node2D) -> void:
 		ni._physics_process(tick)
 	th.check_eq("Nitesco over after 1 s hold + fade", ni.dead, true)
 
+class PneumaTarget extends Node2D:
+	var removed: bool = false
+	var hp: float = 1.0
+	var received: float = 0.0
+
+	func hurt_boxes() -> Array:
+		return [Rect2(position - Vector2.ONE, Vector2(2, 2))]
+
+	func receive_hit(amount: float, _flags: int) -> float:
+		received = amount
+		return amount
+
 # Lapiste / Pneuma cast objects (SHANOA.md 3b): swing push, timelines, boxes, after-hit, merge.
 func _weapon_tests(world: Node2D) -> void:
 	var tick := 1.0 / 60.0
@@ -358,8 +370,28 @@ func _weapon_tests(world: Node2D) -> void:
 	atk.weapon_shots.clear()
 	await _settle()
 	atk.cooldowns = [0.0, 0.0]
+	var test_stage := StageObjects.new()
+	atk.stage = test_stage
 	th.check_eq("Pneuma Y swing accepted, body anim 0x5b (OPD of the table)", [atk.request(1), atk.body_ids[0] == p.def.opd_of(0x5b)], [true, true])
 	th.check_eq("Pneuma pushed with hand flag 1", [atk.weapon_shots.size(), (atk.weapon_shots[0] as ShanoaWeaponShot).hand], [1, 1])
+	var pushed: ShanoaWeaponShot = atk.weapon_shots[0]
+	pushed.state = 2
+	pushed.t = 0.12
+	atk._slash_hits()
+	var found: Node = test_stage.player_attacks.first_overlap(p, pushed.hit_rects()[0])
+	th.check_eq("Weapon pass registers Pneuma under the caster on this stage", [found == pushed, pushed.caster == p, pushed.player_attacks == test_stage.player_attacks], [true, true, true])
+	var base_power: float = pushed.power
+	pushed.merged = true
+	pushed.base_bright = 2.0
+	atk._slash_hits()
+	var target := PneumaTarget.new()
+	target.position = pushed.position
+	test_stage.static_enemies.append(target)
+	atk._slash_hits()
+	th.check_near("Pneuma delivers merged power once across repeated hit passes", target.received, base_power * 1.2, 0.0001)
+	target.free()
+	atk.stage = null
+	test_stage.free()
 	atk.cancel()
 	for s in atk.weapon_shots:
 		s.queue_free()
@@ -424,13 +456,7 @@ func _weapon_tests(world: Node2D) -> void:
 	pd.setup_shot(0x86, 1, 1, 10.0, Vector2(410, 100))
 	world.add_child(pc)
 	world.add_child(pd)
-	pc.partners = func() -> Array: return [pc, pd]
-	pd.partners = pc.partners
-	pc.state = 2
-	pd.state = 2
-	pc.is_solid = func(_p) -> bool: return true
-	pc._merge_check()
-	th.check_eq("Pneuma merge: different hands overlapping within 0.15 s -> both merged, brightness 2, power x 1.2", [pc.merged, pd.merged, pc.base_bright, snappedf(pc.hit_power(), 0.001)], [true, true, 2.0, 12.0])
+	_pneuma_merge(pc, pd)
 	pc.on_hit(null)
 	pc.on_hit(null)
 	th.check_eq("merged Pneuma survives two hits", pc.ended, false)
@@ -493,6 +519,60 @@ func _weapon_tests(world: Node2D) -> void:
 		lo.append([lx.lapiste_offset(), lx.spr.texture.resource_path.get_file()])
 		lx.queue_free()
 	th.check_eq("Lapiste offsets / frames: X right, Y right, X left, Y left", lo, [[Vector2(-10, -12), "011.png"], [Vector2(-10, -7), "012.png"], [Vector2(10, -7), "012.png"], [Vector2(10, -12), "011.png"]])
+
+## Register both shapes together, as the weapon hit pass does before either shot moves.
+func _register_pair(a: ShanoaWeaponShot, b: ShanoaWeaponShot, blocker: Node = null) -> void:
+	var attacks := HitCheck.PlayerAttacks.new()
+	a.player_attacks = attacks
+	b.player_attacks = attacks
+	var regions: Array = a.hit_rects()
+	attacks.register(a, regions)
+	if blocker != null:
+		attacks.register(blocker, regions)
+	attacks.register(b, b.hit_rects())
+
+func _pneuma_merge(a: ShanoaWeaponShot, b: ShanoaWeaponShot) -> void:
+	a.caster = p
+	b.caster = p
+	a.state = 2
+	b.state = 1
+	a.t = 0.14
+	b.t = 0.09
+	_register_pair(a, b)
+	a._merge_check()
+	th.check_eq("Pneuma ignores a partner without a live region", a.merged, false)
+	b.t = 0.1
+	b.position = a.position + Vector2(21, 0)
+	_register_pair(a, b)
+	a._merge_check()
+	th.check_eq("Pneuma boxes miss at 21 px across", a.merged, false)
+	b.position = a.position + Vector2(0, 50)
+	_register_pair(a, b, p)
+	a._merge_check()
+	th.check_eq("An intervening player attack stops the merge query", a.merged, false)
+	_register_pair(a, b)
+	b.caster = p.get_parent() as Node2D
+	a._merge_check()
+	th.check_eq("Another player's Pneuma cannot merge", a.merged, false)
+	b.caster = p
+	b.hand = a.hand
+	a._merge_check()
+	th.check_eq("Same-hand Pneumas cannot merge", a.merged, false)
+	b.hand = 1
+	a.t = 0.15
+	a._merge_check()
+	th.check_eq("Pneuma merge window excludes 0.15 s", a.merged, false)
+	a.t = 0.14
+	b.position.x += 100.0
+	a.is_solid = func(q: Vector2) -> bool: return q.y >= 98.0
+	a._physics_process(1.0 / 60.0)
+	th.check_eq("Pneuma merge uses the cached vertical edge and pre-step timer, only boosts the sliding caller", [a.merged, b.merged, a.base_bright, snappedf(a.hit_power(), 0.001)], [true, false, 2.0, 12.0])
+	b._merge_check()
+	th.check_eq("Flying Pneuma cannot initiate a merge", b.merged, false)
+	b.state = 2
+	b.t = 0.15
+	b._merge_check()
+	th.check_eq("A merged partner bypasses the time limit", [b.merged, b.base_bright], [true, 2.0])
 
 func _lvl_after(points: int) -> int:
 	var s := SaveData.new()

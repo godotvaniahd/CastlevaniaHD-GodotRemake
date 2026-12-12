@@ -655,10 +655,10 @@ func _physics_process(dt: float) -> void:
 
 # Candles, bones and enemies against a list of world attack boxes. `done` holds the candles / bones this attack already hit (once per swing / slash);
 # enemies go through the shared target re-hit list. `snap` = the weapon fields a cast object kept from its cast (kind, power, flags, rehit_time).
-func _apply_boxes(bs: Array, done: Dictionary, snap := {}) -> bool:
+func _apply_boxes(bs: Array, done: Dictionary, snap := {}, source: Node = null) -> bool:
 	var was := skip_pvp
 	skip_pvp = was or snap.has("replayed")   # a recorded cast object / art: judged on the victim's console
-	var touched := hit_targets(bs, done, snap.get("power", power()), snap.get("flags", flags), rehit_of(snap.get("kind", kind)), snap.get("rehit_time", rehit_time))
+	var touched := hit_targets(bs, done, snap.get("power", power()), snap.get("flags", flags), rehit_of(snap.get("kind", kind)), snap.get("rehit_time", rehit_time), false, source)
 	skip_pvp = was
 	return touched
 
@@ -667,10 +667,12 @@ func _apply_boxes(bs: Array, done: Dictionary, snap := {}) -> bool:
 # all carry 0x8 in 0x40000009) and reports the contact to the attacker (the dive kick bounces on it, vt+0x1d4(1)). Damage goes to what has HP
 # (candle take_hit, shot take_player_hit, enemy receive_hit under the re-hit list `lst`). Returns true when any such region was touched, damaged or not.
 # `timed`: candles and shots too hit again after the re-hit time (the kick / spin box stays on them), else once per `done`.
-func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionary, rehit_t: float, timed := false) -> bool:
+func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionary, rehit_t: float, timed := false, source: Node = null) -> bool:
 	var touched := false
 	if bs.is_empty():
 		return false
+	if stage != null and stage.player_attacks != null:
+		stage.player_attacks.register(source if source != null else self, bs)
 	var qpt: Vector2 = bs[0].get_center() if bs[0] is Rect2 else _cast_point()   # the query's room: the room at its shape centre (room byte 0, 0x823c4e00)
 	if stage != null:
 		for c in stage.candles:   # any player attack box breaks a candle (ATTACK_AND_CANDLES.md)

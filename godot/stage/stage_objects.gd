@@ -12,6 +12,7 @@ const STATIC_CLASSES := {"mum": preload("res://enemies/mum/enemy_mum.gd"), "DLL_
 static var EMPTY_STAGES := []          # map and collision only (roadmap M4/01): add an id to make a stage map-only; empty since 2026-11-06 (00_03 / 00_04 / 00_09 spawn their built enemies, unbuilt classes are skipped)
 var hit: StageHit
 var players: Array = []
+var player_attacks: HitCheck.PlayerAttacks   # allocated on the first player attack query (Pneuma)
 var session: StageSession = null          # players, coop flag, host (stage/stage_session.gd); StageSession.setup adopts it
 var data: Dictionary = {}
 var candles: Array = []

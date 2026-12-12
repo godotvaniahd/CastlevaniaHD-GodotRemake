@@ -4,10 +4,8 @@
 ##   the box is live while alpha >= 127; no after-hit response (pierces). CONFIRMED, follow offset included (-10 dir, -12 / -7 by facing vs hand).
 ## - Pneuma (row 0x86, ctor `0x825373d8`, `p_ram01`, state `0x82537b28`, box `0x82538c78`, after-hit `0x82538ef0`): a projectile. State 1 flies at 250 px/s for at most 0.8 s;
 ##   floor contact -> state 2 (slides: speed 2000 t^2 up to 250, braking 2000 /s after t = 0.64 s, ends at t = 1.0 s or on a wall / lost floor); the first hit ends the flight
-##   (state 3, shrink / fade 0.5 s, then state 4 and removal at t > 1.0). The box exists in states 1..3 for 0.1 s <= t < 1.3 s. Two Pneumas of different hands that overlap while one slides
-##   within its first 0.15 s merge (power x 1.2, brighter, they then end on the third hit instead of the first). CONFIRMED structure and numbers, the flight heading (dir, 0.5)
-##   (the 64-bit store at 0x380: high word = dir, low word = 0.5) and the floor / wall probes; INFERRED: the box half-size (50, 10) x scale (the code builds 10 x scale and
-##   50 x scale splats, the pairing with the axes happens in VMX128 ops), the state 0 placement onto the floor, the trail look.
+##   (state 3, shrink / fade 0.5 s, then state 4 and removal at t > 1.0). The upright box exists in states 1..3 for 0.1 s <= t < 1.3 s.
+##   A sliding Pneuma can merge with the other hand's shot (power x 1.2, brighter, ends on the third hit).
 class_name ShanoaWeaponShot extends Node2D
 
 const RAM0A := "res://assets/fx/skill/ram/ram0a"
@@ -37,7 +35,6 @@ const BOX_FROM := 0.1                  # 0x821037d8
 const BOX_UNTIL := 1.3                 # 0x3c4 (1.6, 0x821ca718) - 0.3 (0x821c1240)
 const FADE_TIME := 0.5                 # state 3 (0x82103838)
 const REMOVE_AT := 1.0                 # state 4
-const BOX_HALF := Vector2(50.0, 10.0)  # x scale, INFERRED pairing
 const MERGE_WINDOW := 0.15             # 0x821c448c
 const MERGE_POWER := 1.2               # 0x821c0710
 const WISP_EVERY := 0.05               # 0x821bfa40: PN-V1 one wisp record per 0.05 s (states 1 / 2) while t < 1.6
@@ -55,7 +52,10 @@ var dead := false
 var done: Dictionary = {}              # candles / bones hit (CharacterAttack._apply_boxes)
 var follow := Callable()               # () -> caster body centre
 var is_solid := Callable()             # (Vector2) -> bool
-var partners := Callable()             # () -> Array of ShanoaWeaponShot (Pneuma merge)
+var caster: Node2D
+var player_attacks: HitCheck.PlayerAttacks
+var room_hit: StageHit
+var _attack_box: Rect2
 
 var state := 0
 var t := 0.0
@@ -146,7 +146,8 @@ func hit_rects() -> Array:
 		return []
 	if not (state >= 1 and state <= 3) or t >= BOX_UNTIL or t < BOX_FROM:
 		return []
-	return [Rect2(position.x - 10.0 * scale_f, position.y - 50.0 * scale_f, 20.0 * scale_f, 50.0 * scale_f)]   # PN-B1: x +-10 s, y -50 s .. 0
+	_attack_box = Rect2(position.x - 10.0 * scale_f, position.y - 50.0 * scale_f, 20.0 * scale_f, 50.0 * scale_f)
+	return [_attack_box]
 
 ## Power of one hit: Pneuma x 1.2 once merged (0x82538c78: `0x110` x 0x821c0710).
 func hit_power() -> float:
@@ -245,6 +246,7 @@ func _pneuma(dt: float) -> void:
 				state = 3
 				fade_t = 0.0
 		2:
+			_merge_check()
 			t += dt
 			if t > BRAKE_AT:
 				braking = true
@@ -265,7 +267,6 @@ func _pneuma(dt: float) -> void:
 				blocked = true   # floor probe (0, +5) outside -20 < d < 0
 			if not blocked:
 				position += vel * dt
-			_merge_check()
 			if blocked or t > SLIDE_END or ended:
 				state = 3
 				fade_t = 0.0
@@ -299,21 +300,17 @@ func _snap_floor() -> bool:
 	position.y = p.y + 1.0 + 2.0
 	return true
 
-## Two Pneumas of different hands, same owner, the partner overlapping this one's region while this one slides within 0.15 s of its start (0x82537980).
+## Test the registered attack before movement. Only the querying shot changes.
+## A partner that has already merged lets this shot join after the normal window.
 func _merge_check() -> void:
-	if merged or t >= MERGE_WINDOW or not partners.is_valid():
+	if state != 2 or merged or player_attacks == null or not _attack_box.has_area():
 		return
-	for o in partners.call():
-		var s := o as ShanoaWeaponShot
-		if s == null or s == self or s.dead or s.row != PNEUMA or s.hand == hand or s.merged:
-			continue
-		var h := BOX_HALF * scale_f
-		if HitCheck.overlap(Rect2(position - h, h * 2.0), Rect2(s.position - BOX_HALF * s.scale_f, BOX_HALF * s.scale_f * 2.0)):
-			merged = true
-			base_bright = 2.0
-			s.merged = true
-			s.base_bright = 2.0
-			return
+	var other := player_attacks.first_overlap(self, _attack_box, room_hit) as ShanoaWeaponShot
+	if other == null or other.dead or other.row != PNEUMA or other.caster != caster or other.hand == hand:
+		return
+	if t < MERGE_WINDOW or other.merged:
+		merged = true
+		base_bright = 2.0
 
 ## PN-V1 wisp records (0x82537b28 / the part update): a record starts every 0.05 s in states 1 / 2 while t < 1.6 (every update in state 3 while the spent timer <= 0.5 s), never more
 ## than 15. A started record: x scale (s + 0.2) - rand(-20, 19) 0.01, y scale 0 (0.5 from flight), angle = the object angle + frand(-0.1 pi, 0.1 pi), a random mirror, frame 9 / 10.

@@ -23,6 +23,7 @@ var def: CharacterDef
 var save: SaveData = null
 var group_name := "rapier"
 var weapon_shots: Array = []          # live ShanoaWeaponShot objects (Lapiste / Pneuma)
+var _local_attacks := HitCheck.PlayerAttacks.new()   # casts outside a stage
 var hit_count := 0                    # enemy hits landed (the after-hit slot of the objects)
 
 func setup_shanoa(p: Node2D, st: StageObjects, d: CharacterDef, s: SaveData) -> void:
@@ -108,7 +109,15 @@ func _push_weapon_shot() -> void:
 	s.set_meta("snap", snap)
 	s.set_meta("hit_flags", snap.flags)
 	s.follow = _cast_point
-	s.partners = func() -> Array: return weapon_shots
+	s.caster = player
+	if weapon_row == PNEUMA:
+		if stage != null:
+			if stage.player_attacks == null:
+				stage.player_attacks = HitCheck.PlayerAttacks.new()
+			s.player_attacks = stage.player_attacks
+			s.room_hit = stage.hit
+		else:
+			s.player_attacks = _local_attacks
 	var h = stage.hit if stage != null and stage.hit != null else (player.hit if "hit" in player else null)
 	if h != null:
 		s.is_solid = h.point
@@ -125,9 +134,12 @@ func _push_weapon_shot() -> void:
 func _slash_hits() -> void:
 	super()
 	weapon_shots = weapon_shots.filter(func(s): return is_instance_valid(s) and not s.dead)
-	for s in weapon_shots:
+	for s: ShanoaWeaponShot in weapon_shots:
 		var before := hit_count
-		_apply_boxes(s.hit_rects(), s.done, s.get_meta("snap", {}))
+		var regions: Array = s.hit_rects()
+		if stage == null:
+			_local_attacks.register(s, regions)
+		_apply_boxes(regions, s.done, s.get_meta("snap", {}), s)
 		for i in hit_count - before:
 			s.on_hit(null)
 

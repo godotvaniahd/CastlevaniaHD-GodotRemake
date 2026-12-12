@@ -3,6 +3,37 @@
 # (boxes that only share an edge hit, HC-E1), except that a rect with no area never hits (Rect2() = "no box"); or HitQuad.intersects.
 class_name HitCheck
 
+## Ordered player attacks for this physics frame. Retain the registered geometry
+## so a later projectile can query it even after an earlier one has moved.
+class PlayerAttacks extends RefCounted:
+	var _frame: int = -1
+	var _sources: Array[Node] = []
+	var _regions: Array[Array] = []
+
+	func register(source: Node, regions: Array) -> void:
+		if regions.is_empty():
+			return
+		var frame: int = Engine.get_physics_frames()
+		if frame != _frame:
+			_frame = frame
+			_sources.clear()
+			_regions.clear()
+		_sources.append(source)
+		_regions.append(regions)
+
+	## The first contact wins, even if the caller later rejects the object.
+	func first_overlap(source: Node, box: Rect2, hit: StageHit = null) -> Node:
+		if _frame != Engine.get_physics_frames():
+			return null
+		for i: int in _sources.size():
+			var other: Node = _sources[i]
+			if not is_instance_valid(other) or other == source or other.is_queued_for_deletion():
+				continue
+			for region: Variant in _regions[i]:
+				if HitCheck.overlap(box, region) and (hit == null or hit.scope_sees_px(box.get_center(), region.get_center())):
+					return other
+		return null
+
 # OPD boxes [{x, y, w, h}, ...] of a step of a baked anim (opd_loader metas "steps"/"frames"); [] when the anim has no OPD steps.
 static func frame_boxes(sf: SpriteFrames, anim: StringName, step: int) -> Array:
 	if sf == null or not sf.has_meta("steps"):

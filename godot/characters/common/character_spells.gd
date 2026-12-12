@@ -266,6 +266,8 @@ func _physics_process(_dt: float) -> void:
 		if rects.is_empty():
 			continue
 		if stage != null:
+			if stage.player_attacks != null:
+				stage.player_attacks.register(s, rects)
 			break_candles(s, rects, stage.candles)
 		var key: int = s.get_meta("rehit_key", 2)
 		var replayed: bool = s.has_meta(AttackReplay.OWNED)   # recorded for the other consoles: judged on the victim's console, no attacker-side PvP hit (RP-2)
