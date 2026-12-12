@@ -18,7 +18,8 @@ const SPEED_MAX := 220.0    # 0x821d5958
 const GRAVITY := 500.0      # 0x821cbb08
 const SPIN := 0.6283185     # 0x828ff178 = pi / 5 rad/s
 const FADE := 600.0         # state 2: alpha 255 - 600 t
-const GUARD := 8.0          # not in the exe: stages with no solid in reach (tests / render)
+const ROOM_MAX_Y := 624.0   # 0x821dd560, ink +0x194 via SetRoomMaxY
+const GUARD := 8.0         # not in the exe: stages with no solid in reach (tests / render)
 
 var heading := Vector2.UP
 var is_solid: Callable = Callable()
@@ -143,6 +144,12 @@ func _physics_process(dt: float) -> void:
 			if _part.done:
 				_remove()
 
+## Splash rotation on a tile hit (PS3-brau-5, CONFIRMED 0x824a2638): above the line room max Y - 5 (a wall) 3 pi / 2 when vx < 0 else pi / 2; at or below it (the floor) 0.
+static func splash_rotation(pre_snap_y: float, vx: float) -> float:
+	if pre_snap_y < ROOM_MAX_Y - 5.0:
+		return 3.0 * PI / 2.0 if vx < 0.0 else PI / 2.0
+	return 0.0
+
 func _land(step: Vector2) -> void:   # tile probe hit: snap to the surface, stop, SE 0x139, splash
 	var n := int(ceil(step.length())) + 1
 	var d := step / float(n)
@@ -151,9 +158,8 @@ func _land(step: Vector2) -> void:   # tile probe hit: snap to the surface, stop
 		if is_solid.call(p + d):
 			break
 		p += d
+	_part.rotation = splash_rotation(position.y, vel.x)   # 0x824a2638: the pre-snap y against the room-max-Y line, not the velocity
 	position = p
-	var ceiling := vel.y < 0.0
-	_part.rotation = 3.0 * PI / 2.0 if (ceiling and vel.x < 0.0) else PI / 2.0
 	vel = Vector2.ZERO
 	SePlayer.play(0x139, position)
 	state = 3

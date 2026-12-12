@@ -36,6 +36,8 @@ var tv := Vector2.ZERO                       # +0xf45c / +0xf460 velocity target
 var acc := Vector2.ZERO                      # +0xf464 / +0xf468
 var side_pt := CENTER                        # +0xf52c / +0xf530
 var dead_flag := false                       # +0xf3b0
+var finish_given := false                    # +0xf538 (the finish voice was played)
+var voice_cue := -1                          # the finish voice played (0x10 / 0x11), -1 = none
 var ink_count := 0                           # +0xf498
 var _inks: Array = []                        # +0xf4c0 ink list (20 slots)
 var shot_obj: Node = null                    # +0xf514 / 51c / 524
@@ -171,6 +173,22 @@ func _on_death() -> void:   # vt+0x88 0x8226af80: cue WAZA_G; in state 2 the dea
 		dead_flag = true
 		_go(S_DEATH)
 
+## PS3-brau-1 (0x8226b498 l.49539..49550 flight, 0x82270168 l.51330..51339 state 7): once per death (guard +0xf538, shared by both sites) the final hitter (+0xf534; the target
+## stands in, as Gergoth / Puppet) says FINISH1 / FINISH2 = 0x10 | ((~r >> 8) & 1), 50 / 50.
+func _finish_voice() -> void:
+	if finish_given:
+		return
+	finish_given = true
+	voice_cue = 0x10 | (rng.randi() & 1)
+	if target != null and is_instance_valid(target) and "def" in target:
+		SePlayer.voice(voice_cue, target.position, target)
+
+## PS3-brau-4 (vt+0x30 0x82270e18 -> 0x8225afa0): a player's attack lands only when the attacker's body point is in Brauner's room (room at +0x58); no stage map: always.
+func hittable_by(attacker: Node2D) -> bool:
+	if not room_at.is_valid() or not is_instance_valid(attacker) or not ("def" in attacker):
+		return true   # a non-player attacker (attack bit 0 clear) always lands
+	return BraunerShot.room_id(room_at, _pt_of(attacker)) == BraunerShot.room_id(room_at, position)
+
 func contact_flags() -> int:
 	return 0x40000009
 
@@ -301,6 +319,7 @@ func _speed_anim() -> void:   # |v| / 110 (0x82270f30)
 # ---- state 2 (flight, 0x8226b498): cases 0..9; dead path 10..14 INFERRED
 func _s_fly(dt: float) -> void:
 	if dead_flag and sub < 10:
+		_finish_voice()
 		sub = 10 if sub == 1 else (11 if (sub == 6 or sub == 7) else 12)
 		t = 0.0
 		t2 = 0.0
@@ -710,6 +729,8 @@ func _fire_shot() -> void:
 	s.is_solid = is_solid
 	s.room_at = room_at
 	s.hard = hard
+	if kind == 1:   # the poison shot's venom droplets join the shot list like the stone children
+		s.spawn_child = _spawn_node
 	if kind == 2:   # aux 0x82269cc0, stone: vt+0x94(ATK) -> +0x194 (unused), vt+0x98(DEF +0xb0), vt+0x9c(resist +0xc4), then the 7 child pairs; power +0x110 stays 0
 		s.atk = 0.0
 		s.pairs = BraunerStone.roll_pairs(facing, hard)
@@ -750,6 +771,7 @@ func _s_death(dt: float) -> void:
 			play(0x27, true)
 			ghosts_on = true
 			z_index = DrawOrder.ENEMY
+			_finish_voice()   # 0x82270168 l.51330: the finish voice on the first update of state 7 (once per death)
 			if picture != null:   # state 7 sub 0: the picture's reset (+0x171): the trails fade
 				picture.reset = true
 			t = 0.0

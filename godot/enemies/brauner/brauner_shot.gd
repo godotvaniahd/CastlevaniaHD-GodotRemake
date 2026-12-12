@@ -76,7 +76,8 @@ var _ends: Array = []
 var _segs: Array = []              # the 10 spoke parts (poison)
 var _seg_t: Array = []             # each spoke's own clock +0x1e0
 var _seg_a: Array = []             # each spoke's stored angle (record +0x14): the boxes read it, the clock advances after it
-var _start_solid := false
+var _start_room := 0               # poison: room id at the stop point (+0x180, +0x184)
+var _venom_n := 0                  # droplets spawned (test)
 var _puff_t := 0.0
 var _speed := 0.0
 var _scale := 0.0
@@ -141,7 +142,6 @@ func _ready() -> void:
 	z_index = DrawOrder.WEAPON
 	_spr.centered = false
 	add_child(_spr)
-	_start_solid = is_solid.is_valid() and is_solid.call(position)
 	match kind:
 		0:
 			_curse_init()
@@ -282,9 +282,12 @@ func _curse_init() -> void:
 	_scale = 0.0
 	sub = 1
 
+static func room_id(hook: Callable, p: Vector2) -> int:   # the stage's room id at a world point (0x823c3150)
+	return int(hook.call(p))
+
 func _room_of(p: Vector2) -> int:
 	if room_at.is_valid():
-		return int(room_at.call(p))
+		return room_id(room_at, p)
 	return 1 if (is_solid.is_valid() and is_solid.call(p)) else 0   # tests / render: the floor stands for a room edge
 
 func _curse(dt: float) -> void:
@@ -403,9 +406,6 @@ func _end() -> void:
 	harmful = false
 	queue_free()
 
-func _in_solid(p: Vector2) -> bool:   # stand-in for the exe's map-area comparison 0x823c3150
-	return is_solid.is_valid() and is_solid.call(p) != _start_solid
-
 # ---- poison 0x824a5aa0
 func _seg_angle(i: int) -> float:   # 0x824a7160: 2 pi x 0.2 x (i mod 5) + max(0, ts - 1) x d x r
 	var r := 2.25 if hard else 1.08
@@ -432,6 +432,44 @@ func _make_ends() -> void:
 		_segs.append(sp)
 		_seg_t.append(0.0)
 		_seg_a.append(_seg_angle(i))
+
+## 0x824a5920 (vt+0x64, every update of sub 5): only while the end B's room equals the stop point's room; rand(0, 0x30) == 0 and end A's alpha > 127.5 -> a droplet at A,
+## else a second rand(0, 0x30) == 1 and end B's alpha > 127.5 -> a droplet at B (at most one per update).
+func _venom_spawn() -> void:
+	var a: Dictionary = _ends[0]
+	var b: Dictionary = _ends[1]
+	if _room_of(Vector2(b.pos.x, position.y)) != _start_room:
+		return
+	var from_end := -1
+	if randi_range(0, 0x30) == 0 and a.alpha255 > 127.5:
+		from_end = 0
+	elif randi_range(0, 0x30) == 1 and b.alpha255 > 127.5:
+		from_end = 1
+	if from_end >= 0:
+		make_venom(_ends[from_end].pos)
+
+func make_venom(end_pos: Vector2) -> BraunerVenom:   # 0x824a6f68
+	var v := BraunerVenom.new()
+	var even := int(_t2 * 60.0) % 2 == 0   # int(+0x1a0 x 60) even
+	var deg := randf_range(70.0, 90.0) if even else randf_range(90.0, 110.0)
+	v.heading = Vector2.from_angle(deg_to_rad(deg))
+	v.position = end_pos + Vector2((randf_range(0.0, 2.0) - 1.0) * 5.0, 32.0)
+	v.atk = atk
+	v.is_solid = is_solid
+	if spawn_child.is_valid():   # stage hook (bones list, as the stone children)
+		spawn_child.call(v)
+	elif get_parent() != null:
+		get_parent().add_child(v)
+	_venom_n += 1
+	return v
+
+func _fade_end(e: Dictionary, dt: float) -> void:   # 0x824a5aa0: an end outside the stop point's room fades 1000 / s; at 0 it is over
+	if e.ended or _room_of(Vector2(e.pos.x, position.y)) == _start_room:
+		return
+	e.alpha255 -= 1000.0 * dt
+	if e.alpha255 <= 0.0:
+		e.alpha255 = 0.0
+		e.ended = true
 
 func _poison(dt: float) -> void:
 	match sub:
@@ -463,6 +501,7 @@ func _poison(dt: float) -> void:
 					_t2 = 0.0
 					sub = 4
 					_speed = 0.0
+					_start_room = _room_of(position)
 					_make_ends()
 		4, 5:
 			_se_t += dt
@@ -487,13 +526,8 @@ func _poison(dt: float) -> void:
 				if sub == 5:
 					_speed = minf(_speed + 40.0 * dt, 400.0)
 					e.pos.x += e.dir * _speed * dt
-					if not e.ended:
-						if _in_solid(e.pos):
-							e.alpha255 -= 1000.0 * dt
-							if e.alpha255 <= 0.0:
-								e.alpha255 = 0.0
-								e.ended = true
-						e.vis = e.alpha255
+					_fade_end(e, dt)
+					e.vis = e.alpha255
 				if not e.ended:
 					alive += 1
 				var pt: Part = e.part
@@ -512,6 +546,8 @@ func _poison(dt: float) -> void:
 				sp.rotation = -_seg_a[i]   # the exe's rotation runs the other way round
 				sp.visible = true
 				_seg_t[i] += dt
+			if sub == 5:
+				_venom_spawn()
 			if sub == 5 and alive == 0:
 				_end()
 			if t > 12.0:
