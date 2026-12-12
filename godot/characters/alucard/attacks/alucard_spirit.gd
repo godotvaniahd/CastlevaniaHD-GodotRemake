@@ -33,7 +33,7 @@ var silent := false                   # Tetra Spirit: only the first of the four
 var targets: Callable = Callable()   # -> Array of enemies (CharacterSpells._targets)
 var spr := StepSprite.new()
 
-var cast_point := Vector2.ZERO   # the ripple's centre (`0x82548090(cast point, 30, 0xffffffff, 0, 0, 16, 15)`)
+var cast_point := Vector2.ZERO   # the ripple sits at the spawn point = cast_point + (0, -RISE) (`0x82548090(+0x18c, 30, 0xffffffff, 0, 0, 16, 15)`, PS3-summon-1)
 
 func setup_spell(type: int, facing: int, dmg: float, cast_pt: Vector2) -> void:
 	cast_point = cast_pt
@@ -45,7 +45,7 @@ func setup_spell(type: int, facing: int, dmg: float, cast_pt: Vector2) -> void:
 
 func _ready() -> void:
 	z_index = DrawOrder.PLAYER + 1
-	call_deferred("_start_ripple")   # AL-R1: the start ripple at the cast point (stays there while the spirit flies off)
+	call_deferred("_start_ripple")   # AL-R1: the start ripple at the spawn point (stays there while the spirit flies off)
 	if not silent:
 		Player.attack_se(self, 0x183, position)   # Start 0x82547a70: SE_PL_SOUL
 	if ResourceLoader.exists(SPRITE + "/object.json") or FileAccess.file_exists(SPRITE + "/object.json"):
@@ -136,5 +136,5 @@ func _start_ripple() -> void:
 	if not is_inside_tree() or get_parent() == null:
 		return
 	var r := AlucardRipple.new()
-	r.setup_ripple(cast_point, 30.0, 0xffffffff, false, false, 15)
+	r.setup_ripple(cast_point + Vector2(0.0, -RISE), 30.0, 0xffffffff, false, false, 15)
 	get_parent().add_child(r)

@@ -49,8 +49,8 @@ func _ready() -> void:
 	flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(flash)
 	_flash_amp()
-	var rip := AlucardRipple.new()   # AL-R2: `0x82548090(cast point, 96, 0x600000ff, reverse, loop, 32, 32)`, loops while the field lives (freed with it)
-	rip.setup_ripple(Vector2(0.0, RISE), 96.0, 0x600000ff, true, true, 32)
+	var rip := AlucardRipple.new()   # AL-R2: `0x82548090(field position = cast + (0, -60), 96, 0x600000ff, reverse, loop, 32, 32)`, loops while the field lives (freed with it)
+	rip.setup_ripple(Vector2.ZERO, 96.0, 0x600000ff, true, true, 32)
 	add_child(rip)
 
 func amplitude() -> float:

@@ -186,5 +186,25 @@ func _ripple() -> void:
 	for i in 200:
 		l.step(1.0 / 60.0)
 	th.check_eq("AL-R2: ends after the owner lets go", l.dead, true)
+	# PS3-summon-1 / PS3-soulsteal-1: the ripple centre is the object position = cast point + (0, -60)
+	var cast := Vector2(200, 300)
+	var sp := AlucardSpirit.new()
+	sp.setup_spell(0, 1, 1.0, cast)
+	world.add_child(sp)
+	var ss := AlucardSoulSteal.new()
+	ss.setup_spell(1.0, cast, null)
+	world.add_child(ss)
+	await physics_frame
+	await physics_frame
+	var spr_rip: AlucardRipple = null
+	for c in world.get_children():
+		if c is AlucardRipple and c != r and c != l:
+			spr_rip = c
+	var ss_rip: AlucardRipple = null
+	for c in ss.get_children():
+		if c is AlucardRipple:
+			ss_rip = c
+	th.check_eq("PS3-summon-1: spirit ripple centre 60 px above the cast point", spr_rip != null and spr_rip.global_position == cast + Vector2(0, -60), true)
+	th.check_eq("PS3-soulsteal-1: soul steal ripple centre at cast + (0, -60)", ss_rip != null and ss_rip.global_position == cast + Vector2(0, -60), true)
 	world.queue_free()
 	await physics_frame
