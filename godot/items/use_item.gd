@@ -41,30 +41,41 @@ static func apply_effect(p: Node2D, d: ItemDef) -> bool:
 	var stat: Dictionary = p.get("equip_stat") if p.get("equip_stat") != null else {}
 	if amt > 0 and stat.get(0x25, 0) > 0:
 		amt = int(float(amt) * (1.0 + 0.01 * float(stat[0x25])))
-	var applied := false
-	var hp_on := t == 0 or t == 2
-	var mp_on := t == 1 or t == 2
-	if d.use_period() == 0:
-		if hp_on:
-			apply_hp(p, amt)
-			applied = true
-		if mp_on:
-			apply_mp(p, amt)
-			applied = true
-	elif hp_on or mp_on:
-		var u := UseItem.new()
-		u.player = p
-		u.amount = amt
-		u.period = float(d.use_period())
-		u.left = float(d.use_duration())
-		u._hp = hp_on
-		u._mp = mp_on
-		p.add_child(u)
-		applied = true
+	var applied := _apply_amount(p, d, amt, t == 0 or t == 2, t == 1 or t == 2)
 	var mask := d.use_ailment_bits()
 	if mask != 0 and p.get("ailments") != null and p.ailments.item(mask, t == 3):
 		applied = true
+	if applied:
+		play_use_voice(p, d)
 	return applied
+
+## The HP / MP part of the core effect: immediate when the period is 0, else a ticking UseItem node. Returns true when something applied.
+static func _apply_amount(p: Node2D, d: ItemDef, amt: int, hp_on: bool, mp_on: bool) -> bool:
+	if d.use_period() == 0:
+		if hp_on:
+			apply_hp(p, amt)
+		if mp_on:
+			apply_mp(p, amt)
+		return hp_on or mp_on
+	if not (hp_on or mp_on):
+		return false
+	var u := UseItem.new()
+	u.player = p
+	u.amount = amt
+	u.period = float(d.use_period())
+	u.left = float(d.use_duration())
+	u._hp = hp_on
+	u._mp = mp_on
+	p.add_child(u)
+	return true
+
+## GetUseVoiceID (player DLL vt+0x460; Soma 0x830a15a8): use-item row 0x3b Amanita -> 0x47 (VX_SOM_ETC2), 0x3c Beef Curry -> 0x46 (VX_SOM_ETC1), else 0.
+## Other characters' maps are not read yet: silent.
+const SOMA_USE_VOICE := {0x3b: 0x47, 0x3c: 0x46}
+
+static func play_use_voice(p: Node2D, d: ItemDef) -> void:
+	if p is Player and (p as Player).def != null and (p as Player).def.key == "Soma":
+		SePlayer.voice(SOMA_USE_VOICE.get(d.local_index(), 0), null, p)
 
 static func apply_hp(p: Node2D, amt: int) -> void:
 	if p.hp <= 0.0:

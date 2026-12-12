@@ -435,6 +435,11 @@ func _end(ran_out := false) -> void:
 			recovery_crouch = crouch
 			recovery_left = maxf(_anim_ticks(recovery) - 1.0, 0.0)
 
+## An air swing that lands is cut (instead of carrying on as a stand swing): weapons that do not lock movement, swing_mode 1; Julius also when
+## GetLandAttackAnime gives 0 for the running lash.
+func _landing_cuts_swing() -> bool:
+	return not locks_movement or int(overrides().get("swing_mode", 0)) == 1
+
 ## Landing helper 0x830abc10 switches the current state directly to 0x17.
 ## 830abc10 preserves the body clock after phase1; weapon timing is independent.
 func _land_as_stand_swing() -> void:
@@ -501,6 +506,36 @@ func _show() -> void:
 	spr.frame = st
 	var o: Vector2 = sf.get_meta("offsets")[anim][st] + Vector2(0.0, weapon_offset_y()) + _draw_off()
 	SpriteFlip.place(spr, o, _facing() < 0)   # player origin + the per-stance offset
+	_cycle_palette()
+
+## Virtual: GetWeaponPaletteOffsetInterval (DLL vt+0x3a8): the weapon sprite's palette offset steps by this per frame, 0 = fixed palette.
+func palette_interval() -> int:
+	return 0
+
+var palette_frame := 0   # frames the cycling weapon has been drawn (stands in for the host frame counter player+0x58)
+
+## The host weapon draw sets the sprite palette shift = interval x frame counter (Xenon ~0x8246fe00). The wrap at the palette count of the weapon's
+## .col is INFERRED (the exe's modulus is unread).
+func _cycle_palette() -> void:
+	var iv := palette_interval()
+	var m := spr.material as ShaderMaterial
+	if iv == 0 or m == null:
+		return
+	palette_frame += 1
+	var n := _palette_count(m)
+	m.set_shader_parameter("palette_offset", (iv * palette_frame) % n)
+
+## Number of palettes (16 entries) the weapon's palette texture has data in (trailing empty palettes dropped), at least 1.
+func _palette_count(m: ShaderMaterial) -> int:
+	var tex := m.get_shader_parameter("palette") as Texture2D
+	if tex == null:
+		return 1
+	var img := tex.get_image()
+	for p in range(img.get_width() / 16 - 1, 0, -1):
+		for e in 16:
+			if img.get_pixel(p * 16 + e, 0).a > 0.0:
+				return p + 1
+	return 1
 
 ## World hit boxes of the current weapon frame (all boxes; x mirrored by facing).
 func boxes() -> Array:
@@ -637,7 +672,7 @@ func _physics_process(dt: float) -> void:
 	if ("hurt_t" in player and player.hurt_t > 0.0) or ("knock" in player and player.knock) or ("dead" in player and player.dead):
 		_end()
 		return
-	if air and (not locks_movement or int(overrides().get("swing_mode", 0)) == 1) and "on_ground" in player and player.on_ground:
+	if air and _landing_cuts_swing() and "on_ground" in player and player.on_ground:
 		_end()
 		return
 	if air and locks_movement and "on_ground" in player and player.on_ground:

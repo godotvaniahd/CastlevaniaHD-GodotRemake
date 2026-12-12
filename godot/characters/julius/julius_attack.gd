@@ -70,10 +70,19 @@ func body_names() -> Array:   # every lash and recovery anim: they play once
 			out.append("a%03d" % _opd(i))
 	return out
 
-## An air lash that lands becomes the stand lash with the matching stroke (up and up-forward keep their direction; down strokes become the forward one).
+## GetLandAttackAnime (0x832e1650): the air lash 0xbd lands as 0xbb, 0xc3 as 0xc1, 0xc4 as 0xc2; the down lashes 0x4b / 0x4c give 0 = no conversion.
+const LAND_ANIM := {0xbd: 0xbb, 0xc3: 0xc1, 0xc4: 0xc2}
+
+func land_anim_for(anim_id: int) -> int:
+	return LAND_ANIM.get(anim_id, 0)
+
+## Landing helper 0x830abc10: a lash with no conversion (the down lashes) is cut like any other landing; a converted one carries on as the stand lash.
+func _landing_cuts_swing() -> bool:
+	return land_anim_for(STROKE_ANIM[stroke]) == 0 or super._landing_cuts_swing()
+
 func _land_as_stand_swing() -> void:
 	super._land_as_stand_swing()
-	body_ids[0] = _opd({5: 0xc1, 6: 0xc2}.get(stroke, 0xbb))
+	body_ids[0] = _opd(land_anim_for(STROKE_ANIM[stroke]))
 
 func _rb_pressed() -> bool:
 	if "use_script" in player and player.use_script:
