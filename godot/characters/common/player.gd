@@ -1347,6 +1347,8 @@ func _player_update(delta: float) -> void:
 		_regen_mp(dt)
 		return
 	if _vacuum_step():
+		if skill != null:
+			skill.after_hurt_update()
 		_regen_mp(dt)
 		return
 	if not use_script and not dead and not stone and GameInput.just("item") and UseItem.use(self, save, SaveData.sel_char):   # LT: use one Item-slot item (M3/05)
@@ -1611,6 +1613,8 @@ func _player_update(delta: float) -> void:
 		if soul != null:
 			soul.cancel()
 		_play("a%03d" % (A_HURT_HOP if knock else hurt_anim))
+		if skill != null:
+			skill.after_hurt_update()
 		_place_sprite()
 		return
 	if skill != null and skill.pose() != "":   # a skill that does not own the frame still picks the pose (Guard)

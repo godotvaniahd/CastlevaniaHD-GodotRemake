@@ -129,6 +129,7 @@ func _init() -> void:
 	await physics_frame
 	p.script_dash = false
 	th.check_near("Magnes latches from the back-dash (state 6 Update)", 1.0 if in_dash and mag.phase == ShanoaMagnes.Phase.PULL and p.dash_t < 0.0 else 0.0, 1.0, 0)
+	_hurt_latch(mag, hook)
 	mag.script_rb = false
 	hook.queue_free()
 	k = 0
@@ -143,4 +144,49 @@ func _init() -> void:
 	await physics_frame
 	th.check_near("die(): death anim a054 plays", 1.0 if p.dead and p.spr.animation == "a054" else 0.0, 1.0, 0)
 	th.finish()
+
+## Drive Player directly so each assertion observes just one action update.
+func _hurt_latch(mag: ShanoaMagnes, hook: GimmickMagnetHook) -> void:
+	var tick: float = 1.0 / 60.0
+	var damage := PlayerDamage.new()
+	damage.setup(p, null)
+	damage.post_inv = 0.2
+	damage.rehit_list[1] = 0.3
+	damage.hit_type = 1
+	var previous: PlayerDamage = p.damage
+	p.damage = damage
+	p.hurt_t = 0.2
+	p._physics_process(tick)
+	th.check_eq("A fresh hit interrupts the current pull", [mag.phase, p.hurt_t], [ShanoaMagnes.Phase.NONE, 0.2])
+	hook.points = [p.position + Vector2(100, 0)]
+	p._physics_process(tick)
+	th.check_eq("Out of range leaves the hurt reaction intact", [mag.phase, p.hurt_t, damage.hit_type], [ShanoaMagnes.Phase.NONE, 0.2, 1])
+	for reaction: String in ["stand", "sit", "air", "vacuum", "landing", "release"]:
+		p.position = Vector2(320, FLOOR)
+		p.fx = p.position.x
+		p.fy = p.position.y
+		p.on_ground = true
+		p.vel = Vector2.ZERO
+		p.land = 0
+		mag.phase = ShanoaMagnes.Phase.NONE
+		p.hurt_low = reaction == "sit"
+		p.hurt_t = 0.2 if reaction in ["stand", "sit"] else 0.0
+		p.vacuum = reaction in ["vacuum", "release"]
+		p.vacuum_hold = reaction == "vacuum"
+		damage.hit_type = {"stand": 1, "sit": 3, "air": 5, "vacuum": 13}.get(reaction, 0)
+		if reaction in ["air", "landing"]:
+			p.knockback(5)
+			if reaction == "landing":
+				p.vel.y = 128.0
+		hook.points = [mag.centre() + Vector2(16, 0)]
+		p._physics_process(tick)
+		if reaction in ["landing", "release"]:
+			th.check_eq("Magnes respects queued " + reaction, [mag.phase, p.knock, p.vacuum], [ShanoaMagnes.Phase.NONE, false, false])
+			continue
+		th.check_eq("Magnes clears " + reaction + " on entry", [mag.phase, p.hurt_t, p.hurt_low, p.knock, p.knock_vx, p.vacuum, p.vacuum_hold, p.vel], [ShanoaMagnes.Phase.PULL, 0.0, false, false, 0.0, false, false, Vector2.ZERO])
+		th.check_eq("Magnes clears the damage kind on entry from " + reaction, damage.hit_type, 0)
+		p._physics_process(tick)
+		th.check_eq("Magnes stays latched after " + reaction, [mag.phase, damage.post_inv, damage.rehit_list], [ShanoaMagnes.Phase.PULL, 0.2, {1: 0.3}])
+	p.damage = previous
+	damage.free()
 

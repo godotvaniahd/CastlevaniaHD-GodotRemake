@@ -9,6 +9,10 @@ var player: Player
 func update(dt: float) -> bool:
 	return _skill_update(dt)
 
+## A reaction still owns the frame after its movement and exit checks. Magnes can interrupt it here.
+func after_hurt_update() -> void:
+	pass
+
 ## The skill runs (its state owns the player).
 func busy() -> bool:
 	return false

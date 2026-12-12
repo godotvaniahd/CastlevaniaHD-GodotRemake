@@ -47,6 +47,7 @@ var script_rb := false
 var script_jump := false
 var ring: MagnesRing = null    # MG-E1: the search ring (effect 0xe) while RB is held
 var link: MagnesLink = null    # MG-E2: the link field while latched (effect 5)
+var _hurt_latch: bool = false
 
 func setup_magnes(p: Player, s: SaveData) -> void:
 	player = p
@@ -98,27 +99,38 @@ func find_magnet():
 		return null
 	return best
 
-# Every state Update of dllShanoa (idle .. landings, back-dash 6, slide 0xa, dive kick, casts, look up 0x21, hurt 0x1a..0x1d)
-# tries the latch after its own update when no state is queued (obj+0x244 == 0) and the player is local (obj+0x22c == 1);
-# death / petrify / held (0x1e..0x20) do not. Hurt states stay excluded here: the hit type +0x2b4 is cleared only at the
-# flinch end, so the 0x25 Update's hurt check may send her straight back (not traced; roadmap M2/23 Shanoa).
+## Only local actions can request Magnet. Death, stone and a grab exclude it.
 func _can_latch() -> bool:
 	var p := player
-	return not (p.dead or p.hurt_t > 0.0 or p.knock)
+	return not (p.dead or p.stone or p.held_by != null) and p._is_local()
 
 func _skill_update(dt: float) -> bool:
 	_effects()
+	_hurt_latch = false
 	match phase:
 		Phase.PULL:
 			return _pull(dt)
 		Phase.FLIGHT:
 			return _flight(dt)
-	if _rb() and ready_slot() and _can_latch():
-		var m = find_magnet()
-		if m != null:
-			begin(m)
-			return _pull(dt)
-	return false
+	if player.hurt_t > 0.0 or player.knock or player.vacuum:
+		_hurt_latch = true
+		return false
+	return _try_latch() and _pull(dt)
+
+## Run only after a continuing reaction. Landing, vacuum release and a new hit
+## interrupting an active pull or flight have already chosen the next action.
+func after_hurt_update() -> void:
+	if _hurt_latch:
+		_try_latch()
+
+func _try_latch() -> bool:
+	if not (_rb() and ready_slot() and _can_latch()):
+		return false
+	var m: Variant = find_magnet()
+	if m == null:
+		return false
+	begin(m)
+	return true
 
 ## MG-E1 / MG-E2: effect 0xe on while RB is held and she can act (the latch routine runs), off when RB is up or she is latched / hurt-free states end; effect 5 only in state 0x25.
 func _effects() -> void:
@@ -165,6 +177,15 @@ func begin(m: Vector2) -> void:
 	mag = m
 	offset = Vector2.ZERO
 	phase = Phase.PULL
+	# Magnet Enter clears the current damage kind. Keep the host's re-hit timers.
+	if p.damage != null:
+		p.damage.hit_type = 0
+	p.hurt_t = 0.0
+	p.hurt_low = false
+	p.knock = false
+	p.knock_vx = 0.0
+	p.vacuum = false
+	p.vacuum_hold = false
 	p.on_ground = false
 	p.vel = Vector2.ZERO
 	p.slide_t = -1.0
@@ -295,11 +316,8 @@ func _flight(dt: float) -> bool:
 		return false
 	if ax * vx > 0.0:
 		ax = 0.0
-	if _rb() and ready_slot() and _can_latch():   # Function_832514E8 again: a hook in reach re-latches
-		var m = find_magnet()
-		if m != null:
-			begin(m)
-			return _pull(dt)
+	if _try_latch():
+		return _pull(dt)
 	var atk_running := p.attack != null and p.attack.attacking
 	if _jump_pressed() and not atk_running:   # the first press is a double jump in place; the next one with down held is the dive kick
 		if not dj_used:
