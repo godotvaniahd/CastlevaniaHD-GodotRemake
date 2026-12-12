@@ -157,6 +157,24 @@ func _init() -> void:
 			fx_now += 1
 	th.check("burn sparks are p_com00 anim 0x3b objects from burst emitters", fx_now > 0, str(fx_now))
 	await create_timer(3.0).timeout
+	# PS3-last-1: the burn spark objects are additive and mirrored in x (never vertically) on rand(0, 100) < 50
+	for i in 100:
+		e._spark_burst(Vector2(100, 100))
+	var seen := {}
+	for f in 40:
+		await physics_frame
+		for c in root.get_children():
+			if c is FxSprite and not seen.has(c.get_instance_id()):
+				seen[c.get_instance_id()] = [c.material == FxSprite.spark_material(0), c.flip_x, c.flip_v]
+	var add_n := 0
+	var fx_n := 0
+	var fv_n := 0
+	for k in seen.values():
+		add_n += 1 if k[0] else 0
+		fx_n += 1 if k[1] else 0
+		fv_n += 1 if k[2] else 0
+	th.check("burn sparks: %d objects, all additive, both x flips, never flip_v" % seen.size(), seen.size() >= 100 and add_n == seen.size() and fx_n > 0 and fx_n < seen.size() and fv_n == 0, "%d add %d flipx %d flipv" % [add_n, fx_n, fv_n])
+	await create_timer(3.0).timeout
 	var fx_left := 0
 	for c in root.get_children():
 		if c is FxSprite or c is FxBurst:

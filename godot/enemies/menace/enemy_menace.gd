@@ -376,7 +376,7 @@ func _burn(dt: float) -> void:   # 0x822a1360: a broken part burns while its tim
 			_sound(SE_FIRE_OUT, _jw(j))
 
 # Burn spark (0x822a7848 -> 0x822a78b8): a burst emitter (radius 50, frand(0.1, 0.3) s, 2 objects) with one angle a = frand(-pi, pi) per emitter; each object (0x822a79f0 / init 0x822a7af0) =
-# p_com00 anim 0x3b, scale frand(0.4, 0.8), rotation a + frand(-10, 10) deg, velocity (0, -80) turned by that rotation, acceleration (0, -100), flip byte 2 (vertical) on rand(0,100) < 50; ends with its anim.
+# p_com00 anim 0x3b, scale frand(0.4, 0.8), rotation a + frand(-10, 10) deg, velocity (0, -80) turned by that rotation, acceleration (0, -100), flip byte 2 (mirrored in x) on rand(0,100) < 50, additive blend; ends with its anim.
 func _spark_burst(p: Vector2) -> void:
 	var par := get_parent()
 	var a := rng.randf_range(-PI, PI)
@@ -388,7 +388,8 @@ func _spark_burst(p: Vector2) -> void:
 		var rot := a + r.randf_range(-0.1745329, 0.1745329)
 		f.scale = Vector2.ONE * r.randf_range(0.4, 0.8)
 		f.rotation = rot
-		f.flip_v = r.randi_range(0, 99) < 50
+		f.flip_x = r.randi_range(0, 99) < 50   # +0x5a = 2: mirrored in x (PS3-last-1)
+		f.material = FxSprite.spark_material(0)   # +0x5b = 1 / sprite +0x8c = 1: additive
 		f.vel = Vector2(0.0, -80.0).rotated(rot)
 		f.accel = Vector2(0.0, -100.0))
 
