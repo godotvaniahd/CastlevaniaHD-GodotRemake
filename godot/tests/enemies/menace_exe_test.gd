@@ -38,6 +38,38 @@ func _until(e: EnemyMenace, cond: Callable, n: int) -> bool:
 			return true
 	return false
 
+## Spread the records along one joint so each query hits exactly one, independent of the current pose.
+func _check_contact_windows(e: EnemyMenace) -> void:
+	var original: Array = e.jp.sk.points8
+	var power: float = e.atk
+	e.atk = 11.9
+	var isolated: Array = []
+	for i: int in 16:
+		isolated.append([0, 0, i * 10, 2, 2, 0, 3, 0])
+	e.jp.sk.points8 = isolated
+	var windows: Dictionary = {0: [], 0xd: [2], 0x1f: [13, 11], 0x23: [14, 10]}
+	var failures: Array = []
+	for upright: bool in [true, false]:
+		e.standing = upright
+		for active: int in windows:
+			e.window = active
+			for i: int in 16:
+				var rect: Rect2 = e._pts_box(isolated[i])
+				var damage: float = e.contact_damage(rect, 0.0, 0.0, 300.0)
+				var expected: float = 16.0 if i in windows[active] else 11.0
+				if not upright and i in [0, 3, 8]:
+					expected = 0.0
+				if damage != expected:
+					failures.append([upright, active, i, damage, expected])
+	th.check_eq("window power and standing skips", failures, [])
+	e.window = 0xd
+	var both: Rect2 = e._pts_box(isolated[1]).merge(e._pts_box(isolated[2]))
+	th.check_eq("overlap retains first registered contact", e.contact_damage(both, 0.0, 0.0, 300.0), 11.0)
+	e.jp.sk.points8 = original
+	e.standing = true
+	e.window = 0
+	e.atk = power
+
 func _init() -> void:
 	SePlayer.enabled = false
 	var target := Node2D.new()
@@ -59,6 +91,7 @@ func _init() -> void:
 	th.check("wake: anim 8 then 9, awake + standing, then state 0", _until(e, func(): return e.state == EnemyMenace.S_READY, 900) and e.awake and e.standing, str(e.state))
 	th.check("roar cue 0x213 and the landing cue 0x15e played", e.sounds.has(EnemyMenace.SE_ROAR) and e.sounds.has(EnemyMenace.SE_LAND))
 	th.check("awake: 13 + 3 weak regions listed first, 16 body boxes", e.weak_boxes().size() == 3 and e.boxes().size() == 16 and e.hurt_boxes().size() == 19, str(e.boxes().size()))
+	_check_contact_windows(e)
 	var wb: Array = e.weak_boxes()
 	th.check("weak regions are 60 x 60 / 60 x 60 / 90 x 90 squares", wb[0].size == Vector2(60, 60) and wb[1].size == Vector2(60, 60) and wb[2].size == Vector2(90, 90), str(wb))
 	# weak parts: DEF 0, x3 chest / x2 face / x2 knee, part HP and boss HP both fall

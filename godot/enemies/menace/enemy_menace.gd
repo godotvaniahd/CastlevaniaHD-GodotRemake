@@ -1019,7 +1019,7 @@ func boxes() -> Array:   # body + contact boxes (all 16 records have flags 3)
 	var out: Array = []
 	var pts: Array = jp.sk.points8
 	for i in pts.size():
-		if not standing and i in SKIP_STANDING:
+		if not _registers_record(i):
 			continue
 		out.append(_pts_box(pts[i]))
 	return out
@@ -1047,6 +1047,32 @@ func hurt_boxes() -> Array:   # weak regions first (indices 0..2 = hit_part), th
 
 func contact_boxes() -> Array:
 	return boxes()
+
+## Keep original record indices when the crouched pose omits three body boxes.
+func _registers_record(index: int) -> bool:
+	return standing or index not in SKIP_STANDING
+
+## Only the records attached to the active strike get the multiplier.
+func _contact_power(index: int) -> int:
+	var base: int = int(atk)
+	var boosted: bool = (window == 0xd and index == 2
+			or window == J_FOOT_A and index in [13, 11]
+			or window == J_FOOT_B and index in [14, 10])
+	return int(base * 1.5) if boosted else base
+
+## Resolve the first overlapping record in registration order. Sleep uses two fixed regions.
+func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, player_max_hp: float, p_resist: Array = [], flags: int = 0x40000009) -> float:
+	if removed or not visible or hp <= 0.0 or state == S_DEATH or jp == null or jp.wx.is_empty():
+		return 0.0
+	if state == S_ASLEEP:
+		if HitCheck.any(boxes(), player_rect):
+			return CvDamage.enemy_hits_player(int(atk), flags, player_def, player_mnd, player_max_hp, p_resist)
+		return 0.0
+	var pts: Array = jp.sk.points8
+	for i: int in pts.size():
+		if _registers_record(i) and HitCheck.overlap(_pts_box(pts[i]), player_rect):
+			return CvDamage.enemy_hits_player(_contact_power(i), flags, player_def, player_mnd, player_max_hp, p_resist)
+	return 0.0
 
 func _reset() -> void:
 	sounds.clear()
