@@ -2,7 +2,7 @@
 # the chapter map at (1264, 400) with the boss marker (ui_guid00 anim 0) at (1264 + marker x, 400 + marker y), and the three black widgets of assets/json/menus/chapter_page.json:
 # difficulty (16/104 "Normal" / 16/103 "Hard"), "Chapter N", the chapter title (y + 20 with two lines). No input; a timer: at 2.0 s the page leaves (page 1, back flag 2: the book closes and the
 # stage starts) = `finished`. Online, a member leaving while the page shows puts the box "%s has left the team." (16/372, mesframe at (1216, 808)) up for 1.5 s each.
-# INFERRED: the line pitch of a two-line title (the exe moves the widget down 20 px; the pitch is the widget's own: 40 x scale 1.4 at 1080p, last line on the widget's y + 20).
+# Two-line title: the exe moves the widget down 20 px and grows the block upward with the mlscv line step 43 x 1.4 (0x82422420 sets no line gap / anchor).
 class_name ChapterPage extends MenuFrame
 signal finished
 const SHOW_TIME := 2.0
@@ -12,7 +12,6 @@ const MAP_SIZE := Vector2(512, 400)
 const GUID_DIR := SoloLobby.GUID_DIR
 const MESFRAME := MenuFrame.PAGE_PIC_FILE % "mesframe"
 const NOTICE_RECT := Rect2(608, 491, 405, 96)   # (1216, 808) centre, 608 x 144 at 1080p x 2/3
-const TITLE_LINE_PITCH := 56.0                  # 1080p, INFERRED
 const W_DIFFICULTY := 0
 const W_CHAPTER := 1
 const W_TITLE := 2
@@ -85,19 +84,14 @@ func advance(dt: float) -> void:
 func _process(dt: float) -> void:
 	advance(dt)
 
-func title_lines() -> PackedStringArray:
-	return LevelRegistry.title_of(chapter).split("\n")
+func title_lines() -> Array:   # {text, y}, bottom-anchored (same widget defaults and line step as the lobby banners)
+	return LobbyLayout.stack_title(LevelRegistry.title_of(chapter), table.pos(W_TITLE).y)
 
 func _draw_sheet() -> void:
 	table.draw(sheet, W_DIFFICULTY, GameText.difficulty(hard), MenuWidgetTable.INK)
 	table.draw(sheet, W_CHAPTER, "%s %d" % [GameText.get_text(12, 179, "Chapter"), chapter], MenuWidgetTable.INK)
-	var lines := title_lines()
-	var y := table.pos(W_TITLE).y
-	if lines.size() > 1:
-		y += 20.0 * MenuWidgetTable.K
-	for k in lines.size():
-		var back := lines.size() - 1 - k   # the last line sits on the widget's baseline
-		table.draw(sheet, W_TITLE, lines[k], MenuWidgetTable.INK, NAN, y - back * TITLE_LINE_PITCH * MenuWidgetTable.K)
+	for line in title_lines():
+		table.draw(sheet, W_TITLE, line.text, MenuWidgetTable.INK, NAN, line.y)
 	if notice != "":
 		_draw_notice()
 

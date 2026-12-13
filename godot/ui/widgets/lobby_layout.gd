@@ -74,8 +74,11 @@ static func draw_banner(c: CanvasItem, key: String, diff: String, chapter: Strin
 
 # the banner title as {text, y}, y = the line's text bottom (720p)
 static func title_lines(key: String, title: String) -> Array:
+	return stack_title(title, table(key).pos(int(SPECS[key].name)).y)
+
+# the same block on any chapter title widget (lobby banners, chapter page 0x24): `bottom` = the widget's y (720p); y + 20 (1080p) with 2+ lines
+static func stack_title(title: String, bottom: float) -> Array:
 	var lines := title.split("\n")
-	var bottom := table(key).pos(int(SPECS[key].name)).y
 	if lines.size() > 1:
 		bottom += 20.0 * K
 	var out := []
