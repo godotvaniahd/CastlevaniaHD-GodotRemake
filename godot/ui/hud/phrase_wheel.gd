@@ -104,7 +104,7 @@ func advance(dt: float, up := false, down := false, left := false, right := fals
 			return
 	else:
 		index = index_for(up, down, left, right)
-	t = minf(t + dt, OPEN_TIME)
+		t = minf(t + dt, OPEN_TIME)   # the clock stops at a send (0x825ad908: dt added only while +0x4d == 0; PS3-pause-3)
 	_apply()
 
 func scale_now() -> float:

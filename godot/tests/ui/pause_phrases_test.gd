@@ -75,6 +75,15 @@ func _init() -> void:
 	th.check_eq("bubble shows the text", [bubbles.size(), bubbles[0].lines.map(func(l): return l.text)], [1, ["Here"]])
 	th.check_eq("sent phrase voice (id 0x62)", SePlayer.played.back(), "VX_SOM_CHAT_01")
 	th.check_eq("bubble life 2.2 s", PhraseBubble.LIFE, 2.2)
+	# PS3-pause-3: the clock stops at a send
+	w = sm.open_phrases()
+	w.t = 0.2
+	var s_before := w.scale_now()
+	w.send()
+	w.advance(0.1)
+	th.check_eq("PS3-pause-3: clock frozen after a send", [w.t, w.scale_now() == s_before], [0.2, true])
+	w.queue_free()
+	await process_frame
 	w = sm.open_phrases()
 	SePlayer.played.clear()
 	w.handle("menu_cancel")
