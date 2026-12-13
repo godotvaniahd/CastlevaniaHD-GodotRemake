@@ -119,7 +119,7 @@ func _ready() -> void:
 	list.use_pen = false
 	list.check_on_confirm = false
 	list.visible_rows = ROWS.size()
-	list.active = false
+	list.cursor_only = true   # the cursor works from the first frame of the slide; A / B / Start only when fully open (PS3-pause-1)
 	var rows: Array = []
 	for t in ROWS:
 		rows.append({"text": t})
@@ -149,7 +149,7 @@ func advance(dt: float) -> void:
 				p = 1.0
 				state = State.OPEN
 				if popup == null:
-					list.set_active(true)
+					list.cursor_only = false
 		State.CLOSING:
 			p = maxf(p - OPEN_RATE * dt, 0.0)
 			if p <= 0.0:
@@ -159,6 +159,7 @@ func advance(dt: float) -> void:
 			p = maxf(p - BOOK_RATE * dt, 0.0)
 			if p <= 0.0:
 				state = State.BOOK
+				list.set_active(false)   # state 6: no cursor
 				_open_book()
 		State.BOOK_IN:
 			p = minf(p + BOOK_RATE * dt, 1.0)
@@ -166,6 +167,7 @@ func advance(dt: float) -> void:
 				p = 1.0
 				state = State.OPEN
 				list.set_active(true)
+				list.cursor_only = false
 	_apply()
 
 func is_open() -> bool:
@@ -214,7 +216,7 @@ func _on_confirm(i: int) -> void:
 				if yes:
 					exit_game.emit())
 		1:
-			list.set_active(false)
+			list.cursor_only = true
 			state = State.BOOK_OUT
 		_: pass   # 2: the sound only (see the header)
 
@@ -235,7 +237,7 @@ func close() -> void:
 		return
 	GameInput.menu_mode = 0
 	state = State.CLOSING
-	list.set_active(false)
+	list.cursor_only = true
 	resume.emit()
 
 func _unhandled_input(e: InputEvent) -> void:

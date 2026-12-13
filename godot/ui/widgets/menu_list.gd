@@ -30,6 +30,7 @@ var row_h := 48.0               # main menu row pitch measured on menus_main_01.
 var wrap := true
 var text_dy := 0.0              # shifts the row text and pen inside a row (chapter select draws stats below the name)
 var active := true
+var cursor_only := false        # an active list that only moves the cursor (menu_up / menu_down + SE kind 1): the pause menu while its panel slides (0x825aca38 runs before the state check)
 var dim_when_inactive := false  # an inactive list draws its cursor row black (the lobby preview page next to the focused list)
 var check_on_confirm := true    # book-page lists: pen check before `confirmed`; off for popups
 var font_size := 38             # mlscv native size (bitmap font)
@@ -270,6 +271,8 @@ func _process(delta: float) -> void:
 # One menu action (also used by the tests); returns true when the list used it.
 func handle(action: String, fresh := true) -> bool:
 	if not active or busy():
+		return false
+	if cursor_only and action != "menu_up" and action != "menu_down":
 		return false
 	match action:
 		"menu_up":

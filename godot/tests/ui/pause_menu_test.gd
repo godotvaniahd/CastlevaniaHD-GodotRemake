@@ -16,7 +16,15 @@ func _init() -> void:
 	sm.setup(Node2D.new(), Hud.new())
 	var pm := sm.open_pause()
 	th.check_eq("opens: p 0, opening, mode 1", [pm.p, pm.state, GameInput.menu_mode], [0.0, PauseMenu.State.OPENING, 1])
-	th.check_eq("no input while opening", pm.list.active, false)
+	th.check_eq("only the cursor while opening", [pm.list.active, pm.list.cursor_only], [true, true])
+	# PS3-pause-1: from the first frame the cursor moves (SE kind 1); a confirm in the same frame does nothing
+	SePlayer.played.clear()
+	th.check_eq("PS3-pause-1: menu_down while opening moves the index", [pm.list.handle("menu_down"), pm.list.index], [true, 1])
+	th.check_eq("PS3-pause-1: SE kind 1", SePlayer.played, ["SE_SYS_CURSOL2"])
+	SePlayer.played.clear()
+	th.check_eq("PS3-pause-1: confirm / cancel while opening do nothing", [pm.list.handle("menu_ok"), pm.list.handle("menu_cancel"), pm.state, SePlayer.played], [false, false, PauseMenu.State.OPENING, []])
+	pm.list.handle("menu_up")
+	SePlayer.played.clear()
 	for i in 4:
 		pm.advance(1.0 / 60.0)
 	th.check_eq("4 frames: not open yet", [pm.is_open(), pm.p < 1.0], [false, true])
@@ -73,7 +81,9 @@ func _init() -> void:
 	SePlayer.played.clear()
 	pm.list.index = 1
 	pm.list.confirm()
-	th.check_eq("Help & Options: SE kind 4, the panel makes way (24 / s), no input", [SePlayer.played, pm.state, pm.list.active], [["SE_SYS_CURSOL2", "SE_SYS_OK2"], PauseMenu.State.BOOK_OUT, false])
+	th.check_eq("Help & Options: SE kind 4, the panel makes way (24 / s), no input", [SePlayer.played, pm.state, pm.list.cursor_only], [["SE_SYS_CURSOL2", "SE_SYS_OK2"], PauseMenu.State.BOOK_OUT, true])
+	th.check_eq("PS3-pause-1: BOOK_OUT: cursor moves, confirm does nothing", [pm.list.handle("menu_down"), pm.list.handle("menu_ok")], [true, false])
+	pm.list.handle("menu_up")
 	pm.advance(1.0 / 60.0)
 	_near("p after 1 frame at 24 / s", pm.p, 0.6, 0.001)
 	pm.advance(1.0 / 60.0)
@@ -93,7 +103,7 @@ func _init() -> void:
 	th.check_eq("Resume: SE kind 0, mode 0 at once, closing", [SePlayer.played, GameInput.menu_mode, pm.state], [["SE_SYS_CANSEL"], 0, PauseMenu.State.CLOSING])
 	pm.advance(1.0 / 60.0)
 	_near("closing p after 1 frame", pm.p, 0.8, 0.001)
-	th.check_eq("no input while closing", pm.list.active, false)
+	th.check_eq("while closing: the cursor moves (kind 1), confirm does nothing", [pm.list.handle("menu_down"), pm.list.handle("menu_ok"), pm.list.handle("menu_cancel")], [true, false, false])
 	for i in 5:
 		pm.advance(1.0 / 60.0)
 	await process_frame
