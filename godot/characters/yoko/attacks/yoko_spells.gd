@@ -1,7 +1,7 @@
 ## Yoko's spirits on the four B slots (B, Up+B, Side+B, Down+B; equip words 8..11): the shared cast host (CharacterSpells) with the spirit rows of the save, the cast
 ## pose by row (0xef Holy Flames, 0xde Blue Splash, 0xdf Holy Lightning, stand and air alike, OPD 23 / 24 / 25), the MP cost, the level from the copies held and the
-## spirit damage (YOKO.md 3 / 4). The cast is pushed at the Enter (queue entry {row, type 7, 0, 0}); the host builds the object, which is not traced: YokoShot is a
-## placeholder (INFERRED). No charge, no held cast, no RB.
+## spirit damage (YOKO.md 3 / 4). The cast is pushed at the Enter (queue entry {row, type 7, 0, 0}); the host builds the objects (YokoShot). No charge, no held cast,
+## no RB.
 class_name YokoSpells extends CharacterSpells
 
 const YOKO := 8
