@@ -165,7 +165,7 @@ func widgets() -> Array:
 	w.append(_w("equipment", "Your Equipment", 24, 38))
 	var d := ItemDef.of(current_id()) if current_id() != 0 else null
 	if d != null:
-		w.append(_w("desc", d.desc, 22, 32, {"y": (832.0 - 1.5) * S}))   # y = 832 - lines x 1.5 (one line shown here)
+		w.append(_w("desc", d.desc, 22, 32, {"y": 832.0 * S}))   # table y, PS3-martial-arts-1
 		w.append(_w("mp", mp_text(), 23, 32))
 	for r in ids.size():
 		w.append(_w("cmd%d" % r, command_string(art_index(ids[r]), save), 12 + r, 28, {"red": r == list.index}))
@@ -180,6 +180,16 @@ func widget(key: String) -> Dictionary:
 			return t
 	return {}
 
+const DESC_PITCH := 28.0   # description line pitch at 720p (42 px at 1080p)
+
+static func desc_lines(text: String) -> PackedStringArray:
+	return text.split("\n")
+
+func _draw_desc(f: Font, at: Vector2, t: Dictionary) -> void:   # the text's own "\n" only, no wrap (PS3-martial-arts-1)
+	var lines := desc_lines(t.text)
+	for k in lines.size():
+		pages.draw_string(f, at + Vector2(0, k * DESC_PITCH), lines[k], HORIZONTAL_ALIGNMENT_LEFT, -1, 32, t.col)
+
 func _draw_pages() -> void:
 	for t in widgets():
 		var f: Font = font if t.font == 0 else (arrab if t.font == 1 else ButtonPrompts.convsym())
@@ -188,7 +198,7 @@ func _draw_pages() -> void:
 		var at := Vector2(t.x, t.y)
 		var sc := Vector2(t.scale, t.scale)
 		if t.key == "desc":
-			pages.draw_multiline_string(f, at, t.text, HORIZONTAL_ALIGNMENT_LEFT, 390, 32, 3, t.col)   # wrap width INFERRED
+			_draw_desc(f, at, t)
 		else:
 			if t.font == 6:   # convsym commands: other layouts carry glyph characters (ButtonPrompts.draw_font_text)
 				ButtonPrompts.draw_font_text(pages, f, at, t.text, t.px, t.col, sc, t.track)

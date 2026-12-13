@@ -66,6 +66,18 @@ func _init() -> void:
 	_eq("B glyph cell (466.67, 648.67) 32 px, 'Back' (502.67, 673.33); no generic legend", [MartialArtsPage.GLYPH_B_AT, MartialArtsPage.GLYPH_PX, p.widget("back").x, p.widget("back").y, p.legend], [Vector2(466.67, 648.67), 32.0, 502.67, 673.33, []])
 	_eq("hint 0x100217 in the frame hint bar", p.hint_label.text, "View a list of Martial Arts you can use.")
 	_eq("Uppercut selected: description and MP 5 from the data", [ItemDef.of(p.current_id()).desc, p.mp_text()], ["Perform a soaring uppercut.", "MP 5"])
+	# PS3-martial-arts-1: description y = table y, own lines only, pitch 28
+	_eq("desc widget y 554.67", snappedf(p.widget("desc").y, 0.01), 554.67)
+	_eq("Uppercut: 1 line", MartialArtsPage.desc_lines(ItemDef.of(p.current_id()).desc).size(), 1)
+	var longest := 0
+	var tackle_lines := 0
+	for k in range(Grimoire.MARTIAL_FIRST, Grimoire.MARTIAL_FIRST + 11):
+		var dd := ItemDef.of(k)
+		if dd != null:
+			longest = maxi(longest, MartialArtsPage.desc_lines(dd.desc).size())
+			if dd.item_name == "Tackle":
+				tackle_lines = MartialArtsPage.desc_lines(dd.desc).size()
+	_eq("Tackle 2 lines, pitch 28, none has more than its own lines", [tackle_lines, MartialArtsPage.DESC_PITCH, longest <= 3], [2, 28.0, true])
 	# MN-martial-arts-3 / 4: data, input
 	_eq("Guard (MP 0) shows 'MP 0'", ItemDef.of(Grimoire.MARTIAL_FIRST + 10).mp_cost(), 0)
 	p.list.index = 4
