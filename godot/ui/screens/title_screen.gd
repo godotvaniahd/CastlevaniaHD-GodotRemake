@@ -67,6 +67,7 @@ func _ready() -> void:
 		add_child(press_sprite)
 		press_sprite.play("a000")
 		upd.call()
+	box.corner_bats = true
 	add_child(box)
 	bgm = BgmPlayer.create("")   # every frame the exe starts BGM_001 when none plays (state loop +0x78)
 	add_child(bgm)
@@ -107,9 +108,9 @@ func _pic(parent: Control, path: String, pos: Vector2, sz: Vector2) -> void:
 		return
 	var t := TextureRect.new()
 	t.texture = load(path)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE   # before size: else size is clamped to the texture's native size
 	t.position = pos
 	t.size = sz
-	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	parent.add_child(t)
 
 # Start or A on any pad (keyboard: Enter / Space / Z, our keys on the menu_ok action, and Start)

@@ -62,6 +62,15 @@ func _init() -> void:
 	th.check_eq("press at 0.6 s accepted: SE_SYS_OK1 then the box SE (0xdd, 0xe0), sprite hidden", [ts.pressed, SePlayer.played, ts.press_sprite.visible], [true, ["SE_SYS_OK1", "SE_SYS_POPUP"], false])
 	th.check_eq("Loading... box opening", [ts.box.text, ts.box.state], ["Loading...", NoticeBox.State.OPENING])
 	th.check_eq("remap hint hidden after the press", ts.remap_hint.visible, false)
+	# corner bats (PS3-title-flow-1) and text during the grow (PS3-title-flow-2)
+	var b := ts.box
+	th.check_eq("bats exist and play ui_guid00 boss_bat", [b.bat_ul != null and b.bat_dr != null, str(b.bat_ul.animation), b.bat_dr.sprite_frames.get_frame_count("a000")], [true, "a000", 4])
+	b.advance(1.0 / 24.0)   # half grown
+	var br := b.rect_now()
+	th.check_eq("bats sit on the corner points while growing", [b.p, b.bat_ul.position, b.bat_dr.position, b.corner_ul.position, b.corner_dr.position, b.bat_ul.visible], [0.5, br.position, br.end, br.position, br.end, true])
+	th.check_eq("bats are not faded by p and drawn after the corner of their point", [b.bat_ul.modulate.a, b.bat_ul.get_index() > b.corner_ul.get_index() and b.bat_ul.get_index() < b.corner_dr.get_index(), b.bat_dr.get_index() > b.corner_dr.get_index()], [1.0, true, true])
+	var top := 360.0 - 38.0 * 0.5
+	th.check("text at p 0.5: half as tall about the text top", is_equal_approx(b.text_baseline() - top, (360.0 + 0.35 * NoticeBox.DRAW_PX - top) * 0.5), str(b.text_baseline()))
 	ts.advance(0.1)
 	th.check_eq("box open after 1/12 s, size at least 506.67 x 189.33", [ts.box.is_open(), ts.box.box_size().x >= 506.66, ts.box.box_size().y >= 189.32], [true, true, true])
 	th.check_eq("box centred on (640, 360)", ts.box.rect_now().get_center(), Vector2(640, 360))
@@ -78,6 +87,11 @@ func _init() -> void:
 	th.check_eq("1.0 s of hand-over: music stopped, started once", [ts.bgm.cue_name, started_n], ["", 1])
 	th.check_eq("logo layout", [TitleScreen.LOGO_POS, TitleScreen.LOGO_SIZE], [Vector2(676, 346), Vector2(593.33, 224)])
 	th.check_eq("copyright layout", [TitleScreen.COPY_POS, TitleScreen.COPY_SIZE], [Vector2(759.33, 666.67), Vector2(430.67, 26.67)])
+	var pics := []
+	for c in ts.get_child(0).get_children():
+		if c is TextureRect:
+			pics.append([c.position.snapped(Vector2(0.1, 0.1)), c.size.snapped(Vector2(0.1, 0.1))])
+	th.check_eq("wall / logo / copyright nodes are drawn at the layout sizes, not native", pics, [[Vector2.ZERO, Vector2(1280, 720)], [Vector2(676, 346), Vector2(593.3, 224)], [Vector2(759.3, 666.7), Vector2(430.7, 26.7)]])
 	ts.queue_free()
 	# PRESS START inputs
 	var a := InputEventJoypadButton.new()

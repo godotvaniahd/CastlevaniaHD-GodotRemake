@@ -73,10 +73,10 @@ static func pen_anim(row: int, broken: bool) -> String:
 	return ANIM_PEN[0] if row < 2 else ANIM_PEN[1]
 
 # p_ui_menu0 sprite (corners, pens): scale 2/3, the frame origin offset from object.json applied per frame
-static func menu_sprite(anim: String) -> AnimatedSprite2D:
+static func menu_sprite(anim: String, dir := MENU_DIR) -> AnimatedSprite2D:
 	var s := AnimatedSprite2D.new()
-	s.sprite_frames = OpdLoader.load_object(MENU_DIR)
-	s.material = OpdLoader.make_material(MENU_DIR)
+	s.sprite_frames = OpdLoader.load_object(dir)
+	s.material = OpdLoader.make_material(dir)
 	s.centered = false
 	s.scale = Vector2(K, K)
 	s.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
