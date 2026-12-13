@@ -91,6 +91,9 @@ func _jukebox() -> void:
 	th.check_eq("after the fade: state 1 (no menu music)", s.preview_state, 1)
 	s.preview_tick(0.016)
 	th.check_eq("state 2: the preview plays BGM_2_1", [s.preview_state, s.preview.cue_name], [2, "BGM_2_1"])
+	th.check_eq("preview starts at the configured cue level", is_equal_approx(s.preview.volume_db, s.preview._level()), true)
+	s.preview_tick(0.25)
+	th.check_eq("playing preview holds its level", is_equal_approx(s.preview.volume_db, s.preview._level()), true)
 	th.check_eq("cursor on the playing song: Stop Music", s.play_label(), "Stop Music")
 	s.song_cur = 6
 	s.press_x()
@@ -98,6 +101,7 @@ func _jukebox() -> void:
 	s.preview_tick(0.5)
 	s.preview_tick(0.016)
 	th.check_eq("the new song plays", [s.preview_state, s.preview.cue_name], [2, "BGM_2_2"])
+	th.check_eq("switched preview starts at its own cue level", is_equal_approx(s.preview.volume_db, s.preview._level()), true)
 	s.choose_song()
 	th.check_eq("A: the hash goes into the slot, preview stops, mode 1", [MusicList.cue_of(sv.bgm_slot(1, 1)), s.preview_state, s.mode], ["BGM_2_2", 3, 1])
 	s.preview_tick(0.5)

@@ -55,7 +55,6 @@ const CHAPTERS := 32
 const VOICE_DELAY := 0.5                         # Voices sample (0x823f10c8 tail)
 # preview player (0x823f2998): 0 idle, 5 menu music fading, 1 loading, 2 playing, 3 stopping, 4 menu music restarting
 const MENU_FADE := 1.0                           # menu manager +0x538 = 1000 (INFERRED ms)
-const PREVIEW_IN := 0.5                          # 0x82591818(cue, 500) (INFERRED fade-in ms)
 const PREVIEW_OUT := 0.5                         # stop message 0xd with duration 500 (INFERRED about 0.5 s)
 const ROWS := [
 	{"id": "music", "text": "Music", "hint": "Adjust the music volume.", "track": -50},
@@ -432,17 +431,11 @@ func preview_tick(dt: float) -> void:   # 0x823f2998 per frame
 						m[0].stop()
 			if f >= 1.0 and not _menu_playing():
 				preview_state = 1
-		1:   # bank ready: the cue plays with a 0.5 s fade-in
-			var c := String(MusicList.entries()[preview_song].cue) if preview_song >= 0 and preview_song < MusicList.count() else ""
+		1:   # Xenon starts at the configured cue level set by play_named.
+			var c: String = String(MusicList.entries()[preview_song].cue) if preview_song >= 0 and preview_song < MusicList.count() else ""
 			preview.play_named(c)
-			_fade_t = 0.0
-			preview.volume_db = -80.0
 			preview_state = 2
 			_update_legend()
-		2:
-			if _fade_t < PREVIEW_IN:
-				_fade_t += dt
-				preview.volume_db = lerpf(-80.0, preview._level(), clampf(_fade_t / PREVIEW_IN, 0.0, 1.0))
 		3:   # the stop ramps 0.5 s; when the cue is gone: the next song, or the menu music back
 			_fade_t += dt
 			var lv := preview._level()
