@@ -27,6 +27,19 @@ func _init() -> void:
 	p.type = LobbyPopup.TYPE_GAUGE
 	th.check_eq("type 4: no input", [p.result_of("menu_ok"), p.result_of("menu_cancel")], [0, 0])
 	th.check_eq("texts", [GameText.get_text(16, 404), GameText.get_text(11, 21)], ["Create save data now?", "Saving…"])
+	th.check_eq("INK black", LobbyPopup.INK, Color(0, 0, 0))
+	if p.font != null:
+		p.type = LobbyPopup.TYPE_A
+		th.check_eq("message box 224 high with a button", p.msg_box().size.y, 224.0)
+		p.type = 0
+		var b := p.msg_box()
+		th.check_eq("type 0 box 272 high, centre y 560", [b.size.y, b.position.y + b.size.y * 0.5], [272.0, 560.0])
+		var one := p.layout("Hi", b, 1.5, true)
+		th.check_eq("one line at 1.5, centred on 560", [one.sc, absf(one.top + one.h * 0.5 - 560.0 * LobbyPopup.S) < 0.01], [1.5, true])
+		var many := p.layout("a\nb\nc\nd\ne", LobbyPopup.MSG_BOX, 1.5, true)
+		th.check_eq("too tall at 1.5 falls back to 1.0", many.sc, 1.0)
+		var btn := p.layout("a very long button text " .repeat(10), Rect2(640, 648, 1088, 48), 1.0, false)
+		th.check_eq("button text does not wrap", btn.lines.size(), 1)
 	p.queue_free()
 	# ---- not booted (tests, before Press Start): no popup, nothing written
 	var host := Control.new()

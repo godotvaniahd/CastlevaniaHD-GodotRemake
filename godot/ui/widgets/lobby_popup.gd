@@ -5,7 +5,7 @@
 #   frame 8 rotated -90 deg x 1.2143 at (776, 648), orange (255, 105, 0) bar x 2..value x 8.16, y -10..-1 from there, head = frame 12 at (776 + w, 640).
 # Button texts are centred in a box at y 648, 48 high (types 1 / 3: x 640, 1088 wide; type 2: Yes x 640, No x 1002.67, 725.33 wide each); the
 # glyph cell (48 px) sits 56 px left of the text. Input (result): nothing before the popup is 0.3 s old; type 1: A -> 1; type 2: A -> 1, B -> 2;
-# type 3: B -> 1; type 4: none. Ours: drawn at 720p (x 2/3); text colour INK (by eye, the card is parchment); the message box flag of
+# type 3: B -> 1; type 4: none. Ours: drawn at 720p (x 2/3); text colour INK (black, CONFIRMED); the message box flag of
 # 0x823dd720 (box from the caller vs the 992 x 224 default) is INFERRED = default.
 class_name LobbyPopup extends CanvasLayer
 signal answered(result: int)
@@ -31,7 +31,7 @@ const GAUGE_PER := 8.16                      # 0x821e02f4: px per value point (1
 const GAUGE_SCALE := 1.2142857               # 0x821e02fc
 const BAR_COLOR := Color8(255, 105, 0)       # bytes ff 69 00 ff (RGBA)
 const BASE_PX := 48                          # text px at scale 1.0, 1080p (the button box height) INFERRED
-const INK := Color(0.10, 0.07, 0.05)
+const INK := Color(0, 0, 0)                  # glyph vertex colour 0x000000ff (0x823dd720)
 var type := TYPE_A
 var text_id := 0                             # category << 16 | index
 var message := ""                            # used when text_id is 0
@@ -150,23 +150,37 @@ func _guid_frame(c: CanvasItem, i: int, at: Vector2, rot := 0.0, sc := 1.0) -> v
 
 var _target: CanvasItem = null
 # text centred in a 1080p box at text scale `sc` on _target; returns the drawn width (1080p)
-func _boxed(t: String, box: Rect2, sc: float) -> float:
+func _boxed(t: String, box: Rect2, sc: float, wrap := false) -> float:
 	if font == null:
 		return 0.0
-	var px := int(round(BASE_PX * sc * S))
-	var lines := _wrap(t, px, box.size.x * S)
-	var lh := font.get_height(px)
-	var h := lh * lines.size()
-	if h > box.size.y * S and sc > 1.0:   # 0x823dd720: too tall -> again at scale 1.0
-		return _boxed(t, box, 1.0)
-	var top := box.position.y * S + (box.size.y * S - h) * 0.5
+	var l := layout(t, box, sc, wrap)
+	var px: int = l.px
 	var wmax := 0.0
-	for k in lines.size():
-		var w := MenuList.text_width(font, lines[k], px)
+	for k in l.lines.size():
+		var w := MenuList.text_width(font, l.lines[k], px)
 		wmax = maxf(wmax, w)
 		var x := box.position.x * S + (box.size.x * S - w) * 0.5
-		MenuList.draw_text(_target, font, Vector2(x, top + lh * k + font.get_ascent(px)), lines[k], px, INK)
+		MenuList.draw_text(_target, font, Vector2(x, l.top + l.pitch * k + font.get_ascent(px)), l.lines[k], px, INK)
 	return wmax / S
+
+## The message box: 992 x 224, 272 high for a text-only popup (type 0) (1080p).
+func msg_box() -> Rect2:
+	var box := MSG_BOX
+	if type == 0:
+		box.size.y += BTN_H
+	return box
+
+## Lines, line pitch, top and px (720p) of a text in a 1080p box; only the message wraps (0x823dd720); too tall at 1.5 -> again at 1.0.
+func layout(t: String, box: Rect2, sc: float, wrap: bool) -> Dictionary:
+	var px := int(round(BASE_PX * sc * S))
+	var lines := _wrap(t, px, box.size.x * S) if wrap else PackedStringArray(t.split("\n"))
+	var pitch := font.get_height(px)
+	if sc > 1.0:
+		pitch -= 2.0 * sc * S   # pass 1 pitch = (H - 2 px 1080p) x scale; the retry uses H
+	var h := pitch * lines.size()
+	if h > box.size.y * S and wrap and sc > 1.0:   # the retry is never retried
+		return layout(t, box, 1.0, true)
+	return {"sc": sc, "px": px, "lines": lines, "pitch": pitch, "top": box.position.y * S + (box.size.y * S - h) * 0.5, "h": h}
 
 # a line wider than the box breaks at spaces (our own texts carry no line breaks; the exe's 16/xxx texts do) INFERRED
 func _wrap(t: String, px: int, w: float) -> PackedStringArray:
@@ -221,7 +235,7 @@ func _draw_msg() -> void:
 	if not shown:
 		return
 	_target = msg_layer
-	_boxed(text(), MSG_BOX, MSG_SCALE)
+	_boxed(text(), msg_box(), MSG_SCALE, true)
 
 func _draw_bats() -> void:
 	if not shown:
