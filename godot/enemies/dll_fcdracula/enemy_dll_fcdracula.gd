@@ -229,10 +229,10 @@ func _place_parts() -> void:
 		SpriteFlip.place(headspr, o, m, 0.0)
 		headspr.position += head_off
 
-func _boxes_of(s: AnimatedSprite2D, frames: SpriteFrames, anim: String, off := Vector2.ZERO) -> Array:
+func _boxes_of(s: AnimatedSprite2D, frames: SpriteFrames, anim: String, off := Vector2.ZERO, art_shift := Vector2.ZERO) -> Array:
 	var out := []
 	for b in HitCheck.frame_boxes(frames, anim, s.frame):
-		out.append(SpriteFlip.box(b, position + off, _mirror(), 0.0))
+		out.append(SpriteFlip.box(b, position + off, _mirror(), 0.0, art_shift))
 	return out
 
 # The host registers box 0 of ONE part (+0x4430, flags 0x40000009: hurt + contact, power ATK) and only while that part's machine reports `changed` (mode 2): form 1 = the head, form 2 = the
@@ -243,7 +243,7 @@ func boxes() -> Array:
 	if form == 1 and mach.head.changed:
 		return _boxes_of(headspr, _head_sf, "a000", head_off).slice(0, 1)
 	if form == 2 and mach.demon.changed:
-		return _boxes_of(spr, sf, spr.animation).slice(0, 1)
+		return _boxes_of(spr, sf, spr.animation, Vector2.ZERO, origin_shift).slice(0, 1)   # PS3-FcDracula-2: the part render offset (1, -15) of anim 7 also moves box 0
 	return []
 
 # ---- targets / direction ----

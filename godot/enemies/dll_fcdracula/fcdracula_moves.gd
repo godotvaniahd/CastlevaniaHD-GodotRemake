@@ -249,6 +249,7 @@ func _st_turn(dt: float) -> void:
 				own.position.y = own.bottom
 				own.vel = Vector2.ZERO
 				own._anim(8, 1.0)
+				SePlayer.play_cue("VX_EN_FC_DRACULA", own.position)   # PS3-FcDracula-3: the DLL sound vector +0xfc request at the landing; no-ops when the DLC voice stream is absent
 				own.timer = 0.0
 				own.phase = 5
 		5:

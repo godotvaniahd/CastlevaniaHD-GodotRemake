@@ -204,17 +204,26 @@ func _init() -> void:
 	var max_rise := 0.0
 	var y0: float = z.position.y
 	var xj0: float = z.position.x
+	var apex_box_dy := 0.0
+	var fall_box_dy := 99.0
+	SePlayer.played.clear()
 	for i in 600:
 		_step(z, 1)
 		if not z.running:
 			break
 		anims[String(z.spr.animation)] = true
+		if z.spr.animation == &"a007" and not z.boxes().is_empty():
+			apex_box_dy = z.boxes()[0].position.y - (z.position.y + float(HitCheck.frame_boxes(z.sf, "a007", z.spr.frame)[0].y))
+		elif z.phase == 4 and z.spr.animation == &"a010" and not z.boxes().is_empty():
+			fall_box_dy = z.boxes()[0].position.y - (z.position.y + float(HitCheck.frame_boxes(z.sf, "a010", z.spr.frame)[0].y))
 		if z.phase == 2 and launch == Vector2.ZERO:
 			launch = z.vel
 		max_rise = maxf(max_rise, y0 - z.position.y)
 	th.check("jump: launch vx +120 (facing right) vy -300", absf(launch.x - 120.0) < 0.5 and absf(launch.y + 300.0) < 0.5, str(launch))
 	th.check("jump: anims 6, 7, 10, 8, 5 play", anims.has("a006") and anims.has("a007") and anims.has("a010") and anims.has("a008") and z.spr.animation == &"a005", str(anims.keys()))
 	th.check("jump: rises, lands on the floor with an int x, moved forward, ends", max_rise > 20.0 and absf(z.position.y - z.bottom) <= 2.0 and z.position.x > xj0 and not z.running and z.vel == Vector2.ZERO, "rise %.1f y %.1f x %.1f" % [max_rise, z.position.y, z.position.x])
+	th.check("jump: box 0 is offset (0, -15) in anim 7 (PS3-FcDracula-2) and unshifted in the fall", absf(apex_box_dy + 15.0) < 0.01 and absf(fall_box_dy) < 0.01, "apex %s fall %s" % [apex_box_dy, fall_box_dy])
+	th.check("jump: landing queues VX_EN_FC_DRACULA at the boss (PS3-FcDracula-3)", SePlayer.played.count("VX_EN_FC_DRACULA") == 1 and (SePlayer.played_pos.back() as Vector2).distance_to(z.position) < 2.0, "%s %s" % [SePlayer.played, SePlayer.played_pos])
 	# spiral
 	z.pick_t = 999.0
 	var s0: int = z.shots.size()
