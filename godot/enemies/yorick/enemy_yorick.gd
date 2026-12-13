@@ -11,7 +11,7 @@ const S_HEADLESS := 6
 const S_DEAD := 7
 
 const WALK := 35.0                    # 0x821d8ecc
-const REACH := 12.0                   # at the skull when closer than 12 px (0x821bf80c, INFERRED as the pick-up distance)
+const REACH := 12.0                   # strict radius around part 0 + (0, 8)
 const NEAR := Vector2(200, 100)       # vt+0xb0 box (0x821d7aa4, 0x821c4464)
 const REPICK := 0.5                   # 0x82103838
 # Skull placement = sprite part 0 (0x822400e0 = the object position = OPD pivot (69, 77) of the body frames, 19 px above our feet anchor at
@@ -122,8 +122,8 @@ func _think(dt: float) -> void:
 		S_INIT:
 			state = S_WALK
 		S_WALK:
-			var to := skull.position - position
-			if absf(to.x) >= REACH:
+			var pickup: Vector2 = position + PART0 + Vector2(0, 8)
+			if skull.position.distance_squared_to(pickup) >= REACH * REACH:
 				_face(skull.position)
 				vel.x = facing * WALK
 				if spr.animation != &"a000":

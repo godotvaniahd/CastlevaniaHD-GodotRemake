@@ -19,6 +19,18 @@ func _init() -> void:
 	await physics_frame
 	await physics_frame
 	th.check("skull made at the spawn", y.skull != null and is_instance_valid(y.skull))
+	var initial_state: int = y.state
+	y.state = EnemyYorick.S_WALK
+	var spawn: Vector2 = y.skull.position
+	var pickup: Vector2 = y.position + EnemyYorick.PART0 + Vector2(0, 8)
+	for offset: Vector2 in [Vector2(0, -13), Vector2(0, 12), Vector2(9, 8)]:
+		y.skull.position = pickup + offset
+		y._think(0.0)
+		th.check_eq("skull outside strict radius " + str(offset), [y.state, absf(y.vel.x)], [EnemyYorick.S_WALK, EnemyYorick.WALK])
+	y.state = initial_state
+	y.vel.x = 0.0
+	y.skull.position = spawn
+	y.facing = 1
 	var tossed := false
 	var max_x := 0.0
 	var walked := false
