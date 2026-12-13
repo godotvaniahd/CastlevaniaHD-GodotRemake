@@ -44,7 +44,7 @@ const COLOURS := 8   # the character select cycles 0..7 (0x82411980)
 @export var spin_jump_attack := false        # the double-jump anim 0x20 deals damage through OPD box 1 (Fuma, vt+0x3e4 filter)
 @export var dive_kick := true   # DLL vt+0x258 ("kick allowed", asked by the dive-kick request): Soma 0x830acc10 returns 1; Charlotte 0x831c5560 returns 0 (CHARLOTTE.md 4)
 @export var slide_se2 := false   # DLL vt+0x248 returns 1: the slide Enter pushes SE 5 SE_PL_SLIDE2 instead of 4 (Soma 0x830acd18, Charlotte 0x831c7cc8) and the host lets Persephone's vacuum catch the player (0x8244b018 -> hit type 0xd = state 0x1d, not built). Charlotte 0x831c5118 = 1; Soma / Jonathan 0
-@export var dive_kick_voice := 0   # DLL vt+0x47c: voice variant the dive-kick Enter writes (0 = none): Soma 0x830a15d0 / Jonathan 0x831317d8 return 3, Julius 0x832e16d8 4, Richter 0x83376e38 0; the other characters not read yet (roadmap M2/23)
+@export var dive_kick_voice: int = 0   # Soma, Jonathan and Alucard use 3, Julius uses 4, every other DLL (including Fuma) returns 0.
 @export var look_up_voice_time := 1.5   # state 0x21 (Up held in idle): voice variant 0xe PROVOC once after this many seconds in the state (shared helper 0x830a9a38 writes 1.5 to +0x14, Update 0x830a9ae0); Charlotte's Enter 0x831c2548 overwrites it with 5.65
 @export var personal_skill_cost := 0.0      # MP paid by the RB personal skill (obj+0x2fc): always the host table value for the (kind, id) the DLL set (host init 0x82445d78 -> 0x823ca298; kind 0 -> 0): Alucard Mist 15 (row 0 o08), Charlotte Bound Spells 10 (row 1), Maria and the rest 0
 

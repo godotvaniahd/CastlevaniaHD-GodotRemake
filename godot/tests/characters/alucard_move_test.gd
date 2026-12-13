@@ -13,6 +13,8 @@ func _init() -> void:
 	for tx in h.w:
 		h.data[((FLOOR >> 4) * h.w + tx) * 2 + 1] = 3   # solid floor row
 	var d: CharacterDef = load("res://characters/alucard/alucard.tres")
+	th.check_eq("Alucard dive kick voice", d.dive_kick_voice, 3)
+	th.check_eq("Fuma dive kick is silent", CharacterRegistry.kit(11).player_def().dive_kick_voice, 0)
 	p = Player.new()
 	p.def = d
 	p.hit = h

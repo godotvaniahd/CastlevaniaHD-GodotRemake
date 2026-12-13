@@ -65,8 +65,8 @@ func hand() -> Vector2:
 	var h: Vector2 = KINDS[stroke][1]
 	return Vector2(h.x * player.facing, h.y)
 
-## Start: the rope lies straight out from the hand at the start angle (0 = forward, MEASURED for Jonathan; the angle rotation is INFERRED from the effect
-## params); the limp re-lay hangs it straight down.
+## Start: the rope lies straight out from the hand at the start angle (0 = forward, MEASURED for Jonathan; effect 10 Start 0x824655a0
+## places link i at i * length * (cos a, sin a)). The limp re-lay hangs it straight down.
 func _lay_rope(start := false) -> void:
 	pos.clear()
 	vel.clear()

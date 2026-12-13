@@ -23,4 +23,5 @@ con = 5.0
 mnd = 5.0
 lck = 4.0
 slot_bits = 20479
+dive_kick_voice = 3
 personal_skill_cost = 15.0

@@ -117,7 +117,7 @@ func begin(m: Vector2) -> void:
 	mag = m
 	var c := p.position + Vector2(0.0, -20.5)   # rect (-4, -40, 4, -1) centre
 	var d := c - m
-	angle = atan2(d.x, d.y)   # 0 = straight below the magnet (INFERRED argument order of 0x832f0540, matches the sin / cos placement)
+	angle = atan2(d.x, d.y)   # 0 = straight below the magnet (confirmed CRT atan2(y, x) 0x832f0540, Enter 0x832e2c20 passes dx, dy)
 	w = 0.0
 	radius = clampf(d.length(), R_MIN, R_MAX)
 	phase = Phase.SWING
@@ -208,8 +208,8 @@ func _swing(dt: float) -> bool:
 		_launch()
 	return true
 
-## Feet on the circle: x = magnet + sin(a) r, y = magnet + cos(a) r + 40; the body is rotated by 2/3 of the angle around the hand point (pivot and sign INFERRED:
-## the head leans toward the magnet).
+## Feet on the circle: x = magnet + sin(a) r, y = magnet + cos(a) r + 40; the body is rotated by 2/3 of the angle around the hand point (host 0x82449c30 / 0x8244a350).
+## Positive angles rotate counter-clockwise (confirmed by 0x824476b8).
 func _place() -> void:
 	var p := player
 	var pos := mag + Vector2(sin(angle), cos(angle)) * radius + Vector2(0.0, TOP)
