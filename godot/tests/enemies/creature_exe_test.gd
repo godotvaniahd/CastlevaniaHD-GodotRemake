@@ -94,6 +94,32 @@ func _ps3_effects(m: EnemyCreature) -> void:
 	for c in cs:
 		c.free()
 
+
+# PS3-frank-1: across rooms the notice needs the target within 256 px of the body part and a clear line from the aim point (feet - 48)
+func _ps3_notice(m: EnemyCreature, target: Node2D) -> void:
+	var was := [m.position, target.position, m.hit, m.room_at]
+	m.position = Vector2(496, FLOOR)
+	target.position = Vector2(296, FLOOR)
+	m.room_at = func(p: Vector2) -> int: return 0 if p.x < 400.0 else 1
+	var wall := StageHit.new()
+	wall.w = 60
+	wall.h = 40
+	wall.data.resize(wall.w * wall.h * 2)
+	for ty in wall.h:
+		wall.data[(ty * wall.w + 25) * 2 + 1] = 3
+	m.hit = wall
+	m.noticed = false
+	th.check("PS3-frank-1: player 200 px away in another room behind a wall stays unnoticed", not m._notice() and not m.noticed)
+	wall.data.fill(0)
+	th.check("PS3-frank-1: with a clear line he is noticed", m._notice() and m.noticed)
+	m.noticed = false
+	target.position.x = 196.0
+	th.check("PS3-frank-1: clear line but 300 px away: unnoticed", not m._notice())
+	m.position = was[0]
+	target.position = was[1]
+	m.hit = was[2]
+	m.room_at = was[3]
+
 func _init() -> void:
 	SePlayer.enabled = false
 	var target := Node2D.new()
@@ -151,6 +177,13 @@ func _init() -> void:
 	th.check("no slam square from 1.1 s", m.slam_rect().size == Vector2.ZERO)
 	m._go(EnemyCreature.S_IDLE)
 	_ps3_effects(m)
+	_ps3_notice(m, target)
+	# PS3-frank-2: the by-name voice cues at the jump entry and the death entry
+	SePlayer.played.clear()
+	m._go(EnemyCreature.S_JUMP)
+	m._think(0.016)
+	th.check("PS3-frank-2: jump entry plays VX_FRANKEN_ATK", SePlayer.played.count("VX_FRANKEN_ATK") == 1, str(SePlayer.played))
+	m._go(EnemyCreature.S_IDLE)
 	# Death effects: chunk pieces (P_FRANK anim 0xb) + impact burst (sparks + smoke); every effect frees itself.
 	m.kill()
 	var fx_seen := false
@@ -168,6 +201,7 @@ func _init() -> void:
 		if m.removed and m.fx_n >= 1:
 			break
 	th.check("death: chunk pieces + impact burst spawn", fx_seen and m.fx_n >= 1, "fx_n=%d removed=%s" % [m.fx_n, str(m.removed)])
+	th.check("PS3-frank-2: death entry plays VX_FRANKEN_OUT once", SePlayer.played.count("VX_FRANKEN_OUT") == 1, str(SePlayer.played))
 	# Death pieces (0x8231a520, table 0x82903a08): 14 parts of frame 95; part 0 = spin -90 deg/s, angle 80 deg, 130 px/s (facing -1:
 	# vx = cos 80 x 130 x -1, vy = -sin 80 x 130 (+ one frame of gravity 250), Godot spin = +90 deg x -1).
 	var want_v := Vector2(cos(deg_to_rad(80.0)) * 130.0 * -1.0, -sin(deg_to_rad(80.0)) * 130.0)

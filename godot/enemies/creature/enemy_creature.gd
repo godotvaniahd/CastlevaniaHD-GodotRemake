@@ -335,7 +335,7 @@ func _think(dt: float) -> void:
 		S_JUMP:
 			if first:
 				play(3, false)
-				# voice cue VX_FRANKEN_ATK (0x825993b0 by name, not in the SE id table): not played (GAP)
+				SePlayer.play_cue("VX_FRANKEN_ATK", position)   # PS3-frank-2: by name (0x825993b0), not in the SE id table
 				vel.x = 0.0   # 0x823196f8: vx = 0, vy untouched
 			if t >= JUMP_T:
 				vel = Vector2((land_at.x - position.x) * JUMP_VX_K, -JUMP_VY)
@@ -354,6 +354,7 @@ func _think(dt: float) -> void:
 		S_DEATH:
 			if first:
 				play(10, false)
+				SePlayer.play_cue("VX_FRANKEN_OUT", position)   # 0x82319f50: by name (0x821e4098)
 				vel = Vector2.ZERO
 				exe_terrain.gravity_on = true   # 0x82319ff4
 				_end_trail()
@@ -682,9 +683,17 @@ func _notice() -> bool:
 		return false
 	if room_at.is_valid() and room_at.call(position + Vector2(0, -40)) == room_at.call(target.position):
 		noticed = true
-	elif position.distance_to(target.position) < NOTICE:
-		noticed = true   # the clear-line test 0x823c37d0 is not built (INFERRED: distance only)
+	elif _sees_target():
+		noticed = true
 	return noticed
+
+# 0x82316e80 + 0x8231a8d8 (PS3-frank-1): across rooms, the body part within 256 px of the target point +0x60 and a clear mode-3 line probe
+# 0x823c37d0 from the own aim point +0xf37c to that point.
+func _sees_target() -> bool:
+	var tp := _tp()
+	if (position + BODY_POINT).distance_to(tp) >= NOTICE:
+		return false
+	return hit == null or not hit.ray_hit(aim_point(), tp, 3)
 
 func path_ok(side: float) -> bool:   # 0x8231acd8: 64 px ahead (side x facing) not solid, floor below it
 	if not is_solid.is_valid():
