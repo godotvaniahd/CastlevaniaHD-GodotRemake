@@ -100,16 +100,22 @@ func _init() -> void:
 	save.set_count(2162, 9)
 	var d9 := 9.0 + (72.0 - 9.0) * 0.125 * 8.0
 	th.check_eq("Blue Splash level 9 damage: type 8", snappedf(spells.spell_damage(2162), 0.001), snappedf(d9 + (d9 / 64.0 + 0.25) * 8.0, 0.001))
+	SePlayer.played.clear()
 	th.check_eq("B cast accepted, 8 MP paid, pose OPD 23, pushed at the Enter", [spells.request(YokoSpells.SLOT_B), p.mp, spells.cast_opd, spells.shots.size()], [true, 92.0, 23, 1])
+	th.check_eq("PS3-characters-1: Holy Flames cast voice (row 0)", SePlayer.played.count("VX_YOK_WAZA11"), 1)
 	th.check_eq("Holy Flames re-hit from o28 (10 frames)", snappedf(YokoSpells.rehit_of(2161), 0.0001), snappedf(10.0 / 59.94, 0.0001))
 	_clear_shots()
 	await _settle()
 	p.mp = 100.0
+	SePlayer.played.clear()
 	th.check_eq("Down+B Blue Splash: 12 MP, pose OPD 24", [spells.request(YokoSpells.SLOT_DOWN), p.mp, spells.cast_opd], [true, 88.0, 24])
+	th.check_eq("PS3-characters-1: Blue Splash cast voice (row 1)", SePlayer.played.count("VX_YOK_WAZA12"), 1)
 	_clear_shots()
 	await _settle()
 	p.mp = 100.0
+	SePlayer.played.clear()
 	th.check_eq("Up+B Holy Lightning: 15 MP, pose OPD 25", [spells.request(YokoSpells.SLOT_UP), p.mp, spells.cast_opd], [true, 85.0, 25])
+	th.check_eq("PS3-characters-1: Holy Lightning cast voice (row 2)", SePlayer.played.count("VX_YOK_WAZA13"), 1)
 	_clear_shots()
 	await _settle()
 	# --- spirit objects (YOKO.md 3a)

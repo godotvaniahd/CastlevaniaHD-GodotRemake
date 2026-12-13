@@ -9,6 +9,8 @@ const SPIRIT_BASE := 2161             # global id of spirit row 0 (kind 10, INFE
 const ROWS := 3
 ## Spirit row -> cast anim (DLL ids; the Enters 0x834012c8 / 0x83401518 pick by obj+0x138, other rows 0xef).
 const ANIMS := [0xef, 0xde, 0xdf]
+## Spirit row -> cast voice variant (vt+0x45c(7, row) 0x83401280, no chance roll): VX_YOK_WAZA11 / 12 / 13.
+const CAST_VOICE := [0x1e, 0x1f, 0x20]
 
 static var _rows: Array = []
 
@@ -84,9 +86,14 @@ func _request(dir: int) -> bool:
 	player.spend_mp(cost)
 	_start_cast()
 	_resolve_anim(ANIMS[r])   # all three spirits can be cast in the air (YOKO.md 3)
+	_voice(CAST_VOICE[r])
 	cast_pending = {"id": id, "slot": slot}
 	_push()   # pushed at the Enter (queue entry at once, YOKO.md 3)
 	return true
+
+func _voice(variant: int) -> void:   # not for a skeleton player (co-op stand-in)
+	if not SkeletonForm.is_skeleton(player):
+		SePlayer.voice(variant, player.position, player)
 
 func _resolve_anim(aid: int) -> void:
 	cast_opd = maxi(def.opd_of(aid), 0) if def != null else 23
