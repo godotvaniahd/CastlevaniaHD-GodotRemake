@@ -43,7 +43,7 @@ const SEL_DATA := {
 	9: {"f10": -22, "idle": 0, "sel": 38, "voice": "MAR", "bio": 8}, 10: {"f10": 1, "idle": 0, "sel": 0, "voice": "", "bio": -1},
 	11: {"f10": 1, "idle": 1, "sel": 0, "voice": "", "bio": -1},
 }
-const SELECT_UI := "res://assets/ui/opd_menu/p_ui_select0"   # anims 0 / 1 = A / B glyph, 4 = frame waku0, 5 / 6 = arrows
+const SELECT_UI := "res://assets/ui/opd_menu/p_ui_select0"   # anims 4 = frame waku0, 5 / 6 = arrows
 const ARRAB: String = MenuWidgetTable.FONT[1]
 const SE_COLOUR_MOVE := 2    # SE_SYS_CURSOL
 const SE_COLOUR_OK := 8      # SE_SYS_OK2
@@ -76,7 +76,6 @@ const POPUP_RECT := Rect2(423.33, 275.33, 744, 276)   # col_card banner (1120 x 
 # scrollbar, down arrow; right page = ui_charaF_R0 corners + chara_SELNN art of the cursor row; A OK, B Back on the left page, Y Next on the right.
 const CHARS_LIST := Vector2(320, 210)
 const CHARS_ROW_H := 122.0
-const GLYPH_SCALE := 2.0 / 3.0   # popup A / B glyph frames drawn at their own 24 px size x 2/3 (f1 = 1.1 of the draw helper is not a scale)
 const CHARS_PIC_L := Vector2(309.33, 96.0)
 const CHARS_PIC_R := Vector2(778.67, 162.67)
 const SEL_ART := "chara_SEL%02d"   # NN = character id - 1
@@ -100,7 +99,6 @@ var rt_test := -1   # tests: 1 = RT held, 0 = not held, -1 = read the pad
 var sel_sprite: AnimatedSprite2D = null   # the chosen colour sprite while its select anim plays
 var waku: AnimatedSprite2D = null
 var arrows: Array = [null, null]
-var glyphs: Array = [null, null]
 var bio_char := 1
 var _prev_mode := Mode.LOBBY   # mode we came from: the lobby start row follows it (exe 0x8243ce40; MN-solo-lobby-3)
 const BASE_TO_CENTER := 13.3   # MenuList baseline = row centre + 0.35 x 38
@@ -547,12 +545,17 @@ func _make_swatches() -> void:
 		sp.position = Vector2(_swatch_x(k), swatch_feet_y(color_char))
 		root.add_child(sp)
 		swatches.append(sp)
-	# frame (anim 4 waku0) and arrows (5 yaji_left, 6 yaji_right) of p_ui_select0 on the cursor swatch, A / B glyphs (anims 0 / 1, own 24 px frame x 2/3 = 16 px) in the banner
+	# frame (anim 4 waku0) and arrows (5 yaji_left, 6 yaji_right) of p_ui_select0 on the cursor swatch (the A / B glyphs are ranktex cells, see popup_glyph_cells)
 	waku = _opd_sprite("a004", Vector2.ZERO, 1.0)
 	arrows = [_opd_sprite("a005", Vector2.ZERO, 1.0), _opd_sprite("a006", Vector2.ZERO, 1.0)]
-	var o := POPUP_RECT.position
-	glyphs = [_opd_sprite("a000", o + Vector2(198.67, 186.67), GLYPH_SCALE), _opd_sprite("a001", o + Vector2(424.67, 186.67), GLYPH_SCALE)]
 	_place_frame()
+
+# the colour popup's A / B cells as {action, rect}: ranktex_0 cells at their own 32 px (720p), popup origin + (198.67, 186.67) / (424.67, 186.67) (PS3-select-character-1)
+func popup_glyph_cells() -> Array:
+	if not popup_open:
+		return []
+	var o := POPUP_RECT.position
+	return [{"action": &"menu_ok", "rect": Rect2(o + Vector2(198.67, 186.67), Vector2(32, 32))}, {"action": &"menu_cancel", "rect": Rect2(o + Vector2(424.67, 186.67), Vector2(32, 32))}]
 
 # animation "aNNN" of a sprite set for the exe anim number n (a000 when the set has no such animation: numbering of the other characters' sets not verified)
 func _anim_of(sf: SpriteFrames, n: int) -> String:
@@ -595,12 +598,11 @@ func _free_swatches() -> void:
 	for sp in swatches:
 		sp.queue_free()
 	swatches.clear()
-	for n in [waku, arrows[0], arrows[1], glyphs[0], glyphs[1]]:
+	for n in [waku, arrows[0], arrows[1]]:
 		if n != null:
 			n.queue_free()
 	waku = null
 	arrows = [null, null]
-	glyphs = [null, null]
 	sel_sprite = null
 
 func _close_color() -> void:
@@ -757,6 +759,10 @@ func difficulty_cells() -> Array:
 		return []
 	return LB_RB_CELLS.map(func(c): return {"action": c[0], "rect": Rect2(c[1], LB_RB_SIZE)})
 
+func _draw_popup_glyphs() -> void:
+	for c in popup_glyph_cells():
+		ButtonPrompts.draw_glyph(left, c.action, c.rect)
+
 func _draw_difficulty_cells() -> void:
 	for c in difficulty_cells():   # draw_glyph takes the 48 px cell square (32 px) and centres the wider cell in it
 		ButtonPrompts.draw_glyph(left, c.action, Rect2((c.rect as Rect2).get_center() - Vector2(16, 16), Vector2(32, 32)))
@@ -830,6 +836,7 @@ func _draw_left() -> void:
 		MenuList.draw_text(left, af, o + Vector2(360, 35.33), "Choose a character color.", 32, INK, Vector2.ONE, 0.0, true)
 		MenuList.draw_text(left, af, o + Vector2(234.67, 211.33), "OK", 32, INK)
 		MenuList.draw_text(left, af, o + Vector2(460.67, 211.33), "Back", 32, INK)
+		_draw_popup_glyphs()
 
 # Biography page: name (arrab 38.4 px centred at (520, 146.67)), biography text (arrab 32 px from (353.33, 393.33), line pitch 30)
 func _draw_bio(c: Control, f: Font) -> void:

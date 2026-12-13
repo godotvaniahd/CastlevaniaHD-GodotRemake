@@ -97,7 +97,17 @@ func _init() -> void:
 	th.check_near("Soma feet y", SoloLobby.swatch_feet_y(1), 414.67, 0.05)
 	th.check_near("Alucard feet y", SoloLobby.swatch_feet_y(2), 381.33, 0.05)
 	th.check_eq("8 swatches at scale 1.333", [lob.swatches.size(), lob.swatches[0].scale.x > 1.33 and lob.swatches[0].scale.x < 1.34], [8, true])
-	th.check_near("popup A glyph drawn at own size x 2/3 (MN-select-character-4, f1 not a scale)", lob.glyphs[0].scale.x, 2.0 / 3.0, 0.05)
+	var cells: Array = lob.popup_glyph_cells()   # PS3-select-character-1: ranktex A / B cells at 32 px, popup origin + (198.67 / 424.67, 186.67)
+	th.check_eq("popup A / B cells", [cells[0].action, cells[1].action], [&"menu_ok", &"menu_cancel"])
+	th.check_near("popup A cell x", cells[0].rect.position.x, 622.0, 0.01)
+	th.check_near("popup A cell y", cells[0].rect.position.y, 462.0, 0.01)
+	th.check_near("popup B cell x", cells[1].rect.position.x, 848.0, 0.01)
+	th.check_eq("popup cells 32 px", [cells[0].rect.size, cells[1].rect.size], [Vector2(32, 32), Vector2(32, 32)])
+	var old_glyph := false
+	for ch in lob.root.get_children():
+		if ch is AnimatedSprite2D and (ch.position.is_equal_approx(cells[0].rect.position) or ch.position.is_equal_approx(cells[1].rect.position)):
+			old_glyph = true
+	th.check_eq("no a000 / a001 glyph node", old_glyph, false)
 	th.check_near("swatch 3 x", lob.swatches[3].position.x, 502.0 + 240.0, 0.05)
 	th.check_near("swatch y", lob.swatches[0].position.y, 414.67, 0.05)
 	th.check_eq("frame + arrows exist", [lob.waku != null, lob.arrows[0] != null, lob.arrows[1] != null], [true, true, true])
