@@ -7,16 +7,16 @@ var own: EnemyGergoth
 func _init(o: EnemyGergoth) -> void:
 	own = o
 
-# 0x8229a6a8 / 0x8229a9f8: joint 6 (leg A) and 14 (leg B) show OPD frame 0x3d / 0x3e instead of their foot sprite, 8 pieces of that frame fly off, cue
-# SE_EN_YOROI_SMALL_OUT. Debris launch values INFERRED (GergothLegDebris).
+## Each leg sheds eight pieces and requests its own break sound at the joint.
+## Sound requests are independent of debris texture availability.
 func _leggings_off() -> void:
 	if own.jp == null:
 		return
 	own.jp.frame_override = {6: 0x3d, 14: 0x3e}
-	for j in [6, 14]:   # the Draw slot draws the parts [1] / [2] after the skeleton (on top of every joint sprite)
+	for j: int in [6, 14]:   # draw both parts above the skeleton
 		own.jp.sprites[j].z_index = 1
+		SePlayer.play_cue("SE_EN_YOROI_SMALL_OUT", own.position + own.jp.joint_pos(j))
 	own.jp._draw_sprites()
-	SePlayer.play_cue("SE_EN_YOROI_SMALL_OUT", own.position)
 	var parent := own.get_parent()
 	if parent == null:
 		return

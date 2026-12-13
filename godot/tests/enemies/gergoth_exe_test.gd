@@ -241,9 +241,16 @@ func _init() -> void:
 	th.check("turn: the root jumps 78 px along the old facing at the flip (the logged anchor swap)", absf(u.position.x - (ux0 + 78.0)) < 0.5, "dx %.1f" % (u.position.x - ux0))
 
 	# Leggings off: the feet become OPD frames 0x3d / 0x3e and 8 pieces of each fly off.
-	var w := _make(target, 3300.0)
+	var w: EnemyGergoth = _make(target, 3300.0)
 	_run(w, 2)
+	var leg_positions: Array[Vector2] = [w.position + w.jp.joint_pos(6), w.position + w.jp.joint_pos(14)]
+	SePlayer.played.clear()
+	SePlayer.played_pos.clear()
 	w._break_legs()
+	th.check_eq("leggings off: one sound request per leg", SePlayer.played, ["SE_EN_YOROI_SMALL_OUT", "SE_EN_YOROI_SMALL_OUT"])
+	th.check_eq("leggings off: sound follows joints 6 and 14", SePlayer.played_pos, leg_positions)
+	w._break_legs()
+	th.check_eq("broken legs cannot replay the sound", SePlayer.played.size(), 2)
 	th.check("leggings off: joint 6 -> frame 0x3d, joint 14 -> 0x3e, two debris groups of 8", w.jp.frame_override.get(6) == 0x3d and w.jp.frame_override.get(14) == 0x3e and w.leg_debris == 2)
 	var gd := 0
 	for ch in root.get_children():
