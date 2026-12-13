@@ -359,9 +359,17 @@ func _holy(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	th.check("Holy Cross: the blast beams hit with the union power and flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(0, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(0), "%d hits" % e.hits)
 	th.check("Holy Cross: the 6 beams share one re-hit list (<= 2 hits over ~1.67 s)", e.hits <= int(UnionHolyCross.BLAST / UnionTable.rehit(0)) + 1, "%d hits" % e.hits)
 	th.check("Holy Cross: ends by its own clock (4.0 + 1.667 s), not o1a 4.0 s", u.dead and absf(frames * DT - (UnionHolyCross.CHARGE + UnionHolyCross.BLAST)) < 0.1, "%.3f s" % (frames * DT))
-	th.check("Holy Cross: object freed", u.is_queued_for_deletion())
+	# PS3-holy-cross-4: the orbs outlive the removed parent, shrink 1-(3t')^2 over 1/3 s, then free themselves
+	th.check("Holy Cross: parent removed -> orbs not freed yet, shrink starts at full scale", not u.is_queued_for_deletion() and u.orb_shrink == 0.0 and UnionHolyCross.orb_scale(5.0, u.orb_shrink) == 1.0)
+	for _i in 10:
+		u.step(DT)   # 0.167 s into the shrink
+	th.check("Holy Cross: shrink ramp 1-(3t')^2 (0.75 at 1/6 s)", absf(UnionHolyCross.orb_scale(5.0, u.orb_shrink) - (1.0 - pow(3.0 * u.orb_shrink, 2.0))) < 1e-6 and u.orb_shrink > 0.16 and not u.is_queued_for_deletion())
+	for _i in 11:
+		u.step(DT)
+	th.check("Holy Cross: orbs self-remove after 1/3 s of shrink", u.is_queued_for_deletion())
 	# released orbs register their own attack quad while scale +0x18c >= 0.2 (0x82526e30, PS3-holy-cross-2)
-	th.check("Holy Cross: orb scale min(1,(3t)^2) then shrink; live from 0.149 s", UnionHolyCross.orb_scale(0.149) < 0.2 and UnionHolyCross.orb_scale(0.15) >= 0.2 and UnionHolyCross.orb_scale(0.4) == 1.0 and UnionHolyCross.orb_scale(0.9) == 0.0)
+	th.check("Holy Cross: orb scale (3t)^2 grows to 1 at 1/3 s and holds; parent-removal shrink 1-(3t')^2 to 0 at 1/3 s (PS3-holy-cross-4)", UnionHolyCross.orb_scale(0.149) < 0.2 and UnionHolyCross.orb_scale(0.15) >= 0.2 and UnionHolyCross.orb_scale(0.34) == 1.0 and UnionHolyCross.orb_scale(0.9) == 1.0 and UnionHolyCross.orb_scale(0.9, 0.34) == 0.0 and absf(UnionHolyCross.orb_scale(0.9, 0.1) - 0.91) < 1e-6)
+	th.check("Holy Cross: emit point is 60 px DOWN (+y), x 0 (PS3-holy-cross-3)", u.emit == Vector2(0.0, 60.0))
 	var u3 := UnionObject.make(UnionTable.HOLY_CROSS) as UnionHolyCross
 	u3.setup(a, null, UnionTable.HOLY_CROSS, 0)
 	lvl.add_child(u3)
@@ -375,8 +383,13 @@ func _holy(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	var oc: Vector2 = u3.position + u3._orb_pos(u3.orbs[0])
 	th.check("Holy Cross: orb quad = x +-30, y -115..+15 about the orb", oq.pts[0].is_equal_approx(oc + Vector2(-30, -115)) and oq.pts[2].is_equal_approx(oc + Vector2(30, 15)))
 	for _i in 70:
-		u3.step(DT)   # 0.87 s after release: shrunk below 0.2 -> only the newer orb(s) remain
-	th.check("Holy Cross: an absorbed orb's quad ends when its scale falls below 0.2", u3.orbs[0].age > 0.85 and UnionHolyCross.orb_scale(u3.orbs[0].age) < 0.2)
+		u3.step(DT)   # 0.87 s after release: still full scale (no per-orb absorb timer)
+	th.check("Holy Cross: a released orb stays at full scale 0.87 s after release", u3.orbs[0].age > 0.85 and UnionHolyCross.orb_scale(u3.orbs[0].age, u3.orb_shrink) == 1.0)
+	u3.finish()
+	th.check("Holy Cross: orb quad still live right after parent removal", u3.regions().size() >= 1)
+	for _i in 18:
+		u3.step(DT)   # 0.3 s of shrink: scale 0.19 < 0.2
+	th.check("Holy Cross: an orb's quad ends once its scale falls below 0.2 after parent removal", u3.regions().is_empty())
 	u3.queue_free()
 	# host release (+0x16d = 1 via 0x824ce540 / vt+0x5c 0x8249c260): request_release() during charge blasts on the next step
 	SePlayer.played.clear()

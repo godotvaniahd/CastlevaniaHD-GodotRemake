@@ -12,7 +12,8 @@ const BLAST := 1.0 / 0.6              # 1 / DAT_821c5144 (0.6): phase 3 ends at 
 const ORBS := 8                       # Init 0x82524208: 8 orb handle slots +0x2d4
 const ORB_RELEASE := 0.5              # DAT_82103838: an orb is released every 0.5 s in phase 2
 const BEAMS := 6                      # ctor: 6 beam slots +0x170 (0x30 B each)
-const RISE := 60.0                    # _UNK_821f89a0: phase-0 one-time lift of the emit point (sign INFERRED up)
+const RISE := 60.0                    # _UNK_821f89a0: phase-0 one-time shift of the emit point, +y = DOWN 60 px (CONFIRMED, PS3-holy-cross-3)
+const ORB_RAMP := 1.0 / 3.0           # grow (3 t)^2 and shrink 1 - (3 t')^2 both span 1/3 s (0x82526760 state 2)
 const SE_CHARGE := 0x183              # phase 0
 const SE_BLAST := 0xbe                # phase 2 -> 3
 const SE_ORB := 0x1f                  # 0x82526760: each orb every 50 frames while active
@@ -45,12 +46,13 @@ var pulse_acc := 0.0
 var orb_se_acc := 0.0
 var release_requested := false        # +0x16d: set to 1 by host release / finish (0x824ce540, vt+0x5c 0x8249c260), never on an enemy hit
 var _flash := 0.0                     # pulse flash decay
+var orb_shrink := -1.0                # time since the parent was removed (orb dtor flag +0x19b); < 0 = parent alive
 
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
 	super.setup(p_owner, p_partner, p_index, p_param, hard)
 	if owner_player != null:   # host passes the body centre 0x82448730, not the feet
 		position = _spawn_point()
-	emit = Vector2(0.0, -RISE)   # phase-0 lift (+0x30 += 60; INFERRED up in Godot y-down)
+	emit = Vector2(0.0, RISE)   # phase-0 shift (+0x30 += 60, y-down: 60 px DOWN)
 	for i in ORBS:
 		orbs.append({"ang": TAU * float(i) / float(ORBS), "t": 0.0, "age": 0.0, "rel": false})
 
@@ -61,26 +63,26 @@ func _ready() -> void:
 
 ## World hit shapes: the 6 beam quads from the emit point (base 0x824844b8 walks these against the owner's targets with the shared key 0x20).
 func regions() -> Array:
-	if phase == 2 or reach <= 0.0:
-		return []
 	var out := []
 	var o := position + emit
-	for a in ANGLES:
-		var d := Vector2(cos(a), sin(a))
-		var n := Vector2(-d.y, d.x) * BEAM_HALF
-		var e := o + d * reach
-		out.append(HitQuad.new(PackedVector2Array([o + n, e + n, e - n, o - n])))
-	if phase == 0:
-		for orb in orbs:
-			if orb.rel and orb_scale(orb.age) >= ORB_HIT_SCALE:
-				out.append(_orb_quad(position + _orb_pos(orb)))
+	if phase < 2 and reach > 0.0:
+		for a in ANGLES:
+			var d := Vector2(cos(a), sin(a))
+			var n := Vector2(-d.y, d.x) * BEAM_HALF
+			var e := o + d * reach
+			out.append(HitQuad.new(PackedVector2Array([o + n, e + n, e - n, o - n])))
+	for orb in orbs:   # the orbs are their own objects: they keep their quad until their scale falls below 0.2
+		if orb.rel and orb_scale(orb.age, orb_shrink) >= ORB_HIT_SCALE:
+			out.append(_orb_quad(position + _orb_pos(orb)))
 	return out
 
-## Orb scale +0x18c (0x82526760 state 2): grows min(1, (3 t)^2) from release, then shrinks 1 - (3 t')^2 once absorbed (t' = time since the shrink starts).
-static func orb_scale(age: float) -> float:
-	if age < ORB_RELEASE:
-		return minf(pow(3.0 * age, 2.0), 1.0)
-	return maxf(1.0 - pow(3.0 * (age - ORB_RELEASE), 2.0), 0.0)
+## Orb scale +0x18c (0x82526760 state 2): grows min(1, (3 t)^2) from release (full at 1/3 s) and holds; once the parent is removed
+## (shrink >= 0, dtor flag +0x19b) it shrinks 1 - (3 t')^2 to 0 over 1/3 s. The exe's own absorb gate is never true (PS3-holy-cross-4).
+static func orb_scale(age: float, shrink := -1.0) -> float:
+	var grow := minf(pow(3.0 * age, 2.0), 1.0)
+	if shrink < 0.0:
+		return grow
+	return minf(grow, maxf(1.0 - pow(3.0 * shrink, 2.0), 0.0))
 
 ## The orb's attack quad (0x82526e30): x -/+ 30 (0x821f8b50), y -115 (0x821f93a0) .. +15 (0x821f8a70) about the orb point (axis-aligned).
 static func _orb_quad(c: Vector2) -> HitQuad:
@@ -135,20 +137,43 @@ func _life_step(dt: float) -> bool:
 	queue_redraw()
 	return phase == 2
 
+## The parent object is removed (end of the blast, or owner gone): the orbs outlive it and shrink 1/3 s, then free themselves.
+func finish() -> void:
+	if dead:
+		return
+	dead = true
+	phase = 2
+	orb_shrink = 0.0
+	queue_redraw()
+
+func step(dt: float) -> void:
+	if not dead and _owner_gone():   # the owner node is freed: no orb fade, free with it
+		dead = true
+		queue_free()
+		return
+	if not dead:
+		super.step(dt)
+		return
+	orb_shrink += dt
+	if orb_shrink >= ORB_RAMP:
+		queue_free()
+		return
+	apply_hits(regions())
+	queue_redraw()
+
 ## Host release / finish (+0x16d = 1, 0x824ce540 / net packet 7): forces the blast on the next charge step; harmless in the blast / done phases.
 func request_release() -> void:
 	release_requested = true
 
 func _draw() -> void:
 	var o := emit
+	for orb in orbs:   # released orbs hold full scale through the blast, then shrink once the parent is removed
+		var p := _orb_pos(orb)
+		var s := orb_scale(orb.age, orb_shrink) if orb.rel else 1.0
+		draw_circle(p, 5.0 * s, Color(1.0, 0.98, 0.7, 0.9))
+		draw_circle(p, 2.5 * s, Color(1, 1, 1, 0.9))
 	if phase == 0:
 		var cg := clampf(t / CHARGE, 0.0, 1.0)
-		# the gathering orbs
-		for orb in orbs:
-			var p := _orb_pos(orb)
-			var a: float = 0.9 * (1.0 - orb.t / ORB_RELEASE) if orb.rel else 0.8
-			draw_circle(p, 5.0, Color(1.0, 0.98, 0.7, a))
-			draw_circle(p, 2.5, Color(1, 1, 1, a))
 		# the central charge glow + pulse flash
 		var core := 6.0 + 14.0 * cg + _flash * 8.0
 		draw_circle(o, core, Color(1.0, 0.97, 0.8, 0.25 + 0.4 * cg))
