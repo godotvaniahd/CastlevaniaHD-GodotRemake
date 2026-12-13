@@ -40,6 +40,7 @@ var riffle := PageRiffle.new()
 var font2: Font = null
 var canvas := Control.new()
 var _pages_tex: Array = []
+var draw_stats := {}                         # what the last _draw_page drew {art, glyph, names, widgets} (tests)
 var _art_tex: Texture2D = null   # kept referenced: a texture loaded inside the draw callback is freed right after it (lobby_screen mesframe)
 
 static func create(s: StageSession) -> ResultsScreen:
@@ -145,7 +146,7 @@ func _build_texts() -> void:
 		var rk := ranks(ent.map(func(e): return int(e.total)))
 		for k in mini(ent.size(), 6):
 			_t("rank%d" % k, str(rk[k]), 17 + k)
-			var n := {"key": "name%d" % k, "text": str(ent[k].name), "style": 0, "x": 896.0, "y": 344.67 + 42.67 * k, "sx": 0.9 * K, "sy": 0.9 * K, "align": 0}   # names: book font, code-placed (x 1344, baseline 517 + 64 i)
+			var n := {"key": "name%d" % k, "text": str(ent[k].name), "style": 0, "x": 896.0, "y": 344.67 + 42.67 * k, "sx": 0.9 * K, "sy": 0.9 * K, "align": 0, "book": true}   # names: book font, code-placed (x 1344, baseline 517 + 64 i)
 			n["track"] = -100.0 * 0.001 * 36.0 * K
 			texts.append(n)
 	_t("Next", "Next", NEXT_W)
@@ -197,14 +198,22 @@ func _draw_page() -> void:
 		if _pages_tex.size() > k and _pages_tex[k] != null:
 			var tex: Texture2D = _pages_tex[k]
 			canvas.draw_texture_rect(tex, Rect2(PAGE_PIC_L if k == 0 else PAGE_PIC_R, tex.get_size() * K), false)
-	if not text_visible():
-		return
+	# draw-prep 0x8241eaf8 (not gated by the flip window): character art, glyph, team names; only draw 0x8241e4b8's widgets hide (PS3-results-4)
+	draw_stats = {"art": false, "glyph": false, "names": 0, "widgets": 0}
 	var art := art_rect()
 	if art.size != Vector2.ZERO:
 		canvas.draw_texture_rect(_art_tex, art, false)
-	for t in texts:
-		_draw_widget(t)
+		draw_stats.art = true
 	ButtonPrompts.draw_glyph(canvas, &"menu_ok", Rect2(GLYPH_AT, Vector2(GLYPH_PX, GLYPH_PX)))   # A glyph cell next to the single "Next"
+	draw_stats.glyph = true
+	var show := text_visible()
+	for t in texts:
+		if t.has("book"):
+			_draw_widget(t)
+			draw_stats.names += 1
+		elif show:
+			_draw_widget(t)
+			draw_stats.widgets += 1
 
 func _unhandled_input(e: InputEvent) -> void:
 	if (e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_A) or (InputMap.has_action("jump") and e.is_action_pressed("jump")):

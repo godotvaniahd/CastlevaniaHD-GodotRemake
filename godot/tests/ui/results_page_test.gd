@@ -88,6 +88,26 @@ func _init() -> void:
 	onl.char_id = 3
 	th.check("online: no character art", onl.art_rect().size == Vector2.ZERO)
 
+	# PS3-results-4: art, glyph and team names ignore the flip gate; only widget text hides
+	var gsolo := _page(false)
+	gsolo.char_id = 3
+	for dt in [0.11, 0.19, 0.3]:   # as above: leaf mid-turn
+		gsolo.advance(dt)
+	gsolo.set_process(false)
+	var gs_hidden := not gsolo.text_visible()
+	gsolo.canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	th.check_eq("PS3-results-4: solo hidden: art + glyph drawn, no widget text", [gs_hidden, gsolo.draw_stats.art, gsolo.draw_stats.glyph, gsolo.draw_stats.widgets], [true, true, true, 0])
+	var gonl := _page(true)
+	for dt in [0.11, 0.19, 0.3]:
+		gonl.advance(dt)
+	gonl.set_process(false)
+	gonl.canvas.queue_redraw()
+	await process_frame
+	await process_frame
+	th.check_eq("PS3-results-4: online hidden: team names drawn, widgets not", [not gonl.text_visible(), gonl.draw_stats.names, gonl.draw_stats.widgets], [true, 3, 0])
+
 	# PS3-results-2: stable tie order
 	var tie := _page(true)
 	tie.members = [{"name": "A", "total": 500}, {"name": "B", "total": 500}, {"name": "C", "total": 500}, {"name": "D", "total": 300}]
