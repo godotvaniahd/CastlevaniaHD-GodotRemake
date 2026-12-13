@@ -99,9 +99,12 @@ func _draw_sheet() -> void:
 		var back := lines.size() - 1 - k   # the last line sits on the widget's baseline
 		table.draw(sheet, W_TITLE, lines[k], MenuWidgetTable.INK, NAN, y - back * TITLE_LINE_PITCH * MenuWidgetTable.K)
 	if notice != "":
-		if _mesframe == null and ResourceLoader.exists(MESFRAME):
-			_mesframe = load(MESFRAME)   # kept referenced: a texture loaded inside a draw callback is freed after it
-		if _mesframe != null:
-			sheet.draw_texture_rect(_mesframe, NOTICE_RECT, false)
-		var f: Font = font if font else ThemeDB.fallback_font
-		sheet.draw_string(f, Vector2(NOTICE_RECT.position.x, NOTICE_RECT.position.y + 58), notice, HORIZONTAL_ALIGNMENT_CENTER, NOTICE_RECT.size.x, 26, MenuWidgetTable.INK)
+		_draw_notice()
+
+func _draw_notice() -> void:
+	if _mesframe == null and ResourceLoader.exists(MESFRAME):
+		_mesframe = load(MESFRAME)   # kept referenced: a texture loaded inside a draw callback is freed after it
+	if _mesframe != null:
+		sheet.draw_texture_rect(_mesframe, NOTICE_RECT, false)
+	var f: Font = font if font else ThemeDB.fallback_font
+	sheet.draw_string(f, Vector2(NOTICE_RECT.position.x, NOTICE_RECT.position.y + 58), notice, HORIZONTAL_ALIGNMENT_CENTER, NOTICE_RECT.size.x, 26, MenuWidgetTable.INK)
