@@ -501,10 +501,12 @@ func _shake() -> void:   # subs 2 / 3: body part offset (0, -12 sin(t / 0.3 x 2 
 	_bob_offset = Vector2(0, -sin(t / 0.3 * TAU) * 12.0)
 	_place_sprite()
 
-func _box_top(p: Node) -> Vector2:   # 0x824488d8: (box centre x, box top) from host vt+0x290; the position when the node has no box
-	if p.has_method("body_rect"):
-		var r: Rect2 = p.body_rect()
-		return Vector2(r.position.x + r.size.x * 0.5, r.position.y)
+## 0x824488d8 (PS3 Player::GetWorldTopPosition): (STANDING box centre x, standing box top) from host vt+0x290 with argument 1 (never the frame or crouch box), plus the
+## draw offset (0x8244d648) when obj+0x2d (vt+0x3b8) is set; the position when the node is not a Player.
+func _box_top(p: Node) -> Vector2:
+	if p is Player:
+		var r: Rect2 = p.def.body_box if p.def != null else Player.BODY_BOX
+		return p.position + Vector2(r.get_center().x, r.position.y) + p.draw_offset
 	return p.position
 
 func _latch() -> void:

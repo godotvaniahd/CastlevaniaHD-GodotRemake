@@ -330,4 +330,18 @@ func _init() -> void:
 	await physics_frame
 	th.check("flame blob wobble: 0.3 px per tick across the drift (n = (0, -1) -> +x)", bl.position.x > 100.4 and bl.position.x < 100.8, str(bl.position))
 	bl.queue_free()
+	# PS3-imp-2: approach / latch target = standing box centre x + top (+ draw offset), never the crouch or frame box
+	var rp := Player.new()
+	root.add_child(rp)
+	rp.set_physics_process(false)
+	rp.position = Vector2(500, 300)
+	var stand_top := Vector2(500, 300) + Vector2(Player.BODY_BOX.get_center().x, Player.BODY_BOX.position.y)
+	th.check("target top: standing", u._box_top(rp).distance_to(stand_top) < 0.01, str(u._box_top(rp)))
+	rp.crouching = true
+	th.check("target top: crouched player still uses the standing box (crouch box top differs)", rp.body_rect().position.y != Player.BODY_BOX.position.y + 300.0 and u._box_top(rp).distance_to(stand_top) < 0.01, "%s %s" % [rp.body_rect(), u._box_top(rp)])
+	rp.draw_offset = Vector2(0, -40)
+	th.check("target top: draw offset on adds it", u._box_top(rp).distance_to(stand_top + Vector2(0, -40)) < 0.01, str(u._box_top(rp)))
+	rp.draw_offset = Vector2.ZERO
+	th.check("target top: draw offset off adds nothing", u._box_top(rp).distance_to(stand_top) < 0.01, str(u._box_top(rp)))
+	rp.queue_free()
 	th.finish()
