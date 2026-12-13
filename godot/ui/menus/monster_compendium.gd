@@ -182,7 +182,7 @@ func _on_spread_step(dir: int) -> void:
 
 func _on_spread_left(left: int) -> void:
 	var sp := spread
-	# B: state[0] (the even index) + 1 when its entry is unknown; the list keeps its top
+	# B: state[0] (the even index) + 1 when its entry is unknown; top = clamp(cursor - 5, 0, count - 11)
 	var cur := left + (1 if not known(entries[left]) else 0)
 	_riffle(true, func():
 		spread = null
@@ -190,7 +190,7 @@ func _on_spread_left(left: int) -> void:
 			remove_child(sp)
 			sp.queue_free()
 		list.index = clampi(cur, 0, entries.size() - 1)
-		list._scroll()
+		list.top = clampi(list.index - 5, 0, maxi(entries.size() - ROWS, 0))   # 0x823f95e0 recentres on every init
 		list._place_pen()
 		list.set_active(true)
 		_on_moved(list.index))

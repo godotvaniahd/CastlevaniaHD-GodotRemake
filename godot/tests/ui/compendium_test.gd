@@ -172,6 +172,25 @@ func _spread_graph() -> void:
 	th.check_eq("RB on the last spread does nothing and does not crash", (c.spread as MonsterEntryPage).left, 8)
 	c.queue_free()
 	await process_frame
+	await _return_top()
+
+# PS3-monster-compendium-1: B from the spread recentres the list top (0x823f95e0: top = clamp(cursor - 5, 0, count - 11)), it does not keep the old one
+func _return_top() -> void:
+	var s := SaveData.new_game()
+	for i in [20, 30]:
+		s.add_monster_kill(int(MonsterEntry.bestiary()[i].index))
+	var c := MonsterCompendium.create(s)
+	root.add_child(c)
+	await process_frame
+	c.list.index = 20
+	c.list.top = 15
+	c._show_spread(20, false)
+	c._show_spread(30, false)   # LB / RB stepped the spread to entry 30
+	c._on_spread_left(30)
+	await th.wait_until(func(): return c.spread == null and c.list.active, 1200, "back on the list")
+	th.check_eq("B back to index 30 recentres the top", [c.list.index, c.list.top], [30, 25])
+	c.queue_free()
+	await process_frame
 
 func _ctx_save() -> Array:
 	var s := SaveData.new_game()
