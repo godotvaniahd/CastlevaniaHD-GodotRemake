@@ -30,7 +30,7 @@ func _init() -> void:
 	th.check_near("difficulty bottom", it[1].y, 328.0, 0.05)
 	th.check_near("difficulty px", it[1].scale.x * 38.0, 30.4, 0.05)
 	th.check_near("chapter label bottom", it[2].y, 361.33, 0.05)
-	th.check_near("title bottom", it[3].y, 430.0 if it.size() == 4 else 443.33, 0.05)
+	th.check_near("title bottom", it[3].y, 430.0, 0.05)   # chapter 1: one line
 	th.check_near("title px y", it[3].scale.y * 38.0, 35.47, 0.05)
 	th.check_near("left centre", SoloLobby.cx(), 550.67, 0.05)
 	th.check_near("legend OK text x", lob.legend[0][2].x + 24.0, 902.67, 0.05)

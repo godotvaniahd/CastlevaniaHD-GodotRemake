@@ -365,8 +365,7 @@ func _char_picked() -> void:   # the colour popup was confirmed (character and c
 # Left page text of the exe widgets 1..4 (720p; every text drawn at the native 38 px with scale = px / 38; y = text bottom used as the baseline)
 func lobby_left_items() -> Array:
 	var title := LevelRegistry.title_of(SaveData.sel_chapter)
-	var lines := title.split("
-")
+	var lines := title.split("\n")
 	var lt := tb(T_LOBBY)
 	var ty := lt.pos(4).y + (13.33 if lines.size() > 1 else 0.0)   # exe: y + 20 (1080p) with more than one line
 	var items := [

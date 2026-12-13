@@ -5,7 +5,6 @@
 # member-left notice and team-lost popup, and the cards. MN-multiplayer-lobby-9: skipped rows, ready colours, Finalize in Survival, the SE log, the
 # page turns (Finalize forward, X backward), the client's blink, the table layout (LobbyLayout) and the team chapter rule.
 extends SceneTree
-const NetSessionT := preload("res://net/net_session.gd")
 var th := TestHarness.new(self)
 var port := 24760
 

@@ -100,11 +100,11 @@ static func legend_cells(key: String, st: Dictionary) -> Array:
 	var t := table(key)
 	var out := []
 	if st.a:
-		out.append(["A", "", (t.pos(int(s.ok)) - CELL_TO_CENTRE * K)])
+		out.append(["A", "", t.pos(int(s.ok)) - CELL_TO_CENTRE * K])
 	if st.b:
-		out.append(["B", "", (t.pos(int(s.back)) - CELL_TO_CENTRE * K)])
+		out.append(["B", "", t.pos(int(s.back)) - CELL_TO_CENTRE * K])
 	if st.x:
-		out.append(["X", "", (t.pos(int(s.back)) - CELL_TO_CENTRE * K)])
+		out.append(["X", "", t.pos(int(s.back)) - CELL_TO_CENTRE * K])
 	return out
 
 # legend labels ("OK", "Back", "Search for more members"; grey when the team is full)
