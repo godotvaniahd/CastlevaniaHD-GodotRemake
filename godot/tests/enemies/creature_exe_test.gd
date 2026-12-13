@@ -120,6 +120,39 @@ func _ps3_notice(m: EnemyCreature, target: Node2D) -> void:
 	m.hit = was[2]
 	m.room_at = was[3]
 
+# PS3-frank-3: the cannon turns toward the target at PI/4 rad/s (not instantly) and only while he is in front
+func _ps3_aim(m: EnemyCreature, target: Node2D) -> void:
+	var was := target.position
+	target.position = m.position + Vector2(-50.0, -300.0)   # in front (facing -1), far above: the target angle is ~ -1.4 rad
+	m._go(EnemyCreature.S_AIM)
+	m.aim = 0.0
+	for i in 15:   # 0.25 s
+		m._think(1.0 / 60.0)
+	th.check("PS3-frank-3: aim 0.25 s in: ~PI/4 x 0.25 = 0.196 rad up, not on the target", m.state == EnemyCreature.S_AIM and absf(m.aim + PI * 0.25 * 0.25) < 0.01, "aim %.3f" % m.aim)
+	for i in 30:   # 0.5 s more
+		m._think(1.0 / 60.0)
+	th.check("PS3-frank-3: aim 0.75 s in: ~0.589 rad (45 deg/s)", absf(m.aim + PI * 0.25 * 0.75) < 0.02, "aim %.3f" % m.aim)
+	var held := m.aim
+	target.position = m.position + Vector2(300.0, -50.0)   # behind
+	m._think(1.0 / 60.0)
+	th.check("PS3-frank-3: target behind: the aim does not move", is_equal_approx(m.aim, held), "aim %.3f" % m.aim)
+	target.position = m.position + Vector2(-300.0, -45.0 - 24.0 + 45.0)   # level with the pivot: target angle ~0, clamped, no overshoot
+	for i in 60:
+		m._think(1.0 / 60.0)
+	th.check("PS3-frank-3: no overshoot past the target angle", absf(m.aim) < 0.2, "aim %.3f" % m.aim)
+	target.position = was
+	m._go(EnemyCreature.S_IDLE)
+
+# PS3-frank-4: the cannonball flight has no life timer (ends on a contact only)
+func _ps3_ball_flight() -> void:
+	var b := EnemyCreatureBall.launch(Vector2(0, -2000), Vector2.RIGHT, 10.0)
+	root.add_child(b)
+	await physics_frame
+	for i in 50:   # 5 s of 0.1 s steps (past the old 4 s cap)
+		b.step(0.1)
+	th.check("PS3-frank-4: a ball airborne for 5 s with no contact is neither blasting nor dead", not b.blasting and not b.dead, "t=%.1f" % b.t)
+	b.free()
+
 func _init() -> void:
 	SePlayer.enabled = false
 	var target := Node2D.new()
@@ -178,6 +211,8 @@ func _init() -> void:
 	m._go(EnemyCreature.S_IDLE)
 	_ps3_effects(m)
 	_ps3_notice(m, target)
+	_ps3_aim(m, target)
+	await _ps3_ball_flight()
 	# PS3-frank-2: the by-name voice cues at the jump entry and the death entry
 	SePlayer.played.clear()
 	m._go(EnemyCreature.S_JUMP)

@@ -9,7 +9,7 @@ const ACC := 300.0          # 0x821d9470
 const BLAST_T := 0.3        # 0x821c1240
 const R0 := 5.0             # 0x821d8700
 const R1 := 35.0            # 0x821d8ecc
-const LIFE := 4.0           # Godot cap (the exe keeps it until a contact; INFERRED off-screen end)
+const MAX_RANGE := 8000.0   # leak guard only (PS3-frank-4: the exe flight has no life timer, it ends on a contact; Godot has no shared off-screen cull)
 const SE_FIRE := 0x84
 const SE_BLAST := 0x7d
 
@@ -18,6 +18,7 @@ var flags := 0x40000009   # the ctor 0x824cc510 ORs 0x20108 into +0xb0: bit 8 = 
 var heading := Vector2.RIGHT
 var speed := 0.0
 var blasting := false
+var origin := Vector2.ZERO
 var t := 0.0
 var is_solid := Callable()
 var part: Dictionary = {}
@@ -33,6 +34,7 @@ static func launch(at: Vector2, aim: Vector2, p_atk: float) -> EnemyCreatureBall
 	return b
 
 func _ready() -> void:
+	origin = position
 	part = make_part(SPR, 22)
 	part.spr.rotation = heading.angle() + PI   # the art points left
 	SePlayer.play(SE_FIRE, position)
@@ -46,8 +48,10 @@ func step(dt: float) -> void:
 		return
 	speed += ACC * dt
 	position += heading * speed * dt
-	if (is_solid.is_valid() and is_solid.call(position)) or t > LIFE:
+	if (is_solid.is_valid() and is_solid.call(position)):
 		blast()
+	elif position.distance_to(origin) > MAX_RANGE:
+		dead = true
 
 func blast() -> void:   # 0x824cce18
 	if blasting:

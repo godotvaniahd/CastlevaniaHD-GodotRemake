@@ -64,6 +64,7 @@ const CANNON_PIVOT := Vector2(-8.0, -72.0)   # 0x82903a00 / 0x82903a04 (x by fac
 const MUZZLE := 20.0                # 0x821f8990
 const RECOIL_V := 100.0             # 0x821d8780 (-100 x facing)
 const RECOIL_DAMP := 5.0            # 0x821f8a10
+const AIM_RATE := PI * 0.25         # PS3-frank-3: cannon turn rate toward the target (rad/s)
 const UNWIND_START := 1.0
 const UNWIND := 2.0 / 3.0           # 0x821db770
 const RECOIL_END := 2.5             # 0x821d4ac4
@@ -215,6 +216,14 @@ func _arm_tick(dt: float) -> void:
 func _pivot() -> Vector2:
 	return position + Vector2(CANNON_PIVOT.x * _fsign(), CANNON_PIVOT.y)
 
+func _aim_at_target(dt: float) -> void:   # PS3-frank-3: toward the target angle at AIM_RATE, only while he is in front
+	if target == null:
+		return
+	var to := target.position + Vector2(0, -24) - _pivot()
+	if to.x * _fsign() > 0.0:
+		var a := atan2(to.y, to.x * _fsign())
+		aim = move_toward(aim, clampf(a, -PI * 0.5, PI * 0.5), AIM_RATE * dt)
+
 func _aim_dir() -> Vector2:
 	return Vector2(_fsign(), 0.0).rotated(aim * _fsign())
 
@@ -300,11 +309,8 @@ func _think(dt: float) -> void:
 				_arm_play(17)
 			if t >= CANNON_UP_T:
 				_go(S_AIM)
-		S_AIM:   # driver 0x82315320: anim 23, the cannon follows the player for 2 s (aim rule INFERRED: toward the player, front half)
-			if target != null:
-				var to := target.position + Vector2(0, -24) - _pivot()
-				var a := atan2(to.y, to.x * _fsign())
-				aim = clampf(a, -PI * 0.5, PI * 0.5)
+		S_AIM:   # driver 0x82315320: anim 23, the cannon turns toward the player at PI/4 rad/s for 2 s, only while he is in front (PS3-frank-3)
+			_aim_at_target(dt)
 			if t >= AIM_T:
 				_go(S_FIRE)
 		S_FIRE:

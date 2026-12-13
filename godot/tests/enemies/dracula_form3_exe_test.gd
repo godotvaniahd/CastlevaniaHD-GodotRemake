@@ -367,7 +367,53 @@ func _run() -> void:
 	var left := shots.filter(func(s): return is_instance_valid(s) and not (s is FinalGuardShot)).size()
 	th.check("every shot frees itself when form 3 is removed", before > 0 and left == 0, str(before, " -> ", left))
 	_bt7_checks(tg)
+	_ps3_split(tg)
 	th.finish()
+
+# PS3-DRA3-2: the writer (state update N) and the consumer (_aux, update N + 1) are separate updates; S10 queues the target's body point
+func _ps3_split(tg: Node2D) -> void:
+	_clear()
+	var cases := [   # [name, state, sub, latch, hard]
+		["S3", DraculaForm3.S_WEB, 1, "web", false],
+		["S6", DraculaForm3.S_CHARM, 2, "charm", false],
+		["S7", DraculaForm3.S_MEGIDDO, 3, "megiddo", false],
+		["S7 Hard", DraculaForm3.S_MEGIDDO, 1, "six", true],
+		["S8", DraculaForm3.S_S8, 3, "s8", false],
+		["S9", DraculaForm3.S_FIRE, 1, "fire", false],
+		["S10", DraculaForm3.S_HUNT, 3, "pillar", false],
+	]
+	for c in cases:
+		var f := _make(tg, Vector2(DraculaForm3.ARENA_X, 400), c[4])
+		f.hit = _map(1600, [])
+		f.hunt_target = tg
+		f._to(c[1])
+		f.sub = c[2]
+		f.tm = 0.0
+		f.wing_l.busy = false
+		f.wing_r.busy = false
+		f.position.x = DraculaForm3.ARENA_X
+		var n0 := shots.size()
+		f._think(1.0 / 60.0)
+		var written: bool = f.latch == c[3]
+		var spawned_same := shots.size() != n0
+		f._think(1.0 / 60.0)
+		th.check("PS3-DRA3-2 %s: '%s' written on one update, consumed (not spawned) on the next" % [c[0], c[3]], written and not spawned_same and f.latch == "" and shots.size() > n0, "written=%s same=%s latch='%s' shots %d->%d" % [written, spawned_same, f.latch, n0, shots.size()])
+	# S10: the pillar uses the body point saved at the queue, not where the target moved to afterwards
+	var h := _make(tg, Vector2(DraculaForm3.ARENA_X, 400))
+	h.hunt_target = tg
+	h._to(DraculaForm3.S_HUNT)
+	h.sub = 3
+	h.tm = 0.0
+	tg.position = Vector2(200, 400)
+	var saved: Vector2 = h._pt_of(tg)
+	h._think(1.0 / 60.0)
+	tg.position = Vector2(500, 400)
+	h._think(1.0 / 60.0)
+	var pil: Object = null
+	for s in shots:
+		if is_instance_valid(s) and s is DraculaPillarCtl.DraculaPillar:
+			pil = s
+	th.check("PS3-DRA3-2 S10: the pillar stands on the point saved at the queue", pil != null and pil.base_pt == saved, str(pil.base_pt if pil != null else null, " ", saved))
 
 # BT-7 (1-3): strafe room, 256 px floor points, S9 row wall on the exe tile queries (docs/ENEMY_AI.md)
 func _map(floor_y: int, walls: Array) -> StageHit:

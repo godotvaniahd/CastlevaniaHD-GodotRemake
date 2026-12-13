@@ -136,10 +136,10 @@ func _aux() -> void:
 					d.start()
 		"pillar":
 			own._circle(1.0, Color.WHITE, 2)   # S10 each hunting pillar
-			if own.hunt_target != null and is_instance_valid(own.hunt_target):
+			if own.hunt_pt != null:   # the point saved at the queue (+0xf6e4), not the target's position now
 				var d2 := DraculaPillarCtl.DraculaPillar.new()
 				d2.boss = own
-				d2.base_pt = own._pt_of(own.hunt_target)
+				d2.base_pt = own.hunt_pt
 				d2.atk = own.atk * 1.25
 				d2.is_solid = own.is_solid
 				d2.life_max = 0.5

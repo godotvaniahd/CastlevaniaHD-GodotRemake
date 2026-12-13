@@ -350,7 +350,7 @@ func _s_hunt(dt: float) -> void:
 			if own.tm <= 0.0:
 				own.hunt_t = 0.0
 				own.t = 0.0
-				own.latch = "pillar"
+				_queue_pillar()
 				own.sub = 4
 		4:
 			own.t += dt
@@ -358,7 +358,7 @@ func _s_hunt(dt: float) -> void:
 			var gone := own.hunt_target == null or not is_instance_valid(own.hunt_target) or bool(own.hunt_target.get("dead"))
 			if own.hunt_t >= 0.5 and not gone:
 				own.hunt_t = 0.0
-				own.latch = "pillar"
+				_queue_pillar()
 			if own.t > 5.0 or gone:
 				own._close()
 				own.sub = 5
@@ -366,6 +366,11 @@ func _s_hunt(dt: float) -> void:
 			if own._wings_done():
 				own._to(own.S_IDLE)
 				own.phase = 0
+
+# PS3-DRA3-2: the target's body point is sampled when the pillar is queued (0x82287bd8 -> +0xf6e4); the consumer (next update) uses the saved point
+func _queue_pillar() -> void:
+	own.latch = "pillar"
+	own.hunt_pt = own._pt_of(own.hunt_target) if own.hunt_target != null and is_instance_valid(own.hunt_target) else null
 
 # ---- S11 immunity
 func _s_immune(_dt: float) -> void:

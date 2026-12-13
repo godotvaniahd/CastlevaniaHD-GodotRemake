@@ -41,6 +41,7 @@ var hit_part := -1
 var charm_t := 0.0
 var charm_target: Node2D = null
 var hunt_target: Node2D = null
+var hunt_pt: Variant = null   # S10: the body point saved when a pillar is queued (+0xf6e4)
 var hunt_t := 0.0
 var latch := ""
 var final_done := false
@@ -373,6 +374,7 @@ func _think(dt: float) -> void:
 			imm_a = false
 			imm_b = false
 			trail.stop()
+	_aux()   # PS3-DRA3-2: a flag queued by the state writers is consumed on the NEXT update (consumer before the dispatch)
 	match state:
 		S_START: _s_start(dt)
 		S_IDLE:
@@ -411,7 +413,6 @@ func _think(dt: float) -> void:
 		w.place()
 	_update_links()
 	_update_mesh()
-	_aux()
 	if imm_t > 0.0:
 		trail.record(global_position, false, 0.0)
 
