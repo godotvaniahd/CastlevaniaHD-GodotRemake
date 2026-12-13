@@ -1044,14 +1044,21 @@ func clear_zones() -> int:
 # Zone spot (generic zone class update 0x82249ef8, ENEMY_AI.md "Zones", CONFIRMED): a random point of the rect; ONLY with zone byte 10 set (z.b10 != 0) the point goes to the floor
 # (inside a floor: lifted by the floor probe, else a line probe `probe` px down: 512 first placement, 256 respawn; no hit: the raw point); byte 10 clear = the raw point.
 func _zone_point(z: Dictionary, probe: int) -> Vector2:
+	return _zone_drop(z, _zone_raw(z), probe)
+
+func _zone_raw(z: Dictionary) -> Vector2:
 	var x := randf_range(float(z.x0), float(z.x1))
 	var y := randf_range(float(z.y0), float(z.y1))
-	if int(z.b10) != 0 and hit != null:
-		y = BodyProbe.drop_to_floor(hit.point, Vector2(int(x), int(y)), probe, 64)
 	return Vector2(x, y)
 
-# Respawn spot, picked when the member is removed (not at the reset): up to 9 picks, a pick within 64 px of a player point inside the zone rect is rejected (solo: the local
-# player when inside; online: every player inside); dropped with the 256 px probe. All 9 rejected: the last pick stays (INFERRED, the exe fallback is not read).
+func _zone_drop(z: Dictionary, pt: Vector2, probe: int) -> Vector2:
+	if int(z.b10) != 0 and hit != null:
+		pt.y = BodyProbe.drop_to_floor(hit.point, Vector2(int(pt.x), int(pt.y)), probe, 64)
+	return pt
+
+# Respawn spot, picked when the member is removed (not at the reset): up to 9 RAW picks (before the floor drop), a pick within 64 px of a player point inside the zone rect is
+# rejected (solo: the local player when inside; online: every player inside). All 9 rejected: the 9th pick stays. The chosen pick is then dropped with the 256 px probe.
+# Player point = 0x824486b8: world position + DLL draw offset. CONFIRMED 0x82249ef8 (STAGES.md "Stage values settled").
 const ZONE_PICKS := 9
 const ZONE_PLAYER_CLEAR := 64.0
 func _zone_respawn_spot(z: Dictionary) -> Vector2:
@@ -1061,11 +1068,13 @@ func _zone_respawn_spot(z: Dictionary) -> Vector2:
 		if p == null or not is_instance_valid(p):
 			continue
 		var pp: Vector2 = p.position
+		if p is Player:
+			pp += p.draw_offset
 		if pp.x >= float(z.x0) and pp.x <= float(z.x1) and pp.y >= float(z.y0) and pp.y <= float(z.y1):
 			near.append(pp)
 	var spot := Vector2.ZERO
 	for i in ZONE_PICKS:
-		spot = _zone_point(z, 256)
+		spot = _zone_raw(z)
 		var ok := true
 		for pp in near:
 			if spot.distance_to(pp) < ZONE_PLAYER_CLEAR:
@@ -1073,7 +1082,7 @@ func _zone_respawn_spot(z: Dictionary) -> Vector2:
 				break
 		if ok:
 			break
-	return spot
+	return _zone_drop(z, spot, 256)
 
 func _place_in_zone(e: EnemyBase, z: Dictionary, spot := Vector2.INF) -> void:
 	e.position = spot if spot != Vector2.INF else _zone_point(z, 512)

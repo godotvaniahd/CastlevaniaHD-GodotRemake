@@ -73,7 +73,7 @@ func _physics_process(dt: float) -> void:
 	var def := player.defense()
 	for e in stage.all_enemies():
 		var native_regions: bool = e.has_method("native_contact_region")
-		if not native_regions and not _in_scope(rect, e.position):
+		if not native_regions and not _enemy_in_scope(e):
 			continue
 		var region: Dictionary = e.native_contact_region(rect, player.position, stage.hit) if native_regions else {}
 		if native_regions and region.is_empty(): continue
@@ -91,7 +91,7 @@ func _physics_process(dt: float) -> void:
 			break
 	if d <= 0.0:
 		for b in stage.bones:
-			if is_instance_valid(b) and b.harmful and not b.dead and _in_scope(rect, b.position) and not b.has_meta(AttackReplay.COPY) and not ("owner_player" in b and b.owner_player == player):   # a replayed attack is judged by its ReplayVictim (Pvp.victim_hit); a player's own listed object (Soma's Yorick skull) never hurts its owner
+			if is_instance_valid(b) and b.harmful and not b.dead and _in_scope(b.position) and not b.has_meta(AttackReplay.COPY) and not ("owner_player" in b and b.owner_player == player):   # a replayed attack is judged by its ReplayVictim (Pvp.victim_hit); a player's own listed object (Soma's Yorick skull) never hurts its owner
 				if player.skill != null and b is Node and player.skill.absorbs(b):   # Charlotte's Bound Spells eat a spell shot and learn it
 					continue
 				var r = HitCheck.first(b.hit_rects(), rect)
@@ -143,18 +143,40 @@ func _friendly_first(rect: Rect2) -> bool:
 		for r in rs:
 			if HitCheck.overlap(r, rect):
 				var c: Vector2 = r.get_center() if r is Rect2 else r.bounds().get_center()
-				best = mini(best, _room_rank(rect, c))
+				best = mini(best, _room_rank(c))
 	if best >= 1000000:
 		return false
 	return best <= _enemy_rank(rect)
 
 ## Position of a region point in the search order [the body's room, its .hit2 list, room 0] (1000000 = not searched); without room data every region ranks 0.
-func _room_rank(body: Rect2, pt: Vector2) -> int:
+func _room_rank(pt: Vector2) -> int:
 	if stage == null or stage.hit == null or stage.hit.hit2.is_empty():
 		return 0
-	var order: Array = stage.hit.hit_rooms(stage.hit.room_px(Vector2(int(body.get_center().x), int(body.get_center().y))))
-	var i := order.find(stage.hit.room_px(Vector2(int(pt.x), int(pt.y))))
+	var order: Array = stage.hit.hit_rooms(stage.hit.room_px(player.position.floor()))
+	var i := order.find(stage.hit.room_px(pt.floor()))
 	return i if i >= 0 else 1000000
+
+## Registration points of an enemy's contact regions: each part box at its own centre (0x82245af8); an enemy with no contact shape (custom geometry only) or a removed one: its position.
+func _enemy_points(e: Node2D) -> Array:
+	var out := []
+	if not e.removed and e.visible:
+		for s in e.contact_shapes():
+			out.append(s.get_center())
+	if out.is_empty():
+		out.append(e.position)
+	return out
+
+func _enemy_in_scope(e: Node2D) -> bool:
+	for c in _enemy_points(e):
+		if _in_scope(c):
+			return true
+	return false
+
+func _enemy_room_rank(e: Node2D) -> int:
+	var best := 1000000
+	for c in _enemy_points(e):
+		best = mini(best, _room_rank(c))
+	return best
 
 ## Rank of the first enemy contact box / harmful shot the body overlaps (the regions the loops below test); 1000000 = none.
 func _enemy_rank(rect: Rect2) -> int:
@@ -164,11 +186,11 @@ func _enemy_rank(rect: Rect2) -> int:
 			var region: Dictionary = e.native_contact_region(rect, player.position, stage.hit)
 			if not region.is_empty(): best = mini(best, int(region.rank))
 			continue
-		if _in_scope(rect, e.position) and e.contact_damage(rect, 1.0, 1.0, 1.0, [], e.contact_flags() if e.has_method("contact_flags") else 0x40000009) > 0.0:
-			best = mini(best, _room_rank(rect, e.position))
+		if _enemy_in_scope(e) and e.contact_damage(rect, 1.0, 1.0, 1.0, [], e.contact_flags() if e.has_method("contact_flags") else 0x40000009) > 0.0:
+			best = mini(best, _enemy_room_rank(e))
 	for b in stage.bones:
-		if is_instance_valid(b) and b.harmful and not b.dead and _in_scope(rect, b.position) and HitCheck.first(b.hit_rects(), rect) != null:
-			best = mini(best, _room_rank(rect, b.position))
+		if is_instance_valid(b) and b.harmful and not b.dead and _in_scope(b.position) and HitCheck.first(b.hit_rects(), rect) != null:
+			best = mini(best, _room_rank(b.position))
 	return best
 
 ## SH-O1 (shield.md "Pair order", CONFIRMED 0x8244b018 / 0x8244b5c8 / 0x8244b258 / 0x8244b838): while a shield guard region exists, the first enemy attack box or enemy shot (stage order,
@@ -187,7 +209,7 @@ func _guard_query() -> bool:
 			if region.is_empty(): continue
 			if e.has_method("on_guarded"): e.on_guarded(g)
 			return true
-		if not _in_scope(g, e.position):
+		if not _enemy_in_scope(e):
 			continue
 		var cf: int = e.contact_flags() if e.has_method("contact_flags") else 0x40000009
 		if e.contact_damage(g, def, player.magic_defense(), player.max_hp, [], cf) > 0.0:
@@ -196,7 +218,7 @@ func _guard_query() -> bool:
 			return true
 	var taken: Node = null
 	for b in stage.bones:
-		if is_instance_valid(b) and b.harmful and not b.dead and _in_scope(g, b.position):
+		if is_instance_valid(b) and b.harmful and not b.dead and _in_scope(b.position):
 			var r = HitCheck.first(b.hit_rects(), g)
 			if b.has_method("hits_rect"):
 				r = Rect2(b.position, Vector2.ZERO) if b.hits_rect(g) else null
@@ -216,7 +238,7 @@ func _guard_query() -> bool:
 		return false
 	# AL-P3-2 (b): the second route: every other harmful shot of the reversing classes (and the Axe) over the guard gets its own reversal
 	for b in stage.bones:
-		if b != taken and is_instance_valid(b) and b.harmful and not b.dead and b.has_method("on_guarded_second") and _in_scope(g, b.position):
+		if b != taken and is_instance_valid(b) and b.harmful and not b.dead and b.has_method("on_guarded_second") and _in_scope(b.position):
 			if HitCheck.first(b.hit_rects(), g) != null:
 				b.on_guarded_second()
 	return true
@@ -229,27 +251,21 @@ func _guard_inks() -> void:
 	if g.size == Vector2.ZERO:
 		return
 	for b in stage.bones:
-		if is_instance_valid(b) and b.has_method("guard_self_query") and b.guard_self_query() and _in_scope(g, b.position):
+		if is_instance_valid(b) and b.has_method("guard_self_query") and b.guard_self_query() and _in_scope(b.position):
 			var r: Rect2 = b.hurt_rect()
 			if r.size != Vector2.ZERO and HitCheck.overlap(r, g):
 				HitCheck.mark_attack(b, g.get_center(), float(player.knock_field), Vector2.ZERO, player)
 				b.on_guarded()
 
-# Room scope (docs/stages/00_00.md fix 5): the player body box (query centre) only meets enemy contact / shot boxes registered in its room, the listed rooms and room 0.
-# Which side is the query is not read (INFERRED: the player body); it only matters for the one-way room pairs of 00_03. Region room = the room at the object position (INFERRED).
-var _scope_body := Rect2(INF, INF, 0, 0)
-var _scope_rooms := {}
-func _in_scope(body: Rect2, region_pt: Vector2) -> bool:   # = stage.hit.scope_sees_px(body.get_center(), region_pt); the query room's set is kept while the body rect is the same (M6/01)
+# Room scope (STAGES.md "Stage values settled"): the player's query room is the room at its floored position (the body region +0x994 is registered there); it meets enemy contact / shot
+# boxes registered in that room, its .hit2 list and room 0. Enemy boxes register at their own centre (0x82245af8), shots at their position. CONFIRMED (0x823c4e00, 0x823c4c40).
+func _in_scope(region_pt: Vector2) -> bool:
 	if stage == null or stage.hit == null:
 		return true
 	var h: StageHit = stage.hit
 	if h.hit2.is_empty():
 		return true
-	if body != _scope_body:
-		_scope_body = body
-		var c := body.get_center()
-		_scope_rooms = h.scope_set(h.room_at(int(c.x) >> 4, int(c.y) >> 4))
-	return _scope_rooms.has(h.room_at(int(region_pt.x) >> 4, int(region_pt.y) >> 4))
+	return h.scope_sees(h.room_px(player.position.floor()), h.room_px(region_pt.floor()))
 
 # Spike tiles (0x8244bb88, CONFIRMED 2026-10-24): 8 points over the player's collision box (2 columns: left / right edge; 4 rows: top ..
 # bottom in thirds); a tile with bit 0x04 set, bit 0x08 clear, no slope bits 0xc0 and sub-type (t >> 4) & 3 of 0 or 1 hurts: resolver

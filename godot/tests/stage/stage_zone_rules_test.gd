@@ -78,6 +78,7 @@ func _init() -> void:
 	th.check("00_01 slot 1 / 3 / 5 face right (flag 1)", so1.start_facing(1) == 1 and so1.start_facing(3) == 1 and so1.start_facing(5) == 1)
 	for ghost1 in so1.zones:
 		th.check("00_01 sf_bor zones have byte 10 clear", int(ghost1.z.b10) == 0)
+	_raw_pick_tests()
 	# ---- overlay semantics
 	var h := StageHit.new()
 	h.w = 4
@@ -138,3 +139,43 @@ func _init() -> void:
 	th.check("00_02: the break clears the block's empty-grid cells (not a vacuous test)", cleared_empty >= 1, str(cleared_empty))
 	th.check("00_02: after the break the grid-solid tiles stay solid", cell_hits == covered, "%d of %d" % [cell_hits, covered])
 	th.finish()
+
+# PS3-stages-1: the 64 px test runs on the raw pick, the 9th pick stays, then the 256 px drop. Zone rect y 16..48 over a floor at row 12 (y 192).
+func _raw_pick_tests() -> void:
+	var h := StageHit.new()
+	h.w = 40
+	h.h = 30
+	h.data.resize(40 * 30 * 2)
+	for x in 40:
+		h.data[(12 * 40 + x) * 2 + 1] = 3
+	var p := Player.new()
+	p.position = Vector2(100, 32)
+	var so := StageObjects.new()
+	so.hit = h
+	so.players = [p]
+	var z := {"x0": 0, "y0": 16, "x1": 400, "y1": 48, "b10": 1}
+	var floor_y := BodyProbe.drop_to_floor(h.point, Vector2(100, 32), 256, 64)
+	th.check("setup: the floor is more than 64 px below the rect", floor_y - 48.0 > 64.0, str(floor_y))
+	var same := true
+	var far := true
+	for n in 100:
+		seed(n)
+		var want := Vector2.ZERO
+		for i in StageObjects.ZONE_PICKS:
+			want = Vector2(randf_range(0.0, 400.0), randf_range(16.0, 48.0))
+			if want.distance_to(p.position) >= StageObjects.ZONE_PLAYER_CLEAR:
+				break
+		seed(n)
+		var got := so._zone_respawn_spot(z)
+		same = same and got.is_equal_approx(Vector2(want.x, BodyProbe.drop_to_floor(h.point, Vector2(int(want.x), int(want.y)), 256, 64)))
+		far = far and want.distance_to(p.position) >= StageObjects.ZONE_PLAYER_CLEAR
+	th.check("the chosen spot is the first raw pick 64 px clear, then dropped", same)
+	th.check("raw picks keep 64 px", far)
+	var small := {"x0": 90, "y0": 30, "x1": 110, "y1": 34, "b10": 1}
+	seed(7)
+	var ninth := Vector2.ZERO
+	for i in StageObjects.ZONE_PICKS:
+		ninth = Vector2(randf_range(90.0, 110.0), randf_range(30.0, 34.0))
+	seed(7)
+	var got9 := so._zone_respawn_spot(small)
+	th.check("zone inside the 64 px circle: the 9th pick, dropped", is_equal_approx(got9.x, ninth.x) and is_equal_approx(got9.y, floor_y), "%s vs %s" % [got9, ninth])

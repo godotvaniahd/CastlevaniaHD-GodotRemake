@@ -17,9 +17,9 @@ static func touch(atk: Object, rects: Array, shots := false) -> int:
 	for e in atk._targets():
 		if not is_instance_valid(e) or e.removed or not e.visible or e.hp <= 0.0 or (e.has_method("hittable") and not e.hittable()):
 			continue
-		if not atk.in_room_scope(qpt, e.position):
-			continue
-		var bi := HitCheck.first_hurt(rects, e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes())
+		var hurt: Array = e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes()
+		# the enemy box is the query, the art object (its shape centre) the registered region (STAGES.md "Stage values settled")
+		var bi := HitCheck.first_hurt_by(hurt, func(hb) -> bool: return HitCheck.any(rects, hb) and atk.in_room_scope(hb.get_center(), qpt))
 		if bi < 0:
 			continue
 		if CharacterSpells._is_guard(e, bi):
@@ -27,6 +27,6 @@ static func touch(atk: Object, rects: Array, shots := false) -> int:
 		res = BODY
 	if res == NONE and shots and atk.stage != null:
 		for b in atk.stage.bones:
-			if is_instance_valid(b) and b.has_method("take_player_hit") and not ("dead" in b and b.dead) and HitCheck.any(rects, b.hurt_rect()):
+			if is_instance_valid(b) and b.has_method("take_player_hit") and not ("dead" in b and b.dead) and atk.in_room_scope(b.position, qpt) and HitCheck.any(rects, b.hurt_rect()):
 				return BODY
 	return res

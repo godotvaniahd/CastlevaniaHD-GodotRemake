@@ -610,7 +610,7 @@ func _art_step(dt: float) -> void:
 	tick = art_tick
 	_show()
 	if art_mode == 2 and spr.visible:
-		_apply_boxes(boxes_at_art(), _art_hit_dict(), art_snap)
+		_apply_boxes(boxes_at_art(), _art_hit_dict(), art_snap, null, player.position)
 	art_tick += dt * OpdLoader.TICK_RATE * art_speed
 	if not art_loop and art_tick >= total:
 		spr.visible = false
@@ -684,16 +684,16 @@ func _physics_process(dt: float) -> void:
 	var swing_boxes := boxes()
 	if not swing_boxes.is_empty() and "knock_field" in player:
 		player.knock_field = knock_speed if knock_speed > 0.0 else 0.0   # AL-P2-4: player +0x18 (0x8244a450): the hand weapon's rec+0x0c knock when > 0, kept until the next such attack
-	_apply_boxes(swing_boxes, _hit)
+	_apply_boxes(swing_boxes, _hit, {}, null, player.position)
 	free_partner_stone(swing_boxes, power())
 	tick += dt * OpdLoader.TICK_RATE   # native clock rate; physics remains 60 Hz
 
 # Candles, bones and enemies against a list of world attack boxes. `done` holds the candles / bones this attack already hit (once per swing / slash);
 # enemies go through the shared target re-hit list. `snap` = the weapon fields a cast object kept from its cast (kind, power, flags, rehit_time).
-func _apply_boxes(bs: Array, done: Dictionary, snap := {}, source: Node = null) -> bool:
+func _apply_boxes(bs: Array, done: Dictionary, snap := {}, source: Node = null, region_pt := Vector2.INF) -> bool:
 	var was := skip_pvp
 	skip_pvp = was or snap.has("replayed")   # a recorded cast object / art: judged on the victim's console
-	var touched := hit_targets(bs, done, snap.get("power", power()), snap.get("flags", flags), rehit_of(snap.get("kind", kind)), snap.get("rehit_time", rehit_time), false, source)
+	var touched := hit_targets(bs, done, snap.get("power", power()), snap.get("flags", flags), rehit_of(snap.get("kind", kind)), snap.get("rehit_time", rehit_time), false, source, region_pt)
 	skip_pvp = was
 	return touched
 
@@ -702,13 +702,14 @@ func _apply_boxes(bs: Array, done: Dictionary, snap := {}, source: Node = null) 
 # all carry 0x8 in 0x40000009) and reports the contact to the attacker (the dive kick bounces on it, vt+0x1d4(1)). Damage goes to what has HP
 # (candle take_hit, shot take_player_hit, enemy receive_hit under the re-hit list `lst`). Returns true when any such region was touched, damaged or not.
 # `timed`: candles and shots too hit again after the re-hit time (the kick / spin box stays on them), else once per `done`.
-func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionary, rehit_t: float, timed := false, source: Node = null) -> bool:
+func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionary, rehit_t: float, timed := false, source: Node = null, region_pt := Vector2.INF) -> bool:
 	var touched := false
 	if bs.is_empty():
 		return false
 	if stage != null and stage.player_attacks != null:
 		stage.player_attacks.register(source if source != null else self, bs)
 	var qpt: Vector2 = bs[0].get_center() if bs[0] is Rect2 else _cast_point()   # the query's room: the room at its shape centre (room byte 0, 0x823c4e00)
+	var reg: Vector2 = region_pt if region_pt.is_finite() else qpt   # where the attack region is registered (STAGES.md "Stage values settled"): the player for frame boxes, else the shot
 	if stage != null:
 		for c in stage.candles:   # any player attack box breaks a candle (ATTACK_AND_CANDLES.md)
 			if is_instance_valid(c) and not c.broken and in_room_scope(qpt, HitCheck.rects_of(c)[0].get_center() if not HitCheck.rects_of(c).is_empty() and HitCheck.rects_of(c)[0] is Rect2 else c.position) and HitCheck.any_of(bs, HitCheck.rects_of(c)):
@@ -723,7 +724,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 					else:
 						c.take_hit(pw, player)
 		for b in stage.bones:   # enemy shots: deflect or break (EnemyBone.struck, 0x8249e568), take a hit (breakable shots, rule 9), or just be a contact target
-			if not is_instance_valid(b) or not in_room_scope(qpt, b.position if "position" in b else qpt):
+			if not is_instance_valid(b) or not in_room_scope(b.position if "position" in b else qpt, reg):   # the shot is the query, the attack the region
 				continue
 			if b.has_method("struck") and HitCheck.first_hurt(bs, b.shapes() if b.has_method("shapes") else [b.rect()]) >= 0:
 				touched = true
@@ -743,8 +744,6 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 		if not is_instance_valid(e) or e.removed or not e.visible or e.hp <= 0.0 or (e.has_method("hittable") and not e.hittable()):
 			continue
 		var split_queries: bool = e.has_method("weapon_query_parts")
-		if not split_queries and not in_room_scope(qpt, e.position):
-			continue
 		var parts := {}
 		if split_queries:
 			var room := stage.hit.room_px(player.position.floor()) if (fl & 4) != 0 and stage != null and stage.hit != null else 0
@@ -755,8 +754,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 					lst[e.armor_hit_target] = _rehit_for(e, rehit_t)
 					e.armor_weapon_feedback(bs, int(parts.armor), fl)
 			if int(parts.head) < 0: continue
-		var bi := HitCheck.first_hurt(bs, e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes())
-		if split_queries: bi = int(parts.head)
+		var bi := int(parts.head) if split_queries else first_hurt_in_scope(bs, e, reg)
 		if bi >= 0:
 			touched = true
 			if lst.get(e, 0.0) > 0.0:
@@ -784,13 +782,18 @@ func free_partner_stone(bs: Array, pw: float) -> void:
 		if HitCheck.any(bs, p.body_rect()):
 			p.ailments.free_by_partner(pw)
 
-# Room scope of the box search 0x823c4e00 (docs/stages/00_00.md fix 5): the attack box (query) only meets regions registered in its own room, the rooms of that room's .hit2
-# list and room 0. Regions are taken in the room at their position / centre point (INFERRED: the exe registers by room byte or the shape centre; moving regions re-register).
+# Room scope of the box search 0x823c4e00 (STAGES.md "Stage values settled"): a query box only meets regions registered in its own room, the rooms of that room's .hit2
+# list and room 0. For a player attack the victim's box is the query, the attack the region (player position for frame boxes, the shot's own place else).
 # Touching rooms are always in the list, so only overlaps between boxes of non-touching rooms are dropped. Without list data (a hit map built by hand) everything is in scope.
 func in_room_scope(query_pt: Vector2, region_pt: Vector2) -> bool:
 	if stage == null or stage.hit == null:
 		return true
 	return stage.hit.scope_sees_px(query_pt, region_pt)
+
+## First hurt box of `e` the attack boxes overlap whose own room (the enemy's box is the query) sees the attack's region point; -1 when none.
+func first_hurt_in_scope(bs: Array, e: Object, region_pt: Vector2) -> int:
+	var hurt: Array = e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes()
+	return HitCheck.first_hurt_by(hurt, func(hb) -> bool: return HitCheck.any(bs, hb) and in_room_scope(hb.get_center(), region_pt))
 
 func _fresh(o: Object, done: Dictionary, lst: Dictionary, timed: bool) -> bool:
 	return lst.get(o, 0.0) <= 0.0 if timed else not done.has(o)

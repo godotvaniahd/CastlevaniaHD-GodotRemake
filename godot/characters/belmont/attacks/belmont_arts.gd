@@ -189,7 +189,7 @@ func _hits() -> void:
 			rec = AttackReplay.record_body(player, pw, fl, rt)
 		else:
 			rec = AttackReplay.record_body(player, pw, fl, rt, 2, STRIKE_BOX_TIME - phase_t)
-		atk._apply_boxes(bs, hit_done, {"kind": REHIT_KIND, "power": pw, "flags": fl, "rehit_time": rt, "replayed": rec})
+		atk._apply_boxes(bs, hit_done, {"kind": REHIT_KIND, "power": pw, "flags": fl, "rehit_time": rt, "replayed": rec}, null, player.position)
 
 func _on_art_hit(_e, _dmg) -> void:
 	if running >= 0:
