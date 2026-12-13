@@ -419,10 +419,10 @@ func _enter(m: Mode, row := 0) -> void:
 	match m:
 		Mode.MAIN:
 			_art(1)
-			list.position = Vector2(360, 206.33)
-			list.pen_x = 26.67
+			list.row_h = 85.0 * K
+			list.position = Vector2(360, (368.0 - 16.0) * K - list.row_h * 0.5)
+			list.pen_x = (600.0 - 20.0) * K - list.position.x
 			list.size = Vector2(300, 170)
-			list.row_h = 56.67
 			list.visible_rows = 3
 			list.check_page_se = false   # the pen check only opens the catalog; Exit Shop plays kind 6 when it leaves
 			list.wrap_fresh_only = true
@@ -434,8 +434,8 @@ func _enter(m: Mode, row := 0) -> void:
 			_art(1)
 			var pitch: float = _catalog_pitch(n_cat) * K
 			list.row_h = pitch
-			list.position = Vector2(840, CATALOG_ORIGIN.y * K - 10.67 - pitch * 0.5)
-			list.pen_x = 26.67
+			list.position = Vector2(840, (CATALOG_ORIGIN.y - 16.0) * K - pitch * 0.5)
+			list.pen_x = (CATALOG_ORIGIN.x - 120.0) * K - list.position.x
 			list.size = Vector2(320, 400)
 			list.visible_rows = n_cat
 			list.check_page_se = true    # the leave plays kind 6 after the pen check

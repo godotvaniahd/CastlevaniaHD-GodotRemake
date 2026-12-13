@@ -14,6 +14,11 @@ func _id(kind: int, name: String) -> int:
 func _names(ids: Array) -> Array:
 	return ids.map(func(i): return ItemDef.of(i).item_name)
 
+## Check the nib itself at subpixel precision so rounding the pitch cannot pass.
+func _check_pen(shop: Shop, row_name: String, expected: Vector2) -> void:
+	var tip: Vector2 = shop.list.position + shop.list.pen.position
+	th.check_eq(row_name + " pen at " + str(expected) + " x 2/3", tip.distance_to(expected * (2.0 / 3.0)) < 0.0001, true)
+
 func _init() -> void:
 	th.check_eq("legend glyph cells 32 px (MN-shop-9)", Shop.GLYPH_PX, 32.0)
 	await th.setup()
@@ -145,10 +150,13 @@ func _init() -> void:
 	th.check_eq("Gold widget right edge 709.33", snappedf(sh3.widget("gold").x, 0.01), 709.33)
 	th.check_eq("catalog hidden while the cursor is on the rows", sh3.widget("catalog").is_empty(), true)
 	th.check_eq("hint Buy", sh3.hint_label.text, "Purchase weapons, armor, and items.")
+	_check_pen(sh3, "Buy", Vector2(580, 352))
 	sh3.list.move(1)
+	_check_pen(sh3, "Sell", Vector2(580, 437))
 	th.check_eq("hint Sell = exe text", sh3.hint_label.text, "Sell your possessions.")
 	sh3.list.move(1)
 	th.check_eq("hint Exit Shop = exe text", sh3.hint_label.text, "Return to the Hunters' Camp.")
+	_check_pen(sh3, "Exit Shop", Vector2(580, 522))
 	sh3.list.move(-2)
 	sh3.list.check_on_confirm = false
 	sh3.list.handle("menu_ok")
@@ -165,9 +173,13 @@ func _init() -> void:
 	th.check_eq("eight-row cursor pitch", roundi(hunter_shop.list.row_h * 1000), 42286)
 	th.check_eq("Hunter Skills bottom at 812 x 2/3", roundi(hunter_shop.widget("cat7").y * 1000), 541333)
 	th.check_eq("Hunter Skills icon follows the last row", roundi((hunter_shop.cat_icons[7].position.y + 30.67) * 1000), 541333)
+	hunter_shop.list.move(7)
+	_check_pen(hunter_shop, "Hunter Skills", Vector2(1300, 796))
 	hunter_shop.queue_free()
 	th.check_eq("catalog row 0 at x 946.67, bottom 245.33", [roundi(sh3.widget("cat0").x * 100), roundi(sh3.widget("cat0").y * 100)], [94667, 24533])
-	th.check_eq("catalog pen x 866.67", roundi((sh3.list.position.x + sh3.list.pen_x) * 100), 86667)
+	_check_pen(sh3, "Item", Vector2(1300, 352))
+	sh3.list.move(6)
+	_check_pen(sh3, "Accessories", Vector2(1300, 796))
 	th.check_eq("Accessories icon frame 165", Shop.TAB_ICON_FRAME[6], 165)
 	th.check_eq("Hunter Skills icon frame 163", Shop.TAB_ICON_FRAME[7], 163)
 	sh3.list.index = 1
