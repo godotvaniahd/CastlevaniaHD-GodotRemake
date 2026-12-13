@@ -65,6 +65,7 @@ func _check_contact_windows(e: EnemyMenace) -> void:
 	e.window = 0xd
 	var both: Rect2 = e._pts_box(isolated[1]).merge(e._pts_box(isolated[2]))
 	th.check_eq("overlap retains first registered contact", e.contact_damage(both, 0.0, 0.0, 300.0), 11.0)
+	th.check_eq("PS3-last-3: contact flags carry the strong bit 0x20000", e.contact_flags(), 0x40020009)
 	e.jp.sk.points8 = original
 	e.standing = true
 	e.window = 0

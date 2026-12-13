@@ -1061,7 +1061,10 @@ func _contact_power(index: int) -> int:
 	return int(base * 1.5) if boosted else base
 
 ## Resolve the first overlapping record in registration order. Sleep uses two fixed regions.
-func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, player_max_hp: float, p_resist: Array = [], flags: int = 0x40000009) -> float:
+func contact_flags() -> int:   # every contact box is 0x40020009: strong hit (0x20000) knocks the player back (PS3-last-3, 0x8244c6f8)
+	return 0x40020009
+
+func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, player_max_hp: float, p_resist: Array = [], flags: int = 0x40020009) -> float:
 	if removed or not visible or hp <= 0.0 or state == S_DEATH or jp == null or jp.wx.is_empty():
 		return 0.0
 	if state == S_ASLEEP:
