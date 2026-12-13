@@ -102,6 +102,10 @@ func _on_swing_start() -> void:
 	if sf != null:
 		_show()
 
+## Each book colour occupies two consecutive rows.
+func palette_interval() -> int:
+	return 2
+
 func _loaded_level() -> int:
 	return set_index
 

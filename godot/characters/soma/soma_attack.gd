@@ -123,10 +123,10 @@ func weapon_offset_y() -> float:
 	return SomaWeaponTable.offset_y(self)
 
 ## vt+0x3a8 GetWeaponPaletteOffsetInterval (0x830a1210): 1 for the knuckles Mach Punch 0x33, Whip Knuckle 0x35, Kaiser Knuckle 0x36, Cestus 0x38, Brass Knuckles 0x3a and 0x88.
-const SHIMMER_ROWS := [0x33, 0x35, 0x36, 0x38, 0x3a, 0x88]
+const KNUCKLE_PALETTE_ROWS := [0x33, 0x35, 0x36, 0x38, 0x3a, 0x88]
 
 func palette_interval() -> int:
-	return 1 if weapon_row in SHIMMER_ROWS else 0
+	return 1 if weapon_row in KNUCKLE_PALETTE_ROWS else 0
 
 ## dllSoma +0x28d (SO-B2-5): set when an X attack is accepted (a swing or a no-swing weapon); the White Dragon soul reads and clears it (SomaSoulWhiteDragon.attack_flag).
 func note_attack_started() -> void:

@@ -57,10 +57,10 @@ func _run(cid: int) -> void:
 	var nm: String = d.key
 	await physics_frame
 	await physics_frame
-	# Soma's flat slide is OPD 22; the others reach theirs through the remap of OPD 22
+	# The flat slide uses 0x18 when this character has no 0x17.
 	p.facing = 1
 	p.cur_anim = ""
-	p._play("a%03d" % Player.A_SLIDE)
+	p._play_dll(0x17 if d.opd_of(0x17) >= 0 else 0x18)
 	var flat := String(p.spr.animation)
 	var has_switch: bool = Player.SLOPE_SLIDE_ANIM.has(nm)
 	var slope := "a%03d" % d.opd_of(int(Player.SLOPE_SLIDE_ANIM[nm])) if has_switch else flat

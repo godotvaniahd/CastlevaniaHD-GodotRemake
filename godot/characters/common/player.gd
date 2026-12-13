@@ -60,6 +60,7 @@ const A_HURT_HOP := 33
 # Hit types 3 / 4 = state 0x1b (Enter 0x830a8bd0): anim 0x37 -> p_soma 31, motion mode 1 (low posture: low body box) for the same flinch time; its Update
 # 0x830a8cf0 then clears the hit type and enters the crouch state 8 (0x1a's 0x830a8b68 enters idle 1). CONFIRMED (characters/soma.md step 5).
 const A_HURT_LOW := 31
+const HURT_IDS := {A_HURT_T1: 0x32, A_HURT: 0x36, A_HURT_LOW: 0x37, A_HURT_HOP: 0x38}
 # Death = DLL state 0x1f (Enter 0x830a93b0, Update 0x830a9668, landing 0x830a9708; dllSoma TU, docs/PLAYER_DEATH.md): anim 0x46 -> p_soma 35
 # "yarare" (mode 0, held on its last step); every character's table maps 0x46, the remap picks its own OPD anim.
 const A_DEATH := 35
@@ -282,7 +283,7 @@ func _dead_step(dt: float) -> void:
 			death_vx = 0.0
 			fy = float(y)
 	position = Vector2(x, y)
-	_play("a%03d" % A_DEATH)
+	_play_dll(0x46, A_DEATH)
 	_place_sprite()
 var save: SaveData = SaveData.new()   # this player's save (docs/SAVE.md); main.gd sets SaveData.current() for the local player
 var gold: int:                        # save +0x348c (block +0x2474), clamp 0..99 999 999
@@ -361,7 +362,7 @@ func _ready() -> void:
 	add_child(spr)
 	spr.frame_changed.connect(_place_sprite)
 	spr.animation_changed.connect(_place_sprite)
-	_play("a%03d" % A_IDLE)
+	_play_dll(0x02, A_IDLE)
 	ailments = PlayerAilments.new()
 	ailments.setup(self)
 	add_child(ailments)
@@ -402,7 +403,8 @@ func _set_colour_shown(on: bool) -> void:
 		_colour_shown = on
 		_apply_colour()
 
-func _play(n: String, raw := false) -> void:   # raw: a name of this character's own OPD (not remapped)
+## Raw attack, cast and skill poses have their own OPD names and playback rules.
+func _play(n: String, raw: bool) -> void:
 	if raw and not _remap.is_empty():   # Soma's table is the identity (empty remap): raw and remapped names are the same anim, one path
 		if cur_anim == "!" + n:
 			return
@@ -415,14 +417,9 @@ func _play(n: String, raw := false) -> void:   # raw: a name of this character's
 		return
 	cur_anim = n
 	var loop := not (attack != null and n in attack.body_names()) and not n in CharacterSpells.cast_anim_names() and not n in ["a%03d" % A_JUMP, "a%03d" % A_DOUBLE_JUMP, "a%03d" % A_ATTACK, "a%03d" % A_CROUCH_ATTACK, "a%03d" % A_ATTACK_AIR, "a%03d" % A_HURT, "a%03d" % A_HURT_T1, "a%03d" % A_HURT_HOP, "a%03d" % A_DEATH, "a%03d" % A_LAND, "a%03d" % A_LAND_MID, "a%03d" % A_LAND_HARD, "a%03d" % A_LAND_ROLL, "a%03d" % A_TURN, "a%03d" % A_JUMP_WALK, "a%03d" % A_BACKDASH]
-	# Double jump (DLL 0x20) and fall (0x22) loop or hold by this character's own table mode (2 = loop, else play once and hold).
-	# Soma and every other character have mode 0 for both except Fuma's spin (0x20 mode 2); the fall used to loop for all of them.
-	if def != null:
-		if n == "a%03d" % A_DOUBLE_JUMP:
-			loop = def.mode_of(0x20) == 2
-		elif n == "a%03d" % A_FALL:
-			loop = def.mode_of(0x22) == 2
-	n = _remap.get(n, n)
+	# A raw Soma pose can also name the fall OPD, which has always held its last step.
+	if n == "a%03d" % A_FALL:
+		loop = def.mode_of(0x22) == 2
 	spr.sprite_frames.set_animation_loop(n, loop)
 	_set_colour_shown(not _colour_off.has(n))
 	_body.play(n)
@@ -462,9 +459,9 @@ func absorbs_glyphs() -> bool:
 
 var _last_dll_anim_id := -1   # the DLL anim id behind cur_anim: two ids can share the same art (Fuma walk freeze)
 
-# Plays a DLL anim id through this character's table (animmap.json); mode 2 loops, others play once and hold.
-
-func _play_dll(id: int) -> void:
+## Play a DLL animation using its own mode, even when two ids share the same art.
+## Keep the existing Soma name in cur_anim for states whose transitions compare that name.
+func _play_dll(id: int, soma_opd: int = -1) -> void:
 	var d: CharacterDef = def
 	var o := d.opd_of(id) if d != null else -1
 	if o < 0 and d == null:
@@ -473,11 +470,12 @@ func _play_dll(id: int) -> void:
 	if o < 0 or spr.sprite_frames == null:
 		return
 	var n := "a%03d" % o
-	if cur_anim == "#" + n and _last_dll_anim_id == id:
+	var key: String = "#" + n if soma_opd < 0 else "a%03d" % soma_opd
+	if cur_anim == key and _last_dll_anim_id == id:
 		return
-	var same_art_new_state := cur_anim == "#" + n and _last_dll_anim_id != id
+	var same_art_new_state: bool = cur_anim == key and _last_dll_anim_id != id
 	_last_dll_anim_id = id
-	cur_anim = "#" + n
+	cur_anim = key
 	spr.sprite_frames.set_animation_loop(n, (d.mode_of(id) if d != null else 0) == 2)
 	_set_colour_shown(d.colour_on(id) if d != null else not (id >= 0x40 and id <= 0x45))
 	_body.play(n)
@@ -1612,7 +1610,8 @@ func _player_update(delta: float) -> void:
 			attack.cancel()
 		if soul != null:
 			soul.cancel()
-		_play("a%03d" % (A_HURT_HOP if knock else hurt_anim))
+		var flinch: int = A_HURT_HOP if knock else hurt_anim
+		_play_dll(HURT_IDS[flinch], flinch)
 		if skill != null:
 			skill.after_hurt_update()
 		_place_sprite()
@@ -1663,13 +1662,14 @@ func _player_update(delta: float) -> void:
 	elif land != 0 and on_ground:
 		_play_dll(_landing_anim_id(land))
 	elif not on_ground and air == Air.KICK:
-		_play("a%03d" % (A_KICK if kick_vx == 0.0 else A_KICK_ANGLED))
+		_play_dll(0x2d if kick_vx == 0.0 else 0x2e, A_KICK if kick_vx == 0.0 else A_KICK_ANGLED)
 	elif not on_ground and air in [Air.FALL, Air.DAMP, Air.CUT_FALL] and not (air == Air.DAMP and cur_anim == "a%03d" % A_DOUBLE_JUMP):   # 0xd keeps 0x20 (see A_FALL)
-		_play("a%03d" % A_FALL)
+		_play_dll(0x22, A_FALL)
 	elif not on_ground and air == Air.RISE and jump_walk:
-		_play("a%03d" % A_JUMP_WALK)
+		_play_dll(0x1f, A_JUMP_WALK)
 	elif not on_ground:
-		_play("a%03d" % (A_DOUBLE_JUMP if air == Air.DOUBLE or (air == Air.DAMP and cur_anim == "a%03d" % A_DOUBLE_JUMP) else A_JUMP))   # 0xd writes no anim: the double jump's keeps running
+		var second_jump: bool = air == Air.DOUBLE or (air == Air.DAMP and cur_anim == "a%03d" % A_DOUBLE_JUMP)
+		_play_dll(0x20 if second_jump else 0x1c, A_DOUBLE_JUMP if second_jump else A_JUMP)
 	else:
 		if _ground_anim_state != 0:
 			_play_dll(_ground_anim_id)

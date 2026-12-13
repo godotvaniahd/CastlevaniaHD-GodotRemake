@@ -29,6 +29,7 @@ const ALL_IDS := [0xdf, 0x79, 0x7a, 0x7b, 0x7c, 0x7d, 0x80, 0x82, 0x84, 0xa3, 0x
 var def: CharacterDef
 var body_id := SWORD_ANIM          # DLL anim id of the running swing
 var stroke := 0                    # weapon anim index of the running swing (rec+0x40 + vt+0x414)
+var palette_row: int = 0
 var anim_base := 0                 # rec+0x40 of the loaded weapon
 var lock_t := 0.0                  # obj+0x1e4 action lock (Bare Knuckles)
 var lunge := false                 # ES-B1 lunge flag obj+0x20
@@ -85,6 +86,10 @@ func _load_hand(k: int) -> void:
 	super._load_hand(k)
 	var d: ItemDef = hand_defs[k]
 	anim_base = int(d.row.get("o40", 0)) if d != null else 0
+	palette_row = int(d.row.get("o42", 0)) if d != null else 0
+
+func weapon_palette_row() -> int:
+	return palette_row
 
 func _weapon_dir(d: ItemDef) -> String:   # rec+0x54 (o54:o56), first non-0xff byte
 	var v: int = (int(d.row.get("o54", -1)) & 0xffff) << 16 | (int(d.row.get("o56", -1)) & 0xffff)

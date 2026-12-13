@@ -10,6 +10,8 @@ func _init() -> void:
 	await _julius_landing()
 	await _soma_voice()
 	await _soma_palette()
+	await _other_palettes()
+	await _animation_modes()
 	th.finish()
 
 func _hit() -> StageHit:
@@ -78,26 +80,73 @@ func _soma_palette() -> void:
 	var a := p.attack as SomaAttack
 	var knuckle := ItemDef.of(ItemCatalog.THRESHOLDS[ItemDef.KIND_WEAPON - 1] + 0x33)
 	th.check_eq("PS3-soma-2: row 0x33 is a knuckle weapon", knuckle != null and knuckle.item_name == "Mach Punch", true)
-	a.set_weapon(knuckle)
-	th.check_eq("PS3-soma-2: knuckle interval is 1", a.palette_interval(), 1)
-	var m := a.spr.material as ShaderMaterial
-	th.check_eq("PS3-soma-2: knuckle weapon sprite has a material", m != null, true)
-	var seen := []
-	for i in 4:
-		a.attacking = true
-		a.tick = 1.0
-		a._show()
-		seen.append(m.get_shader_parameter("palette_offset"))
-	th.check_eq("PS3-soma-2: knuckle palette offset cycles every frame (1, 2, 3, 4 mod palette count)", seen, [1, 2, 3, 4])
-	a.cancel()
-	var sword := ItemDef.of(ItemCatalog.THRESHOLDS[ItemDef.KIND_WEAPON - 1] + 0x0c)
-	a.set_weapon(sword)
-	th.check_eq("PS3-soma-2: a non-knuckle row has interval 0", a.palette_interval(), 0)
-	var ms := a.spr.material as ShaderMaterial
-	a.attacking = true
-	a.tick = 1.0
-	a._show()
-	a._show()
-	th.check_eq("PS3-soma-2: a non-knuckle weapon palette offset stays 0", ms == null or ms.get_shader_parameter("palette_offset") in [null, 0], true)
+	p.set_variant(3)
+	_check_weapon(a, knuckle, 3)
+	_check_weapon(a, ItemDef.of(ItemCatalog.THRESHOLDS[ItemDef.KIND_WEAPON - 1] + 0x0c), 0)
 	p.get_parent().queue_free()
 	await physics_frame
+
+## A new swing picks a row once, and keeps it across frame updates.
+func _check_weapon(a: CharacterAttack, item: ItemDef, row: int) -> void:
+	a.set_weapon(item)
+	a._start()
+	var material := a.spr.material as ShaderMaterial
+	var offsets: Array = []
+	for i: int in 4:
+		a.tick = i
+		a._show()
+		offsets.append(material.get_shader_parameter("palette_offset") if material != null else 0)
+	th.check_eq(item.item_name + " keeps its palette", offsets, [row, row, row, row])
+	a.cancel()
+
+func _other_palettes() -> void:
+	var p := _player(7)
+	await physics_frame
+	var other := _player(7)
+	await physics_frame
+	other.set_variant(3)
+	other.attack._start()
+	for colour: int in CharacterDef.COLOURS:
+		p.set_variant(colour)
+		_check_weapon(p.attack, ItemDef.of(CharlotteAttack.BOOK_ID), 2 * colour)
+	var other_material := other.attack.spr.material as ShaderMaterial
+	th.check_eq("other player's book keeps its colour", other_material.get_shader_parameter("palette_offset"), 6)
+	other.get_parent().queue_free()
+	p.get_parent().queue_free()
+	await physics_frame
+	p = _player(2)
+	await physics_frame
+	p.set_variant(3)
+	var rows: Dictionary = {12: 7, 6: 14, 25: 28, 47: 0}
+	for index: int in rows:
+		_check_weapon(p.attack, ItemDef.of(ItemCatalog.THRESHOLDS[ItemDef.KIND_WEAPON - 1] + index), rows[index])
+	p.get_parent().queue_free()
+	await physics_frame
+
+func _animation_modes() -> void:
+	for ch: int in [1, 2]:
+		var p := _player(ch)
+		await physics_frame
+		p.on_ground = false
+		p.fy = 250.0
+		p.position.y = p.fy
+		p.air = Player.Air.KICK
+		for horizontal: float in [0.0, 1.0]:
+			p.kick_vx = horizontal
+			p._physics_process(Player.DT)
+			var kick_id: int = 0x2d if horizontal == 0.0 else 0x2e
+			var name: String = "a%03d" % p.def.opd_of(kick_id)
+			th.check_eq(p.def.key + " kick holds " + name, [String(p.spr.animation), p.spr.sprite_frames.get_animation_loop(name)], [name, false])
+		var mismatches: Array[int] = []
+		var table: Array = CharacterDef.animmap()[p.def.key].map
+		for id: int in table.size():
+			var opd := p.def.opd_of(id)
+			if opd < 0:
+				continue
+			p._play_dll(id)
+			var n := "a%03d" % opd
+			if p.spr.animation != n or p.spr.sprite_frames.get_animation_loop(n) != (p.def.mode_of(id) == 2):
+				mismatches.append(id)
+		th.check_eq(p.def.key + " DLL loop modes", mismatches, [])
+		p.get_parent().queue_free()
+		await physics_frame

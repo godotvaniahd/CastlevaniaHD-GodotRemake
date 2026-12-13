@@ -370,6 +370,7 @@ func _start() -> void:
 	spr.visible = true
 	_show()
 	_on_swing_start()
+	_apply_weapon_palette()
 	replayed = AttackReplay.record_swing(self)   # Survival online: the other consoles replay and judge this swing (RP-1 / RP-2)
 
 ## Virtual: the swing's boxes are the plain weapon-frame boxes of boxes() at replay_offset() (ReplaySwing), or the body box (replay_body); false = not replayed.
@@ -506,36 +507,20 @@ func _show() -> void:
 	spr.frame = st
 	var o: Vector2 = sf.get_meta("offsets")[anim][st] + Vector2(0.0, weapon_offset_y()) + _draw_off()
 	SpriteFlip.place(spr, o, _facing() < 0)   # player origin + the per-stance offset
-	_cycle_palette()
 
-## Virtual: GetWeaponPaletteOffsetInterval (DLL vt+0x3a8): the weapon sprite's palette offset steps by this per frame, 0 = fixed palette.
+## Number of weapon palette rows per player colour variant.
 func palette_interval() -> int:
 	return 0
 
-var palette_frame := 0   # frames the cycling weapon has been drawn (stands in for the host frame counter player+0x58)
+## Alucard overrides this with a fixed row from the equipped weapon.
+func weapon_palette_row() -> int:
+	return palette_interval() * int(player.variant) if player is Player else 0
 
-## The host weapon draw sets the sprite palette shift = interval x frame counter (Xenon ~0x8246fe00). The wrap at the palette count of the weapon's
-## .col is INFERRED (the exe's modulus is unread).
-func _cycle_palette() -> void:
-	var iv := palette_interval()
-	var m := spr.material as ShaderMaterial
-	if iv == 0 or m == null:
-		return
-	palette_frame += 1
-	var n := _palette_count(m)
-	m.set_shader_parameter("palette_offset", (iv * palette_frame) % n)
-
-## Number of palettes (16 entries) the weapon's palette texture has data in (trailing empty palettes dropped), at least 1.
-func _palette_count(m: ShaderMaterial) -> int:
-	var tex := m.get_shader_parameter("palette") as Texture2D
-	if tex == null:
-		return 1
-	var img := tex.get_image()
-	for p in range(img.get_width() / 16 - 1, 0, -1):
-		for e in 16:
-			if img.get_pixel(p * 16 + e, 0).a > 0.0:
-				return p + 1
-	return 1
+## The host selects the row once on weapon creation, after the swing has chosen its sprite set.
+func _apply_weapon_palette() -> void:
+	var material := spr.material as ShaderMaterial
+	if material != null:
+		material.set_shader_parameter("palette_offset", weapon_palette_row())
 
 ## World hit boxes of the current weapon frame (all boxes; x mirrored by facing).
 func boxes() -> Array:
@@ -587,6 +572,7 @@ func art_start(hand: int, mode: int, snap: Dictionary, speed := 1.0, loop := fal
 	crouch = false
 	if sf != null:
 		spr.visible = true
+		_apply_weapon_palette()
 		if mode == 2:   # the art's weapon object hits: the other consoles replay it and judge it on the victim's console
 			replayed = AttackReplay.record_art(self, snap, speed, loop)
 

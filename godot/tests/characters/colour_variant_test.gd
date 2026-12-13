@@ -21,13 +21,13 @@ func _init() -> void:
 		await physics_frame
 		var k := p.def.key
 		p.set_variant(3)
-		p._play("a%03d" % Player.A_IDLE)
+		p._play_dll(0x02, Player.A_IDLE)
 		th.check_eq(k + ": idle drawn with colour 3", _pal(p), 3)
 		p._play_dll(0x41)
 		th.check_eq(k + ": stone anim 0x41 drawn with row 0 (vt+0x3a0 false)", _pal(p), 0)
 		p.set_variant(5)
 		th.check_eq(k + ": a colour change during the stone look stays row 0", _pal(p), 0)
-		p._play("a%03d" % Player.A_IDLE)
+		p._play_dll(0x02, Player.A_IDLE)
 		th.check_eq(k + ": back to idle -> colour 5", _pal(p), 5)
 		p.set_variant(9)
 		th.check_eq(k + ": colours wrap 0..7", p.variant, 1)

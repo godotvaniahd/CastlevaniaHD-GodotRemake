@@ -46,9 +46,9 @@ func _run(cid: int) -> void:
 	for tick in 120: p._physics_process(Player.DT)
 	th.check(label + ": turn recovers into walking", p.exe_state == 3 and p.spr.animation == "a%03d" % p.def.opd_of(0xc))
 	th.check(label + ": walk animation keeps playing", p._body.playing and p.spr.sprite_frames.get_animation_loop(p.spr.animation))
-	p._play("a%03d" % Player.A_FALL)
+	p._play_dll(0x22, Player.A_FALL)
 	th.check(label + ": fall uses its own playback mode", p.spr.sprite_frames.get_animation_loop(p.spr.animation) == (p.def.mode_of(0x22) == 2))
-	p._play("a%03d" % Player.A_DOUBLE_JUMP)
+	p._play_dll(0x20, Player.A_DOUBLE_JUMP)
 	th.check(label + ": double jump uses its own playback mode", p.spr.sprite_frames.get_animation_loop(p.spr.animation) == (p.def.mode_of(0x20) == 2))
 	p.fx = 480.0; p.fy = 350.0; p.position = Vector2(480, 350)
 	p.on_ground = false; p.land = 0; p.turn_t = 0.0; p._turn_request = 0
