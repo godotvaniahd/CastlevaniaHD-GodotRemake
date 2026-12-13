@@ -86,13 +86,7 @@ func contact_boxes() -> Array:
 
 func path_clear(side: int) -> bool:   # 0x82322e38(this, side): 1 forward, 0 backward; line test 0x8224eaf8 over 76 px at y - 8
 	var s := float(facing) * (1.0 if side == 1 else -1.0)
-	var y := position.y - 8.0
-	var x := 0.0   # sampled every 1 px from the start point (INFERRED sampling, as matan0; was every 4 px)
-	while x <= PATH:
-		if _solid(Vector2(position.x + s * x, y)):
-			return false
-		x += 1.0
-	return true
+	return _walk_ray_clear(position + Vector2(0, -8), s * PATH)
 
 func _grounded() -> bool:
 	return not exe_terrain.in_air   # +0x126 of the base collision

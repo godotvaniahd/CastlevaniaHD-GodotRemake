@@ -190,6 +190,17 @@ func boxes() -> Array:
 func _solid(p: Vector2) -> bool:   # stage point probe, false without a stage
 	return is_solid.is_valid() and is_solid.call(p)
 
+## Horizontal CheckWall for walkers. Test the starting floor before the mode-3 segment and cell walk.
+func _walk_ray_clear(start: Vector2, distance: float) -> bool:
+	var end: Vector2 = start + Vector2(distance, 0)
+	if hit != null:
+		return hit.floor_ofs(int(start.x), int(start.y)) == 0 and not hit.ray_hit(start, end, 3)
+	# Callback-only fixtures have no segment geometry. Sample cells and the clamped endpoint.
+	for offset: int in range(0, int(absf(distance)), 16):
+		if _solid(start + Vector2(signf(distance) * offset, 0)):
+			return false
+	return not _solid(end)
+
 func _ensure_init() -> void:   # Init runs once, on the first frame or the first query that needs its data (player contact / overlay can come first)
 	if _first:
 		_first = false

@@ -11,6 +11,14 @@ func _init() -> void:
 	g.position = Vector2(400, 192)
 	g.facing = 1
 	g.hit = TestHarness.flat_floor(192)   # feet on the floor row (the base terrain step lands the hop)
+	var block: int = (11 * g.hit.w + 29) * 2 + 1
+	g.hit.data[block] = 2
+	th.check("forward ray hits the cell at y - 8", not g.path_clear(1) and g.path_clear(0))
+	g.hit.data[block] = 0
+	var start: int = (11 * g.hit.w + 25) * 2 + 1
+	g.hit.data[start] = 3
+	th.check("starting floor blocks either ray", not g.path_clear(1) and not g.path_clear(0))
+	g.hit.data[start] = 0
 	g.spawn_shot = func(s) -> void:
 		root.add_child(s)
 		shots.append(s)

@@ -195,18 +195,13 @@ func _think(dt: float) -> void:
 		vel.y += GRAVITY_STEP * dt * 60.0
 
 # 0x82330b90 (listing + vmx128 overlay 0x82330bc0..0x82330d78): floor within 5 px below (x + dir * 15, y) (0x8224e7c0(p, 5)) and the line test
-# 0x8224eaf8 from (x, y - 25) (0x821f9310) along (dir, 0) over 15 px (f1 = 0x821c4528) clear. Ray sampled every 1 px (INFERRED sampling).
+# 0x8224eaf8 from (x, y - 25) (0x821f9310) along (dir, 0) over 15 px (f1 = 0x821c4528) clear.
 const WALL_Y := -25.0
 func _walkable() -> bool:
 	var p := position + Vector2(EDGE_AHEAD * walk_dir, 0.0)
 	if floor_below.is_valid() and not floor_below.call(p, EDGE_DEPTH):
 		return false
-	var x := 0.0   # a solid start point counts as a hit (cyupa.md "Line test")
-	while x <= EDGE_AHEAD:
-		if _solid(position + Vector2(x * walk_dir, WALL_Y)):
-			return false
-		x += 1.0
-	return true
+	return _walk_ray_clear(position + Vector2(0, WALL_Y), walk_dir * EDGE_AHEAD)
 
 func _spores() -> void:   # vt+0x6c 0x8232ebd0: burst 0x824dac28 at pos + (10 dir, -30), type 2; damage = owner ATK (0x82533878, INFERRED as for the bone)
 	var at := position + Vector2(SPORE_AT.x * facing, SPORE_AT.y)

@@ -2,6 +2,15 @@
 extends SceneTree
 var th := TestHarness.new(self)
 
+## Narrow moving obstacle between the two tile samples.
+class Wall extends RefCounted:
+	func rect() -> Rect2:
+		return Rect2(109, 72, 2, 8)
+	func active() -> bool:
+		return true
+	func solid_kind() -> bool:
+		return true
+
 func _init() -> void:
 	var target := Node2D.new()
 	target.position = Vector2(700, 100)
@@ -80,7 +89,19 @@ func _init() -> void:
 	k.is_solid = func(p: Vector2) -> bool: return wall.has_point(p)
 	k.floor_below = func(_p: Vector2, _l: float) -> bool: return true
 	k.walk_dir = 1
-	th.check("wall 25 px up within 15 px ahead stops the walk", not k._walkable())
+	th.check("short ray skips intermediate point samples", k._walkable())
+	k.hit = TestHarness.flat_floor(192)
+	k.position.x = 100.0
+	k.hit.data[((75 >> 4) * k.hit.w + (115 >> 4)) * 2 + 1] = 2
+	th.check("short ray tests the endpoint at y - 25", not k._walkable())
+	k.hit.data[((75 >> 4) * k.hit.w + (115 >> 4)) * 2 + 1] = 0
+	k.hit.movers.append(Wall.new())
+	th.check("short ray checks the whole segment against movers", not k._walkable())
+	k.hit.movers.clear()
+	k.floor_below = func(_p: Vector2, depth: float) -> bool: return depth > 5.0
+	th.check("no floor within five pixels still blocks", not k._walkable())
+	k.floor_below = func(_p: Vector2, _l: float) -> bool: return true
+	k.hit = null
 	var low := Rect2(k.position.x + 14, k.position.y - 10, 4, 8)   # low block at y - 8: the old probe point, below the ray
 	k.is_solid = func(p: Vector2) -> bool: return low.has_point(p)
 	th.check("low block below the ray does not stop it", k._walkable())

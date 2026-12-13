@@ -131,19 +131,9 @@ func _terrain_step(dt: float) -> void:
 		grounded = not terrain.in_air
 	_prev_pt = body()
 
-# 0x823004c0: line test 0x8224eaf8(60, exe position + (0, 20), (side, 0)): blocked when the start point is inside a floor (0x823c2d80 != 0)
-# or the pixel walk 0x823c37d0 (Bresenham, 1 px steps, int end = start + dir x 60) meets a solid pixel; true when clear.
+## Check the walk from the body pivot, 20 pixels below part zero.
 func _clear(side: float) -> bool:
-	var p := body() + Vector2(0, 20)
-	var x0 := int(p.x)
-	var y0 := int(p.y)
-	if hit != null and hit.floor_ofs(x0, y0) != 0:
-		return false
-	var n := int(PATH)
-	for i in n + 1:
-		if _solid(Vector2(x0 + int(side) * i, y0)):
-			return false
-	return true
+	return _walk_ray_clear(body() + Vector2(0, 20), side * PATH)
 
 func _tgt() -> Vector2:
 	return target.position if target else body()

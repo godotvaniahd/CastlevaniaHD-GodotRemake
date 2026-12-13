@@ -54,6 +54,21 @@ func _init() -> void:
 	await _frames(5)
 	th.check("snapped to the floor, waits with the player 800 px away", m.position.y == FLOOR and m.state == EnemyCaveTroll.S_WAIT, str(m.position))
 	th.check("1 body box (body + contact)", m.hurt_boxes().size() == 1 and m.contact_boxes().size() == 1)
+	var samples: Array[int] = []
+	m.hit = null
+	m.is_solid = func(q: Vector2) -> bool:
+		samples.append(int(q.x - m.position.x))
+		return false
+	for side: int in [-1, 1]:
+		samples.clear()
+		m._clear(side)
+		th.check_eq("walk ray steps and endpoint", samples, [0, 16 * side, 32 * side, 48 * side, 60 * side])
+	m.hit = _grid()
+	m.is_solid = _solid
+	var endpoint: int = (24 * m.hit.w + 21) * 2 + 1
+	m.hit.data[endpoint] = 1
+	th.check("left ray endpoint blocks on mode 3 floor cells", not m._clear(-1.0) and m._clear(1.0))
+	m.hit.data[endpoint] = 0
 	# wake: the player inside the 300 x 150 box -> hop toward it, land, decide
 	p.position = Vector2(650, FLOOR)
 	var hopped := await _until(m, func(): return m.state == EnemyCaveTroll.S_HOP and m.vel.y < 0.0, 10)
