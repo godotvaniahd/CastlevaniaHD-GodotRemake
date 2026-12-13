@@ -26,6 +26,8 @@ const PRICE_COL := {3: ["o30", "o32", "o92"], 4: ["o42", "o44", "o4a"], 13: ["o2
 const MAX_COUNT := 9
 const LATE_CHAPTER := 6
 const K := 2.0 / 3.0
+## Keep catalog coordinates at 1080p until text, icons and cursor scale to 720p.
+const CATALOG_ORIGIN: Vector2 = Vector2(1420, 368)
 const ART := "res://assets/ui/menu/%s.png"
 const ARRAB := "res://assets/ui/fonts/arrab.fnt"
 const BUY_HINT := "Purchase weapons, armor, and items."
@@ -430,9 +432,9 @@ func _enter(m: Mode, row := 0) -> void:
 			set_rows(rows)
 		Mode.CATALOG:
 			_art(1)
-			var pitch := 49.33 if n_cat == 7 else 42.29
+			var pitch: float = _catalog_pitch(n_cat) * K
 			list.row_h = pitch
-			list.position = Vector2(840, 245.33 - 10.67 - pitch * 0.5)
+			list.position = Vector2(840, CATALOG_ORIGIN.y * K - 10.67 - pitch * 0.5)
 			list.pen_x = 26.67
 			list.size = Vector2(320, 400)
 			list.visible_rows = n_cat
@@ -467,11 +469,14 @@ func _enter(m: Mode, row := 0) -> void:
 	_collect()
 	canvas.queue_redraw()
 
+## Both catalog sizes end at y 812. Preserve the eight-row pitch from Xenon.
+static func _catalog_pitch(rows: int) -> float:
+	return 74.0 if rows == 7 else 63.42856979370117
+
 func _refresh_icons() -> void:
-	var n_cat := cat_count()
-	var pitch := 49.33 if n_cat == 7 else 42.29
+	var pitch: float = _catalog_pitch(cat_count())
 	for k in TABS.size():
-		var bottom := 245.33 + pitch * k
+		var bottom: float = (CATALOG_ORIGIN.y + pitch * k) * K
 		cat_icons[k].position = Vector2(893.33, bottom - 30.67)
 		if mode == Mode.LIST:
 			(tab_icons[k].material as ShaderMaterial).set_shader_parameter("palette_offset", 0 if k == tab_index else 1)
@@ -763,11 +768,11 @@ func _collect() -> void:
 			_t("gold", str(gold), 6)
 			if mode == Mode.CATALOG:
 				_t("catalog", "Catalog", 7)
-				var n := cat_count()
-				var pitch := 74.0 if n == 7 else 63.43   # y re-laid by 0x82437a28
+				var n: int = cat_count()
+				var pitch: float = _catalog_pitch(n)
 				for t in n:
-					var cur := list.index == t
-					_t("cat%d" % t, TABS[t], 8 + t, PURE_RED if cur else BLACK, cur, NAN, 368.0 + pitch * t)
+					var cur: bool = list.index == t
+					_t("cat%d" % t, TABS[t], 8 + t, PURE_RED if cur else BLACK, cur, CATALOG_ORIGIN.x, CATALOG_ORIGIN.y + pitch * t)
 		Mode.LIST:
 			_collect_list(gold)
 	_t("ok", "OK", 17 if mode != Mode.LIST else 78)

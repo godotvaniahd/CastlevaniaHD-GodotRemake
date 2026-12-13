@@ -153,7 +153,19 @@ func _init() -> void:
 	sh3.list.check_on_confirm = false
 	sh3.list.handle("menu_ok")
 	th.check_eq("catalog: 7 rows without Hunter Skills", sh3.list.rows.size(), 7)
-	th.check_eq("catalog row pitch 32.89 (49.33 x 2/3)", snappedf(sh3.widget("cat1").y - sh3.widget("cat0").y, 0.01), 49.33)
+	th.check_eq("seven-row catalog pitch (74 x 2/3)", snappedf(sh3.widget("cat1").y - sh3.widget("cat0").y, 0.01), 49.33)
+	th.check_eq("seven-row cursor pitch", roundi(sh3.list.row_h * 1000), 49333)
+	th.check_eq("Accessories bottom at 812 x 2/3", roundi(sh3.widget("cat6").y * 1000), 541333)
+	var hunter_shop: Shop = Shop.create(fresh, 3)
+	root.add_child(hunter_shop)
+	await process_frame
+	hunter_shop.list.check_on_confirm = false
+	hunter_shop.list.handle("menu_ok")
+	th.check_eq("eight rows with Hunter Skills", hunter_shop.list.rows.size(), 8)
+	th.check_eq("eight-row cursor pitch", roundi(hunter_shop.list.row_h * 1000), 42286)
+	th.check_eq("Hunter Skills bottom at 812 x 2/3", roundi(hunter_shop.widget("cat7").y * 1000), 541333)
+	th.check_eq("Hunter Skills icon follows the last row", roundi((hunter_shop.cat_icons[7].position.y + 30.67) * 1000), 541333)
+	hunter_shop.queue_free()
 	th.check_eq("catalog row 0 at x 946.67, bottom 245.33", [roundi(sh3.widget("cat0").x * 100), roundi(sh3.widget("cat0").y * 100)], [94667, 24533])
 	th.check_eq("catalog pen x 866.67", roundi((sh3.list.position.x + sh3.list.pen_x) * 100), 86667)
 	th.check_eq("Accessories icon frame 165", Shop.TAB_ICON_FRAME[6], 165)
