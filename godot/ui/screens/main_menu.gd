@@ -95,7 +95,14 @@ func _on_confirm(i: int) -> void:
 func _on_back() -> void:
 	if popup != null:
 		return
-	_ask(RETURN_TEXT, func(yes: bool): if yes: to_title.emit(), LobbyPopup.TYPE_YES_NO)   # lobby popup 0x100261
+	_ask(RETURN_TEXT, _leave_if_yes, LobbyPopup.TYPE_YES_NO)   # lobby popup 0x100261
+
+# Yes saves first (save message 0x823dbc00), then the page request to the title once its busy flag clears (PS3-main-menu-2).
+func _leave_if_yes(yes: bool) -> void:
+	if not yes:
+		return
+	await SaveMessage.save(self)
+	to_title.emit()
 
 func _ask(text: String, done: Callable, lobby_type := 0) -> void:
 	popup = MenuPopup.ask(root, text, list, false, lobby_type)

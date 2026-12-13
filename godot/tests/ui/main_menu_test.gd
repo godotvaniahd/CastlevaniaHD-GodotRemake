@@ -73,6 +73,26 @@ func _init() -> void:
 	m.popup.press("menu_ok", true)   # Yes
 	await process_frame
 	th.check_eq("Yes -> title", got, ["title"])
+	# PS3-main-menu-2: Yes saves first; to_title only after the SaveMessage is done (No on "Create save data now?" = nothing written)
+	SaveData._booted = true
+	SaveData.save_exists = false
+	got.clear()
+	m.list.handle("menu_cancel")
+	m.popup.press("menu_cancel", true)
+	await process_frame
+	th.check_eq("No does not save", m.find_children("*", "SaveMessage", true, false).size(), 0)
+	m.list.handle("menu_cancel")
+	m.popup.press("menu_ok", true)
+	await process_frame
+	var sm := m.find_children("*", "SaveMessage", true, false)
+	th.check_eq("Yes shows a SaveMessage", sm.size(), 1)
+	th.check_eq("no title yet", got, [])
+	sm[0].answered.emit(2)   # No on "Create save data now?"
+	await process_frame
+	th.check_eq("title after the save message", got, ["title"])
+	SaveData._booted = false
+	got.clear()
+	got.append("title")
 	# MN-main-menu-5: Exit Game confirm
 	m.list.index = 3
 	m.list.check_on_confirm = false
