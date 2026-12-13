@@ -5,8 +5,7 @@
 #   - 15 labels (font style 1 = arrab, scale 1.5; the title 2.25) at picture pixel (x, y) x 1.5 + (448, 118); text bottom at y; alignment
 #     0 left, 1 centred, 2 right. The labels at the 9 remappable buttons show the action the save map gives that button (0x825a9260), so
 #     a remap in Controller Settings moves the texts, not the lines.
-#   - a B cell of err_card0 (u 48..96) left of "Back" at x 1410.5..1458.5 (1080p); its y is centred on the Back line (INFERRED: the quad's
-#     y from 0x824739e8 is unread)
+#   - the Xbox B prompt uses the bottom sixth of err_card0, including the space above the glyph
 #   - states (+0x1c): 0 load, 1 alpha += 1328.125 / s to 255 (0.19 s), 2 wait for B (the page sets +0x28c, no sound), 3 alpha back to 0, 4 gone
 class_name ControlsOverlay extends CanvasLayer
 signal closed
@@ -44,13 +43,18 @@ const LABELS := [
 	{"at": Vector2(596, 123), "align": 0, "button": 7},
 	{"at": Vector2(675, 590), "align": 0, "slot": 14},
 ]
-const B_CELL_X := 1410.5 * K                 # 940.33 (0x821f9690 x - 560)
+const B_SOURCE: Rect2 = Rect2(48, 448.0 * 5.0 / 6.0, 48, 448.0 / 6.0)
+const B_DEST: Rect2 = Rect2(Vector2(1410.5, 957) * K, Vector2(48, 72) * K)
+## Center alternate prompts over the bottom 48 source pixels where the button sits.
+const BUTTON_HEIGHT: float = B_DEST.size.y * 48.0 / B_SOURCE.size.y
+const BUTTON_RECT: Rect2 = Rect2(B_DEST.position.x, B_DEST.end.y - BUTTON_HEIGHT, B_DEST.size.x, BUTTON_HEIGHT)
 enum St { FADE_IN, SHOWN, FADE_OUT, DONE }
 var st := St.FADE_IN
 var alpha := 0.0
 var save: SaveData
 var font: Font = null
 var pic: Texture2D = null
+var card: Texture2D = null
 var view := Control.new()
 
 static func create(p_save: SaveData) -> ControlsOverlay:
@@ -64,6 +68,8 @@ func _ready() -> void:
 		font = load(FONT)
 	if ResourceLoader.exists(PIC):
 		pic = load(PIC)
+	if ResourceLoader.exists(CARD):
+		card = load(CARD)
 	view.set_anchors_preset(Control.PRESET_FULL_RECT)
 	view.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	view.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
@@ -130,5 +136,7 @@ func _draw_view() -> void:
 			1: at.x -= w * 0.5
 			2: at.x -= w
 		MenuList.draw_text(view, font, at, t, int(NATIVE), Color(INK, alpha), Vector2(sc, sc))
-	var back := label_at(14)
-	ButtonPrompts.draw_glyph(view, &"menu_cancel", Rect2(Vector2(B_CELL_X, back.y - 26.0), Vector2(32, 32)), Color(1, 1, 1, alpha))
+	if card != null and ButtonPrompts.layout == ButtonPrompts.Layout.XBOX and ButtonPrompts.button_of(&"menu_cancel") == "B":
+		view.draw_texture_rect_region(card, B_DEST, B_SOURCE, m)
+	else:
+		ButtonPrompts.draw_glyph(view, &"menu_cancel", BUTTON_RECT, m)
