@@ -55,7 +55,7 @@ func _boost(t: int) -> float:
 # Walk speed 90 x (1 + 0.01 x (P.184 + P.188)): run speed max (Winged 50 / Mercury 20, t 1) and the Heavy Armor slow (min -20, t 0x1e).
 # Applied everywhere the walk speed is (ground walk, air control). FACTS "Base walk speed" (CONFIRMED 0x830ab2e8).
 func walk_speed() -> float:
-	return Player.WALK * (0.5 if own.water else 1.0) * (1.0 + 0.01 * float(own.equip_stat.get(1, 0) + own.equip_stat.get(0x1e, 0)))
+	return own.base_speed() * (1.0 + 0.01 * float(own.equip_stat.get(1, 0) + own.equip_stat.get(0x1e, 0)))
 
 # Damage taken x(1 + v/100) while the Feather Gear value v (t 0x1b) is negative: -20 -> x0.8 (0x82452198, CONFIRMED code).
 func damage_taken_mult() -> float:

@@ -867,6 +867,9 @@ func _boost(t: int) -> float:
 	return _equip._boost(t)
 func walk_speed() -> float:
 	return _equip.walk_speed()
+## Base speed P+0x13c: WALK, uniformly x0.5 in water (PS3-sluice-inwater-1; walk 90->45, dash / backdash / slide / brakes scale with it).
+func base_speed() -> float:
+	return WALK * (0.5 if water else 1.0)
 func damage_taken_mult() -> float:
 	return _equip.damage_taken_mult()
 func defense() -> float:
@@ -1381,15 +1384,15 @@ func _player_update(delta: float) -> void:
 		dash_t = 0.0
 		se(3)   # Function_830AC938 pushes sound id 3 SE_PL_B_DASH (CONFIRMED)
 		_dust_start(6)   # and effect event 0xc param 0 -> dust kind 2 (state 6)
-		dash_vx = -DASH_SPEED * WALK * _boost(0x24) * facing   # Moonwalkers (t 0x24) x(1 + 0.01 x P.190)
+		dash_vx = -DASH_SPEED * base_speed() * _boost(0x24) * facing   # Moonwalkers (t 0x24) x(1 + 0.01 x P.190)
 	dash_held = want_dash
 	if dash_t >= 0.0:   # Update 0x830ac970: no steering; brake 810, 2160 once a swing starts; jump keeps vx, crouch stops
 		dash_t += dt
-		var bv := (DASH_ATTACK_BRAKE * WALK * dt) if _swinging() else (DASH_BRAKE * WALK * _boost(0x24) * dt)   # the dash brake scales with Moonwalkers too (CHARACTER_PHYSICS "Back-dash"); the swing brake does not
+		var bv := (DASH_ATTACK_BRAKE * base_speed() * dt) if _swinging() else (DASH_BRAKE * base_speed() * _boost(0x24) * dt)   # the dash brake scales with Moonwalkers too (CHARACTER_PHYSICS "Back-dash"); the swing brake does not
 		dash_vx = 0.0 if abs(dash_vx) <= bv else dash_vx - sign(dash_vx) * bv
 		if pressed and not down_held and on_ground:   # FUN_830ab6e8: jump keeps the backward vx, ax = 1080 toward facing
 			air_mvx = dash_vx
-			air_ax = DASH_JUMP_AX * WALK * facing
+			air_ax = DASH_JUMP_AX * base_speed() * facing
 			dash_t = -1.0
 		elif dash_t >= DASH_TIME or not on_ground or (down_held and not _swinging()):
 			dash_t = -1.0   # down: crouch (FUN_830ab1d8, vx 0)
@@ -1406,7 +1409,7 @@ func _player_update(delta: float) -> void:
 			air_mvx = dir * walk_speed()
 	if slide_t >= 0.0:   # state 0xa: no steering; ends after SLIDE_TIME or when the floor is gone
 		slide_t += dt
-		var dv := SLIDE_DECEL * WALK * dt
+		var dv := SLIDE_DECEL * base_speed() * dt
 		slide_vx = 0.0 if abs(slide_vx) <= dv else slide_vx - sign(slide_vx) * dv
 		if slide_t >= SLIDE_TIME or not on_ground:
 			slide_t = -1.0
@@ -1445,7 +1448,7 @@ func _player_update(delta: float) -> void:
 			slide_t = 0.0
 			_dust_start(0xa)   # Function_830ACD18: effect event 0xc param 0 -> dust kind 1 (state 0xa)
 			se(5 if def != null and def.slide_se2 else 4)   # Function_830ACD18 pushes 4 SE_PL_SLIDE1, 5 SE_PL_SLIDE2 when vt+0x248 is set (CharacterDef.slide_se2; CONFIRMED ids)
-			slide_vx = SLIDE_SPEED * WALK * _boost(2) * facing   # Slick Boots (t 2) x(1 + 0.01 x P.18c); decel stays on the base speed
+			slide_vx = SLIDE_SPEED * base_speed() * _boost(2) * facing   # Slick Boots (t 2) x(1 + 0.01 x P.18c); decel stays on the base speed
 	if dir != 0 and not crouching and not on_ground and not facing_locked:
 		facing = dir
 	_turn_input_dir = dir
