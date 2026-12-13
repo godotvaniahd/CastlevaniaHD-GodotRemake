@@ -261,7 +261,7 @@ func _init() -> void:
 	await create_timer(0.1, true, true).timeout
 
 	# Vacuum particles: 16, flying toward the mouth, none left after the state.
-	var q := _make(target, 3300.0)
+	var q: EnemyGergoth = _make(target, 3300.0)
 	_run(q, 2)
 	q._enter(EnemyGergoth.S_VACUUM)
 	_run(q, 60)
@@ -271,6 +271,15 @@ func _init() -> void:
 		if vp.spr != null:
 			live += 1
 	th.check("vacuum: particles are flying within a second", live > 0, "live=%d" % live)
+	# At k = 2 and age 0.5 the curve weights are 1/4, 1/2, 1/4.
+	var mouth: Vector2 = q._mouth()
+	var mote: Dictionary = q.vac_p[0]
+	var start: Vector2 = mouth + Vector2(200.0 * q.facing, 80.0)
+	var step: float = 1.0 / 60.0
+	mote.merge({"on": true, "start": start, "pos": start, "k": 2.0, "t": 0.5 - step}, true)
+	q._vac_step(step)
+	var midpoint: Vector2 = mouth + Vector2(114.0 * q.facing, 20.0)
+	th.check("vacuum: curve passes through the expected midpoint", mote.pos.distance_to(midpoint) < 0.001, str(mote.pos))
 	q._enter(EnemyGergoth.S_IDLE)
 	th.check("vacuum: cleared when the state ends", q.vac_p.is_empty())
 	# Organ drips (0x8229a268): fall from the segment between joints 17 / 19, accelerate, splash on the floor, reset and fall again.

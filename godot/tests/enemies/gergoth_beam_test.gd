@@ -4,7 +4,30 @@
 extends SceneTree
 var th := TestHarness.new(self)
 const DT := 1.0 / 60.0
+
+## Use an asymmetric orbit so both the axis order and a one-tick phase error are visible.
+func _check_charge_orbit() -> void:
+	var beam: EnemyGergothBeam = EnemyGergothBeam.new()
+	beam.start_charge()
+	beam.parts.resize(1)
+	var part: Dictionary = beam.parts[0]
+	var initial: Vector3 = Vector3(0.4, -0.7, 1.1)
+	var offset: Vector2 = Vector2(120.0, -180.0)
+	part.merge({"on": true, "age": 0.0, "o": offset, "pos": offset, "ang": initial, "f": 1.5, "hit": false}, true)
+	for tick: int in 2:
+		var angles: Vector3 = initial + Vector3.ONE * (tick * DT * PI / 2.0)
+		var rotation: Basis = Basis(Vector3.RIGHT, angles.x) * Basis(Vector3.BACK, angles.z) * Basis(Vector3.UP, angles.y)
+		var radius: float = 1.0 - 1.5 * (tick + 1) * DT / 2.0
+		var expected: Vector3 = rotation * Vector3(offset.x, offset.y, 0.0) * radius * radius
+		beam._charge_step(DT)
+		th.check("charge orbit uses entry angles on tick %d" % (tick + 1), part.pos.distance_to(Vector2(expected.x, expected.y)) < 0.001, str(part.pos))
+		var depth: float = clampf(expected.z / 150.0, -0.25, 1.0)
+		var scale_at_depth: float = (0.5 + 0.5 * radius) * (depth + 0.5)
+		th.check("charge scale follows orbit depth on tick %d" % (tick + 1), is_equal_approx(part.sc, scale_at_depth), str(part.sc))
+	beam.free()
+
 func _init() -> void:
+	_check_charge_orbit()
 	var hit := StageHit.load_bin("res://assets/stage00/stage00_00_hit.bin")
 	GameInput.setup()
 	var p := Player.new()

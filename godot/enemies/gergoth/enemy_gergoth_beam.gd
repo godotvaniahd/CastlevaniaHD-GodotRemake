@@ -20,7 +20,7 @@
 #    frand(-pi, pi), each += pi/2 per s) while the offset shrinks by (1 - k)^2, k = frand(1, 2) x age / 2; arrival (distance < 32 c) bumps c.
 #    Gergoth's laser also sets +0x189: a thin harmless strip during the charge (C = start + 32 (1 - c / 2) d, hw = 0.5 + 2 x charge time).
 #  - after-glow (state 6, 0x824e6068 / draw 0x824e66f0): 3 x 64 es10_04 sparkle quads along the beam that fly on along d and fade.
-# INFERRED (named in the doc): the 3D particle matrix order / handedness, the start sprite's anim loop, the k < 0 lane order of the streak UVs (both
+# INFERRED (named in the doc): the start sprite's anim loop, the k < 0 lane order of the streak UVs (both
 # facings drawn alike here), the after-glow update's two unused randoms.
 class_name EnemyGergothBeam extends Node2D
 
@@ -316,10 +316,11 @@ func _charge_step(dt: float) -> void:
 			c += 0.03125
 			if c > 1.0:
 				c = 1.0
-		var st := dt * PI * 0.5
-		p.ang = Vector3(wrapf(p.ang.x + st, -PI, PI), wrapf(p.ang.y + st, -PI, PI), wrapf(p.ang.z + st, -PI, PI))
+		# Radius uses the new age, but the angle increment belongs to the next tick.
 		var w: float = (1.0 - pr) * (1.0 - pr)
-		var q := _rot(p.ang, Vector3(p.o.x * w, p.o.y * w, 0.0))
+		var q: Vector3 = _rot(p.ang, Vector3(p.o.x * w, p.o.y * w, 0.0))
+		var st: float = dt * PI * 0.5
+		p.ang = Vector3(wrapf(p.ang.x + st, -PI, PI), wrapf(p.ang.y + st, -PI, PI), wrapf(p.ang.z + st, -PI, PI))
 		p.pos = charge_pt + Vector2(q.x, q.y)
 		var zf := q.z / 150.0
 		if zf < -0.25:
@@ -331,7 +332,7 @@ func _charge_step(dt: float) -> void:
 		p.sc = (1.0 - 0.5 * pr) * (zf + 0.5)
 		p.a = a
 
-# Rx(ax) Rz(az) Ry(ay) (0x824b9ab0 / 0x8223f690 / 0x8228e308); the composite order and handedness are INFERRED
+## Apply Y, then Z, then X to obtain the orbit position and depth for drawing.
 func _rot(an: Vector3, o: Vector3) -> Vector3:
 	var cy := cos(an.y)
 	var sy := sin(an.y)
