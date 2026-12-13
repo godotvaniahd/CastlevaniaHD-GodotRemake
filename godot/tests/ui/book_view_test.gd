@@ -140,11 +140,25 @@ func _linking() -> void:
 	# content hidden between 0.2 and 0.8
 	var h := BookView.new()
 	h.open(tex_a, null, false)
-	th.check_eq("not hidden at t 0.99", h.content_hidden(), false)
+	th.check_eq("PS3-results-3: hidden at once on a fresh forward open (left leaf t 0.99 dir 0)", h.content_hidden(), true)
 	h.step(0.3)
 	th.check_eq("hidden at t 0.615", h.content_hidden(), true)
 	h.step(0.6)
 	th.check_eq("visible after the turn", h.content_hidden(), false)
+	var cl: Dictionary = h.current()
+	cl.l.t = 0.19
+	cl.l.dir = 0
+	th.check_eq("PS3-results-3: left leaf t 0.19 dir 0 visible", h.content_hidden(), false)
+	cl.l.t = 0.2
+	th.check_eq("PS3-results-3: left leaf t 0.2 dir 0 hidden", h.content_hidden(), true)
+	cl.l.t = 0.0
+	cl.r.dir = 1
+	cl.r.t = 0.01
+	th.check_eq("PS3-results-3: backward flip right leaf t 0.01 dir 1 hidden", h.content_hidden(), true)
+	cl.r.t = 0.81
+	th.check_eq("PS3-results-3: right leaf t 0.81 dir 1 visible", h.content_hidden(), false)
+	cl.r.t = 1.0
+	th.check_eq("PS3-results-3: resting page visible", h.content_hidden(), false)
 	# sort key (w x 3000 + bias + max z)
 	var lf := PageLeaf.new(0)
 	lf.t = 0.425   # side 0: c 0.85, e 0 -> w 0.5

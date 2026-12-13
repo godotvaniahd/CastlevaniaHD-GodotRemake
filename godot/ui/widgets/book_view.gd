@@ -75,15 +75,12 @@ func snapshot(tex: Texture2D) -> Dictionary:
 	var c := current()
 	return {"tex": tex, "l": c.l, "r": c.r}
 
-# Page content is drawn only while no leaf of the current page is between 0.2 and 0.8 (pages check their leaf t)
+# Page content hides while the page's left leaf is dir 0 with t >= 0.2, or its right leaf dir 1 with t <= 0.8 (exe 0x8241e3c8; PS3-results-3)
 func content_hidden() -> bool:
 	var c := current()
 	if c.is_empty():
 		return false
-	for lf in [c.l, c.r]:
-		if lf.t > 0.2 and lf.t < 0.8:
-			return true
-	return false
+	return (c.l.dir == 0 and c.l.t >= 0.2) or (c.r.dir == 1 and c.r.t <= 0.8)
 
 func leaves_unique() -> Array:
 	var out: Array = []
