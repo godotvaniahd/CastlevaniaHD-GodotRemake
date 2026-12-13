@@ -25,8 +25,11 @@ func setup(p_facing: int, p_atk: float, p_solid: Callable, p_row: Callable) -> v
 	soul.is_solid = p_solid
 	soul.beam_row = p_row
 	soul.z_index = DrawOrder.SHOT
-	soul.set_physics_process(false)    # stepped from here, so the flags and the player damage see the same frame
 	add_child(soul)
+
+## Disable automatic stepping after tree entry so only this wrapper advances the beam.
+func _ready() -> void:
+	soul.set_physics_process(false)
 
 func start() -> void:                  # +0x1b5
 	soul.start_flag = true
@@ -46,7 +49,8 @@ func _physics_process(dt: float) -> void:
 	if soul.dead:
 		_end()
 
-func cancel() -> void:   # owner died / removed: the destructor sets the stop flag and frees the handle
+## Destroy the held companion when its owner leaves the tree.
+func cancel() -> void:
 	_end()
 
 func _end() -> void:

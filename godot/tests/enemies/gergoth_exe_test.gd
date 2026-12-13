@@ -28,10 +28,74 @@ func _run(e: EnemyGergoth, ticks: int) -> void:
 				k.set_physics_process(false)
 				k._physics_process(1.0 / 60.0)
 
+## Use exact binary steps to distinguish equality from the strict timeout checks.
+func _companion_lifetime(target: Node2D) -> void:
+	var boss: EnemyGergoth = _make(target)
+	boss.spawn_shot = func(shot: Node2D) -> void: root.add_child(shot)
+	_run(boss, 2)
+	boss._enter(EnemyGergoth.S_CHARGE)
+	var beam: EnemyGergothHBeam = boss.hbeam
+	var dt: float = 1.0 / 32.0
+	beam._physics_process(dt)
+	boss._on_death_now()
+	boss.position.x += 16.0
+	for tick: int in 320:
+		beam._physics_process(dt)
+	th.check("death during charge keeps following the mouth for ten seconds", beam.soul.state == 1 and beam.soul.position == boss._mouth() + Vector2(32 * beam.facing, 0))
+	beam._physics_process(dt)
+	th.check("without start the next update ends charge", beam.soul.state == 2)
+	for tick: int in 2:
+		beam._physics_process(dt)
+	for tick: int in 160:
+		beam._physics_process(dt)
+	th.check("without stop the companion still fires at five seconds", beam.harmful and beam.soul.state == 4 and beam.soul.fire_t == 10.0)
+	beam._physics_process(dt)
+	th.check("the next update starts shrink", beam.soul.state == 5)
+	for tick: int in 83:
+		beam._physics_process(dt)
+	th.check("the companion finishes shrink and linger and frees itself", beam.dead and beam.is_queued_for_deletion())
+
+	for detached: bool in [false, true]:
+		var dying: EnemyGergoth = _make(target)
+		dying.spawn_shot = boss.spawn_shot
+		_run(dying, 2)
+		dying._enter(EnemyGergoth.S_CHARGE)
+		var shot: EnemyGergothHBeam = dying.hbeam
+		shot.soul.state = 4
+		shot.soul.width = 1.0
+		shot._physics_process(dt)
+		var origin: Vector2 = shot.soul.position
+		if detached:
+			shot.stop()
+			shot.follow = Callable()
+			dying.hbeam = null
+			shot._physics_process(dt)
+		dying._on_death_now()
+		dying.position.x += 16.0
+		shot._physics_process(dt)
+		if detached:
+			th.check("death leaves detached shrink in place", shot.harmful and shot.soul.state == 5 and shot.soul.width < 1.0 and shot.soul.position == origin)
+		else:
+			th.check("death during fire keeps the held beam active", shot.harmful and shot.soul.state == 4 and shot.soul.position == dying._mouth() + Vector2(32 * shot.facing, 0))
+			shot.soul.is_solid = func(_p: Vector2) -> bool: return true
+			shot._physics_process(dt)
+			th.check("solid origin forces harmless linger", shot.soul.state == 6 and not shot.harmful)
+
+	var removed: EnemyGergoth = _make(target)
+	removed.spawn_shot = boss.spawn_shot
+	_run(removed, 2)
+	removed._enter(EnemyGergoth.S_CHARGE)
+	var held: EnemyGergothHBeam = removed.hbeam
+	removed.removed = true
+	removed._physics_process(dt)
+	held._physics_process(dt)
+	th.check("owner removal releases the handle into linger", removed.hbeam == null and held.soul.state == 6 and not held.harmful)
+
 func _init() -> void:
 	var target := Node2D.new()
 	target.position = Vector2(3800, FLOOR)
 	root.add_child(target)
+	_companion_lifetime(target)
 
 	# Roar: the cry fires at step 3 of anim 3 (pose 0x17), which is 75 ticks in, not at tick 23.
 	var e := _make(target)
@@ -142,7 +206,7 @@ func _init() -> void:
 	_run(d, 200)
 	th.check("the death starts when the turn ends", d.state == EnemyGergoth.S_DEATH and not d.death_pending, "state=%d" % d.state)
 
-	# The beam frees itself with its owner.
+	# The held beam survives death and is destroyed on owner teardown.
 	var f := _make(target, 3300.0)
 	var fs: Array = []
 	f.spawn_shot = func(s) -> void:
@@ -154,7 +218,10 @@ func _init() -> void:
 	f.hp = 0.0
 	f._on_death()
 	await create_timer(0.1, true, true).timeout
-	th.check("the companion beam is cancelled when the owner dies", fs.size() == 1 and (not is_instance_valid(fs[0]) or fs[0].is_queued_for_deletion()))
+	th.check("the companion keeps charging after death", fs.size() == 1 and is_instance_valid(fs[0]) and fs[0].soul.state == 1 and not fs[0].soul.is_physics_processing())
+	f.queue_free()
+	await create_timer(0.1, true, true).timeout
+	th.check("owner teardown frees the held beam", not is_instance_valid(fs[0]))
 	# Turn (0x82291b70): 1.0 s of anim 0x20, then the OPD part (84 ticks) with footstep cues at its start, 0.4 s and 1.1 s; the skeleton returns at the end.
 	var u := _make(target, 3300.0)
 	_run(u, 2)

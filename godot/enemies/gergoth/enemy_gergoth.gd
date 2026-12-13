@@ -3,7 +3,7 @@
 # Drawn with the JNT2 skeleton (skeleton.json through JntPlayer); the anim ids are the skeleton's anim indices.
 # Boxes: the 7 jnt2 attachment records (pts8) of j_fafni.jnt2, each one a body + contact attack box with ATK x 1.0 (boxes()).
 # Every state, the AI and the death are read from the exe (checklist 12/12, "Closing pass 4" 2026-11-13); the values still MEASURED or INFERRED are
-# tagged at their constants. Open (docs "Still unread"): the state 6 companion's end at the death, the walk-start push (anchor re-pin), states 7 / 9.
+# tagged at their constants. Open (docs "Still unread"): the walk-start push (anchor re-pin), states 7 / 9.
 # Hooks for stage wiring: spawn_shot (beams, tongues), fafni_floors, room_at, beam_row; signals boss_fight_started,
 # boss_music_stop, player_voice, legs_broken.
 class_name EnemyGergoth extends EnemyBase
@@ -606,8 +606,17 @@ func _physics_process(dt: float) -> void:
 	if not removed and not puppet and state != S_ASLEEP:
 		_exe_move(d)
 	super(dt)
+	if removed and is_instance_valid(hbeam):
+		hbeam.soul.boss_removed = true
+		hbeam.follow = Callable()
+		hbeam = null
 	if not removed and state != S_ASLEEP:
 		_terrain_step(d)
+
+## Teardown destroys a still-held beam. A released beam finishes on its own.
+func _exit_tree() -> void:
+	if is_instance_valid(hbeam) and not hbeam.is_queued_for_deletion():
+		hbeam.cancel()
 
 func _think(dt: float) -> void:
 	_root_motion()

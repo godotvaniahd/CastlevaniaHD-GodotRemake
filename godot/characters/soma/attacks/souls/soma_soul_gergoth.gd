@@ -9,7 +9,7 @@
 #   The beam ends early (state 6) when the owner is blocked (+0xffd: DLL vt+0x9c / 0x82451df8, CONFIRMED: a hit on Soma, untouchable, or death) or the origin is
 #   inside terrain (0x823c2d80).
 # - States +0x164 (0x824b22b0): 0 start (SE_BS_GEGOS_VACUUM) -> 1 charge (width += dt up to the cap, +0x1a8 += dt; > 2.5 s, 0x821d4ac4) -> 2
-#   (stop the charge SE, SE_BS_GEGOS_NORMALBEAM) -> 3 grow (width += dt; > cap -> 4) -> 4 fire (+0x178 += dt; > 2.0 s, 0x821d8f38) -> 5 shrink
+#   (stop the charge SE, SE_BS_GEGOS_NORMALBEAM) -> 3 grow (width += dt; > cap -> 4) -> 4 fire (counter advances twice per update) -> 5 shrink
 #   (width -= 2 dt; < 0 -> 6) -> 6 linger (+0x1a4 > 2.0 s) -> 7 removed. The beam (tracer 0x824b2b60) is built in states 3, 4, 5 only, as the
 #   band origin +- 24 x width (0x821d62b0 / 0x821cba90) along dir; vt+0x78 0x824b2020 registers each traced box with power int(+0x110) and the
 #   0.5 s re-hit time. Passes through enemies (no hit response).
@@ -27,7 +27,8 @@
 class_name SomaSoulGergoth extends Node2D
 const OFFSET := Vector2(32, -16)
 const CHARGE := 2.5
-const FIRE := 2.0
+const FIRE_LIMIT: float = 2.0
+const BOSS_FIRE_LIMIT: float = 10.0
 const SHRINK_RATE := 2.0
 const LINGER := 2.0
 const HALF_H := 24.0
@@ -43,7 +44,7 @@ var state := 0            # +0x164
 var width := 0.0          # +0x17c
 var width_max := 0.5      # +0x180
 var charge_t := 0.0       # +0x1a8
-var fire_t := 0.0         # +0x178
+var fire_t: float = 0.0
 var linger_t := 0.0       # +0x1a4
 var length := 0.0         # longest traced box this frame (0 = no beam)
 var boxes: Array = []     # traced boxes this frame (world Rect2), the +0x1c0 list
@@ -65,6 +66,7 @@ const BOSS_CHARGE_CAP := 10.0
 var boss := false
 var start_flag := false
 var stop_flag := false
+var boss_removed: bool = false
 
 # ---- draw (docs/attacks/soul/gergoth.md "Draw", gap pass 4; SO-G20). Quads are built each step from the traced boxes (local to the origin, y down)
 # into `quads` ({p: pass, tex, x0, x1, y0, y1, u0, u1, v0, v1, a}); the layer nodes only draw that list.
@@ -255,7 +257,7 @@ func step(dt: float) -> void:
 		place(follow.call())
 	length = 0.0
 	boxes = []
-	if state != 6 and state != 7 and ((owner_gone.is_valid() and owner_gone.call()) or _solid(position)):
+	if state < 6 and (boss_removed or (owner_gone.is_valid() and owner_gone.call()) or _solid(position)):
 		width = 0.0
 		state = 6
 	match state:
@@ -281,8 +283,10 @@ func step(dt: float) -> void:
 				state = 4
 			_trace()
 		4:
+			# updateLaser advances the counter on entry and again in fire.
 			fire_t += dt
-			if (stop_flag if boss else fire_t > FIRE):   # boss mode: the owner's stop flag +0x1b6 ends the fire
+			fire_t += dt
+			if (boss and stop_flag) or fire_t > (BOSS_FIRE_LIMIT if boss else FIRE_LIMIT):
 				fire_t = 0.0
 				state = 5
 			_trace()

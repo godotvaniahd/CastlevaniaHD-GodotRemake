@@ -14,8 +14,8 @@ func _on_death() -> void:
 	own._on_death_now()
 
 # Shots at the death (CONFIRMED 2026-11-13, docs "Closing pass 4"): the laser beam is stopped into its 1 s fade (0x824e16e0; it keeps hurting
-# while it shrinks and follows the head, _death_step); the organ-lash tongues are left alone (no handle is kept); the state 6 companion is
-# cancelled (INFERRED: whether it ends without the owner's stop flag is unread).
+# while it shrinks and follows the head, _death_step). Tongues and the horizontal beam continue independently.
+# A held horizontal beam still follows the mouth through its own callback.
 func _on_death_now() -> void:
 	own.vel = Vector2.ZERO
 	var keep: Array = []
@@ -25,8 +25,6 @@ func _on_death_now() -> void:
 		if sh is EnemyGergothBeam:
 			sh.stop()
 			keep.append(sh)
-		elif sh is EnemyGergothHBeam:
-			sh.cancel()
 	own._shots = keep
 	own.death_n = 0
 	own._enter(EnemyGergoth.S_DEATH)
@@ -39,8 +37,7 @@ func _on_death_now() -> void:
 	own.player_voice.emit(cue)
 
 # State 11 sub 1 (0x82294a98): at anim step 2 dust + 0x145 + rumble; when the anim ends (once) dust + 0x14f + rumble, and the enemy is
-# finished (+0x1d3 = 1; here removed = true, which brings up the boss chest). Event timing = the step counter (CONFIRMED); the body vanishing at
-# the end is INFERRED (what the base does with a finished enemy).
+# finished. The body stays in its last pose and the held companion can continue following the mouth.
 func _death_step() -> void:
 	own.death_n += 1
 	var jok := own.jp != null and not own.jp.wx.is_empty()

@@ -335,10 +335,10 @@ func _init() -> void:
 				var r: Rect2 = bm.hit_rects()[0]
 				if not heights.has(r.size.y): heights.append(r.size.y))
 		th.check("Gergoth L%d: harmless while charging 2.5 s" % lv, first_harm[0] > 2.5 and first_harm[0] < 2.58, str(first_harm[0]))
-		var want_len: float = 2.0 + bm.width_max / 2.0
-		th.check("Gergoth L%d: fires 2.0 s + shrink %.2f s" % [lv, bm.width_max / 2.0], absf(last_harm[0] - first_harm[0] - want_len) < 0.06, str(last_harm[0] - first_harm[0]))
+		var want_len: float = 1.0 + bm.width_max / 2.0
+		th.check("Gergoth L%d: fires 1.0 s + shrink %.2f s" % [lv, bm.width_max / 2.0], absf(last_harm[0] - first_harm[0] - want_len) < 0.06, str(last_harm[0] - first_harm[0]))
 		th.check("Gergoth L%d: full band = 48 x width (%d px)" % [lv, int(48 * bm.width_max)], heights.max() == 48.0 * bm.width_max, str(heights.max()))
-		th.check("Gergoth L%d: hits pass through, 0.5 s apart, damage = power" % lv, dummy.got.size() >= 4 and dummy.got.all(func(g): return g == dmg) and dummy.times[1] - dummy.times[0] >= 0.49, str(dummy.times))
+		th.check("Gergoth L%d: hits pass through, 0.5 s apart, damage = power" % lv, dummy.got.size() == 3 and dummy.got.all(func(g): return g == dmg) and dummy.times[1] - dummy.times[0] >= 0.49, str(dummy.times))
 		th.check("Gergoth L%d: removed 2 s after the beam ends" % lv, not is_instance_valid(bm) or bm.dead)
 		_done()
 	# SO-P6-4: owner block 0x82451df8: a hit on Soma (victim re-hit list non-empty) ends the beam (state 6); no hit keeps it firing
@@ -364,6 +364,12 @@ func _init() -> void:
 	g.place(Vector2(100, 100))
 	g.state = 4
 	g.width = 0.5
+	for tick: int in 64:
+		g.step(1.0 / 64.0)
+	th.check("Gergoth still fires at exactly one second", g.state == 4 and g.fire_t == 2.0)
+	g.step(1.0 / 64.0)
+	th.check("Gergoth shrinks on the next step", g.state == 5)
+	g.state = 4
 	g.step(1.0 / 60.0)
 	th.check("Gergoth beam: 8192 px without terrain", g.length == 8192.0, str(g.length))
 	g.is_solid = func(p): return p.x >= 332.0
