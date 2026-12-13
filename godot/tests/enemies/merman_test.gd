@@ -53,6 +53,11 @@ func _init() -> void:
 		t.scale_f = 10.0
 		var r: Rect2 = t.hit_rects()[0]
 		th.check("shot box: x +-1.8*scale, y +-1 (0x824f73a8)", is_equal_approx(r.size.x, 36.0) and is_equal_approx(r.size.y, 2.0), str(r))
+		# PS3-fm68-1: no cull in the exe, so a needle still flies (and stays harmful) well past the old 1280 px stand-in
+		t.position = Vector2.ZERO
+		t.start = Vector2.ZERO
+		for i in 24: t.step(0.5)   # 12 s at 500 px/s, short of the 8000 px leak guard
+		th.check("PS3-fm68-1: needle alive and harmful beyond 1280 px", not t.dead and t.harmful and absf(t.position.x) > 1280.0, str(t.position))
 		t.free()
 	var h := _make(Vector2(300, 280), target)
 	await physics_frame

@@ -43,7 +43,7 @@ var sub := 0                    # +0xf3a8
 var timer := 0.0                # +0xf444
 var sweep := 0.0                # +0xf44c
 var sweep_dir := -1.0           # +0xf450 = 0 at ctor: angle decreases first
-var sweep_left := 0.0           # +0xf448 sweep length 2 s (4 s when +0xf3b0 == 2)
+var sweep_left := 0.0           # +0xf448 sweep length 2 s
 var ramp := 0.0                 # +0xf454
 var dir := Vector2(1, 0)        # +0xf3b4 motion dir
 var drawn := Vector2(1, 0)      # +0xf3bc drawn dir (eases toward dir)
@@ -425,7 +425,7 @@ func _attack(dt: float) -> void:   # 0x822fcd58 (traced 2026-10-18)
 			timer -= dt
 			if timer < 0.0:
 				sub = 1
-				sweep_left = 2.0 * (2.0 if dormant == 2 else 1.0)   # +0xf448
+				sweep_left = 2.0   # +0xf448 (PS3-boosk-2: the +0xf3b0 == 2 halved / doubled branch is dead code)
 			ramp = clampf(ramp - dt, 0.0, 1.0)
 			sweep *= ramp
 		1:   # vt+0x6c creates and launches the emitter in this frame (only when ready +0xf43c)
@@ -441,9 +441,9 @@ func _attack(dt: float) -> void:   # 0x822fcd58 (traced 2026-10-18)
 			sweep_left -= dt
 			if sweep_left < 0.0:
 				sub = 3
-		3:   # release the emitter handle (+0xf438, marks it dead), rest 5 s (2.5 s when +0xf3b0 == 2)
+		3:   # release the emitter handle (+0xf438, marks it dead), rest 5 s
 			_drop_spray()
-			timer = 5.0 * (0.5 if dormant == 2 else 1.0)
+			timer = 5.0
 			ramp = 1.0
 			sub = 0
 func _spit() -> void:   # vt+0x6c
@@ -468,17 +468,29 @@ func _spit() -> void:   # vt+0x6c
 # = Godot positive), velocity = normalize(+0x1b4) turned clockwise (0x82387f48) by frand(0.26, 0.52), or frand(-0.52, -0.26) when its x > 0,
 # both x 0.5 when its y > 0, times +0x1cc x frand(0.5, 1.2); alpha 255, fade step rand(2, 5) per frame (+0xf410..), gravity +0xf354 = 400.
 # +0x1b4 = the killing hit's direction (hit record +0x20, or attacker region -> victim region 0x823c7010 when that is zero), +0x1cc = the hit
-# record's +0x18 (min 0, 0 from the ctor): Godot has neither, so the direction is target -> body and the value the hit power (INFERRED); a
-# kill without a hit leaves 0: the parts drop. The emitter handle +0xf438 is marked removed and cleared; SE_EN_SKEL_SMALL_OUT.
-var _hit_power := 0.0           # +0x1cc stand-in
-var _hit_dir := Vector2.ZERO    # +0x1b4 stand-in
+# record's +0x18 (min 0, 0 from the ctor): both come from HitCheck.mark_attack (hit_vec / hit_from / hit_knock, PS3-boosk-3); a
+# kill without an attacker record leaves 0: the parts drop. The emitter handle +0xf438 is marked removed and cleared; SE_EN_SKEL_SMALL_OUT.
+var _hit_power := 0.0           # +0x1cc (PS3-boosk-3: attacker +0x18 via HitCheck.mark_attack)
+var _hit_dir := Vector2.ZERO    # +0x1b4
+var hit_from := Vector2.INF     # HitCheck.mark_attack: attacker region centre of the coming hit
+var hit_knock := 0.0            # attacker +0x18
+var hit_vec := Vector2.ZERO     # the attacking region's +0x20 vector
 const GRAVITY := 400.0          # +0xf354 = 0x821eb7e0, set by OnDeath, read by the part integrator 0x82247fd0
 const BOUNCE := 0.1             # 0x82247d00 slot +0x274 (0x821037d8): restitution per terrain contact
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
 	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
-	_hit_power = maxf(power, 0.0)
-	_hit_dir = (position - target.position).normalized() if target != null and is_instance_valid(target) else Vector2.ZERO
+	if hit_from != Vector2.INF or hit_vec != Vector2.ZERO:   # 0x82246df0: +0x1b4 = unit(region +0x20), else unit(victim centre - attacker centre); +0x1cc = attacker +0x18, min 0
+		var hb := hurt_boxes()
+		var vc: Vector2 = hb[0].get_center() if not hb.is_empty() else position
+		_hit_dir = hit_vec.normalized() if hit_vec != Vector2.ZERO else (vc - hit_from).normalized()
+		_hit_power = maxf(hit_knock, 0.0)
+	else:   # no attacker record: the ctor zeros stay (the parts drop)
+		_hit_dir = Vector2.ZERO
+		_hit_power = 0.0
+	hit_from = Vector2.INF
+	hit_knock = 0.0
+	hit_vec = Vector2.ZERO
 	return super(power, flags, dragon_helm, berserker)
 
 func _on_death() -> void:

@@ -312,6 +312,8 @@ func _init() -> void:
 	var dk := _make(0, Vector2(200, 250), 1, block, target)
 	target.position = Vector2(150, 303)
 	dk.hp = 1.0
+	dk.hit_from = Vector2(150, 290)   # PS3-boosk-3: the attacker record (HitCheck.mark_attack), ATK 200
+	dk.hit_knock = 200.0
 	dk.receive_hit(200.0)
 	var ok_v := dk.state == EnemySpittleBone.S_DEAD and dk.parts.size() == 4
 	for pp in dk.parts:
@@ -319,6 +321,33 @@ func _init() -> void:
 		var sp := absf(pv.length() / 200.0)
 		ok_v = ok_v and pv.x > 0.0 and sp >= 0.5 and sp <= 1.2 and pp[2] > 0.0 and absf(pp[2]) >= 0.314 and absf(pp[2]) <= 12.567
 	th.check("hit from the left: parts fly right at power x 0.5..1.2, spin clockwise (exe negative)", ok_v)
+	# PS3-boosk-3: direction = the region vector (+0x20) when set (here pointing left although the target is on the left), power = attacker ATK clamped >= 0
+	var dv := _make(0, Vector2(200, 250), 1, block, target)
+	dv.hp = 1.0
+	dv.hit_from = Vector2(150, 290)
+	dv.hit_vec = Vector2(-3, 0)
+	dv.hit_knock = 100.0
+	dv.receive_hit(1.0)
+	th.check("fling input = region vector, ATK as power", dv._hit_dir == Vector2(-1, 0) and dv._hit_power == 100.0, "%s %.1f" % [dv._hit_dir, dv._hit_power])
+	var dn := _make(0, Vector2(200, 250), 1, block, target)
+	dn.hp = 1.0
+	dn.hit_from = Vector2(150, 290)
+	dn.hit_knock = -50.0
+	dn.receive_hit(1.0)
+	th.check("negative ATK clamps to 0", dn._hit_power == 0.0)
+	# PS3-boosk-2: the rest is always 5 s and the sweep 2 s (the +0xf3b0 == 2 branch is dead)
+	var tm := _make(0, Vector2(200, 250), 1, block, target)
+	tm.dormant = 2
+	tm.sub = 0
+	tm.timer = -1.0
+	tm._attack(DT)
+	th.check("sweep length 2 s even with dormant == 2", tm.sub == 1 and tm.sweep_left == 2.0, str(tm.sweep_left))
+	tm.sub = 3
+	tm._attack(DT)
+	th.check("rest 5 s even with dormant == 2", tm.timer == 5.0, str(tm.timer))
+	dv.queue_free()
+	dn.queue_free()
+	tm.queue_free()
 	var fall := _make(0, Vector2(120, 250), 1, block, target)
 	fall.kill()
 	var fp: Array = fall.parts[0]
