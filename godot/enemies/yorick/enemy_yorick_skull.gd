@@ -85,6 +85,9 @@ var g2 := 0.0                 # +0x1d4
 var is_moving := false        # +0x1e1
 var state := 0                # +0x1a4: 0 init tick, 1 live
 var hp := HP_MAX              # +0x1fc
+var hit_from := Vector2.INF   # HitCheck.mark_attack: attacker centre
+var hit_knock := 0.0          # attacker +0x18
+var hit_vec := Vector2.ZERO   # attacking region +0x20
 var hit: StageHit = null
 var is_solid: Callable = Callable()   # tests without a StageHit: solid point = type 3
 var spr: Sprite2D = null
@@ -144,6 +147,7 @@ func take_player_hit(power: float, flags: int, from: Vector2, kick := false) -> 
 		var d := position - from
 		vel = (d.normalized() if d != Vector2.ZERO else Vector2.RIGHT) * KICKED_SPEED
 		bounces = 0
+	_apply_knock(from)
 	var dmg := float(int(CvDamage.player_hits_enemy(power, flags, 0.0, HP_MAX, [])))
 	hp = minf(hp - dmg, HP_MAX)
 	if dmg > 0.0 and get_parent() != null:
@@ -152,6 +156,16 @@ func take_player_hit(power: float, flags: int, from: Vector2, kick := false) -> 
 	if hp <= 0.0:
 		destroy()
 	return dmg
+
+# ShotScc::SetDamage 0x824f97a8 (PS3-succ-2): v += normalize(attacker region direction +0x20) x attacker knock word +0x18 (FUN_82454930 / FUN_82367e00), before the damage.
+# Direction: the region vector when non-zero, else attacker -> skull (INFERRED, as Brauner's stone); both set by HitCheck.mark_attack.
+func _apply_knock(from: Vector2) -> void:
+	var d := hit_vec if hit_vec != Vector2.ZERO else position - (hit_from if hit_from != Vector2.INF else from)
+	if d != Vector2.ZERO and hit_knock > 0.0:
+		vel += d.normalized() * hit_knock
+	hit_vec = Vector2.ZERO
+	hit_from = Vector2.INF
+	hit_knock = 0.0
 
 func _owner_kick(from: Vector2, kick: bool) -> float:
 	var slide: bool = owner_player != null and is_instance_valid(owner_player) and "slide_t" in owner_player and owner_player.slide_t >= 0.0

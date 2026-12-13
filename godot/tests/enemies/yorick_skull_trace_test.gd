@@ -118,4 +118,15 @@ func _init() -> void:
 		s6.take_player_hit(2.0, 0, s6.position + Vector2(-20, 0))
 		n += 1
 	th.check("breaks at 0 HP", s6.dead and s6.hp <= 0.0 and s6.hit_rects().is_empty(), "%d hits" % n)
+	# PS3-succ-2: SetDamage 0x824f97a8 adds normalize(attacker region direction) x attacker knock word to the velocity
+	var s7 := _skull(h, Vector2(500, FLOOR_Y - 5))
+	s7.vel = Vector2(10, -20)
+	HitCheck.mark_attack(s7, s7.position + Vector2(-20, 0), 120.0, Vector2(0, -3))
+	s7.take_player_hit(2.0, 0, s7.position + Vector2(-20, 0))
+	th.check("skull knock: v += unit(region dir) x knock", s7.vel.is_equal_approx(Vector2(10, -140)), str(s7.vel))
+	var s8 := _skull(h, Vector2(500, FLOOR_Y - 5))
+	s8.vel = Vector2.ZERO
+	HitCheck.mark_attack(s8, s8.position + Vector2(-20, 0), 100.0)
+	s8.take_player_hit(2.0, 0, s8.position + Vector2(-20, 0))
+	th.check("skull knock without region vector: away from attacker", s8.vel.is_equal_approx(Vector2(100, 0)), str(s8.vel))
 	th.finish()
