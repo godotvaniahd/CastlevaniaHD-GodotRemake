@@ -50,9 +50,18 @@ func _init() -> void:
 	await process_frame
 	th.check_eq("rows: 9 actions, Vibration, Defaults, Keyboard Settings (ours), Done", [cs.list.rows.size(), cs.list.rows[9].text, cs.list.rows[11].text, cs.list.rows[12].text], [13, "Vibration", "Keyboard Settings", "Done"])
 	th.check_eq("bottom rows y 912 / 960 / 1008 (ours), Keyboard Settings on the Defaults widget (x 640)", [cs.row_y(10), cs.row_y(11), cs.row_y(12), ControllerSettings.widget_of(11)], [912.0, 960.0, 1008.0, 12])
-	for r in [10, 11, 12]:
-		th.check_near("pen row %d follows the tighter pitch" % r, cs.list.position.y + cs.list.row_y(r) + cs.list.row_h * 0.5, (cs.row_y(r) - ControllerSettings.PEN_OFFSET.y) * ControllerSettings.K)
 	th.check_eq("the cursor starts on Done (exe 0x823e6af8)", cs.list.index, 12)
+	var pen_tips: Dictionary[int, Vector2] = {
+		0: Vector2(524, 323), 9: Vector2(524, 827),
+		10: Vector2(620, 899), 11: Vector2(620, 947), 12: Vector2(620, 995),
+	}
+	for r: int in pen_tips:
+		cs.list.index = r
+		cs.list._place_pen()
+		var tip: Vector2 = cs.list.position + cs.list.pen.position
+		th.check_near("pen row %d x" % r, tip.x, pen_tips[r].x * ControllerSettings.K)
+		th.check_near("pen row %d y" % r, tip.y, pen_tips[r].y * ControllerSettings.K)
+	cs.list.index = ControllerSettings.ROW_DONE
 	cs.list.handle("menu_up")
 	var up := cs.list.index
 	cs.list.handle("menu_up")
@@ -62,7 +71,6 @@ func _init() -> void:
 	th.check_eq("hints: actions 12/45, Defaults 12/181, Done 12/180", [cs.hint_label.text, cs.list.rows[0].hint, cs.list.rows[10].hint], ["Accept these settings and exit.", "Change your button settings.", "Restore the default settings."])
 	var tab := MenuWidgetTable.load_page("controller_settings")
 	th.check_eq("table: title x 816 (static init), rows x 544 y 336 + 56 k, Vibration y 840, Defaults 928 at x 640, Done 992, tracking unit 36", [tab.at(1).x, tab.at(2).x, tab.at(10).y, tab.at(11).y, tab.at(12).y, tab.at(12).x, tab.at(13).y, tab.track_unit], [816.0, 544.0, 784.0, 840.0, 928.0, 640.0, 992.0, 36.0])
-	th.check_near("pen on Attack 1 = (544 - 20, 336 - 13) x 2/3", cs.list.position.x + (cs.list.row_h * 0.0), (544.0 - 20.0) * ControllerSettings.K)
 	cs.list.index = 0
 	cs._on_moved(0)
 	th.check_eq("markers only on the Vibration row", [cs.markers[0].visible], [false])

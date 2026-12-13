@@ -85,11 +85,14 @@ func _ready() -> void:
 	list.row_h = 56.0 * K
 	list.visible_rows = rows.size()
 	list.size = Vector2(440, 700)
-	list.position = Vector2((table.at(2).x - PEN_OFFSET.x) * K, (row_y(0) - PEN_OFFSET.y) * K - list.row_h * 0.5)
+	var first_x: float = table.at(2).x
+	list.position = Vector2((first_x - PEN_OFFSET.x) * K, (row_y(0) - PEN_OFFSET.y) * K - list.row_h * 0.5)
 	list.pen_x = 0.0
 	var prev := row_y(0) - 56.0
-	for i in rows.size():   # gaps so the pen follows the exe's uneven row y
-		var y := row_y(i)
+	# Follow the black labels, including Keyboard Settings on the Defaults column.
+	for i: int in rows.size():
+		rows[i]["dx"] = (float(table.at(widget_of(i)).x) - first_x) * K
+		var y: float = row_y(i)
 		rows[i]["gap"] = (y - prev - 56.0) * K if absf(y - prev - 56.0) > 0.5 else 0.0   # negative on the 48 px bottom rows
 		prev = y
 	set_rows(rows)
