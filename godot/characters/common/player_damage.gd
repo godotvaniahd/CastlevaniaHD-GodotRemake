@@ -432,7 +432,8 @@ func take_hit(d: float, src_x := 0.0, strong := false, flags := 0x40000009, cont
 		SePlayer.voice(SePlayer.hurt_variant(hit_type), player.position, player)   # Enter 0x830a87e8 / 0x830a8938: voice variant 7/8/9 (types 1..4), 10 (5..10)
 	if guarded:   # Guard (dllJonathan 0x8313bd08): no hurt state; the guard Update pushes him for hit types 5 / 6 / 9 / 10 (guard.md)
 		player.skill.on_guarded_hit(hit_type)
-		post_inv = POST_INV   # no hurt state runs, so nothing else would stop the same contact from hitting every frame (INFERRED)
+		# Guard updates 0x831325f8 / 0x83132848 clear the hit type each frame. Resolver 0x8244bf10
+		# keeps only the attacker's re-hit entry next update. Contact already set its own gap above.
 	elif hit_type >= 5 and hit_type <= 10:
 		player.knockback(hit_type)   # state 0x1c (ground strong) / 0x1f (air)
 	else:

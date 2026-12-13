@@ -68,11 +68,14 @@ func _init() -> void:
 	for t in range(1, 11):
 		th.check_eq("hit type %d does not flinch" % t, guard.flinches(t), false)
 	th.check_eq("hit types 0xb / 0xc flinch", [guard.flinches(0xb), guard.flinches(0xc)], [true, true])
-	# --- a guarded hit does not repeat every frame (post-hit invincibility stands in for the missing hurt state)
+	# --- a second shot can hit on the next frame, while contact keeps its own gap
 	p.hp = 300.0
 	dmg.hit_count = 0
-	dmg.take_hit(20.0)
-	th.check_eq("second hit right after is ignored", dmg.take_hit(20.0), false)
+	th.check_eq("guarded shot leaves no invincibility", [dmg.take_hit(20.0), dmg.post_inv], [true, 0.0])
+	await physics_frame
+	th.check_eq("another guarded shot deals half damage", [dmg.take_hit(20.0), p.hp], [true, 280.0])
+	th.check_eq("guarded contact retains the gap", [dmg.take_hit(20.0, 0.0, false, 0x40000009, true), dmg.post_inv], [true, 1.5])
+	th.check_eq("contact gap stops another immediate hit", dmg.take_hit(20.0), false)
 	dmg.post_inv = 0.0
 	# --- release: back to idle, full damage
 	guard.script_held = false
