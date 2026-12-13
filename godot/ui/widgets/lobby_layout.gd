@@ -10,6 +10,7 @@ const GREY := Color8(0x60, 0x60, 0x60)         # 0x606060ff: a row that is out o
 const CELL_TO_CENTRE := Vector2(36.0, 15.0)    # MenuFrame glyph centre = legend text - (36, 15) at 1080p (cell top-left = text - (54, 37), 48 px own size)
 const PIC_L := Vector2(464.0, 144.0)
 const PIC_R := Vector2(1168.0, 144.0)
+const TITLE_LINE_PITCH := 60.2                 # 1080p: banner title line step = mlscv line 43 x 1.4 (0x82637810, 0x82637198); the block is bottom-anchored
 const SPECS := {
 	"host_prep": {"table": "lobby_host_prep", "title": 1, "mode": 2, "status": -1, "diff": 3, "chapter": 4, "name": 5,
 		"left": [6, 7, 8, 9], "right": [11, 12, 13, 14], "ok": 16, "back": 17, "search": 18, "pics": ["robby_host_L0", "robby_host_R0"], "legend": "prep"},
@@ -68,13 +69,19 @@ static func draw_banner(c: CanvasItem, key: String, diff: String, chapter: Strin
 	var t := table(key)
 	t.draw(c, int(s.diff), diff, MenuWidgetTable.INK)
 	t.draw(c, int(s.chapter), chapter, MenuWidgetTable.INK)
+	for line in title_lines(key, title):
+		t.draw(c, int(s.name), line.text, MenuWidgetTable.INK, NAN, line.y)
+
+# the banner title as {text, y}, y = the line's text bottom (720p)
+static func title_lines(key: String, title: String) -> Array:
 	var lines := title.split("\n")
-	var y := t.pos(int(s.name)).y
+	var bottom := table(key).pos(int(SPECS[key].name)).y
 	if lines.size() > 1:
-		y += 20.0 * K
+		bottom += 20.0 * K
+	var out := []
 	for k in lines.size():
-		var back := lines.size() - 1 - k
-		t.draw(c, int(s.name), lines[k], MenuWidgetTable.INK, NAN, y - back * ChapterPage.TITLE_LINE_PITCH * K)
+		out.append({"text": lines[k], "y": bottom - (lines.size() - 1 - k) * TITLE_LINE_PITCH * K})
+	return out
 
 # the rows of one list ({text, grey, copy, ...}): black text (grey where the row says so), the red copy on the cursor row in the row's `copy` colour
 static func draw_rows(c: CanvasItem, key: String, side: String, rows: Array, cursor: int, copy_on: bool) -> void:

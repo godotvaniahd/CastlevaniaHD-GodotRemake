@@ -377,6 +377,13 @@ func _layout_checks() -> void:
 	th.check_eq("client has no X", LobbyLayout.legend_state("client_prep", false, false, false, false).x, false)
 	th.check_eq("waiting legend: B only on the right page", [LobbyLayout.legend_state("host_wait", true, false, false, false).b, LobbyLayout.legend_state("host_wait", true, false, true, false).b], [false, true])
 	th.check_eq("legend cell A of 0xc at (1300, 900) = text (1354, 937) - (54, 37)", LobbyLayout.legend_cells("host_prep", {"a": true, "b": false, "x": false})[0][2].is_equal_approx((Vector2(1354, 937) - Vector2(36, 15)) * LobbyLayout.K), true)
+	# PS3-multiplayer-lobby-1: two-line banner title, host and client pages (name widget y from the table)
+	for key in ["host_prep", "client_prep", "host_wait"]:
+		var bottom := LobbyLayout.table(key).pos(int(LobbyLayout.SPECS[key].name)).y
+		var two := LobbyLayout.title_lines(key, "Upper\nLower")
+		th.check_near(key + " two-line title: last line on y + 20", two[1].y, bottom + 13.33, 0.05)
+		th.check_near(key + " two-line title: step 40.13 upward", two[1].y - two[0].y, 40.13, 0.05)
+		th.check_near(key + " one-line title on y", LobbyLayout.title_lines(key, "One")[0].y, bottom, 0.05)
 	# the team chapter rule (MN-multiplayer-lobby-6)
 	var all_open := NetSession.mask_open(0x7FF, 6, false)
 	th.check_eq("Survival keeps chapter 1 and drops Hard only", [NetSession.finalize_choice(0x7FF, 5, true, true), NetSession.finalize_choice(0x7FF, 5, false, true)], [[1, false], [1, false]])

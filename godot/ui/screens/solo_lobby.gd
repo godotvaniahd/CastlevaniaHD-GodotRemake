@@ -373,8 +373,9 @@ func lobby_left_items() -> Array:
 		{"text": GameText.difficulty(SaveData.sel_hard), "y": lt.pos(2).y, "scale": lt.scale_of(2), "tracking": lt.tracking(2)},
 		{"text": "Chapter %d" % SaveData.sel_chapter, "y": lt.pos(3).y, "scale": lt.scale_of(3), "tracking": lt.tracking(3)},
 	]
-	for k in lines.size():
-		items.append({"text": lines[k], "y": ty + 35.47 * k, "scale": lt.scale_of(4), "tracking": lt.tracking(4)})   # line step 35.47 = text height, INFERRED
+	var step := LobbyLayout.TITLE_LINE_PITCH * LobbyLayout.K
+	for k in lines.size():   # bottom-anchored: the last line sits on ty, earlier lines above it
+		items.append({"text": lines[k], "y": ty - step * (lines.size() - 1 - k), "scale": lt.scale_of(4), "tracking": lt.tracking(4)})
 	return items
 
 func _draw_lobby_left(c: Control, f: Font) -> void:   # "Single Player" banner, difficulty, chapter label and title centred on the page scroll

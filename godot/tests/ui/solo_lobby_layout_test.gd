@@ -32,6 +32,15 @@ func _init() -> void:
 	th.check_near("chapter label bottom", it[2].y, 361.33, 0.05)
 	th.check_near("title bottom", it[3].y, 430.0, 0.05)   # chapter 1: one line
 	th.check_near("title px y", it[3].scale.y * 38.0, 35.47, 0.05)
+	# PS3-solo-lobby-1: a two-line title grows upward, last line on y + 20 (1080p), step 60.2 (no real chapter title has two lines)
+	var def := LevelRegistry.get_def(1)
+	var real_title := def.title
+	def.title = "Upper\nLower"
+	var two: Array = lob.lobby_left_items()
+	def.title = real_title
+	th.check_eq("two-line title texts", [two[3].text, two[4].text], ["Upper", "Lower"])
+	th.check_near("two-line title: last line", two[4].y, 443.33, 0.05)
+	th.check_near("two-line title: first line above", two[3].y, 443.33 - 40.13, 0.05)
 	th.check_near("left centre", SoloLobby.cx(), 550.67, 0.05)
 	th.check_near("legend OK text x", lob.legend[0][2].x + 24.0, 902.67, 0.05)
 	th.check_near("legend Back text x", lob.legend[1][2].x + 24.0, 1062.67, 0.05)
