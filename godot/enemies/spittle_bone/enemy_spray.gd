@@ -120,11 +120,8 @@ func hit_rects() -> Array:
 # - alpha +0x190 = 255, fades 500/s once +0x1b4 is set (0x8249ba1c); the particle ends at alpha 0. +0x1b4 is set every tick
 #   while +0x1b6 (= 1 from the ctor) -> fades from spawn (CONFIRMED path, intent INFERRED): ~0.51 s visible.
 # - hit box (vt+0x78 0x8249bd68): square of half size 10 * scale around the position, only while alpha >= 127.5. CONFIRMED.
-# - map test (0x8249b650..0x8249b998, listing 2026-10-31): the point q = pos + 10 * normalize(+0x44); x: the wall edge 0x823c2720 at q
-#   <= -1 (q in a wall cell) stores a push-out (+0x1a8) along x against the motion; y: the floor probe 0x823c2d80 (+0x1ac) the same along
-#   y; both set the fade flag +0x1b4. So a particle that meets a wall is held off it and slides along it while it fades; it does NOT end
-#   at once (the 2026-10-19 vanish rule was a guess). Godot (with `hit`): x push edge_r / edge_l, y push floor_ofs / ceil_ofs by the sign
-#   of the motion (which probe the negative-motion branches use exactly: INFERRED). Without `hit` the old vanish rule stays.
+# - map test: project each coordinate independently. A negative probe result opposes motion on that axis
+#   through the velocity for this frame. Keep the uncorrected direction for the next update (boosk.md).
 class SprayParticle extends Node2D:
 	const DIR := "res://assets/fx/common/com00"
 	var anim := "a000"              # ani_fire00 (Spittle Bone); RF-A1: Raging Fire sets a007 / a009 (ani_fire07 / ani_fire09)
@@ -195,30 +192,28 @@ class SprayParticle extends Node2D:
 			queue_free()
 			return
 		var step := speed * dt   # +0x44 = dir * speed before the brake
-		position += vdir * step
+		var velocity: Vector2 = vdir * speed
+		if hit != null:
+			velocity += _wall_correction() * 8.0
+		position += velocity * dt
 		var d := decel * age * age   # per update (no dt)
 		speed -= d * (4.0 if position.distance_to(start) > range_px else 1.0)
 		speed = maxf(speed, MIN_SPEED)
 		travelled += step
-		if hit != null:
-			var q := position + vdir * HALF
-			var qx := int(q.x)
-			var qy := int(q.y)
-			if vdir.x > 0.0 and hit.edge_r(qx, qy) <= -1:
-				position.x += hit.edge_r(qx, qy)
-			elif vdir.x < 0.0 and hit.edge_l(qx, qy) >= 1:
-				position.x += hit.edge_l(qx, qy)
-			q = position + vdir * HALF
-			if vdir.y > 0.0 and hit.floor_ofs(int(q.x), int(q.y)) < 0:
-				position.y += hit.floor_ofs(int(q.x), int(q.y))
-			elif vdir.y < 0.0 and hit.ceil_ofs(int(q.x), int(q.y)) > 0:
-				position.y += hit.ceil_ofs(int(q.x), int(q.y))
-		elif is_solid.is_valid() and is_solid.call(position + vdir * HALF):
+		if hit == null and is_solid.is_valid() and is_solid.call(position + vdir * HALF):
 			dead = true
 			harmful = false
 			queue_free()
 			return
 		_apply()
+
+	## Each probe keeps the other coordinate at the particle centre. Negative motion reverses
+	## the response from the same probe. A clear axis keeps its original velocity.
+	func _wall_correction() -> Vector2:
+		var ahead: Vector2 = position + vdir * HALF
+		var dx: int = clampi(hit.edge_r(int(ahead.x), int(position.y)), -15, 0)
+		var dy: int = clampi(hit.floor_ofs(int(position.x), int(ahead.y)), -15, 0)
+		return Vector2(-dx if vdir.x < 0.0 else dx, -dy if vdir.y < 0.0 else dy)
 
 	## SH-G3 0x8249bfb0 -> vt+0x84 0x8249c240 (guard query only; a body contact never passes its filter): state 2, hit byte 0 = no region; the alpha fade runs on.
 	func on_guarded() -> void:

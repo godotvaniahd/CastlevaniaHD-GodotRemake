@@ -44,7 +44,22 @@ func _run(e: EnemySpittleBone, frames: int, seen: Dictionary = {}) -> void:
 		e._think(DT)
 		seen[e.state] = true
 
+## One solid tile. Only the leading coordinate enters it, leaving the tangential speed intact.
+func _check_spray_probe(pos: Vector2, velocity: Vector2, corrected: Vector2) -> void:
+	var particle := EnemySpray.SprayParticle.new()
+	particle.hit = _grid(10, 10, {Vector2i(4, 4): 3})
+	particle.position = pos
+	particle.speed = velocity.length()
+	particle.vdir = velocity.normalized()
+	particle._physics_process(DT)
+	th.check("signed spray probe at " + str(pos), particle.position.is_equal_approx(pos + corrected * DT), str(particle.position))
+	particle.free()
+
 func _init() -> void:
+	_check_spray_probe(Vector2(60, 68), Vector2(80, 60), Vector2(40, 60))
+	_check_spray_probe(Vector2(87, 68), Vector2(-80, 60), Vector2(40, 60))
+	_check_spray_probe(Vector2(68, 61), Vector2(80, 60), Vector2(80, 28))
+	_check_spray_probe(Vector2(68, 85), Vector2(80, -60), Vector2(80, 60))
 	SePlayer.enabled = false
 	# --- StageHit slope rows (0x823c2d80 / 0x823c29c8) ---
 	th.check("slope rows: 0x41 = x, 0x45 = 15 - x, 0x81 = x/2, 0xa1 = 8 + x/2, 0xc5 = (15-x)/4", StageHit.slope_row(0x41, 3) == 3 and StageHit.slope_row(0x45, 3) == 12 and StageHit.slope_row(0x81, 7) == 3 and StageHit.slope_row(0xa1, 7) == 11 and StageHit.slope_row(0xc5, 0) == 3)
@@ -265,7 +280,7 @@ func _init() -> void:
 	ps.position = Vector2(40, 300)
 	root.add_child(ps)
 	await create_timer(0.35).timeout
-	th.check("particle at a wall: held so the probe 10 px ahead stays out (x ~57), keeps rising along it, not ended", is_instance_valid(ps) and not ps.dead and ps.position.x <= 57.5 and ps.position.x >= 55.0 and ps.position.y < 285.0, str(ps.position) if is_instance_valid(ps) else "freed")
+	th.check("particle at a wall slows horizontally and keeps rising while fading", is_instance_valid(ps) and not ps.dead and ps.position.x < 40.0 + 96.0 * 0.35 / sqrt(2.0) and ps.position.x > 57.0 and ps.position.y < 285.0, str(ps.position) if is_instance_valid(ps) else "freed")
 	# motion: this frame moves at the speed before the brake; brake per update decel * age^2 (no dt)
 	var pm := EnemySpray.SprayParticle.new()
 	pm.speed = 100.0
