@@ -290,7 +290,16 @@ var max_mp := 100.0
 	await process_frame
 	var cs := GrimoireStats.compute(tst.save, 1)
 	_eq("stage: HP / MP current / max of the live player", [tst.top_widget(cs, "hp_v").text, tst.top_widget(cs, "mp_v").text], ["  35/ 300", "  20/ 100"])
-	_eq("status GOOD = blue (0, 72, 160)", tst.top_widget(cs, "status_text").col, Color8(0, 72, 160))
+	# PS3-grimoire-top-1: floor, not round
+	ail.player.hp = 349.6
+	ail.player.max_hp = 400.4
+	ail.player.mp = 0.9
+	_eq("HP / MP floored: 349.6 / 400.4 -> 349 / 400, mp 0.9 -> 0", tst.hp_mp(cs), [349, 400, 0, 100])
+	ail.player.hp = 35.0
+	ail.player.max_hp = 300.0
+	ail.player.mp = 20.0
+	_eq("Time Left below 0 = dashes (PS3-grimoire-top-2)", [Grimoire.format_left(-1.0), Grimoire.format_left(0.0), Grimoire.format_left(6000.0)], ["--:--.--", " 0:00.00", "99:59.99"])
+	_eq("status GOOD = blue (0, 72, 160)",tst.top_widget(cs, "status_text").col, Color8(0, 72, 160))
 	ail.has[PlayerAilments.POISON] = true
 	_eq("POISONED = purple (65, 0, 126)", [tst.top_widget(cs, "status_text").text, tst.top_widget(cs, "status_text").col], ["POISONED", Color8(65, 0, 126)])
 	PlayerAilments.local = null

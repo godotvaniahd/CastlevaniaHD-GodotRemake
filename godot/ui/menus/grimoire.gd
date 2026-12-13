@@ -838,9 +838,9 @@ func _live_player() -> Object:
 func hp_mp(cur: Dictionary) -> Array:
 	var p := _live_player()
 	if p != null:
-		var mh := clampi(int(round(float(p.max_hp))), 0, 9999)
-		var mm := clampi(int(round(float(p.max_mp))), 0, 9999)
-		return [clampi(int(round(float(p.hp))), 0, mh), mh, clampi(int(round(float(p.mp))), 0, mm), mm]
+		var mh := clampi(floori(float(p.max_hp)), 0, 9999)   # the exe floors (FUN_82755180), PS3-grimoire-top-1
+		var mm := clampi(floori(float(p.max_mp)), 0, 9999)
+		return [clampi(floori(float(p.hp)), 0, mh), mh, clampi(floori(float(p.mp)), 0, mm), mm]
 	return [clampi(int(cur.HP), 0, 9999), clampi(int(cur.HP), 0, 9999), clampi(int(cur.MP), 0, 9999), clampi(int(cur.MP), 0, 9999)]
 
 func top_widgets(cur: Dictionary) -> Array:
