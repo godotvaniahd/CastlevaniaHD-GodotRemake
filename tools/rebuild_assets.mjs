@@ -203,7 +203,9 @@ function stageToGodot(id, data) {
   const s0 = P('godot/assets/' + (id === '00_00' ? 'stage00' : 'stage' + id)); fs.mkdirSync(s0, { recursive: true });
   for (const k of ['bg', 'fg']) {
     node('unarc.mjs', path.join(data, `arc/stage${id}_${k}.arc`), tmp);
-    node('dds2png.mjs', path.join(tmp, `data/stage/stage${id}_${k}.dds`), path.join(s0, `stage${id}_${k}.png`));
+    const dds = path.join(tmp, `data/stage/stage${id}_${k}.dds`);
+    node('dds2png.mjs', dds, path.join(s0, `stage${id}_${k}.png`));
+    node('dds2png.mjs', dds, path.join(s0, `stage${id}_${k}_m1.png`), '--level', '1');   // the half-size level the game samples below zoom 1
   }
   node('hit2bin.mjs', path.join(data, `stage/stage${id}_hit.hit2`), path.join(s0, `stage${id}_hit.bin`));
   for (const nm of [`stage${id}_far`, `map${id}`]) {   // far backdrop and map screen; 00_02 and 00_11 have no far

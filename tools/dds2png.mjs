@@ -1,11 +1,18 @@
-// DDS (ARGB32 big-endian / DXT1/3/5 with 16-bit byteswap, linear, mip 0 only) -> PNG.  node dds2png.mjs in.dds out.png
+// DDS (ARGB32 big-endian / DXT1/3/5 with 16-bit byteswap, linear) -> PNG.  node dds2png.mjs in.dds out.png [--swap16] [--level N]  (N = mip level, stored after level 0)
 import fs from 'fs'; import zlib from 'zlib';
-export function decodeDDS(b, swap = false) {
+export function decodeDDS(b, swap = false, level = 0) {
   if (b.toString('ascii', 0, 4) !== 'DDS ') throw new Error('not DDS');
-  const h = b.readUInt32LE(12), w = b.readUInt32LE(16), pf = b.readUInt32LE(0x50), fcc = b.toString('ascii', 0x54, 0x58);
+  let h = b.readUInt32LE(12), w = b.readUInt32LE(16); const mips = b.readUInt32LE(28), pf = b.readUInt32LE(0x50), fcc = b.toString('ascii', 0x54, 0x58);
   const bits = b.readUInt32LE(0x58); let d = b.subarray(128);
   
   if (pf & 4) { d = Buffer.from(d); d.swap16(); }
+  if (level) {
+    if (level >= mips) throw new Error(`no mip level ${level} (${mips} stored)`);
+    for (let l = 0; l < level; l++) {
+      d = d.subarray(pf & 4 ? Math.ceil(w / 4) * Math.ceil(h / 4) * (fcc === 'DXT1' ? 8 : 16) : w * h * bits / 8);
+      w = Math.max(1, w >> 1); h = Math.max(1, h >> 1);
+    }
+  }
   const out = Buffer.alloc(w * h * 4);
   const c565 = v => [((v >> 11) & 31) * 255 / 31, ((v >> 5) & 63) * 255 / 63, (v & 31) * 255 / 31].map(Math.round);
   if (!(pf & 4)) { // uncompressed
@@ -41,4 +48,4 @@ export function png({ w, h, rgba }) {
   const ih = Buffer.alloc(13); ih.writeUInt32BE(w, 0); ih.writeUInt32BE(h, 4); ih[8] = 8; ih[9] = 6;
   return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]), ch('IHDR', ih), ch('IDAT', zlib.deflateSync(raw)), ch('IEND', Buffer.alloc(0))]);
 }
-if (process.argv[1].endsWith('dds2png.mjs')) { const [i, o, f] = process.argv.slice(2); fs.writeFileSync(o, png(decodeDDS(fs.readFileSync(i), f === '--swap16'))); }
+if (process.argv[1].endsWith('dds2png.mjs')) { const [i, o, ...f] = process.argv.slice(2); const l = f.indexOf('--level'); fs.writeFileSync(o, png(decodeDDS(fs.readFileSync(i), f.includes('--swap16'), l < 0 ? 0 : Number(f[l + 1])))); }

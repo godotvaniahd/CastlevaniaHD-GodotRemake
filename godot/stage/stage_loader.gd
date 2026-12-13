@@ -6,6 +6,8 @@
 #   camera and the HUD's first gauge; the other slots are copies fed by the net (no input, no kit, physics switched off by NetSession.attach).
 class_name StageLoader extends RefCounted
 
+const AtlasMip := preload("res://stage/stage_atlas_mip.gd")
+
 var hit: StageHit
 var players: Array = []
 var objs: StageObjects
@@ -48,6 +50,7 @@ func build(host: Node2D, stage_id: String, specs: Array, local := 0, hard := fal
 	bg.centered = false
 	bg.z_index = DrawOrder.STAGE_BG   # draw order: formats/draw_order.gd, docs/STAGES.md "Draw order"
 	host.add_child(bg)
+	AtlasMip.attach(bg, dir + "_bg_m1.png")
 	for i in specs.size():
 		var p := Player.new()
 		p.def = CharacterRegistry.kit(int(specs[i].char)).player_def()   # characters/common/character_registry.gd, ARCHITECTURE.md
@@ -83,6 +86,7 @@ func build(host: Node2D, stage_id: String, specs: Array, local := 0, hard := fal
 	fg.centered = false
 	fg.z_index = DrawOrder.STAGE_FG
 	host.add_child(fg)
+	AtlasMip.attach(fg, dir + "_fg_m1.png")
 	for i in players.size():
 		var sp := spawn_of(i)
 		var p: Player = players[i]
