@@ -14,6 +14,10 @@ func _init() -> void:
 	await process_frame
 	th.check_eq("page values from the save", [c.vals, c.trans, c.state, c.row], [[0, 2, -1], 2, CameraSettings.ROWS, 0])
 	th.check_eq("hint 0 at open", c.hint_label.text, "Set the amount of time it takes to switch cameras.")
+	th.check_eq("OK glyph", CameraSettings.legend_cell(0), Rect2(864, 608, 32, 32))
+	th.check_eq("Back glyph", CameraSettings.legend_cell(1), Rect2(1056, 608, 32, 32))
+	th.check_eq("OK and Back label anchors", CameraSettings.LEGEND_LABELS, [Vector2(896, 1904.0 / 3.0), Vector2(1088, 1904.0 / 3.0)])
+	th.check_eq("native arrab legend", [CameraSettings.LEGEND_STYLE, c.legend_size], [1, 32])
 	c.handle("menu_up")
 	th.check_eq("up from row 0 wraps to Done", [c.row, c.hint_label.text], [3, "Accept these settings and exit."])
 	c.handle("menu_down")

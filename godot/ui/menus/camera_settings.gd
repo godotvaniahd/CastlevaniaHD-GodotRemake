@@ -9,12 +9,14 @@
 #   - transition bar (the Sound Settings bar class): x 647, y 376.5, length 368, orange, fill = (transition - 1) / 9; arrows ui_obj00 left at (617, 361),
 #     right at (1020, 361), the pressed side animates for 0.15 s (anim content INFERRED: the marker's bobbing anim)
 #   - pens: rows (512, 299 / 472), (624, 840 / 936); slots (600, 600 / 664 / 728) in states 3 / 5; zoom (1376, 491 + 64 k) in state 5
-#   - legend OK 11/4 / Back 11/5 at (1344, 952) / (1632, 952); A / B cells label - (54, 37) (INFERRED as the other pages)
+#   - legend OK 11/4 / Back 11/5 at (1344, 952) / (1632, 952); A / B cells at label - (48, 40)
 # States (+0xac): 2 rows, 3 slot list, 4 transition, 5 zoom list, 6 commit, 8 leave. Values commit on leaving: B+0x21..0x23 slots, B+0x24 transition
 # (only when changed; the save message runs then, never in a stage), and the stage camera reads them (PlayerCamera.load_save).
 class_name CameraSettings extends MenuFrame
 signal closed(changed: bool)
 const K := 2.0 / 3.0
+const LEGEND_STYLE: int = 1
+const LEGEND_LABELS: Array[Vector2] = [Vector2(1344, 952) * K, Vector2(1632, 952) * K]
 const SC := 1.2 * K                              # mlscv 1.2 (1080p) = 0.8 widget scale
 const PX := 38
 const INK := Color(0.1, 0.07, 0.05)
@@ -82,8 +84,8 @@ func _ready() -> void:
 	list.visible = false
 	list.set_active(false)
 	set_page_pictures("camera_L0", "camera_R0")
-	set_buttons([["A", GameText.get_text(11, 4, "OK"), Vector2(1344.0 * K - 24.0, 952.0 * K - 10.0)], ["B", GameText.get_text(11, 5, "Back"), Vector2(1632.0 * K - 24.0, 952.0 * K - 10.0)]])
-	legend_size = 25
+	set_buttons([["A", GameText.get_text(11, 4, "OK")], ["B", GameText.get_text(11, 5, "Back")]])
+	legend_size = MenuWidgetTable.NATIVE_PX[LEGEND_STYLE]
 	for c in [deco, gauges]:
 		c.set_anchors_preset(Control.PRESET_FULL_RECT)
 		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -272,6 +274,18 @@ func _cached(p: String) -> Texture2D:
 func _t(at: Vector2, txt: String, col: Color, centre := false) -> void:
 	if font != null:
 		MenuList.draw_text(deco, font, at * K, txt, PX, col, Vector2.ONE * SC, 0.0, centre)
+
+## Camera prompts sit one cell left and 40 source pixels above each text anchor.
+static func legend_cell(i: int) -> Rect2:
+	return Rect2(LEGEND_LABELS[i] - Vector2(48, 40) * K, Vector2(48, 48) * K)
+
+## Keep the frame's prompt redraw binding while using the camera page's native arrab labels.
+func _draw_buttons() -> void:
+	var label_font: Font = MenuWidgetTable.font_of(LEGEND_STYLE)
+	for i: int in legend.size():
+		if legend_glyphs:
+			ButtonPrompts.draw_glyph(buttons, ButtonPrompts.MENU_ACTION[legend[i][0]], legend_cell(i))
+		MenuList.draw_text(buttons, label_font, LEGEND_LABELS[i], legend[i][1], legend_size, Color.BLACK)
 
 func _draw_deco() -> void:
 	_t(TITLE_AT, GameText.get_text(16, 332, "Camera Settings"), INK, true)
