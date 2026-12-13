@@ -218,6 +218,19 @@ func _init() -> void:
 		last = hh.position
 	th.check("heart bursts once it passes the wave x moving outward (no 3 s life)", hit_dead and last.x > 2995.0 and last.x < 3015.0, str(last))
 	th.check("burst = 5 kirakira sparkles", root.get_children().filter(func(c): return c is FxSprite and absf(c.life - 0.5) < 0.001).size() == 5)
+	# PS3-asyu-4: owner gone in ANY state forces the end burst (5 sparkles + removal), also grow / pause / wait
+	for st in [AsyuHeart.WAIT, AsyuHeart.GROW_S, AsyuHeart.PAUSE_S]:
+		var ho := AsyuHeart.make(Vector2(3000, 300), Vector2(-1, 0), Vector2(3020, 320), 35.0, m)
+		root.add_child(ho)
+		ho.state = st
+		var sp0 := root.get_children().filter(func(c): return c is FxSprite and absf(c.life - 0.5) < 0.001).size()
+		var saved_removed: bool = m.removed
+		m.removed = true
+		ho.step(0.016)
+		m.removed = saved_removed
+		var sp1 := root.get_children().filter(func(c): return c is FxSprite and absf(c.life - 0.5) < 0.001).size()
+		th.check("PS3-asyu-4: owner gone in state %d: heart ends with 5 sparkles" % st, ho.dead and sp1 - sp0 == 5, "%s %d" % [ho.dead, sp1 - sp0])
+		ho.queue_free()
 	var hw := AsyuHeart.make(Vector2(3000, 200), Vector2(1, 0), Vector2(2950, 220), 35.0, m)
 	root.add_child(hw)
 	hw.state = AsyuHeart.FLY

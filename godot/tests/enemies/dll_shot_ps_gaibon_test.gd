@@ -43,6 +43,8 @@ func _init() -> void:
 	th.check("hit: hit box off, state 1", not r.harmful and r.state == 1 and not r.dead)
 	_step(r, 1)
 	th.check("burst: 1 puff, removed", r.dead and r.puffs == 1 and _fx() - fx0 == 1)
+	var puff: Array = root.get_children().filter(func(q): return q is FxSprite)
+	th.check("shot puff is the fixed anim 7 (ctor table 0x8222d5f8)", puff.size() > 0 and puff[puff.size() - 1].animation == "a007")
 	# 3. life 3 s: burst after the clock passes 3 s (normal alpha 1 -> puff)
 	var t := _mk(false, false)
 	var n := 0

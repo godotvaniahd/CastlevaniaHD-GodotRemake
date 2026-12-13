@@ -121,6 +121,8 @@ func _init() -> void:
 	th.check("falls and darkens / fades", d.vel.y > 20.0 and d.spr.modulate.r < 0.95 and d.spr.modulate.a < 0.95, "%s %s" % [d.vel, d.spr.modulate])
 	var fx1 := root.get_children().filter(func(q): return q is FxSprite).size()
 	th.check("bursts of 3 fire puffs", fx1 - fx0 >= 3, str(fx1 - fx0))
+	var puffs: Array = root.get_children().filter(func(q): return q is FxSprite)
+	th.check("death puffs are the fixed anim 5 (ctor table 0x8222d4d0)", puffs.size() > 0 and puffs.all(func(q): return q.animation == "a005"))
 	_step(d, 160)
 	th.check("removed after 3 s", d.removed, str(d.state))
 	for q in root.get_children():   # the live enemies would keep shooting during the wait: remove them; their shots (and every effect) free themselves

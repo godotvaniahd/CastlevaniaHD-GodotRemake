@@ -94,8 +94,8 @@ func on_player_hit() -> void:
 	pass   # vt+0x80 / 0x84 empty: a hit does not end the heart
 
 func step(dt: float) -> void:
-	if state == WAIT and _owner_gone():
-		dead = true
+	if state != END and _owner_gone():   # Update 0x824fbec0: owner gone in any state forces the end burst
+		_end()
 		return
 	if state != WAIT:
 		tick_part(part, dt)

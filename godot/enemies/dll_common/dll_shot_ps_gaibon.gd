@@ -176,11 +176,13 @@ func _physics_process(dt: float) -> void:
 		_contact()   # tile contact vt+0x38: normal shot only; the host response is unread: burst at the contact point (INFERRED)
 		return
 
+const PUFF_ANIM := 7   # record type 1, kind 1: fixed anim from the ctor table 0x8222d5f8 {6,7,8,9} (wrapper 0x822592e8)
+
 func _burst() -> void:   # Update state 1: one type 1 record (if alpha > 0.1) + SE 0x37, removed
 	if alpha > PAL_STEP:
 		var par := get_parent()
 		if par != null:
-			FxSprite.spawn(par, 6 + rng.randi_range(0, 3), position)
+			FxSprite.spawn(par, PUFF_ANIM, position)
 		puffs = 1
 		SePlayer.play(SE_BURST, position)
 	dead = true
