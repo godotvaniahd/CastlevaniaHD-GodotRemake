@@ -89,11 +89,15 @@ static func ranks(scores: Array) -> Array:
 		out.append(first + 1)
 	return out
 
-# the sorted online list (score high to low; the order between equal scores is INFERRED: stable, local first)
+# the sorted online list (score high to low; equal scores keep the roster order: the exe's merge / insertion sort 0x82420d68 is stable;
+# the roster order itself, local first, is INFERRED). sort_custom is not stable in Godot, so the original index is the tie break.
 func team_entries() -> Array:
-	var e: Array = members.duplicate()
-	e.sort_custom(func(a, b): return int(a.total) > int(b.total))
-	return e
+	var idx: Array = range(members.size())
+	idx.sort_custom(func(a: int, b: int) -> bool:
+		var sa := int(members[a].total)
+		var sb := int(members[b].total)
+		return sa > sb or (sa == sb and a < b))
+	return idx.map(func(i: int): return members[i])
 
 func _ready() -> void:
 	super()

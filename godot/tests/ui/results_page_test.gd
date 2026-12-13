@@ -88,6 +88,13 @@ func _init() -> void:
 	onl.char_id = 3
 	th.check("online: no character art", onl.art_rect().size == Vector2.ZERO)
 
+	# PS3-results-2: stable tie order
+	var tie := _page(true)
+	tie.members = [{"name": "A", "total": 500}, {"name": "B", "total": 500}, {"name": "C", "total": 500}, {"name": "D", "total": 300}]
+	th.check_eq("PS3-results-2: equal scores keep the input order", tie.team_entries().map(func(e): return e.name), ["A", "B", "C", "D"])
+	tie.members = [{"name": "A", "total": 300}, {"name": "B", "total": 500}, {"name": "C", "total": 500}, {"name": "D", "total": 700}]
+	th.check_eq("PS3-results-2: high to low, ties by index", tie.team_entries().map(func(e): return e.name), ["D", "B", "C", "A"])
+
 	# values
 	th.check("clamp 100000 -> 99999, -5 -> 0", ResultsScreen.clamp_score(100000) == 99999 and ResultsScreen.clamp_score(-5) == 0 and ResultsScreen.clamp_score(500) == 500)
 	var big := _page(false, [100000, -5, 0, 99999, 7, 123456], 1.0)
