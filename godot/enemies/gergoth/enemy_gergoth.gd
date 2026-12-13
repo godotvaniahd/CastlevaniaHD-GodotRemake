@@ -117,7 +117,6 @@ const STOMP_X := 3336.0            # MEASURED gergoth1: the stomp leap lands at 
 const STOMP_VY := STOMP_VY_EXE     # CONFIRMED 0x821f9920 = -350 (the logs' -339.4 was the first sample after gravity)
 const SHATTER_JUMP_VY := -320.0    # MEASURED both logs: vy0 of the first shatter leap (gravity 603 measured, JUMP_G 600); its vx is the jump-back aim (_jump_back_vx): 172.9 in gergoth1, -202.5 in gergoth2
 const FRONT_SCAN := 128.0          # 0x821c0708: phase 1 steps back instead of turning when the wall ahead is nearer than 128 px
-const WALL_H := 36.0               # wall probe height (INFERRED, as the minotaur)
 const JUMP_G := 600.0              # MEASURED 603 (vy -320 -> -18 in 0.5 s); base fall gravity, g = 1
 const JUMP_VX_MAX := 96.0           # MEASURED V Xenia log gergoth2 (2026-10-28, 3 jumps at the player, targets 179..214 px away, dy 60): vx -96 every time (a cap: the ballistic dx / 1.1 would be 163..195), vy0 -288, gravity 604
 const JUMP_VY := -288.0            # MEASURED gergoth2: launch speed of the jump at the player (vy0 -288) and of the jump back (rise 69 px = vy0 ~ -289 at g 604); was INFERRED -420
@@ -256,7 +255,6 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 func _init_state() -> void:
 	_init_legs()
 	_snap_floor()
-	_find_walls()   # the arena room walls, from his start position
 	_enter(S_ASLEEP)
 
 func _on_floor() -> bool:
@@ -451,26 +449,6 @@ func _root_motion() -> void:
 func _end(delay: float) -> void:
 	_enter(S_IDLE)
 	decide_t = delay
-
-# Arena walls, found once by probing sideways from the room middle at body height: only the jump-aim fallback without a stage uses them now.
-var _wall_l := NAN
-var _wall_r := NAN
-
-func _find_walls() -> void:
-	if not is_solid.is_valid():
-		return
-	var y := position.y - WALL_H
-	var x := ARENA_MID
-	if _solid(Vector2(x, y)):
-		return
-	var l := x
-	while l > x - 1200.0 and not _solid(Vector2(l - 1.0, y)):
-		l -= 1.0
-	var r := x
-	while r < x + 1200.0 and not _solid(Vector2(r + 1.0, y)):
-		r += 1.0
-	_wall_l = l
-	_wall_r = r
 
 # Base terrain step of the exe (V 2026-10-26: "he shouldn't under any circumstances go through a solid object" is what this does in the original):
 # vt+0x74 0x82241f10 caps the velocity step at 8 px per 1/60 s (480 px/s, the logged fall speed), 0x82299a80 registers the probes every Think and

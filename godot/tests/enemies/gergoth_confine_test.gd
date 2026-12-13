@@ -6,6 +6,21 @@
 extends SceneTree
 var th := TestHarness.new(self)
 
+## Measure the free span independently of the boss movement probes.
+## The sample row is a test fixture inside the arena.
+func _arena_span(g: EnemyGergoth) -> Vector2:
+	var y: float = g.position.y - 36.0
+	var mid: float = EnemyGergoth.ARENA_MID
+	var left: float = mid
+	var right: float = mid
+	if not g.is_solid.is_valid() or g._solid(Vector2(mid, y)):
+		return Vector2(NAN, NAN)
+	while left > mid - 1200.0 and not g._solid(Vector2(left - 1.0, y)):
+		left -= 1.0
+	while right < mid + 1200.0 and not g._solid(Vector2(right + 1.0, y)):
+		right += 1.0
+	return Vector2(left, right)
+
 func _init() -> void:
 	var hit := StageHit.load_bin("res://assets/stage00/stage00_00_hit.bin")
 	var p := Node2D.new()
@@ -24,11 +39,19 @@ func _init() -> void:
 	for e in so.all_enemies():
 		if e is EnemyGergoth:
 			g = e
-	th.check_eq("found Gergoth with walls", [g != null, g != null and not is_nan(g._wall_l)], [true, true])
-	const MARGIN := 19.0   # pushing into a wall the exe stops at the last free column - 20 (right: the (20, 64) probe meets the wall cell first) / wall + 42 (left)
-	var lo := g._wall_l + MARGIN
-	var hi := g._wall_r - MARGIN
-	th.check_eq("walls are the arena room (3088..3536)", [absf(g._wall_l - 3088.0) < 20.0, absf(g._wall_r - 3536.0) < 20.0], [true, true])
+	th.check("found Gergoth", g != null)
+	if g == null:
+		th.finish()
+		return
+	var span: Vector2 = _arena_span(g)
+	th.check("found both arena walls", span.is_finite())
+	if not span.is_finite():
+		th.finish()
+		return
+	const MARGIN: float = 19.0   # pushing into a wall the exe stops at the last free column - 20 (right: the (20, 64) probe meets the wall cell first) / wall + 42 (left)
+	var lo: float = span.x + MARGIN
+	var hi: float = span.y - MARGIN
+	th.check_eq("walls are the arena room (3088..3536)", [absf(span.x - 3088.0) < 20.0, absf(span.y - 3536.0) < 20.0], [true, true])
 	# long wall-ward velocity in the air and on the floor for 3 s: the root never leaves the room, never in a solid point
 	var worst_out := 0.0
 	var in_solid := 0
