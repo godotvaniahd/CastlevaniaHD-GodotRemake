@@ -16,8 +16,8 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 
 config/name="ReCastlevaniaHD"
 run/main_scene="res://main/flow.tscn"
-run/max_fps=60
 config/features=PackedStringArray("4.7")
+run/max_fps=60
 
 [display]
 
@@ -33,10 +33,10 @@ project/assembly_name="ReCastlevaniaHD"
 
 enabled=PackedStringArray("res://addons/build_stamp/plugin.cfg")
 
-[rendering]
-
-textures/canvas_textures/default_texture_filter=0
-
 [physics]
 
 common/max_physics_steps_per_frame.web=3
+
+[rendering]
+
+textures/canvas_textures/default_texture_filter=0
