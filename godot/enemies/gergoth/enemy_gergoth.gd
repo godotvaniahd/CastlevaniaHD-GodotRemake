@@ -146,8 +146,7 @@ const DEATH_END_SHAKE := Vector2(1.0, 1.0) # at the end: 0x8229c2b0(1.0, 1.0) (l
 const DEATH_DUST_JOINT := 4         # both death dust calls at object + joint 4 ([+0xcc]+0x10)
 const DEATH_BEAM_K := 40.0          # state 11 head: the laser beam start = mouth + 40 x unit(joint 15 - joint 10) (0x821f8910)
 const DEATH_BLOOD_EVERY := 10       # sub 0 until the thud: a blood emitter at the mouth every 10th update (+0xf474 counter, +0xf478 flag)
-# Effects (task M7/04). Foot events 1/2/4/5/6 come from animation data that is not in skeleton.json (GAP): the contact steps are INFERRED as
-# the two half-cycle points of the walk (anim 0: steps 1 and 5 of 8, matching the documented events 1 and 5) and of the step back (anim 0x1a: steps 1 and 4 of 6).
+# Effects (task M7/04). Foot contact steps (CONFIRMED 0x822913f0 / 0x822917a8): walk (anim 0) steps 1 and 5 of 8, step back (anim 0x1a) steps 1 and 4 of 6.
 const FOOT_STEPS := {A_WALK: [1, 5], A_BACK: [1, 4]}
 # Controller rumble (0x8229c2b0(amplitude, duration, this, motor), shape fade out; controller-settings.md "Gameplay callers"). Vectors = (amplitude, duration).
 const Rumble := preload("res://input/rumble.gd")
