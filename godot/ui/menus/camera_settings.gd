@@ -7,7 +7,7 @@
 #     - (1, 1) on the cursor slot in state 3; all mlscv 1.2 (0.8 in the exe's 720p widget space)
 #   - right page: "Zoom Level" 16/344 at (1376, 424); choices Actual Size / 2x / 3x / (Off) at (1376, 507 + 64 k), red copy in state 5
 #   - transition bar (the Sound Settings bar class): x 647, y 376.5, length 368, orange, fill = (transition - 1) / 9; arrows ui_obj00 left at (617, 361),
-#     right at (1020, 361), the pressed side animates for 0.15 s (anim content INFERRED: the marker's bobbing anim)
+#     right at (1020, 361). Available directions bob while editing and a step highlights that side for 0.15 s.
 #   - pens: rows (512, 299 / 472), (624, 840 / 936); slots (600, 600 / 664 / 728) in states 3 / 5; zoom (1376, 491 + 64 k) in state 5
 #   - legend OK 11/4 / Back 11/5 at (1344, 952) / (1632, 952); A / B cells at label - (48, 40)
 # States (+0xac): 2 rows, 3 slot list, 4 transition, 5 zoom list, 6 commit, 8 leave. Values commit on leaving: B+0x21..0x23 slots, B+0x24 transition
@@ -95,7 +95,9 @@ func _ready() -> void:
 	if FileAccess.file_exists(GUID + "/object.json"):
 		gauges.material = OpdLoader.make_material(GUID)
 	gauges.draw.connect(_draw_gauges)
-	arrows = [MenuMarker.make(MenuMarker.LEFT, ARROW_L * K, root, false), MenuMarker.make(MenuMarker.RIGHT, ARROW_R * K, root, false)]
+	arrows = MenuMarker.pair(ARROW_L * K, ARROW_R * K, root, true)
+	for marker: MenuMarker in arrows:
+		marker.set_process(false)  # This page owns the steady highlight instead of the usual pulse.
 	row_pen = MenuList.make_pen(root)
 	slot_pen = MenuList.make_pen(root)
 	zoom_pen = MenuList.make_pen(root)
@@ -237,20 +239,24 @@ func _unhandled_input(e: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		handle(a, not MenuInput.is_repeat(e))
 
-func _process(dt: float) -> void:   # arrow anims (+0x54 = 2 while the timer >= 0)
-	for i in 2:
+func _process(dt: float) -> void:
+	for i: int in arrows.size():
 		if arrow_t[i] >= 0.0:
 			arrow_t[i] -= dt
-		_set_arrow(i, arrow_t[i] >= 0.0)
+		_set_arrow(i)
 
-func _set_arrow(i: int, on: bool) -> void:
-	if i >= arrows.size() or arrows[i].sprite.sprite_frames == null:
-		return
-	var anim := "a%03d" % MenuMarker.anim_id(arrows[i].kind, on)
-	if arrows[i].sprite.animation != anim:
-		arrows[i].sprite.play(anim)
+## Freeze unavailable directions in place. A recent step can still highlight a frozen arrow.
+func _set_arrow(i: int) -> void:
+	var marker: MenuMarker = arrows[i]
+	var can_step: bool = trans > 0 if i == 0 else trans < 9
+	marker.sprite.speed_scale = 1.0 if state == TRANSITION and can_step else 0.0
+	marker.row = 2 if arrow_t[i] >= 0.0 else 0
+	if marker.sprite.material is ShaderMaterial:
+		(marker.sprite.material as ShaderMaterial).set_shader_parameter("palette_offset", marker.row)
 
 func _refresh() -> void:
+	for i: int in arrows.size():
+		_set_arrow(i)
 	var h := _hint_for_state()
 	if h != hint_id or hint_label.text == "":
 		hint_id = h

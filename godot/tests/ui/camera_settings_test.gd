@@ -14,6 +14,11 @@ func _init() -> void:
 	await process_frame
 	th.check_eq("page values from the save", [c.vals, c.trans, c.state, c.row], [[0, 2, -1], 2, CameraSettings.ROWS, 0])
 	th.check_eq("hint 0 at open", c.hint_label.text, "Set the amount of time it takes to switch cameras.")
+	var left: MenuMarker = c.arrows[0]
+	var right: MenuMarker = c.arrows[1]
+	th.check_eq("idle arrows visible and frozen", [left.sprite.visible, right.sprite.visible, left.sprite.speed_scale, right.sprite.speed_scale], [true, true, 0.0, 0.0])
+	if MenuMarker.available():
+		th.check_eq("camera uses looping arrows", [left.sprite.animation, right.sprite.animation], [&"a010", &"a012"])
 	th.check_eq("OK glyph", CameraSettings.legend_cell(0), Rect2(864, 608, 32, 32))
 	th.check_eq("Back glyph", CameraSettings.legend_cell(1), Rect2(1056, 608, 32, 32))
 	th.check_eq("OK and Back label anchors", CameraSettings.LEGEND_LABELS, [Vector2(896, 1904.0 / 3.0), Vector2(1088, 1904.0 / 3.0)])
@@ -23,12 +28,19 @@ func _init() -> void:
 	c.handle("menu_down")
 	c.handle("menu_ok")
 	th.check_eq("A on Transition Time: state 4, hint stays 0", [c.state, c.hint_id], [CameraSettings.TRANSITION, 0])
+	th.check_eq("both directions available", [left.sprite.speed_scale, right.sprite.speed_scale], [1.0, 1.0])
 	for i in 12:
 		c.handle("menu_right")
-	th.check_eq("transition clamps at 9 (1.0 s), the right arrow animates", [c.trans, c.arrow_t[1] > 0.0, c.arrow_t[0] < 0.0], [9, true, true])
+	th.check_eq("transition clamps at 9 (1.0 s), the right arrow highlights", [c.trans, c.arrow_t[1] > 0.0, c.arrow_t[0] < 0.0], [9, true, true])
+	th.check_eq("right frozen and highlighted at max", [left.sprite.speed_scale, right.sprite.speed_scale, left.row, right.row], [1.0, 0.0, 0, 2])
 	for i in 12:
 		c.handle("menu_left")
 	th.check_eq("and at 0 (0.1 s)", c.trans, 0)
+	th.check_eq("left frozen and highlighted at min", [left.sprite.speed_scale, right.sprite.speed_scale, left.row, right.row], [0.0, 1.0, 2, 0])
+	c._process(CameraSettings.ARROW_TIME)
+	th.check_eq("zero timer still highlighted", left.row, 2)
+	c._process(0.01)
+	th.check_eq("highlight expired", left.row, 0)
 	c.handle("menu_cancel")
 	th.check_eq("B: back to the rows, no undo", [c.state, c.trans], [CameraSettings.ROWS, 0])
 	c.handle("menu_down")
