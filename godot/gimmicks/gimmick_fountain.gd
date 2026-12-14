@@ -68,7 +68,7 @@ class Spark:
 	var done := false                    # +0x12
 	var spr: AnimatedSprite2D
 var rng := RandomNumberGenerator.new()
-var rings: Array = []
+var rings: Array[Ring] = []
 var sparks: Array = []
 var words_tex: Texture2D
 var ring_node: Node2D

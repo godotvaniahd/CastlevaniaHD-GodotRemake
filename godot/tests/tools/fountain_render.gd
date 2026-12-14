@@ -20,7 +20,6 @@ func _physics_process(_d: float) -> bool:
 	if ticks == 208:
 		var f: GimmickFountain = main.objs.get_children().filter(func(c): return c is GimmickFountain)[0]
 		f.fx_state = 3
-		f.fx_t = 0.0
 		f._open_t = f.OPEN_TIME
 	if MOMENTS.has(ticks):
 		var args := OS.get_cmdline_user_args()

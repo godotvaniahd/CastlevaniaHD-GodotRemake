@@ -17,7 +17,7 @@ func _init() -> void:
 	so.data = StageObjects.load_data("00_00")
 	so.players = [p]
 	root.add_child(so)
-	var fountains := []
+	var fountains: Array[GimmickFountain] = []
 	var search: GimmickSearchSwitch
 	for o in so.data.get("objects", []):
 		if o.name == "menuSwitch":
