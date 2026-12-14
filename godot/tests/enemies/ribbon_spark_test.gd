@@ -9,7 +9,7 @@ func _init() -> void:
 	root.add_child(stage)
 	var r := RandomNumberGenerator.new()
 	r.seed = 7
-	var dt := 1.0 / 60.0
+	var dt: float = 1.0 / 60.0
 	# initial velocity / life ranges over many strips
 	var smin := 1e9
 	var smax := 0.0

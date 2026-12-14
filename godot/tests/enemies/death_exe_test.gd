@@ -528,7 +528,7 @@ func _spark_run(m: EnemyDeath, t: int) -> int:
 	m.sub = 5
 	m.store_pt = Vector2(900, 400)
 	m.vel = Vector2(1, 0)
-	var n0 := _sparks()
+	var n0: int = _sparks()
 	m._s_oogama(1.0 / 60.0)
 	return _sparks() - n0
 

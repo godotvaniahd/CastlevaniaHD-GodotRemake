@@ -14,7 +14,7 @@ const STRIPS := 4
 const COUNT := 1000000            # +0x78 = 0: no limit; the disc stops the emission when it stops sitting
 const STEP := 1.0 / 30.0          # 30 emissions per second
 
-# One emission (4 strips); returns the first.
+## Return the first strip as the handle for the four-strip emission.
 static func spawn(parent: Node, at: Vector2, d: Vector2, r: RandomNumberGenerator) -> DiscArmorSpark:
 	var first: DiscArmorSpark = null
 	for i in STRIPS:
