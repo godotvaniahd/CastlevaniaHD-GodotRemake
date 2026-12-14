@@ -73,7 +73,8 @@ var sparks: Array = []
 var words_tex: Texture2D
 var ring_node: Node2D
 var fx_state := 2                        # host state +0xec (2 idle, 3..7 open sequence)
-var fx_t := 0.0
+enum BookReturn { WAIT_GLYPHS, PLAYING, FINISHED }
+var _book_return: BookReturn = BookReturn.WAIT_GLYPHS
 var fx_ticks := 0
 var kira_timer := 0.0
 var kira_flag := false                   # +0x108
@@ -131,7 +132,7 @@ func build() -> void:
 		sf.set_animation_loop("a001", true)
 		sf.set_animation_loop("a004", false)
 		book.play("a004")          # 0x82399608: first the intro anim 4 (frame 48), then anim 1 loops (the spin)
-		book.animation_finished.connect(func(): book.play("a001"))
+		book.animation_finished.connect(_on_book_finished)
 		book.frame_changed.connect(_place_book)
 		_place_book()
 		move_child(kira, get_child_count() - 1)   # kira after the book in the same z band
@@ -204,9 +205,7 @@ func _fx_process(dt: float) -> void:
 	elif grimoire != null and fx_state < 6:
 		fx_state = 6
 	if fx_state == 7:
-		fx_t -= dt
-		if fx_t <= 0.0:
-			fx_state = 2
+		_step_book_return()
 	if fx_state == 2 and book != null:        # idle pedestal sparkle every 5..10 s (0x82399608 state 2, draw 0x82399b10)
 		if not kira_flag:
 			if kira_timer == 0.0:
@@ -339,14 +338,29 @@ func _spark_draw(sp: Spark, shown: bool, k: float) -> void:
 		if sp.count < 1:
 			sp.fade = 2
 
-func _intro_time() -> float:
+## Initial loading can start the spin directly. On return the host resumes it
+## together with the idle state on the update after the intro finishes.
+func _on_book_finished() -> void:
+	if _book_return == BookReturn.PLAYING:
+		_book_return = BookReturn.FINISHED
+	elif fx_state != 7:
+		book.play("a001")
+
+## Check both circles before their glyph updates, then replay the intro once.
+func _step_book_return() -> void:
 	if book == null:
-		return 0.0
-	var steps: Array = book.sprite_frames.get_meta("steps")["a004"]
-	var t := 0.0
-	for i in steps.size():
-		t += book.sprite_frames.get_frame_duration("a004", i) / book.sprite_frames.get_animation_speed("a004")
-	return t
+		fx_state = 2
+		return
+	if _book_return == BookReturn.WAIT_GLYPHS:
+		for ring: Ring in rings:
+			if ring.arrived.has(false):
+				return
+		_book_return = BookReturn.PLAYING
+		book.stop()
+		book.play("a004")
+	elif _book_return == BookReturn.FINISHED:
+		book.play("a001")
+		fx_state = 2
 
 func _place_book() -> void:
 	if book == null:
@@ -379,7 +393,7 @@ func _pressed() -> bool:
 func _physics_process(dt: float) -> void:
 	_fx_process(dt)
 	in_range = null
-	if active:
+	if active and fx_state == 2:
 		for p in players:
 			if is_instance_valid(p) and p.get("dead") != true and _inside(p):
 				in_range = p
@@ -401,7 +415,6 @@ func _physics_process(dt: float) -> void:
 func open_menu(p: Node2D) -> void:
 	menu_open = true
 	fx_state = 3
-	fx_t = 0.0
 	GameInput.menu_mode = 1   # 0x82419e68: the pad drives the menu, Soma stands still; enemies, gimmicks and the clock run on
 	_play_kira()
 	SePlayer.play(SE_OPEN, p.position)   # SE 0xdd: the player's RT handler 0x825a1168 plays it as it sends 0x209 (not the fountain's own sound)
@@ -414,12 +427,12 @@ func _show_grimoire() -> void:
 	grimoire.closed.connect(close_menu)
 	add_child(grimoire)
 
-func close_menu(changed := false) -> void:
+func close_menu(changed: bool = false) -> void:
 	menu_open = false
 	_open_t = -1.0
 	grimoire = null
-	fx_state = 7                    # state 7: rings re-expand while the book intro plays (anim 4), then idle state 2
-	fx_t = _intro_time()
+	fx_state = 7
+	_book_return = BookReturn.WAIT_GLYPHS
 	GameInput.menu_mode = 0   # restored on close (0x82417208)
 	if changed:
 		DebugInventory.resync()

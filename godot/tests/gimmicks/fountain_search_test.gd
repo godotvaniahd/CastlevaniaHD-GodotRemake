@@ -71,8 +71,7 @@ func _init() -> void:
 		lo = mini(lo, f.sparks[0].count)
 		hi = maxi(hi, f.sparks[0].count)
 	th.check("sparkle frame budget 12..19 (hi excluded)", lo == 12 and hi == 19, "%d..%d" % [lo, hi])
-	f.close_menu()   # B on the Grimoire's top list
-	th.check("close: menu mode back to 0, not open", not f.menu_open and GameInput.menu_mode == 0)
+	await _check_book_return(f)
 
 	# searchSwitch #104 of stage00_00: rect 32x32 at (480,1312), mode 0, item cat 14 + 2 = 7323 at (384,1256)
 	th.check("searchSwitch params", search.mode == 0 and search.size == Vector2(32, 32) and search.item == 7323 and search.item_pos == Vector2(384, 1256), "%s %s %s" % [search.mode, search.item, search.item_pos])
@@ -115,3 +114,28 @@ func _init() -> void:
 	s2.update(0.016, [p])
 	th.check("mode 5 fires on dive kick", s2.done)
 	th.finish()
+
+
+## Step the host separately so completion and the next host update are observable.
+func _check_book_return(f: GimmickFountain) -> void:
+	f.set_physics_process(false)
+	f.book.play("a001")
+	f.close_menu()
+	th.check("close releases input", not f.menu_open and GameInput.menu_mode == 0)
+	f._physics_process(1.0 / 60.0)
+	th.check("host checks before glyphs arrive", f.fx_state == 7 and f.book.animation == &"a001")
+	th.check("prompt stays hidden during return", not f.prompt.visible)
+	for ring: GimmickFountain.Ring in f.rings:
+		th.check("letters snapped to ring", not ring.arrived.has(false))
+		ring.arrived[-1] = false
+		f._fx_process(1.0 / 60.0)
+		th.check("wait for the last letter in each ring", f.book.animation == &"a001")
+	f._fx_process(1.0 / 60.0)
+	th.check("all letters ready starts book intro", f.book.animation == &"a004" and f.book.is_playing())
+	f._fx_process(10.0)
+	th.check("elapsed time cannot end a playing intro", f.fx_state == 7 and f.book.animation == &"a004")
+	await th.wait_until(func() -> bool: return not f.book.is_playing(), 180, "book intro ends")
+	th.check("completion waits for host update", f.fx_state == 7)
+	f._fx_process(1.0 / 60.0)
+	th.check("idle and looping book resume together", f.fx_state == 2 and f.book.animation == &"a001" and f.book.is_playing())
+	f.set_physics_process(true)
