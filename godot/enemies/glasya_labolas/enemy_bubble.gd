@@ -39,9 +39,9 @@ func step(dt: float) -> void:
 		return
 	# 0x824ab540: while on, cue 0x16a when int(counter) is a multiple of 80 (counter += 60 dt per update, 0x824ab270; carried over between breaths)
 	if dt > 0.0:
+		cue_n += dt * 60.0   # UpdateSerial (0x824ab270) runs before UpdateParallel's test: it sees the post-increment value
 		if int(cue_n) % 80 == 0:
 			SePlayer.play(SE_EMIT, position)
-		cue_n += dt * 60.0
 	timer += dt
 	if timer >= INTERVAL:
 		timer -= INTERVAL

@@ -148,4 +148,16 @@ func _init() -> void:
 	var bx := k.boxes()
 	th.check("idle frame has 2 boxes, both hurt and contact", bx.size() == 2 and k.hurt_boxes().size() == 2 and k.contact_boxes().size() == 2, str(bx.size()))
 	k.queue_free()
+	# PS3-grasha-2: UpdateSerial (counter += 1) runs before UpdateParallel tests counter % 80, so the first cue 0x16a is at active frame 80
+	SePlayer.enabled = false
+	var cem := EnemyBubble.make_breath(Vector2.ZERO, 1, 1.0, func(_b) -> void: pass)
+	cem.on = true
+	SePlayer.played.clear()
+	var cue_name := SePlayer.cue(EnemyBubble.SE_EMIT)
+	for i in 79:
+		cem.step(1.0 / 60.0)
+	var early := SePlayer.played.count(cue_name)
+	cem.step(1.0 / 60.0)
+	th.check("breath cue: none in the first 79 frames, first at frame 80", early == 0 and SePlayer.played.count(cue_name) == 1, "%d" % early)
+	cem.free()
 	th.finish()
