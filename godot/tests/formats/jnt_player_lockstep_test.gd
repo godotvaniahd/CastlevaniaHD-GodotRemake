@@ -41,6 +41,13 @@ func _init() -> void:
 	OS.delay_msec(100)
 	await th.step_process(5)
 	th.check_near("render-only frames do not move the anim", _ticks(jp, st), h, 0.0001)
+	jp.position = Vector2(-9.75, 4.25)
+	jp.anchor_off = Vector2(0.5, -0.75)
+	jp.draw_shift = Vector2(1.0, -2.0)
+	jp.flip = false
+	th.check_eq("truncate sum toward zero", jp.to_global(jp._draw_point(1.75, -3.25)), Vector2(-6, -1))
+	jp.flip = true
+	th.check_eq("flip joint before truncation", jp.to_global(jp._draw_point(1.75, -3.25)), Vector2(-10, -1))
 	th.finish()
 
 func _ticks(jp: JntPlayer, st: Array) -> float:

@@ -305,11 +305,18 @@ func place_overlay(s: Sprite2D, j: int, frame: int, extra_rot := 0.0) -> void:
 	var oy := float(f.oy) - (float(f.get("py", 0)) if use_pivot else 0.0)
 	s.offset = Vector2(-ox - f.w if hf else ox, -oy - f.h if vf else oy)
 	var a := float(wa[j]) * TAU / 65536.0
-	var rx := wx[j] - (rest_x[j] if rest_x.size() > j else 0.0)
-	var ry := wy[j] - (rest_y[j] if rest_y.size() > j else 0.0)
-	s.position = Vector2(-rx if flip else rx, ry) + anchor_off + draw_shift
+	var rx: float = wx[j] - (rest_x[j] if rest_x.size() > j else 0.0)
+	var ry: float = wy[j] - (rest_y[j] if rest_y.size() > j else 0.0)
+	s.position = _draw_point(rx, ry)
 	s.rotation = (-a - extra_rot) if flip else (a + extra_rot)
 	s.scale = Vector2(body_scale, body_scale)
+
+## Truncate the final world point, including the fractional skeleton origin.
+## Keep the solved joints at full precision for attachments and collisions.
+func _draw_point(rx: float, ry: float) -> Vector2:
+	var local: Vector2 = Vector2(-rx if flip else rx, ry) + anchor_off + draw_shift
+	var world: Vector2 = to_global(local)
+	return to_local(Vector2(int(world.x), int(world.y)))
 
 # 0x823d01a0
 func _draw_sprites() -> void:
@@ -343,9 +350,9 @@ func _draw_sprites() -> void:
 		var oy := float(f.oy) - (float(f.get("py", 0)) if use_pivot else 0.0)
 		s.offset = Vector2(-ox - f.w if hf else ox, -oy - f.h if vf else oy)
 		var a := float(wa[i]) * TAU / 65536.0
-		var rx := wx[i] - (rest_x[i] if rest_x.size() > i else 0.0)
-		var ry := wy[i] - (rest_y[i] if rest_y.size() > i else 0.0)
-		s.position = Vector2(-rx if flip else rx, ry) + anchor_off + draw_shift
+		var rx: float = wx[i] - (rest_x[i] if rest_x.size() > i else 0.0)
+		var ry: float = wy[i] - (rest_y[i] if rest_y.size() > i else 0.0)
+		s.position = _draw_point(rx, ry)
 		s.rotation = -a if flip else a
 		s.scale = Vector2(body_scale, body_scale)
 
