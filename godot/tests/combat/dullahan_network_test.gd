@@ -44,7 +44,21 @@ func _init() -> void:
 		var wire: Array = host.net_snapshot()
 		client.apply_snapshot(bytes_to_var(var_to_bytes(wire)))
 		th.check("the left-out pose is rebuilt exactly facing %s" % face, client.jp.cur_a == host.jp.cur_a and client.jp.cur_l == host.jp.cur_l and client.jp.prev_a == host.jp.prev_a and client.jp.prev_l == host.jp.prev_l)
-		th.check("entry size facing %s (was 840 B)" % face, var_to_bytes(wire).size() < 400, str(var_to_bytes(wire).size()))
+		th.check("looping entry facing %s (was 356-360 B)" % face, var_to_bytes(wire).size() <= 304, str(var_to_bytes(wire).size()))
+		host.touched = true
+		host.sword = true
+		host._body_region_phase = 1
+		host.turn_spr.spr.visible = true
+		host._pplay(host.turn_spr, host.P_TURN, false)
+		host._ptick(host.turn_spr, 0.02, false)
+		client.apply_snapshot(bytes_to_var(var_to_bytes(host.net_snapshot())))
+		th.check("packed contact and turn flags facing %s" % face, client.touched and client.sword and client._body_region_phase == 1 and client.turn_spr.spr.visible and client.turn_spr.cur == host.turn_spr.cur)
+		client._first = false
+		client._puppet_step(1.0 / 60.0)
+		host._ptick(host.turn_spr, 1.0 / 60.0, false)
+		th.check("puppet advances between packets", client.head.anim == host.head.anim and client.motion.flags == host.motion.flags and is_equal_approx(client.turn_spr.t, host.turn_spr.t))
+		client.apply_snapshot(wire)
+		th.check("previous packet clears contact and turn flags", not client.touched and not client.sword and not client.turn_spr.spr.visible and client._body_region_phase == 0)
 		host._dth._break_up()
 		host.state = host.S_DEATH; host.sub = 3
 		client.apply_snapshot(JSON.parse_string(JSON.stringify(host.net_snapshot())))

@@ -911,37 +911,63 @@ func _net_apply_skeleton(a: Array) -> void:
 	motion._show_origin()
 	_draw_parts()
 
-# Packed for bandwidth (M5/34): [0] bits = sub | hstate << 8 | _body_region_phase << 16 | motion.flags << 24 | head_flip, touched, sword << 32..34;
-# [1] head x, y, angle, alpha, motion origin x, y; [2] [3] motion reference; [4] head part, [5] turn part; [6] the death pieces (empty while alive).
-const NET_PART := 6    # anim, t, cur, z, mode, loop | done << 1 | visible << 2
-const NET_PIECE := 9   # frame, x, y, rotation, alpha, visible, flip_h, flip_v, z
-func _part_state(p: Dictionary) -> PackedFloat32Array:
-	return PackedFloat32Array([p.anim, p.t, p.cur, p.spr.z_index, p.get("mode", 1), int(p.loop) | int(p.done) << 1 | int(p.spr.visible) << 2])
+const NET_PART := 10
+const NET_PIECE := 9
 
+## _draw_parts derives head visibility and turn placement. The turn is always
+## P_TURN, forward, non-looping at its setup layer. Omit it while hidden.
+## [0] sub gates death contact, hstate gates head drawing/contact, phase picks
+## body regions, flip mirrors the head, touched and sword enable hit regions,
+## turn selects the turn box and overlay. Head mode, loop and end flags and
+## motion pin flags let _puppet_step advance between packets.
+## [1] detached head world position, rotation, opacity, skeleton world origin,
+## published head frame and layer, head animation and clock, then visible
+## turn frame and clock. Frames can lag clocks by one tick. [2..3] planted reference for the
+## motion pose. [4] only during breakup, each fragment's frame, local x/y,
+## rotation, opacity, visibility, horizontal/vertical flips and draw layer.
 func net_extra() -> Array:
+	var bits: int = sub | hstate << 8 | _body_region_phase << 16 | int(head_flip) << 17
+	bits |= int(touched) << 18 | int(sword) << 19 | int(turn_spr.spr.visible) << 20 | int(head.mode) << 21
+	bits |= int(head.loop) << 23 | int(head.done) << 24 | motion.flags << 26
+	var pose := PackedFloat32Array([head_pos.x, head_pos.y, head_angle, head_alpha,
+		motion.origin.x, motion.origin.y, head.cur, head.spr.z_index, head.anim, head.t])
+	if turn_spr.spr.visible:
+		bits |= int(turn_spr.done) << 25
+		pose.append(turn_spr.cur)
+		pose.append(turn_spr.t)
+	var extra: Array = [bits, pose, motion.reference.x, motion.reference.y]
+	if _pieces.is_empty():
+		return extra
 	var pieces := PackedFloat32Array()
-	for p in _pieces:
+	for p: Dictionary in _pieces:
 		var s: Sprite2D = p.n
-		pieces.append_array([p.frame, s.position.x, s.position.y, s.rotation, s.modulate.a, s.visible, s.flip_h, s.flip_v, s.z_index].map(func(v): return float(v)))
-	var bits: int = sub | hstate << 8 | _body_region_phase << 16 | motion.flags << 24 | int(head_flip) << 32 | int(touched) << 33 | int(sword) << 34
-	return [bits, PackedFloat32Array([head_pos.x, head_pos.y, head_angle, head_alpha, motion.origin.x, motion.origin.y]),
-		motion.reference.x, motion.reference.y, _part_state(head), _part_state(turn_spr), pieces]
+		pieces.append_array(PackedFloat32Array([p.frame, s.position.x, s.position.y, s.rotation,
+			s.modulate.a, int(s.visible), int(s.flip_h), int(s.flip_v), s.z_index]))
+	extra.append(pieces)
+	return extra
 
 static func _numbers(v: Variant) -> bool:
 	if v is PackedFloat32Array: return true
 	return v is Array and NetSession.packet_ok(v, v.size(), range(v.size()))
 
-## Packet guard (M10/01 audit c): the shape net_extra() sends, numbers where numbers go, piece frames inside the sheet. A malformed packet (modified client) changes nothing.
+## Validate binary and JSON snapshots before changing the puppet.
 func _extra_ok(a: Array) -> bool:
-	if not NetSession.packet_ok(a, 7, [0, 2, 3]):
+	if a.size() > 5 or not NetSession.packet_ok(a, 4, [0, 2, 3]):
 		return false
-	for i: int in [1, 4, 5]:
-		if not (_numbers(a[i]) and a[i].size() == NET_PART):
+	var turning := (int(a[0]) & (1 << 20)) != 0
+	if not _numbers(a[1]) or a[1].size() != NET_PART + (2 if turning else 0):
+		return false
+	if int(a[1][8]) < -1 or int(a[1][8]) >= _opd_anims.size():
+		return false
+	for i: int in ([6, 10] if turning else [6]):
+		if int(a[1][i]) < -1 or int(a[1][i]) >= jp.frames.size():
 			return false
-	if not (_numbers(a[6]) and a[6].size() % NET_PIECE == 0):
+	if a.size() == 4:
+		return true
+	if not _numbers(a[4]) or a[4].size() % NET_PIECE != 0:
 		return false
-	for i in range(0, a[6].size(), NET_PIECE):
-		if int(a[6][i]) < 0 or int(a[6][i]) >= jp.frames.size():
+	for i: int in range(0, a[4].size(), NET_PIECE):
+		if int(a[4][i]) < 0 or int(a[4][i]) >= jp.frames.size():
 			return false
 	return true
 
@@ -949,20 +975,26 @@ func net_apply_extra(a: Array) -> void:
 	_ensure_init()
 	if not _extra_ok(a): return
 	var bits := int(a[0])
-	sub = bits & 0xff; hstate = bits >> 8 & 0xff; _body_region_phase = bits >> 16 & 0xff; motion.flags = bits >> 24 & 0xff
-	head_flip = (bits >> 32 & 1) != 0; touched = (bits >> 33 & 1) != 0; sword = (bits >> 34 & 1) != 0
+	sub = bits & 0xff; hstate = bits >> 8 & 0xff
+	_body_region_phase = bits >> 16 & 1
+	head_flip = (bits & (1 << 17)) != 0
+	touched = (bits & (1 << 18)) != 0
+	sword = (bits & (1 << 19)) != 0
+	turn_spr.spr.visible = (bits & (1 << 20)) != 0
+	head.mode = bits >> 21 & 3
 	var f := PackedFloat32Array(a[1])
 	head_pos = Vector2(f[0], f[1]); head_angle = f[2]; head_alpha = f[3]
 	motion.origin = Vector2(f[4], f[5]); motion.reference = Vector2i(int(a[2]), int(a[3]))
-	for pair in [[head, a[4]], [turn_spr, a[5]]]:
-		var p: Dictionary = pair[0]
-		var data := PackedFloat32Array(pair[1])
-		var on := int(data[5])
-		p.anim = int(data[0]); p.t = data[1]; p.cur = int(data[2]); p.mode = int(data[4])
-		p.loop = (on & 1) != 0; p.done = (on & 2) != 0
-		p.spr.visible = (on & 4) != 0; p.spr.z_index = int(data[3])
-		p.just_ended = false
-	var incoming := PackedFloat32Array(a[6])
+	head.cur = int(f[6]); head.spr.z_index = int(f[7])
+	head.anim = int(f[8]); head.t = f[9]; head.just_ended = false
+	head.loop = (bits & (1 << 23)) != 0
+	head.done = (bits & (1 << 24)) != 0
+	motion.flags = bits >> 26 & 0xff
+	if turn_spr.spr.visible:
+		turn_spr.anim = P_TURN; turn_spr.mode = 1; turn_spr.loop = false
+		turn_spr.done = (bits & (1 << 25)) != 0
+		turn_spr.cur = int(f[10]); turn_spr.t = f[11]; turn_spr.just_ended = false
+	var incoming := PackedFloat32Array(a[4]) if a.size() == 5 else PackedFloat32Array()
 	var count := incoming.size() / NET_PIECE
 	while _pieces.size() > count:
 		_pieces.pop_back().n.queue_free()

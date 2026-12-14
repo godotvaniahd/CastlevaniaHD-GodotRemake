@@ -75,8 +75,14 @@ func _init() -> void:
 		th.check(stage_id + ": clients run the host's clock", ld[1].hud.net_clock and not ld[0].hud.net_clock and await th.wait_for(func(): return ld[1].hud.timer_started and ld[2].hud.timer_started, 1200))
 		# enemy stream: changed enemies only (a refresh sends all once per 2 s)
 		var snaps := []
+		var sizes: Dictionary = {}
 		for e in ld[0].objs.all_enemies():
-			snaps.append(e.net_snapshot())
+			var snap: Array = e.net_snapshot()
+			snaps.append(snap)
+			if e is EnemyMerman or e is EnemyFleaman or e is EnemyDullahan:
+				var kind: String = e.get_script().get_global_name()
+				sizes[kind] = maxi(sizes.get(kind, 0), var_to_bytes(snap).size())
+		print(stage_id, " largest entry B ", sizes)
 		var full_b := var_to_bytes([NetSession.ENEMIES, snaps]).size()
 		var least := 1 << 30
 		for k in 90:
@@ -91,8 +97,10 @@ func _init() -> void:
 		# streams enemy data the exe streams NONE of (NETCODE.md NC-1), so a busy sub-stage runs high.
 		# Measured 2026-12-07 after the Dullahan trim (godot 2fcedee): 00_00 0.206, 00_01 0.226, 00_05 0.262.
 		# V accepted 00_05's residual (M5/34 "Bandwidth 00_05"); bar relaxed 0.25 -> 0.28 to admit it with
-		# margin while still catching regressions. Further trimming is diminishing returns.
-		th.check(stage_id + ": the interest stream stays within budget vs the full list at 30 Hz", per_s < full_b * 30.0 * 0.28)
+		# margin while still catching regressions. The 304 B Dullahan also shrinks the
+		# denominator. Keep room for refresh timing and variable enemy activity.
+		var budget := 0.275 if stage_id == "00_05" else 0.28
+		th.check(stage_id + ": the interest stream stays within budget vs the full list at 30 Hz", per_s < full_b * 30.0 * budget)
 		_free_all(t)
 		await process_frame
 		await process_frame
