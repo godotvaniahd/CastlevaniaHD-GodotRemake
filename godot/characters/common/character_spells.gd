@@ -298,6 +298,8 @@ func _physics_process(_dt: float) -> void:
 				elif s is SomaSoulAxe:
 					if _is_guard(e, bi):   # AT-P2-4 (axe.md "Player axe struck by guards and enemy shots", 0x8249a140): a guard region reverses the axe
 						s.on_guarded()
+				elif s is YokoShot:
+					s.on_hit(e, _is_guard(e, bi))
 				elif s.has_method("on_hit"):
 					s.on_hit(e)
 				rects = s.hit_rects()
@@ -335,7 +337,7 @@ func hit_bones(s: Node2D, rects: Array, key: int) -> void:
 		b.take_player_hit(s.power, int(s.get_meta("hit_flags", 0)), s.global_position)
 		lst[key] = TargetRehit.clamp_time(s.get_meta("rehit_time", 0.0))
 		rehit[b] = lst
-		if s is YokoShot or s is ShanoaGlyphShot or s is ShanoaDlcShot:   # Shanoa: Ignis / Grando end on a breakable shot, Fulgur / Nitesco pierce. Blue Splash blades bounce and Holy Lightning bolts end on a breakable shot as on an enemy; Holy Flames burn through
+		if s is YokoShot or s is ShanoaGlyphShot or s is ShanoaDlcShot:   # Breakable shots count as bodies. Blue Splash bounces and Holy Lightning pierces.
 			s.on_hit(b)
 		if s is CharlotteSpellObj:   # CH-R9: a spell that ends on its first enemy also ends on a breakable shot (piercing ones have an empty on_hit)
 			s.on_hit(b)

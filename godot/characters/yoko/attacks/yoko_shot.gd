@@ -607,18 +607,14 @@ func hit_rects() -> Array:
 			return _ice_boxes()
 	return _bolt_boxes()
 
-## After a hit landed (0x82541ab0 blade, 0x825456f8 bolt): the blade bounces, the bolt ends; Holy Flames pierces (no after-hit response, slot 0x84 is a stub).
-func on_hit(_e: Node2D) -> void:
+## Blue Splash bounces on contact. Only a guard stops Holy Lightning, so it can damage successive targets.
+func on_hit(_e: Node2D, guarded: bool = false) -> void:
 	match row:
 		1:
 			_ice_hit()
 		2:
-			_bolt_end()
-
-## CC-YO-2 (0x824fe3b8, p4 1): a bolt does not react to a candle (kept as on_hit for the other rows; the enemy part of row 2 waits for V).
-func on_candle(c: Node2D) -> void:
-	if row != 2:
-		on_hit(c)
+			if guarded:
+				_bolt_end()
 
 func _physics_process(delta: float) -> void:
 	if dead:
