@@ -7,9 +7,14 @@ render_mode blend_add;
 uniform sampler2D streaks : repeat_enable, filter_linear;
 uniform float ph = 0.0;
 uniform float hw = 48.0;
+// Fragment COLOR already includes the mask texture. Preserve the unmasked vertex tint.
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
 void fragment() {
 	vec4 m = texture(TEXTURE, UV);
 	vec2 uv0 = vec2(1.0 - 2.0 * UV.x - ph, 0.5 + hw / 64.0 * (1.0 - 2.0 * UV.y));
-	vec4 t = texture(streaks, uv0) * COLOR;
+	vec4 t = texture(streaks, uv0) * tint;
 	COLOR = m.a > 0.0 ? t : vec4(0.0);
 }
