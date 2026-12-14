@@ -91,6 +91,15 @@ func _go() -> void:
 		p.position = Vector2(1000, 1000)
 	c3.try_open(m3[0][0])
 	th.check("normal chest: second player rolls as well", s3.own_loot.get(c3, {}).get(1, 0) == item)
+	# ---- Mimic chest whose Mimic is gone: an ordinary chest, every local player rolls
+	var m6 := _mk(2)
+	var s6: StageSession = m6[2]
+	s6.coop_death.local_slots = [0, 1]
+	var c6 := _chest(s6, GimmickChest.MIMIC, Vector2(1000, 1000))
+	for p in m6[0]:
+		p.position = Vector2(1000, 1000)
+	c6.try_open(m6[0][0])
+	th.check("Mimic chest without its Mimic: second player rolls as well", s6.own_loot.get(c6, {}).get(1, 0) == item)
 	# ---- blue chest: opener only
 	var m4 := _mk(2)
 	var s4: StageSession = m4[2]

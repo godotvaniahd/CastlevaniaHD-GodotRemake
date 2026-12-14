@@ -23,6 +23,12 @@ func _init() -> void:
 	var rec := {"o24": 0, "o26": 23, "o2c": 5}
 	th.check("rate 5, LCK 0: no drop", SomaSouls.kill_drop(rec, 0x010203, 0, 0) == 0)
 	th.check("rate 5, LCK 5: drops", SomaSouls.kill_drop(rec, 0x010203, 5, 0) == 38)
+	# DLC soul rows (Fish Head = item 1704, index 53): the drop is the DLC key, not the row's text index (which collides with a base soul)
+	if ItemCatalog.table(ItemDef.KIND_SOUL).size() > 53:
+		var sid := SomaSouls.kill_drop({"o24": 0, "o26": 53, "o2c": 1000}, 0x010203, 0, 0)
+		th.check("DLC soul drop: key of item 1704", sid == SomaSouls.DLC_KEY + 53 and SomaSouls.item_id(sid) == 1704, str(sid))
+	else:
+		th.check("DLC soul rows installed", false, "no soulset_dlc_named.json")
 	# Kinds (0x8246ec70): bullet 0, guardian (RB) 1, enchant 2
 	var kinds := {}
 	for r in SomaSouls.table():

@@ -415,6 +415,9 @@ func _tr1_absorb_cool() -> void:
 	_cool_ticks(1.0 / 60.0)
 	th.check_eq("TR-1: a re-hit of 0 blocks only until the next tick", [same_tick, bound.absorbs(_cool_shot(0.0))], [false, true])
 	bound.absorb_cool.clear()
+	StageSession.play_mode = StageSession.MODE_SURVIVAL
+	th.check_eq("Survival: no absorb, nothing learned", [bound.absorbs(_cool_shot(0.0)), save.count(1869)], [false, save.count(1869)])
+	StageSession.play_mode = 0
 	save.set_count(1869, kept)
 
 # an absorb with the TR-1 cooldown run out: for the once-per-caster rules

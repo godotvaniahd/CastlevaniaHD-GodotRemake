@@ -6,12 +6,13 @@ var th := TestHarness.new(self)
 func _init() -> void:
 	GameInput.setup()
 	th.check("interact action exists", InputMap.has_action("interact"))
-	# item tables come from the bundle (rebuild step 2b), no override
-	var counts := {"weaponset": 135, "guardset": 231, "subweaponset": 12, "soulset": 53, "darkmagicset": 5, "martialartsset": 11, "useset": 62}
+	# item tables: base rows (kind -> count), installed DLC rows after them (ItemCatalog)
+	var counts := {3: 135, 4: 231, 5: 12, 6: 53, 7: 5, 12: 11, 13: 62}
 	var bundled := true
-	for t in counts:
-		bundled = bundled and GimmickChest.table(t).size() == counts[t]
-	th.check("item tables bundled in res://assets/items", bundled)
+	for k in counts:
+		bundled = bundled and ItemCatalog.base_count(k) == counts[k]
+	th.check("base item tables present", bundled)
+	_dlc_rows()
 
 	# every chapter-1 stage: pair categories must be mapped (cat 8-11 not yet mapped), groups must hit records
 	var mapped_cats := [0, 1, 2, 3, 4, 5, 6, 7, 12, 13, 14]
@@ -32,8 +33,8 @@ func _init() -> void:
 					continue
 				var hits := 0
 				for t in GimmickChest.GROUP_TABLES:
-					for r in GimmickChest.table(t[1]):
-						if int(r.get(t[2], -1)) == g and int(r.get(t[3], 0)) != 0:
+					for r in ItemCatalog.table(t[0]):
+						if int(r.get(t[1], -1)) == g and int(r.get(t[2], 0)) != 0:
 							hits += 1
 				if hits == 0:
 					group_miss += 1
@@ -133,6 +134,37 @@ func _init() -> void:
 	rp.held_by = null
 	th.check("gate: back to normal reaches again and RT opens", c5.reaches(rp) and c5.try_open(rp))
 	th.finish()
+
+# Installed DLC rows (0x8246d6a8 count) are in the group pools, in table order, and pass the character check of 0x823c98b0.
+func _dlc_rows() -> void:
+	var dlc := []   # [item id, kind, row] of every installed DLC row that a group pool can hold
+	for t in GimmickChest.GROUP_TABLES:
+		var recs := ItemCatalog.table(t[0])
+		for i in range(ItemCatalog.base_count(t[0]), recs.size()):
+			if int(recs[i].get(t[1], -1)) >= 0 and int(recs[i].get(t[2], 0)) != 0:
+				dlc.append([GimmickChest.BASE[t[0]] + i, t, recs[i]])
+	th.check("DLC rows with a set group are installed", not dlc.is_empty())
+	if dlc.is_empty():
+		return
+	var id: int = dlc[0][0]
+	var t: Array = dlc[0][1]
+	var kind := 0
+	for k in range(1, 12):
+		if kind == 0 and GimmickChest.allowed(id, k):
+			kind = k
+	th.check("a DLC row passes the character check", kind > 0, str(id))
+	var c := GimmickChest.new()
+	c.p2 = int(dlc[0][2][t[1]])
+	var pooled: Array = c.pool(kind)[0].map(func(e): return e[0]).filter(func(i): return GimmickChest.category(i) == t[0])
+	th.check("group pool holds the DLC row", pooled.has(id), str(id))
+	var sorted := pooled.duplicate()
+	sorted.sort()
+	th.check("base rows before DLC rows (table order)", pooled == sorted)
+	c.p2 = -1
+	c.pairs = [[(t[0] << 16) | (id - GimmickChest.BASE[t[0]]), 100]]
+	th.check("a weighted DLC pair is in the pool", c.pool(kind)[0] == [[id, 1000]] and c.pool(kind)[1] == 1)
+	c.free()
+
 
 class BusySkill extends CharacterSkill:
 	func busy() -> bool:

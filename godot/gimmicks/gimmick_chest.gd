@@ -33,15 +33,12 @@ const GLINT_LEN := 0.2
 const IDLE_TIME := 3.0                           # state 7: open_end drawn for 3 s, then state 9
 const LOOP_REFRESH := 1.0                        # the looping SE position follows the chest every 1.0 s
 const BLUE := 3
-# Set-group pool tables, scan order of 0x823a9cd0: [first item id, json, group field, enable field]. cat 7 / 12 files INFERRED (record size + group values).
-const GROUP_TABLES := [[51, "weaponset", "o00", "o02"], [551, "guardset", "o08", "o0a"], [1551, "subweaponset", "o3c", "o3e"],
-	[1651, "soulset", "o36", "o38"], [1851, "darkmagicset", "o34", "o36"], [2221, "martialartsset", "o32", "o34"], [2321, "useset", "o08", "o0a"]]
-# Character mask (u32 BE, bit kind-1) per category, 0x823c98b0: [json, hi field, lo field].
-const MASKS := {3: ["weaponset", "o34", "o36"], 4: ["guardset", "o10", "o12"], 5: ["subweaponset", "o1e", "o20"], 6: ["soulset", "o08", "o0a"],
-	7: ["darkmagicset", "o2a", "o2c"], 12: ["martialartsset", "o28", "o2a"]}
-
-static var item_dir := ""                        # folder with the decoded *set.json tables (default: res://assets/items, bundled by rebuild step 2b)
-static var _tables := {}
+# Set-group pool tables, scan order of 0x823a9cd0: [category, group field, enable field]. cat 7 / 12 files INFERRED (record size + group values).
+# The rows are ItemCatalog.table(category): base rows then the installed DLC rows at their local index (the exe walks the count of 0x8246d6a8).
+const GROUP_TABLES := [[3, "o00", "o02"], [4, "o08", "o0a"], [5, "o3c", "o3e"], [6, "o36", "o38"], [7, "o34", "o36"], [12, "o32", "o34"], [13, "o08", "o0a"]]
+# Character mask (u32 BE, bit kind-1) per category, 0x823c98b0: [hi field, lo field].
+const MASKS := {3: ["o34", "o36"], 4: ["o10", "o12"], 5: ["o1e", "o20"], 6: ["o08", "o0a"], 7: ["o2a", "o2c"], 8: ["o2a", "o2c"], 9: ["o2a", "o2c"],
+	10: ["o2a", "o2c"], 11: ["o2a", "o2c"], 12: ["o28", "o2a"]}
 
 var type := 0
 var p2 := -1
@@ -512,13 +509,6 @@ static func category(id: int) -> int:
 			return i
 	return 0
 
-static func table(name: String) -> Array:
-	if not _tables.has(name):
-		var d := item_dir if item_dir != "" else "res://assets/items"
-		var p := d.path_join(name + ".json")
-		_tables[name] = JSON.parse_string(FileAccess.get_file_as_string(p)).records if FileAccess.file_exists(p) else []
-	return _tables[name]
-
 # 0x823c98b0(item, character kind).
 static func allowed(id: int, kind: int) -> bool:
 	var c: int = category(id)
@@ -527,13 +517,13 @@ static func allowed(id: int, kind: int) -> bool:
 	if c == 13:
 		return id - BASE[13] != 0x3e or kind == 8 or kind == 9
 	if not MASKS.has(c):
-		return false                             # gap: cat 8..11 tables not mapped (not used by stage00 chests)
+		return false                             # personal skills (cat 15) have no mask column
 	var m: Array = MASKS[c]
-	var recs := table(m[0])
+	var recs := ItemCatalog.table(c)
 	var i: int = id - BASE[c]
-	if i < 0 or i >= recs.size():
+	if i < 0 or i >= recs.size() or recs[i].is_empty():   # empty = a DLC row whose package is not installed
 		return false
-	var mask: int = (int(recs[i][m[1]]) & 0xffff) << 16 | (int(recs[i][m[2]]) & 0xffff)
+	var mask: int = (int(recs[i][m[0]]) & 0xffff) << 16 | (int(recs[i][m[1]]) & 0xffff)
 	return mask & (1 << (kind - 1)) != 0
 
 # Pool, built when the open anim ends (state 1): weighted set.dat pairs (0x823aa600, weight x10), then every item of
@@ -550,10 +540,10 @@ func pool(kind: int) -> Array:
 		if g < 0:
 			continue
 		for t in GROUP_TABLES:
-			var recs := table(t[1])
+			var recs := ItemCatalog.table(t[0])
 			for i in recs.size():
-				if int(recs[i].get(t[2], -1)) == g and int(recs[i].get(t[3], 0)) != 0 and allowed(t[0] + i, kind):
-					out.append([t[0] + i, 0])
+				if int(recs[i].get(t[1], -1)) == g and int(recs[i].get(t[2], 0)) != 0 and allowed(BASE[t[0]] + i, kind):
+					out.append([BASE[t[0]] + i, 0])
 	if out.is_empty():
 		out.append([FALLBACK_ITEM, 0])
 	return [out, weighted]

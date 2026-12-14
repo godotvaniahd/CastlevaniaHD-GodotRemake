@@ -140,7 +140,7 @@ func _physics_process(dt: float) -> void:
 ## recent list -> 0x823ca1e8 item cap check: refused -> cue 0x17f; else +1 copy (0x82459050), name popup, effect, owner pushed on the list, cue 0x182.
 ## 0x82452cd0 = her own per-side absorb cooldown (TR-1, below). INFERRED: non-spell shots on the field (they still hurt here).
 func absorbs(shot: Node) -> bool:
-	if not active:
+	if not active or StageSession.survival():   # 0x8244b838: no absorb in Survival, the shot hits as usual
 		return false
 	var id := spell_of(shot)
 	if id < 1861 or id > 1883:

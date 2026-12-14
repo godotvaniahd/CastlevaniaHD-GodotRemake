@@ -34,6 +34,14 @@ func _init() -> void:
 	var m1 := {"o1c": 4, "o1e": 199, "o20": -1, "o22": -1, "o46": 40, "o48": 100}
 	th.check("rare -1 hit: nothing", StageSession.item_drop(m1, _w(10, 1), _w(10, 1), 5, 0, 1) == 0)
 	th.check("rate 0 never drops", StageSession.item_drop({"o1c": 4, "o1e": 199, "o46": 0, "o48": 0}, 0, 0, 5, 0, 1) == 0)
+	# DLC item row: drops like a base row. The first DLC use item is index 0x3e, which 0x823c98b0 gives to kinds 8 / 9 only.
+	var dlc_at := ItemCatalog.base_count(ItemDef.KIND_USE)
+	var dlc_rec := {"o1c": 13, "o1e": dlc_at, "o46": 40, "o48": 0}
+	th.check("DLC use items installed", ItemCatalog.table(ItemDef.KIND_USE).size() > dlc_at + 1)
+	th.check("DLC use item 0x3e: Yoko gets it, Soma does not", StageSession.item_drop(dlc_rec, 0, _w(10, 1), 5, 0, 8) == GimmickChest.BASE[13] + dlc_at
+		and StageSession.item_drop(dlc_rec, 0, _w(10, 1), 5, 0, 1) == 0)
+	dlc_rec.o1e = dlc_at + 1
+	th.check("a DLC common item drops", StageSession.item_drop(dlc_rec, 0, _w(10, 1), 5, 0, 1) == GimmickChest.BASE[13] + dlc_at + 1)
 
 	# Session: a kill spawns a Pickup with flags 4 at the enemy
 	var world := Node2D.new()

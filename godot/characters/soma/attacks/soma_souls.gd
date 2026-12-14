@@ -117,7 +117,7 @@ static func drop_roll(word: int, rate: int, lck: int, rings: int) -> bool:
 		x = int((x + 5) * 1.5)
 	return roll < x
 
-# Kill result: soulset id of the soul that drops, or 0. rec = EnemyParam record (o24/o26 soul u32, o2c rate, per mille).
+# Kill result: soul key (soulset id, or DLC_KEY + local for a DLC row) of the soul that drops, or 0. rec = EnemyParam record (o24/o26 soul u32, o2c rate, per mille).
 # Gate (killer alive, not skeleton) is the caller's; the killer here is always the one Soma-side model.
 static func kill_drop(rec: Dictionary, word: int, lck: int, rings: int) -> int:
 	if EnemyBase._s32(rec, "o24", "o26") == 0:
@@ -125,11 +125,7 @@ static func kill_drop(rec: Dictionary, word: int, lck: int, rings: int) -> int:
 	var rate := _f(rec, "o2c")
 	if rate == 0 or not drop_roll(word, rate, lck, rings):
 		return 0
-	var index := _f(rec, "o26")
-	var t := table()
-	if index < 0 or index >= t.size():
-		return 0
-	return int(t[index].id)
+	return key_of_item(SOUL_ITEM_BASE + _f(rec, "o26"))   # a DLC row's stored id is a text index that collides with base souls
 
 # Equip slot of a soul by its effect class o0c (0x8246ec70 -> 0x823c96c8, CONFIRMED, roadmap M1/38):
 # 3, 4, 6, 7, 8, 11, 12 -> enchant (word 13); 5, 9, 10, 13, 14 -> RB (word 12); every other class -> bullet words 8..11.

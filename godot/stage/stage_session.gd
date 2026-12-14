@@ -199,7 +199,7 @@ func _hook_chest(c) -> void:
 # chest (its character, LCK, Thief / Soul Eater counts), a skeleton too (the boss chest revives it at result 1 anyway). The opener keeps its roll (never two).
 # Online, NetSession._own_roll does this per console. The blue chest in co-op stays the opener's Water of Life only.
 func offline_loot(c, opener) -> void:
-	if not coop or c.type == GimmickChest.BLUE or c.type == GimmickChest.MIMIC:
+	if not coop or c.type == GimmickChest.BLUE:   # a Mimic chest rolls only once its Mimic is gone: an ordinary chest then (as NetSession._own_roll)
 		return
 	if is_inside_tree() and not (multiplayer.multiplayer_peer is OfflineMultiplayerPeer):
 		return
