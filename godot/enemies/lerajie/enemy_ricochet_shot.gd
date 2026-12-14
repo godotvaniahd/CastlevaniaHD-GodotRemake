@@ -27,7 +27,7 @@ var dead := false
 var held := true                # +0x179 = 0 until Lerajie fires
 var path: Array[Vector2] = []   # +0x1a8 corner list, world space
 var is_solid: Callable = Callable()
-var tile_flag: Callable = Callable()   # Vector2 -> the raw tile flag byte (slope bits 0xc0); unset = all flat
+var hit: StageHit = null   # the raw tile flag bytes (slope bits 0xc0); null = all flat
 var on_sound: Callable = Callable()
 var sounds: Array = []
 var _seg := 1                   # +0x17c next corner
@@ -59,16 +59,10 @@ func trace(from: Vector2, d: Vector2) -> Array[Vector2]:   # 0x824f30f0
 		if not _solid(p):
 			continue
 		# slope tile (flag & 0xc0): reflect off the raw block normal; flat tile: the corner is the stepped point inside the tile, one axis flips, the point then jumps 8 steps on
-		var flag := _flag(p)
-		if (flag & 0xc0) != 0:
-			var n := slope_normal(flag)   # PS3-snip0-3: mirror off the raw block normal
-			if absf(step.angle_to(n)) <= PI * 0.5:
-				continue   # back face: no corner, no count, the point keeps crawling
-			step = (step - 2.0 * step.dot(n) * n).normalized() * STEP
-		elif _flip_x(p, step):
-			step.x = -step.x
-		else:
-			step.y = -step.y
+		var next := _bounce(p, step)
+		if next == Vector2.ZERO:
+			continue   # slope back face: no corner, no count, the point keeps crawling
+		step = next
 		out.append(p)
 		left -= 1
 		p += step * BOUNCE_JUMP
@@ -101,8 +95,18 @@ static func slope_normal(flag: int) -> Vector2:
 	var sy := -1.0 if ((flag & 2) != 0) != ((flag & 4) != 0) else 1.0
 	return Vector2(sx * mag.x, sy * mag.y)
 
+# The new step at a solid tile (ZERO = bounce dropped). Slope (PS3-snip0-3): mirror off the raw block normal, dropped on the back face; flat: one axis flips.
+func _bounce(p: Vector2, step: Vector2) -> Vector2:
+	var flag := _flag(p)
+	if (flag & 0xc0) == 0:
+		return Vector2(-step.x, step.y) if _flip_x(p, step) else Vector2(step.x, -step.y)
+	var n := slope_normal(flag)
+	if absf(step.angle_to(n)) <= PI * 0.5:
+		return Vector2.ZERO
+	return (step - 2.0 * step.dot(n) * n).normalized() * STEP
+
 func _flag(q: Vector2) -> int:
-	return tile_flag.call(q) if tile_flag.is_valid() else 0
+	return hit.tile_px(int(q.x), int(q.y)) & 0xff if hit != null else 0
 
 func _solid(q: Vector2) -> bool:
 	return is_solid.is_valid() and is_solid.call(q)
