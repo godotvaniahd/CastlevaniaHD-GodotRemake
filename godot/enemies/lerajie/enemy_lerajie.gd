@@ -250,6 +250,8 @@ func _shoot(dt: float) -> void:   # 0x822e46d0
 			shot = EnemyRicochetShot.new()
 			shot.atk = atk
 			shot.is_solid = is_solid
+			if hit != null:
+				shot.tile_flag = func(q: Vector2) -> int: return hit.tile_px(int(q.x), int(q.y)) & 0xff
 			shot.frames = sf   # the bullet sprite is frame 29 of the enemy's own OPD (PS3-snip0-2)
 			shot.bullet_material = spr.material
 			shot.aim(position + Vector2(off.x * float(facing), off.y), spec[0], facing)

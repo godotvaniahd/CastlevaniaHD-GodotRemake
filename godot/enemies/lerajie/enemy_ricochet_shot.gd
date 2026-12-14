@@ -27,6 +27,7 @@ var dead := false
 var held := true                # +0x179 = 0 until Lerajie fires
 var path: Array[Vector2] = []   # +0x1a8 corner list, world space
 var is_solid: Callable = Callable()
+var tile_flag: Callable = Callable()   # Vector2 -> the raw tile flag byte (slope bits 0xc0); unset = all flat
 var on_sound: Callable = Callable()
 var sounds: Array = []
 var _seg := 1                   # +0x17c next corner
@@ -57,8 +58,14 @@ func trace(from: Vector2, d: Vector2) -> Array[Vector2]:   # 0x824f30f0
 			break
 		if not _solid(p):
 			continue
-		# flat tile (slope tiles, flags 0xc0, not built): the corner is the stepped point inside the tile, one axis flips, the point then jumps 8 steps on
-		if _flip_x(p, step):
+		# slope tile (flag & 0xc0): reflect off the raw block normal; flat tile: the corner is the stepped point inside the tile, one axis flips, the point then jumps 8 steps on
+		var flag := _flag(p)
+		if (flag & 0xc0) != 0:
+			var n := slope_normal(flag)   # PS3-snip0-3: mirror off the raw block normal
+			if absf(step.angle_to(n)) <= PI * 0.5:
+				continue   # back face: no corner, no count, the point keeps crawling
+			step = (step - 2.0 * step.dot(n) * n).normalized() * STEP
+		elif _flip_x(p, step):
 			step.x = -step.x
 		else:
 			step.y = -step.y
@@ -85,6 +92,17 @@ func _flip_x(p: Vector2, step: Vector2) -> bool:
 	if px > 0 and _solid(Vector2(xi - 16, yi)) and _solid(Vector2(xi + 16, yi)):
 		return false
 	return py >= px
+
+# GetHitBlockNormal (PS3 0x62f75c, Xenon 0x824f30f0): raw (not unit) n = (sx*mx, sy*my); K = flag >> 6 -> (mx, my) (1,0) (1,1) (2,1) (4,1);
+# sx = +1 if flag & 2 else -1; sy = -1 if (flag & 2) xor (flag & 4) else +1. The grazing step-sign pre-checks (0x824f3550..0x824f37e0) are not built.
+static func slope_normal(flag: int) -> Vector2:
+	var mag := [Vector2(1, 0), Vector2(1, 1), Vector2(2, 1), Vector2(4, 1)][(flag >> 6) & 3] as Vector2
+	var sx := 1.0 if (flag & 2) != 0 else -1.0
+	var sy := -1.0 if ((flag & 2) != 0) != ((flag & 4) != 0) else 1.0
+	return Vector2(sx * mag.x, sy * mag.y)
+
+func _flag(q: Vector2) -> int:
+	return tile_flag.call(q) if tile_flag.is_valid() else 0
 
 func _solid(q: Vector2) -> bool:
 	return is_solid.is_valid() and is_solid.call(q)
