@@ -3,6 +3,10 @@
 extends SceneTree
 var th := TestHarness.new(self)
 
+class GuardContact extends Node2D:
+	func native_contact_region(_rect: Rect2, _point: Vector2, _hit: StageHit, _guard: bool) -> Dictionary:
+		return {"flags": 0x40000009}
+
 class FakeShot extends Node2D:   # a class whose exe guard slot is empty: no on_guarded
 	var harmful := true
 	var dead := false
@@ -153,8 +157,42 @@ func _guard_pair() -> void:
 	st.bones = [ys]
 	th.check_eq("SH-G6 skull over the guard: taken", dmg._guard_query(), true)
 	th.check_eq("SH-G6 skull: vx x -0.5 twice = -25", ys.vel.x, -25.0)
+	_check_skull_routes(world, st, dmg, ys, g)
 	world.queue_free()
 	await physics_frame
+
+## The shield takes one attacker. A live skull still makes its own query
+## when another shot or a body was first in the guard search.
+func _check_skull_routes(world: Node2D, st: StageObjects, dmg: PlayerDamage, skull: EnemyYorickSkull, g: Rect2) -> void:
+	var first: GuardContact = GuardContact.new()
+	world.add_child(first)
+	st.static_enemies = [first]
+	skull.vel = Vector2(80, -37)
+	skull.spin = 0.125
+	skull.bounces = 3
+	dmg._guard_query()
+	th.check_eq("body first leaves one skull rebound", skull.vel, Vector2(-40, -37))
+	th.check_eq("guard preserves spin, count and HP", [skull.spin, skull.bounces, skull.hp], [0.125, 3, EnemyYorickSkull.HP_MAX])
+	st.static_enemies.clear()
+	var other: FakeShot = FakeShot.new()
+	other.rect = g
+	world.add_child(other)
+	st.bones = [other, skull]
+	skull.vel = Vector2(-80, 31)
+	dmg._guard_query()
+	th.check_eq("shot first leaves one skull rebound", skull.vel, Vector2(40, 31))
+	st.bones = [skull]
+	for inactive: int in [0, 2]:
+		skull.state = inactive
+		dmg._guard_query()
+		th.check_eq("inactive skull state %d ignores both calls" % inactive, skull.vel, Vector2(40, 31))
+	skull.state = 1
+	dmg._guard_query()
+	th.check_eq("live skull takes both calls without changing y", skull.vel, Vector2(10, 31))
+	skull.dead = true
+	skull.on_guarded()
+	skull.on_guarded_second()
+	th.check_eq("dead skull ignores guard", skull.vel, Vector2(10, 31))
 
 func _slots() -> void:
 	var world := Node2D.new()

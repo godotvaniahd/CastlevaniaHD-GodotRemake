@@ -208,6 +208,7 @@ func _guard_query() -> bool:
 			var region: Dictionary = e.native_contact_region(g, Vector2.ZERO, stage.hit, true)
 			if region.is_empty(): continue
 			if e.has_method("on_guarded"): e.on_guarded(g)
+			_guard_shot_queries(g, null)
 			return true
 		if not _enemy_in_scope(e):
 			continue
@@ -215,6 +216,7 @@ func _guard_query() -> bool:
 		if e.contact_damage(g, def, player.magic_defense(), player.max_hp, [], cf) > 0.0:
 			if e.has_method("on_guarded"):
 				e.on_guarded(g)   # AL-P2-2: only the Gurkha Master's boomerang hand reacts (the base handler returns on event 2)
+			_guard_shot_queries(g, null)
 			return true
 	var taken: Node = null
 	for b in stage.bones:
@@ -236,12 +238,16 @@ func _guard_query() -> bool:
 				break
 	if taken == null:
 		return false
-	# AL-P3-2 (b): the second route: every other harmful shot of the reversing classes (and the Axe) over the guard gets its own reversal
-	for b in stage.bones:
+	_guard_shot_queries(g, taken)
+	return true
+
+## Even when an enemy body wins the shield query, overlapping shots still
+## query the shield. The first shot, if any, was handled above.
+func _guard_shot_queries(g: Rect2, taken: Node) -> void:
+	for b: Variant in stage.bones:
 		if b != taken and is_instance_valid(b) and b.harmful and not b.dead and b.has_method("on_guarded_second") and _in_scope(b.position):
 			if HitCheck.first(b.hit_rects(), g) != null:
 				b.on_guarded_second()
-	return true
 
 ## AL-I-11 (0x824a36d8 guard branch): every shot with its own guard query (Brauner ink) over the guard region reacts, each on its own.
 func _guard_inks() -> void:

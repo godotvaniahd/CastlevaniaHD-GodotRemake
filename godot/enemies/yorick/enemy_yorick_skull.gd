@@ -20,9 +20,8 @@
 # position -+ 3 x (d.y, -d.x), d = unit velocity (theta = -atan2 of d; 0x82755380 sin / 0x82755460 cos, 3 = 0x821be748); made when the handle
 # +0x198 is -1 (every launch sets -1): depth 0.9 (0x821bd4a8), hold = fade = 0.1 s (0x821037d8), colours mode 1 0xa0a0a0a0 / 0xa0a0a000 /
 # 0xa0a0a0a0 / 0xa0a0a000 (grey, fading out), mode 2 0xa000a0a0 / 0xa000a000 / 0xff00a0a0 / 0xff00a000. The ribbon outlives the skull until empty.
-# Not built: vt+0x7c rebound (vx *= -0.5) after a
-# hit whose info has bit 0x10 (caller not traced); player-owned skulls (param_5: start v (+-60, -150), 5 s life, x5 power when kicked,
-# Think kick test on channel 1 -> hit direction x 250, 0x821f9a40).
+# Shield contact reaches the same live-state rebound from either query.
+# The summoned version uses make_soul and its owner's kick rules.
 class_name EnemyYorickSkull extends Node2D
 const SPR := "res://assets/enemies/succ"
 const GRAVITY := 300.0        # 0x821d9470
@@ -51,7 +50,7 @@ const M_KICK := 1
 # (removed next tick) -> Yorick loses it and goes headless (state 6). A player in DLL state 10 / 0x16 (0x16 = dive kick) first kicks it:
 # v = hit direction x 150 (0x821f8fd0), bounces = 0 (state 10 also adds (0, -50), 0x82367e00).
 # INFERRED: the damage resolver (0x8245f3c8 / 0x82227b70 / 0x8245f478) taken as CvDamage.player_hits_enemy with DEF 0; hit direction =
-# attacker -> skull; not built: the knock v += direction x attacker word +0x18, the puff 0x8222d4d0 / debris 0x824f93c8, state 10.
+# attacker -> skull; not built: the puff 0x8222d4d0 / debris 0x824f93c8, state 10.
 const HP_MAX := 10.0
 const KICKED_SPEED := 150.0
 const SE_BREAK := 0xab
@@ -299,13 +298,14 @@ func _hit_floor(t: int, dt: float) -> void:   # vt+0x6c 0x824f9100
 		vel.x *= BOUNCE_X
 		vel.y = vel.y / float(bounces) * BOUNCE_Y
 
-## SH-G3 (shield.md "Shot guard reaction", CONFIRMED 0x824f9ae0 -> vt+0x7c 0x824f9758): the shot touched Alucard's guard region.
-func on_guarded() -> void:   # state 1: vx x -0.5
+## The guard and skull can both report the same overlap. Each call changes
+## only horizontal velocity and leaves the hit region active.
+const guard_keeps_hit: bool = true
+
+func on_guarded() -> void:
 	if state == 1 and not dead:
 		vel.x *= -0.5
 
-## SH-G6 (shield.md "One frame, two calls", CONFIRMED): vt+0x7c 0x824f9758 is gated by state 1 but does not change it: vx x -0.5 twice = x 0.25, the original direction.
-const guard_keeps_hit := true
+## The skull's own query is independent of which attacker the guard took.
 func on_guarded_second() -> void:
-	if state == 1 and not dead:
-		vel.x *= -0.5
+	on_guarded()
