@@ -7,4 +7,4 @@ script = ExtResource("1")
 number = 11
 title = "The Legend of Fuma"
 stage_id = "00_11"
-provenance = "Chapters 7-11 = DLC stages (stage def index field, DLC.md); title = DLC package name, INFERRED (the exe/DLC chapter title text is not read yet, roadmap M4/06); empty map."
+provenance = "stage07_def.dat chapter and title key, textres07_en.txrc category 12 entry 0 (DLC.md)."

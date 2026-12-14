@@ -24,6 +24,11 @@ func _init() -> void:
 		var d := LevelRegistry.get_def(999)
 		th.check("level 999 is last, always listed, no records, stage test_mp", nums[nums.size() - 1] == 999 and d.unlock == LevelDef.Unlock.ALWAYS and not d.records and d.stage_id == TestLevel.ID)
 		th.check("level 999 listed on Normal and Hard, last", LevelRegistry.open_numbers(s, false).back() == 999 and LevelRegistry.open_numbers(s, true).back() == 999)
+	# The resource keys preserve line breaks and the leading space in chapter 8.
+	var titles: Array[String] = ["Beauty, Desire,\nSituation Dire", "The One Who Is\n Many",
+			"Lord of Flies", "Origins", "The Legend of Fuma"]
+	for i: int in titles.size():
+		th.check_eq("chapter %d English title" % (i + 7), LevelRegistry.title_of(i + 7), titles[i])
 	th.finish()
 
 func _uniq(a: Array) -> Array:
