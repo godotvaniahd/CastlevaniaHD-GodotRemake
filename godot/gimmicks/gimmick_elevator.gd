@@ -317,7 +317,7 @@ func rails_for(edge_y: float) -> Array:
 	return out
 
 func _sparks() -> void:
-	var edge := position.y - (CAR_H if going_up else 0.0)
+	var edge: float = position.y - (CAR_H if going_up else 0.0)
 	spark_sides = rails_for(edge)
 	var par := get_parent()
 	if par == null:

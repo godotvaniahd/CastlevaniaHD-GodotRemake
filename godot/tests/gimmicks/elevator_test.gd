@@ -60,9 +60,11 @@ func _init() -> void:
 			if c is RibbonSpark and c.age < 0.001 and c.hist.size() == 1:
 				var left: bool = c.hist[0][0].x < el.x
 				dir_n += 1
-				dir_ok = dir_ok and c.vel.y < 0.0 and (c.vel.x > 0.0 if left else c.vel.x < 0.0)
+				# The 20 degree spread can carry a strip slightly past vertical.
+				var axis: Vector2 = Vector2(1.0 if left else -1.0, -3.0)
+				dir_ok = dir_ok and absf(axis.angle_to(c.vel)) <= 0.349066
 	th.check("sparks emitted while riding down in the rail segments", spark_total > 0, str(spark_total))
-	th.check("fix 12: going down the strips start inward and upward (left rail v.x > 0, right v.x < 0, v.y < 0)", dir_n > 0 and dir_ok, str(dir_n))
+	th.check("downward ride uses the inward and upward rail cone", dir_n > 0 and dir_ok, str(dir_n))
 	var expect := 224.0 + 480.0 * (2.0 - 4.0 / PI)   # integral of the cosine ramp over 2 s
 	th.check("2 s cosine ramp ~349 px", absf(el.position.y - expect) < 12.0, "%.1f vs %.1f" % [el.position.y, expect])
 	while el.state != 5: await physics_frame

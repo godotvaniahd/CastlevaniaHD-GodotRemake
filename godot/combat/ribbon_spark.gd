@@ -16,7 +16,7 @@ const SAMPLE_STEP := 1.0 / 60.0              # 0x821de448: the sample step (clam
 const SAMPLES := 5                    # segments (ctor +0x7c)
 const MAX_HISTORY := 11               # +0x9c = (1 - int(step x -60)) x segments + 1
 
-var vel := Vector2.ZERO
+var vel: Vector2 = Vector2.ZERO
 var age := 0.0
 var life := 0.1
 var hist: Array = []                  # [world position, age] newest first
