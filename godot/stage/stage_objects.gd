@@ -848,16 +848,8 @@ func _add_static_enemy(en: Dictionary) -> void:
 				var y: float = w.water_top(p)
 				if not is_nan(y): return y
 			return NAN
-	if "water_rects" in e:   # Merman splash 0x822e1c88: the water manager's two volumes (0x823772f0), here the sluiceWater pools A / B under their
-		e.water_rects = func() -> Array:   # surfaces (null while empty); the manager <-> sluice link is INFERRED (docs/enemies/fm68.md "Splash")
-			var out := [null, null]
-			for w in waters:
-				if w is GimmickSluiceWater:
-					if w.level > 0.0:
-						out[0] = Rect2(GimmickSluiceWater.POOL_A.position.x, GimmickSluiceWater.surface(GimmickSluiceWater.POOL_A, w.level), GimmickSluiceWater.POOL_A.size.x, GimmickSluiceWater.POOL_A.end.y - GimmickSluiceWater.surface(GimmickSluiceWater.POOL_A, w.level))
-					if w.fill > 0.0:
-						out[1] = Rect2(GimmickSluiceWater.POOL_B.position.x, GimmickSluiceWater.surface(GimmickSluiceWater.POOL_B, w.fill), GimmickSluiceWater.POOL_B.size.x, GimmickSluiceWater.POOL_B.end.y - GimmickSluiceWater.surface(GimmickSluiceWater.POOL_B, w.fill))
-			return out
+	if "water_rects" in e:
+		e.water_rects = water_volumes
 	if "spawn_shot" in e:   # enemy shots join the bones list (player_damage.gd reads hit_rects())
 		e.spawn_shot = func(s) -> void:
 			if s is Node:
@@ -1301,3 +1293,16 @@ func _retarget() -> void:
 					bd = d
 					best = ps[i]
 			e.target = best
+
+## The splash follows the live surface. An empty array means tile water only.
+func water_volumes() -> Array:
+	for w: Variant in waters:
+		if w is GimmickSluiceWater:
+			return [_water_volume(GimmickSluiceWater.POOL_A, w.level), _water_volume(GimmickSluiceWater.POOL_B, w.fill)]
+	return []
+
+func _water_volume(pool: Rect2, amount: float) -> Variant:
+	if amount <= 0.0:
+		return null
+	var top: float = GimmickSluiceWater.surface(pool, amount)
+	return Rect2(pool.position.x, top, pool.size.x, pool.end.y - top)

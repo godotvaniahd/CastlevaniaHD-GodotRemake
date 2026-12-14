@@ -119,6 +119,9 @@ const WATER_MAX_FALL := 240.0
 const WATER_GRAVITY := 0.5
 var in_water_at: Callable = Callable()   # stage hook: point -> bool (GimmickSluiceWater.is_water)
 var water := false
+var water_rects: Callable
+var _water_effects: Array[WaterSplash] = []
+var _water_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var air_jump_used := false   # obj+0x256, cleared on landing
 var gravity := GRAVITY   # P+0x15c
 var slide_t := -1.0      # >= 0 while sliding
@@ -748,7 +751,7 @@ func beam_feet_point() -> Vector2:
 ## BA-L1: art touch-down landing SE (DLL 0x8337ce10 / 0x8313d118, heavy 0): floor kind obj+0x2d8 = 3 when standing and the feet point is water
 ## (host 0x8244db98) -> SE_PL_LAND_4 (0xb), else 0 -> SE_PL_LAND_1 (8). The heavy SE_PL_LANDING (0xe) is out of water only; the arts push heavy 0.
 func art_landing_se() -> int:
-	if on_ground and in_water_at.is_valid() and in_water_at.call(beam_feet_point()):
+	if on_ground and _water_at(beam_feet_point()):
 		return 0xb
 	return 8
 
@@ -1301,7 +1304,10 @@ func _sync_forced_input() -> void:
 
 func _physics_process(delta: float) -> void:
 	_body.begin_frame()
+	var old_point: Vector2 = position
 	_player_update(delta)
+	if in_water_at.is_valid() and old_point != position:
+		_water_crossing(old_point)
 	_body.end_frame(minf(delta, DT_MAX))   # display current frame, advance clock, then dispatch completion
 	if attack != null and attack.attacking and attack.body_clock_owned and _body.completed:
 		attack.body_animation_finished()   # host vt+0x188 -> active attack state's AnimEnd
@@ -1309,6 +1315,43 @@ func _physics_process(delta: float) -> void:
 		soul.body_animation_finished()
 	_movement_animation_end()
 	_turn_animation_end()
+
+## Keep water queries safe in rooms without stage water bindings.
+func _water_at(point: Vector2) -> bool:
+	return in_water_at.is_valid() and in_water_at.call(point)
+
+## Splash at the lower edge of the current posture on entry or exit.
+## The movement flag uses the body centre and can change on a different tick.
+func _water_crossing(old_point: Vector2) -> void:
+	var box: Rect2 = _posture_box()
+	var foot: Vector2 = Vector2(box.get_center().x, box.end.y)
+	var now: Vector2 = position + foot
+	var prev: Vector2 = old_point + foot
+	var entering: bool = _water_at(now.floor())
+	if entering == _water_at(prev.floor()):
+		return
+	var wet: Vector2 = now if entering else prev
+	var pools: Array = water_rects.call() if water_rects.is_valid() else []
+	var kind: int = 2
+	if not pools.is_empty():
+		var bounds: Rect2 = Rect2(wet - Vector2(box.size.x * 0.5, box.size.y), box.size)
+		kind = 0 if pools[0] != null and bounds.intersects(pools[0]) else 1
+		if pools[kind] == null:
+			return
+		var bottom: float = pools[kind].end.y
+		if minf(now.y, prev.y) <= bottom and bottom < maxf(now.y, prev.y):
+			return
+	# Three live handles per player. Sound is independent of slot availability.
+	for i: int in range(_water_effects.size() - 1, -1, -1):
+		if not is_instance_valid(_water_effects[i]):
+			_water_effects.remove_at(i)
+	if _water_effects.size() < 3:
+		var surface: float = WaterSplash.tile_surface(hit, now) if kind == 2 else 0.0
+		var splash: WaterSplash = WaterSplash.spawn(get_parent(), now.x, kind, surface, water_rects, _water_rng)
+		if splash != null:
+			_water_effects.append(splash)
+	var deep: bool = _water_at((wet + Vector2(0.0, box.size.y)).floor())
+	se(0x10 if deep else 0x0f)
 
 ## A live holder owns the frame. If it disappears, resume normal input immediately.
 func _held_step(dt: float) -> bool:
@@ -1371,7 +1414,7 @@ func _player_update(delta: float) -> void:
 	if attack != null and attack.attacking and attack.crouch:
 		down_held = true   # crouch swing: stay crouched until it ends
 	var was_water := water
-	water = in_water_at.is_valid() and in_water_at.call(position + _posture_box().get_center())   # body-box centre (0x82448730 -> 0x823c2340)
+	water = _water_at(position + _posture_box().get_center())   # body-box centre (0x82448730 -> 0x823c2340)
 	if water and not was_water and vel.y > 0.0:
 		vel.y *= 0.5   # entry: the fall speed halves within one frame (dive kick 450 -> 225)
 	if water:

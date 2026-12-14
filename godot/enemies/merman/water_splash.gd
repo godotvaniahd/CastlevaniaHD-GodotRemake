@@ -1,5 +1,5 @@
 # Water splash effect 0x8223dd90 (124 B, vtable 0x821e12d0; docs/enemies/fm68.md, Actions "Splash"; read 2026-11-07 / 2026-11-15).
-# Made by the Merman's splash call 0x822e1c88 (and the player, not wired here) with x = the owner's position and a type = the water volume index
+# Made by the Merman's splash call 0x822e1c88 and player water crossings with x = the owner's position and a type = the water volume index
 # (0x822e1ec0: 0 / 1 = a volume of the water manager 0x8291d8fc, 2 = none). Type 2 also stores a surface y (0x8223eae0: the tile top of the
 # water tile at the point or the one below it, else the point's y).
 # - 2 column pieces (class 0x821e130c, maker 0x8223e348, init 0x8223e5a0, update 0x8223ecb8, draw 0x8223ef18): p_com00 FRAME 0x9f / 0xa1 / 0xa3

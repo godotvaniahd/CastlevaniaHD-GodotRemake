@@ -72,6 +72,7 @@ func build(host: Node2D, stage_id: String, specs: Array, local := 0, hard := fal
 		return hit.is_water(int(floor(pt.x)), int(floor(pt.y)))   # tile bit 0x08 (0x823c2340; the probe is the body-box centre, player.gd)
 	for p in players:
 		p.in_water_at = water
+		p.water_rects = objs.water_volumes
 	kit = CharacterRegistry.kit(int(specs[local].char))
 	kit.build(local_player, objs, SaveData.current())   # weapon swing, B-button casts, RB skill (the character's *_kit.gd); a copy never has one
 	GimmickBreakWall.reveal_check = local_player.soul.reveals_walls   # e.g. Soma's Peeping Eye soul equipped (0x8237ba10)

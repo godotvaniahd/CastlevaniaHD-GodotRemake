@@ -29,7 +29,46 @@ func _init() -> void:
 		th.check_near("%s slide started" % tag, 1.0 if p.slide_t >= 0.0 else 0.0, 1.0, 0.0)
 		th.check_near("%s slide speed" % tag, p.slide_vx, Player.SLIDE_SPEED * Player.WALK * k * p._boost(2), Player.SLIDE_DECEL * Player.WALK / 60.0 + 0.01)
 		p.queue_free()
+	_check_splashes()
 	th.finish()
+
+## Body-bottom crossing is independent of the centre-based speed flag.
+func _check_splashes() -> void:
+	var p: Player = _player(false)
+	p.set_physics_process(false)
+	var sounds: Array[String] = []
+	p.sound_made.connect(func(cue: String, _offset: Vector2) -> void: sounds.append(cue))
+	p.in_water_at = func(q: Vector2) -> bool: return q.y >= 320.0 and q.y < 400.0
+	p.hit.set_type(10, 20, 8)
+	var dry: Vector2 = Vector2(160, 320)
+	var wet: Vector2 = Vector2(160, 322)
+	p.position = wet
+	p._water_crossing(dry)
+	th.check_eq("tile entry below dry centre", p._water_effects.size(), 1)
+	var splash: WaterSplash = p._water_effects[0]
+	th.check_eq("tile splash at the surface", [splash.type, splash.cols[0].y], [2, 320.0])
+	p._water_crossing(wet)
+	th.check_eq("no repeat in water", p._water_effects.size(), 1)
+	p.water_rects = func() -> Array: return [null, Rect2(100, 320, 160, 80)]
+	p.position = dry
+	p._water_crossing(wet)
+	th.check_eq("exit selects previous pool", p._water_effects[1].type, 1)
+	p.position = Vector2(160, 402)
+	p._water_crossing(Vector2(160, 400))
+	th.check_eq("no splash across pool bottom", p._water_effects.size(), 2)
+	p.position = wet
+	p.water_rects = func() -> Array: return [Rect2(100, 320, 160, 80), null]
+	p._water_crossing(dry)
+	p._water_crossing(dry)
+	th.check_eq("pool A and three live slots", [p._water_effects.size(), p._water_effects.back().type], [3, 0])
+	th.check_eq("sound even with all slots occupied", sounds, [SePlayer.cue(16), SePlayer.cue(16), SePlayer.cue(16), SePlayer.cue(16)])
+	splash.free()
+	p.in_water_at = func(q: Vector2) -> bool: return q.y >= 320.0 and q.y < 336.0
+	p._water_crossing(dry)
+	th.check_eq("freed slot reused and shallow cue", [p._water_effects.size(), sounds.back()], [3, SePlayer.cue(15)])
+	for effect: WaterSplash in p._water_effects:
+		effect.queue_free()
+	p.queue_free()
 
 func _player(in_water: bool) -> Player:
 	var h := StageHit.new()
