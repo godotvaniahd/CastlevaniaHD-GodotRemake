@@ -87,7 +87,7 @@ func _init() -> void:
 	root.add_child(k2)
 	await physics_frame
 	k2.on_player_hit()
-	th.check("knife hit: bounce state 3, harmless, flies back", k2.state == 3 and not k2.harmful and k2.vel.x < 0.0 and k2.vel.y < 0.0, str(k2.vel))
+	th.check("knife hit: bounce state 3, harmless, carries forward (PS3-harpy-2)", k2.state == 3 and not k2.harmful and k2.vel.x > 0.0 and k2.vel.y == -160.0, str(k2.vel))
 	th.check("knife not breakable by the player (no hurt_rect / take_player_hit)", not k2.has_method("take_player_hit") and not k2.has_method("hurt_rect"))
 	var fb := EnemyFeatherblade.make(Vector2(0, 0), 0.2618, 1, 3, 1.0, 10.0)
 	th.check("featherblade not breakable by the player", not fb.has_method("take_player_hit") and not fb.has_method("hurt_rect"))

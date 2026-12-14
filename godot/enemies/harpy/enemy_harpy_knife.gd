@@ -60,10 +60,11 @@ func hit_rects() -> Array:
 	return [Rect2(position - BOX * 0.5, BOX)]
 
 # A hit on the player (hit handler vt+0x30 0x824d8138 -> damaged slot vt+0x84 0x824d83d0): in state 1 it goes to state 3, the harmless bounce, with the
-# x velocity sign from the hit (the exe takes the other box's push vector, or negates its own velocity when that is zero; INFERRED: bounces back).
+# x velocity sign from the hit (CONFIRMED 0x824d83d0: with no push vector the exe negates its own velocity, so the knife carries forward and pops up;
+# the push-nonzero branch, v.x = 120 x -sign(push.x), is not plumbed here; PS3-harpy-2).
 func on_player_hit() -> void:
 	if state == 1 and not dead:
-		_bounce(-1.0 if heading.x > 0.0 else 1.0)
+		_bounce(-1.0 if heading.x < 0.0 else 1.0)
 
 func _bounce(side: float) -> void:
 	state = 3
