@@ -1,9 +1,9 @@
 # Ribbon spark: one strip of the exe's ribbon particle class 0x82236468 (vtable 0x821e0f78; emitters Buer 0x822cba88, Disc Armor 0x824b0438). Read 2026-11-09 from
 # ctor 0x82236468, update 0x82236818 (emission), strip spawn 0x822368e0, strip update 0x82236be8, vertex builder / draw 0x82237158 (vt+0x10), tile response 0x82237550.
 # Parameter block (0x44 B copied to +0x4c): position, direction, cone, speed +- var, life +- var, strips per emission, emissions per second, max emissions (0 = no end),
-# samples (segments), sample step (clamped to <= 0.1), colour head, colour tail, tile-collision byte; the emitter sets the acceleration (0, 5000) (0x821dc4f8).
+# samples (segments), sample step (clamped to <= 0.1), colour head, colour tail, tile-collision byte. Acceleration varies by emitter.
 # Per strip: speed = max(frand(-var, var) + speed, 0) along the unit direction turned by frand(-cone, cone), life = frand(-var, var) + life; every update the head
-# moves by v x k x dt with k = clamp(1.5 - age / life, 0, 1) and then v += (0, 5000) dt; the trail is resampled from the head history at step 1/60 s (6 samples,
+# moves by v x k x dt with k = clamp(1.5 - age / life, 0, 1) and then v += acceleration x dt. The trail is resampled from the head history at step 1/60 s (6 samples,
 # 5 segments) and drawn as a LINE LIST (one pixel lines, 80 B per segment = two 40 B vertices) with the colour lerped head -> tail along the samples, the last 20 % of
 # the life fading alpha, the first sample at 0.6 alpha. The strip is freed at its life (the object when no strip is left).
 class_name RibbonSpark extends Node2D
@@ -17,6 +17,8 @@ const SAMPLES := 5                    # segments (ctor +0x7c)
 const MAX_HISTORY := 11               # +0x9c = (1 - int(step x -60)) x segments + 1
 
 var vel: Vector2 = Vector2.ZERO
+## Applied after the head moves. Emitters without a gravity setting use zero.
+var acceleration: Vector2 = ACCEL
 var age := 0.0
 var life := 0.1
 var hist: Array = []                  # [world position, age] newest first
@@ -56,7 +58,7 @@ func _physics_process(dt: float) -> void:
 	hist.push_front([head, 0.0])
 	if hist.size() > MAX_HISTORY:
 		hist.pop_back()
-	vel += ACCEL * dt
+	vel += acceleration * dt
 	samples = [head]
 	var idx := 1
 	for j in range(1, hist.size()):

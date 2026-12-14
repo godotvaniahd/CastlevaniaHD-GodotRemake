@@ -106,3 +106,28 @@ func _rules() -> void:
 	th.check("type 0 sparks: none in [1024, 1600)", e0.rails_for(1300.0).is_empty())
 	th.check("type 0 sparks: both in [1600, 1648), left in [1648, 1760)", e0.rails_for(1620.0) == [0, 1] and e0.rails_for(1700.0) == [0] and e0.rails_for(1760.0).is_empty())
 	th.check("type 1 sparks: [1200, 1328) both, [1328, 1536) none, [1728, 1776) both", e1.rails_for(1250.0) == [0, 1] and e1.rails_for(1400.0).is_empty() and e1.rails_for(1730.0) == [0, 1])
+	_check_rail_sparks(e0, false)
+	_check_rail_sparks(e0, true)
+
+
+## Emit at the same two-rail segment in each direction and check the first velocity step.
+func _check_rail_sparks(car: GimmickElevator, up: bool) -> void:
+	var parent: Node = car.get_parent()
+	var start: int = parent.get_child_count()
+	car.going_up = up
+	car.position.y = 230.0 + (car.CAR_H if up else 0.0)
+	car._sparks()
+	var dt: float = 1.0 / 60.0
+	var delta_v: Vector2 = Vector2(0, 5000.0 * dt) if up else Vector2.ZERO
+	var front: bool = true
+	var motion: bool = true
+	for index: int in range(start, parent.get_child_count()):
+		var spark: RibbonSpark = parent.get_child(index) as RibbonSpark
+		var before: Vector2 = spark.vel
+		spark._physics_process(dt)
+		front = front and spark.z_index == DrawOrder.FRONT
+		motion = motion and spark.vel.is_equal_approx(before + delta_v)
+	var ride: String = "up" if up else "down"
+	th.check(ride + " emits two strips per rail", parent.get_child_count() == start + 4)
+	th.check(ride + " draws sparks in front", front)
+	th.check(ride + " spark velocity step", motion)

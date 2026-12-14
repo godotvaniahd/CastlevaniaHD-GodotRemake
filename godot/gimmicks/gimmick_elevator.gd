@@ -327,11 +327,10 @@ func _sparks() -> void:
 		var at := Vector2(x + sign_x * 40.0, edge + (-10.0 if going_up else 10.0))
 		var dir := Vector2(-sign_x, 2.0 if going_up else -3.0).normalized()   # fix 12 (batch 5 read): +1 left rail / -1 right, -3 down / +2 up: inward, against the motion
 		for i in 2:
-			var sp := RibbonSpark.spawn_strip(par, at, dir, 0.3490659, 500.0, 50.0, 0.1, 0.05, rng)
-			if sp != null:
-				sparks += 1
-				if going_up:
-					sp.z_index = DrawOrder.layer_depth(3, 5000.0)   # depth 5000 going up (vt+0x20)
+			var sp: RibbonSpark = RibbonSpark.spawn_strip(par, at, dir, 0.3490659, 500.0, 50.0, 0.1, 0.05, rng,
+				null, DrawOrder.layer_depth(5, 65535.0))
+			sp.acceleration = RibbonSpark.ACCEL if going_up else Vector2.ZERO
+			sparks += 1
 
 # End of Update: only while the local player's body centre is inside (x - 40, y - 96)..(x + 40, y) of the moving car (+0x144, 0x82372980).
 func _rumble(event: int) -> void:
