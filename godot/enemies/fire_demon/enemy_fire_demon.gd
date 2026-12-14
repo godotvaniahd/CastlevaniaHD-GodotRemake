@@ -69,7 +69,8 @@ var acc := Vector2.ZERO              # +0xf3c4
 var vmax := VMAX                     # +0xf3cc
 var appeared := false                # +0xf3e8: hover entered once
 var touched := false                 # +0xf3e9: recomputed every update (0x82360348)
-var lock: Node2D = null              # +0xf3e0 target handle: the base target while idle, kept once awake
+var players: Array = []              # stage hook (stage_objects.gd): every player; the touch query (0x823c4e00) sees all of them
+var lock: Node2D = null             # +0xf3e0 target handle: the base target while idle, kept once awake
 var off := Vector2.ZERO              # hover / rise / approach offsets (+0xf438.., +0xf440.., +0xf450..)
 var kick_at := Vector2.ZERO          # +0xf448
 var shot_at := Vector2.ZERO          # spawn point of the held fireball (+0xf45c)
@@ -511,11 +512,28 @@ func _touch_test() -> void:
 		return
 	if target == null or not is_instance_valid(target):
 		return
-	var pb: Rect2 = target.body_rect() if target.has_method("body_rect") else Rect2(target.position - Vector2(6, 40), Vector2(12, 40))
-	if touched and HitCheck.any(_regs, pb):
-		return
+	var bodies := _player_bodies()
+	if touched:
+		for pb in bodies:
+			if HitCheck.any(_regs, pb):
+				return
 	if _detect.has_area():
-		touched = _detect.intersects(pb)
+		touched = false
+		for pb in bodies:
+			if _detect.intersects(pb):
+				touched = true
+				break
+
+# 0x823c4e00 is a global grid query (mask 0x40000003 = body category only): every player's body region counts, attack regions do not.
+# Co-op: the stage's player list; single player / no list: the locked target.
+func _player_bodies() -> Array:
+	var out: Array = []
+	var src: Array = players if not players.is_empty() else [target]
+	for p in src:
+		if p == null or not is_instance_valid(p):
+			continue
+		out.append(p.body_rect() if p.has_method("body_rect") else Rect2(p.position - Vector2(6, 40), Vector2(12, 40)))
+	return out
 
 func boxes() -> Array:
 	return _reg_hurt

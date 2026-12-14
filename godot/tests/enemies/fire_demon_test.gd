@@ -193,6 +193,27 @@ func _init() -> void:
 	var sx0 := cm.position.x
 	for i in 30: cm._physics_process(1.0 / 60.0)
 	th.check("FD-2: moves through solid tiles (no clip)", absf(cm.position.x - sx0 - 120.0) < 0.5 and cm.vel.x == 240.0, "%s %s" % [cm.position.x - sx0, cm.vel])
+	# PS3-frdm-1: the touch query (0x823c4e00, mask 0x40000003) sees every player body, not only the locked target
+	var far := Node2D.new()
+	far.position = Vector2(9000, 400)
+	root.add_child(far)
+	var cd := _make(far, Vector2(400, 300))
+	for i in 5: await physics_frame
+	var near := Node2D.new()
+	near.position = cd.body() + Vector2(10, 20)
+	root.add_child(near)
+	cd.touched = false
+	cd._touch_test()
+	th.check("single target far: not touched", not cd.touched)
+	cd.players = [far, near]
+	cd._touch_test()
+	th.check("co-op: a second player in the detect rect engages the touch", cd.touched)
+	near.position = cd.body() + Vector2(900, 0)
+	cd._touch_test()
+	th.check("co-op: both players away: touch clears", not cd.touched)
+	far.queue_free()
+	near.queue_free()
+	cd.queue_free()
 	cp.queue_free()
 	cm.queue_free()
 	# effects free themselves when the owner is gone
