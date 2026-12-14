@@ -16,7 +16,7 @@ func _init() -> void:
 	for i in 11:
 		ok = ok and LevelRegistry.stage_of(i + 1) == stages[i] and LevelRegistry.title_of(i + 1) != "" and LevelRegistry.has_records(i + 1)
 	th.check("chapters 1-11: stage ids, titles, records", ok)
-	th.check("chapter 1 title", LevelRegistry.title_of(1) == "Caught in the Cradle of Decay")
+	th.check("chapter 1 title", LevelRegistry.title_of(1).replace("\n", " ") == "Caught in the Cradle of Decay")
 	th.check("unknown number -> no stage", LevelRegistry.stage_of(12) == "" and LevelRegistry.get_def(12) == null)
 	var s := SaveData.new()
 	th.check("fresh save lists chapter 1 (+ always-open levels)", LevelRegistry.open_numbers(s, false).slice(0, 1) == [1])

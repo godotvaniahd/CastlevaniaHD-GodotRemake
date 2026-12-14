@@ -35,8 +35,9 @@ const COLOR_COUNT := 8
 # Select Character per-character data of the exe record (player_default.def / player_*.def): +0x10 float (feet y of the popup sprites),
 # +0x290 idle anim, +0x292 anim played once on the chosen colour, select voice code (VX_<code>_SELECT; ids >= 10 none), biography text index in category 7
 # (text_en.json; Fuma and Simon have their text in a DLC package that is not extracted: no biography text, open).
+# Alucard idle: the record says 47, but that number in p_aru_00 is a sword art; Xenia shows him standing (V 2026-12-14), so 0. The mapping of 47 is unread.
 const SEL_DATA := {
-	1: {"f10": 1, "idle": 0, "sel": 25, "voice": "SOM", "bio": 0}, 2: {"f10": -24, "idle": 47, "sel": 5, "voice": "ALC", "bio": 1},
+	1: {"f10": 1, "idle": 0, "sel": 25, "voice": "SOM", "bio": 0}, 2: {"f10": -24, "idle": 0, "sel": 5, "voice": "ALC", "bio": 1},
 	3: {"f10": 1, "idle": 0, "sel": 19, "voice": "JON", "bio": 2}, 4: {"f10": 1, "idle": 0, "sel": 25, "voice": "JUL", "bio": 6},
 	5: {"f10": -24, "idle": 0, "sel": 38, "voice": "RIC", "bio": 5}, 6: {"f10": 1, "idle": 0, "sel": 17, "voice": "SHA", "bio": 4},
 	7: {"f10": 1, "idle": 0, "sel": 17, "voice": "CHA", "bio": 3}, 8: {"f10": 1, "idle": 0, "sel": 22, "voice": "YOK", "bio": 7},
@@ -105,7 +106,9 @@ const BASE_TO_CENTER := 13.3   # MenuList baseline = row centre + 0.35 x 38
 var boss_icon: AnimatedSprite2D = null   # boss marker on the chapter map: ui_guid00 anim boss_bat (frames bat0-3)
 var face := TextureRect.new()
 var map := TextureRect.new()
-var banner := TextureRect.new()   # colour popup banner (under the popup text on `left`)
+var banner := TextureRect.new()   # colour popup banner (first child of popup_layer)
+var popup_layer := Control.new()   # the whole colour popup, flat above the book: inside the page SubViewport the spine meshes warped it (V 2026-12-14)
+var popup_text := Control.new()   # popup title, OK / Back and the A / B glyphs
 var swatches: Array = []   # colour popup previews (Soma idle, palette k)
 var art: Array = []        # page overlay textures of the current mode (matching*, map1_l/r)
 var card := Control.new()  # card 1 = the chosen character (portrait + name, "V" = player marker)
@@ -168,8 +171,6 @@ func _ready() -> void:
 	smk_up = MenuMarker.make(MenuMarker.UP, Vector2(523.33, 195.33), stats)   # Select Character markers
 	smk_down = MenuMarker.make(MenuMarker.DOWN, Vector2(523.33, 595.33), stats)
 	root.add_child(stats)
-	_pic(banner, ART_DIR + "col_card.png", POPUP_RECT, root)
-	banner.visible = false
 	root.add_child(left)
 	card.position = Vector2(CARD_X, CARD_Y0)
 	card.size = CARD_SIZE
@@ -192,6 +193,15 @@ func _ready() -> void:
 	list.tab.connect(_on_tab)
 	list.button.connect(_on_button)
 	back.connect(_on_back)
+	popup_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	popup_layer.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # the page root's filter, which the popup does not inherit
+	popup_layer.visible = false
+	add_child(popup_layer)   # after the book (MenuFrame._ready), so it draws over both pages
+	_pic(banner, ART_DIR + "col_card.png", POPUP_RECT, popup_layer)
+	popup_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	popup_text.draw.connect(_draw_popup)
+	ButtonPrompts.bind_redraw(popup_text)
+	popup_layer.add_child(popup_text)
 	_enter(Mode.LOBBY)
 
 # ---- state
@@ -517,8 +527,9 @@ func _open_color(char_id: int) -> void:
 	popup_wait = -1.0
 	list.set_active(false)
 	_make_swatches()
-	banner.visible = true
-	set_buttons([])   # OK / Back are drawn inside the banner (_draw_left); A on a row plays kind 4 only (MenuList), no popup SE
+	popup_layer.visible = true
+	popup_text.queue_redraw()
+	set_buttons([])   # OK / Back are drawn inside the banner (_draw_popup); A on a row plays kind 4 only (MenuList), no popup SE
 	left.queue_redraw()
 
 func _make_swatches() -> void:
@@ -543,7 +554,7 @@ func _make_swatches() -> void:
 		sp.scale = Vector2(1.3333, 1.3333)   # exe 2.0 x 2/3
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # indexed texture: any blending of neighbouring palette indices picks wrong colours
 		sp.position = Vector2(_swatch_x(k), swatch_feet_y(color_char))
-		root.add_child(sp)
+		popup_layer.add_child(sp)
 		swatches.append(sp)
 	# frame (anim 4 waku0) and arrows (5 yaji_left, 6 yaji_right) of p_ui_select0 on the cursor swatch (the A / B glyphs are ranktex cells, see popup_glyph_cells)
 	waku = _opd_sprite("a004", Vector2.ZERO, 1.0)
@@ -580,7 +591,7 @@ func _opd_sprite(anim: String, pos: Vector2, scl: float) -> AnimatedSprite2D:
 	sp.animation_changed.connect(upd)
 	sp.play(anim)
 	upd.call()
-	root.add_child(sp)
+	popup_layer.add_child(sp)
 	return sp
 
 # frame at (502 + 80 sel, 426) = exe (753 + 120 sel, 639) x 2/3; the arrows sit on the same point (left when sel > 0, right when sel < 7)
@@ -607,7 +618,7 @@ func _free_swatches() -> void:
 
 func _close_color() -> void:
 	_free_swatches()
-	banner.visible = false
+	popup_layer.visible = false
 	_chars_buttons()
 	popup_open = false
 	popup_wait = -1.0
@@ -761,7 +772,7 @@ func difficulty_cells() -> Array:
 
 func _draw_popup_glyphs() -> void:
 	for c in popup_glyph_cells():
-		ButtonPrompts.draw_glyph(left, c.action, c.rect)
+		ButtonPrompts.draw_glyph(popup_text, c.action, c.rect)
 
 func _draw_difficulty_cells() -> void:
 	for c in difficulty_cells():   # draw_glyph takes the 48 px cell square (32 px) and centres the wider cell in it
@@ -830,13 +841,17 @@ func _draw_left() -> void:
 					if bm != Vector2.INF:
 						boss_icon.position = map.position + bm * (2.0 / 3.0)
 					boss_icon.play("a000")
-	if popup_open:   # col_card banner: title, 8 idle sprites with palettes 0-7 (nodes), frame + arrows + A / B glyphs (nodes), OK / Back texts inside
-		var af: Font = arrab if arrab else f
-		var o := POPUP_RECT.position
-		MenuList.draw_text(left, af, o + Vector2(360, 35.33), "Choose a character color.", 32, INK, Vector2.ONE, 0.0, true)
-		MenuList.draw_text(left, af, o + Vector2(234.67, 211.33), "OK", 32, INK)
-		MenuList.draw_text(left, af, o + Vector2(460.67, 211.33), "Back", 32, INK)
-		_draw_popup_glyphs()
+
+# col_card banner: title, 8 idle sprites with palettes 0-7 (nodes), frame + arrows (nodes), A / B glyphs, OK / Back texts inside
+func _draw_popup() -> void:
+	if not popup_open:
+		return
+	var af: Font = arrab if arrab else (font if font else ThemeDB.fallback_font)
+	var o := POPUP_RECT.position
+	MenuList.draw_text(popup_text, af, o + Vector2(360, 35.33), "Choose a character color.", 32, INK, Vector2.ONE, 0.0, true)
+	MenuList.draw_text(popup_text, af, o + Vector2(234.67, 211.33), "OK", 32, INK)
+	MenuList.draw_text(popup_text, af, o + Vector2(460.67, 211.33), "Back", 32, INK)
+	_draw_popup_glyphs()
 
 # Biography page: name (arrab 38.4 px centred at (520, 146.67)), biography text (arrab 32 px from (353.33, 393.33), line pitch 30)
 func _draw_bio(c: Control, f: Font) -> void:

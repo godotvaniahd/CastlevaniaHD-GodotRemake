@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 number = 1
-title = "Caught in the Cradle of Decay"
+title = "Caught in the\nCradle of Decay"
 stage_id = "00_00"
 provenance = "Chapter 1 = stage00_00 (CONFIRMED playable stage). Title as shown in the lobby."

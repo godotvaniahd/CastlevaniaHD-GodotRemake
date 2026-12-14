@@ -30,9 +30,9 @@ func _init() -> void:
 	th.check_near("difficulty bottom", it[1].y, 328.0, 0.05)
 	th.check_near("difficulty px", it[1].scale.x * 38.0, 30.4, 0.05)
 	th.check_near("chapter label bottom", it[2].y, 361.33, 0.05)
-	th.check_near("title bottom", it[3].y, 430.0, 0.05)   # chapter 1: one line
+	th.check_near("title bottom", it[4].y, 443.33, 0.05)   # chapter 1: two lines, last line on y + 20 (1080p)
 	th.check_near("title px y", it[3].scale.y * 38.0, 35.47, 0.05)
-	# PS3-solo-lobby-1: a two-line title grows upward, last line on y + 20 (1080p), step 60.2 (no real chapter title has two lines)
+	# PS3-solo-lobby-1: a two-line title grows upward, last line on y + 20 (1080p), step 60.2 (made-up lines)
 	var def := LevelRegistry.get_def(1)
 	var real_title := def.title
 	def.title = "Upper\nLower"

@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 number = 2
-title = "Lord of Unseen Strings"
+title = "Lord of\nUnseen Strings"
 stage_id = "00_01"
 provenance = "Chapters 2-6: the six extracted stages in order (chapter order INFERRED from BGM names); empty maps (StageObjects.EMPTY_STAGES, roadmap M4/01)."

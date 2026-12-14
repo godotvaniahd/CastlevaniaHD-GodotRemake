@@ -5,6 +5,6 @@
 [resource]
 script = ExtResource("1")
 number = 6
-title = "Come, Sweet Hour of Death"
+title = "Come, Sweet Hour\nof Death"
 stage_id = "00_08"
 provenance = "Chapters 2-6: the six extracted stages in order (chapter order INFERRED from BGM names); empty maps (StageObjects.EMPTY_STAGES, roadmap M4/01)."
