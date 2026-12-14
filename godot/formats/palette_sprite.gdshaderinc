@@ -23,5 +23,11 @@ void fragment() {
 		e += palette_offset * 16;
 	}
 	e &= 4095;
-	COLOR = vec4(texelFetch(palette, ivec2(e, 0), 0).rgb, t.a) * tint;
+	// dchd_opd_default resolver (docs/re/rsx_fragment_programs.md): the palette alpha (255 - 17 A of the .col) is the output alpha;
+	// the index texel alpha only gates (0 -> transparent); rgb is zeroed where the palette alpha is 0; then * vertex colour.
+	vec4 p = t.a > 0.0 ? texelFetch(palette, ivec2(e, 0), 0) : vec4(0.0);
+	if (p.a <= 0.0) {
+		p = vec4(0.0);
+	}
+	COLOR = p * tint;
 }

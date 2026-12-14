@@ -18,8 +18,8 @@ void fragment() {
 	vec4 t = texture(TEXTURE, UV);
 	ivec2 b = ivec2(round(t.rg * 255.0));
 	int e = (b.x + b.y * 256) & 4095;
-	vec4 col = vec4(texelFetch(palette, ivec2(e, 0), 0).rgb, t.a);
-	if (t.a <= 0.0) {
+	vec4 col = t.a > 0.0 ? texelFetch(palette, ivec2(e, 0), 0) : vec4(0.0);   // resolved alpha = palette alpha (index alpha only gates)
+	if (col.a <= 0.0) {
 		COLOR = vec4(0.0);
 	} else {
 		vec2 p = SCREEN_UV / SCREEN_PIXEL_SIZE;
