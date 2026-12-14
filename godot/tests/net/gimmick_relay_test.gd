@@ -49,6 +49,9 @@ func _init() -> void:
 		var l := StageLoader.new()
 		l.build(n.get_parent(), "00_00", specs, n.local_slot)
 		n.attach(l.players, l.objs, l.session, l.chests())
+		# Keep ENet polling and the real WORLD handlers. Periodic enemy snapshots and
+		# digest repairs compete with, or mask, the individual relays under test.
+		n.set_physics_process(false)
 		ld.append(l)
 	var so0: StageObjects = ld[0].objs
 	var so1: StageObjects = ld[1].objs
@@ -73,10 +76,10 @@ func _foot_break_floor(ld: Array) -> void:
 		f[1].advance(0.2, 1)
 	th.check("footBreakFloor: the client's copy waits for the host's answer", not f[1].broken and f[1].sent)
 	th.check("footBreakFloor: broken on both consoles (0x20f + kind-6 receive)", await th.wait_for(func(): return f[0].broken and f[1].broken, 120))
-	var n := 0
-	f[0].broke.connect(func(_x): n += 1)
+	var repeats: Array[int] = [0]
+	f[0].broke.connect(func(_x: Variant) -> void: repeats[0] += 1)
 	f[0].net_recv(1, 0)
-	th.check("footBreakFloor: a second message does nothing", n == 0)
+	th.check("footBreakFloor: a second message does nothing", repeats[0] == 0)
 
 func _erase_wall(ld: Array) -> void:
 	var w := []
