@@ -29,7 +29,10 @@ func _mesh() -> void:
 	var sp := BookView.project(BookView.vertex(cv[16], BookView.TOP_Y)) / BookView.K
 	th.check_eq("spine top (1168, 144) maps to itself", sp.round(), Vector2(1168, 144))
 	var r := PageLeaf.new(1)
-	th.check_eq("rest: all 16 strips of both halves drawn", [BookView.half_quads(0, l, 0.0).size(), BookView.half_quads(1, r, 0.0).size()], [16, 16])
+	th.check_eq("rest: one flat quad per half (no curl: the resting page is straight, V 2026-12-14)", [BookView.half_quads(0, l, 0.0).size(), BookView.half_quads(1, r, 0.0).size()], [1, 1])
+	var fq: Dictionary = BookView.half_quads(1, r, 0.0)[0]   # the flat quad is a 1:1 blit of the half: corners at z 0 project to themselves
+	var fpts: PackedVector2Array = fq.pts
+	th.check_eq("flat quad corners 1:1 (720p)", [fpts[0].round(), fpts[2].round()], [(Vector2(1168, 144) * BookView.K).round(), (Vector2(1872, 1040) * BookView.K).round()])
 	th.check_eq("hidden halves: left at t 1, right at t 0", [BookView.half_hidden(0, PageLeaf.new(1)), BookView.half_hidden(1, PageLeaf.new(0))], [true, true])
 	var arc := PageLeaf.arc_params()
 	th.check_near("arc table sample 1", arc[1], 0.0604, 0.0005)
@@ -178,7 +181,7 @@ func _right_half_drawn(v: BookView, i: int, _tex) -> bool:
 
 func _left_half_drawn(v: BookView, i: int, _tex) -> bool:
 	var e: Dictionary = v.pages[i]
-	return BookView.half_quads(0, e.l, e.bias).size() == 16
+	return BookView.half_quads(0, e.l, e.bias).size() > 0
 
 func _riffle() -> void:
 	# MN-shared-4

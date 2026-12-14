@@ -143,8 +143,18 @@ static func half_quads(side: int, leaf: PageLeaf, bias: float, cull := true) -> 
 	var out: Array = []
 	if half_hidden(side, leaf):
 		return out
-	var cv := leaf.curve()
 	var uv := half_uv(side)
+	if leaf.at_rest():
+		# A resting page is flat: one quad at z = 0, exact 1:1. Only a turning leaf curls (V, Xenia
+		# 2026-12-14: the resting book is straight). Drawing the 16 curved strips at rest warped every
+		# page -- long lines (gauge bars) bowed and notched at the spine, icons sheared near the gutter.
+		var x0 := SPINE_X - HALF_W if side == 0 else SPINE_X
+		var x1 := SPINE_X if side == 0 else SPINE_X + HALF_W
+		var pts := PackedVector2Array([project(Vector3(x0, TOP_Y, 0.0)), project(Vector3(x0, BOTTOM_Y, 0.0)), project(Vector3(x1, BOTTOM_Y, 0.0)), project(Vector3(x1, TOP_Y, 0.0))])
+		var uvs := PackedVector2Array([Vector2(uv.x, uv.z), Vector2(uv.x, uv.w), Vector2(uv.y, uv.w), Vector2(uv.y, uv.z)])
+		out.append({"key": sort_key(side, leaf, bias, 0.0), "pts": pts, "uvs": uvs, "area": -1.0})
+		return out
+	var cv := leaf.curve()
 	var tops: Array = []
 	var bots: Array = []
 	for c in cv:
