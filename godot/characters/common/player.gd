@@ -1310,6 +1310,23 @@ func _physics_process(delta: float) -> void:
 	_movement_animation_end()
 	_turn_animation_end()
 
+## A live holder owns the frame. If it disappears, resume normal input immediately.
+func _held_step(dt: float) -> bool:
+	if held_by == null:
+		return false
+	if not is_instance_valid(held_by) or held_by.get("removed") == true:
+		held_by = null
+		return false
+	vel = Vector2.ZERO
+	if held_hit_t > 0.0:
+		held_hit_t -= dt
+		_play_dll(0x32)
+	else:
+		_play_dll(0xfc)
+	_regen_mp(dt)
+	return true
+
+
 func _player_update(delta: float) -> void:
 	_dust_watch()
 	_body_trail_step()
@@ -1325,20 +1342,8 @@ func _player_update(delta: float) -> void:
 		ailments.stone_step(dt, not use_script)
 	var was_up := look_up
 	look_up = false
-	if held_by != null:   # held: DLL state 0x20 (Enter 0x831c8fd8 / Update 0x831c90e0 in dllCharlotte, the shared core)
-		if not is_instance_valid(held_by) or held_by.get("removed") == true:
-			held_by = null
-		else:
-			# Enter: anim 0xfc, speeds / accelerations 0, motion mode 3, input lock. Update: speeds 0 every frame; a hit (hit type not 0 / 0xd)
-			# -> anim 0x32 for 0.2 s (DAT_831b22e4), then 0xfc again. No escape input: only the host release (byte +0x257) ends it.
-			vel = Vector2.ZERO
-			if held_hit_t > 0.0:
-				held_hit_t -= dt
-				_play_dll(0x32)
-			else:
-				_play_dll(0xfc)
-			_regen_mp(dt)
-			return
+	if _held_step(dt):
+		return
 	if dual != null and dual.player_update(self, dt):   # Dual Crush DLL states 0x22 / 0x23 / 0x24 own the frame (stage/dual_crush.gd; MP regen inside)
 		jump_held = not dead and (script_in.y > 0.5 if use_script else GameInput.held("jump"))
 		return
