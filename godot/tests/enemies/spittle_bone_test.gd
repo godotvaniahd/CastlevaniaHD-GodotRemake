@@ -55,7 +55,26 @@ func _check_spray_probe(pos: Vector2, velocity: Vector2, corrected: Vector2) -> 
 	th.check("signed spray probe at " + str(pos), particle.position.is_equal_approx(pos + corrected * DT), str(particle.position))
 	particle.free()
 
+## Crossing a seam depends on the tile behind each active axis.
+func _check_part_contacts() -> void:
+	var e: EnemySpittleBone = EnemySpittleBone.new()
+	e.hit = _grid(6, 6, {Vector2i(2, 2): 3})
+	var v: Vector2 = Vector2(12, 20)
+	th.check_eq("isolated tie reflects x", e._part_contact(Vector2(36, 36), v), [Vector2(31, 36), Vector2(-12, 20)])
+	e.hit.set_type(1, 2, 8)
+	th.check_eq("water neighbour is open", e._part_contact(Vector2(36, 36), v), [Vector2(31, 36), Vector2(-12, 20)])
+	e.hit.set_type(1, 2, 3)
+	th.check_eq("floor seam keeps x", e._part_contact(Vector2(33, 38), v), [Vector2(33, 31), Vector2(12, -20)])
+	e.hit.set_type(2, 1, 3)
+	th.check_eq("inside corner pushes both and reflects y", e._part_contact(Vector2(33, 38), v), [Vector2(31, 15), Vector2(12, -20)])
+	e.hit.set_type(1, 2, 0)
+	th.check_eq("wall seam keeps y", e._part_contact(Vector2(39, 33), v), [Vector2(31, 33), Vector2(-12, 20)])
+	e.hit.set_type(2, 1, 0)
+	th.check_eq("inactive x uses ceiling", e._part_contact(Vector2(33, 36), Vector2(0, -8)), [Vector2(33, 48), Vector2(0, 8)])
+	e.free()
+
 func _init() -> void:
+	_check_part_contacts()
 	_check_spray_probe(Vector2(60, 68), Vector2(80, 60), Vector2(40, 60))
 	_check_spray_probe(Vector2(87, 68), Vector2(-80, 60), Vector2(40, 60))
 	_check_spray_probe(Vector2(68, 61), Vector2(80, 60), Vector2(80, 28))

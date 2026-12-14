@@ -530,10 +530,43 @@ func _fling() -> void:
 		var spin := rng.randf_range(0.314159, 12.56637) * (1.0 if v.x > 0.0 else -1.0)
 		parts.append([s, v, spin, 255, rng.randi_range(2, 4)])   # rand(2, 5) = 2..4
 
-# Think state 7 (alpha per frame, 0x82247f68) + the generic part integrator 0x82247fd0 (listing; f1 = dt): pos += v dt; a part whose point
-# is in the floor (0x822486b0: floor probe != 0) is pushed out along one axis (wall edge for x, floor / ceiling probe for y; Godot takes the
-# shorter push, INFERRED pick), that velocity component reflected, then v *= 0.1 and spin *= 0.1, or v = 0 and spin = 0 when 0.1 |v| < 1;
-# otherwise v.y += 400 dt; angle += spin dt (wrapped). State 8 + hidden when every alpha is 0.
+## Resolve an embedded death piece against the neighbours behind its motion.
+## A blocked horizontal neighbour selects vertical reflection, even if both
+## coordinates need a correction. Only an isolated tile compares push lengths.
+func _part_contact(q: Vector2, v: Vector2) -> Array[Vector2]:
+	var x: int = int(q.x)
+	var y: int = int(q.y)
+	var dx: int = -int(signf(v.x)) if absf(v.x) > 0.00001 else 0
+	var dy: int = -int(signf(v.y)) if absf(v.y) > 0.00001 else 0
+	var px: int = 0
+	var py: int = 0
+	var blocked_x: bool = false
+	var blocked_y: bool = false
+	if dx != 0:
+		px = hit.edge_r(x, y) if dx < 0 else hit.edge_l(x, y)
+		blocked_x = hit.tile_px(x + 16 * dx, y) not in [0, 8]
+	if dy != 0:
+		py = hit.floor_ofs(x, y) if dy < 0 else hit.ceil_ofs(x, y)
+		blocked_y = hit.tile_px(x, y + 16 * dy) not in [0, 8]
+	if blocked_x or blocked_y:
+		if blocked_x and py * dy > 0:
+			q.y += py
+		if blocked_y and px * dx > 0:
+			q.x += px
+		if blocked_x and dy != 0:
+			v.y = -v.y
+		elif not blocked_x and dx != 0:
+			v.x = -v.x
+	elif px == 0 or (py != 0 and absi(py) < absi(px)):
+		q.y += py
+		if dy != 0:
+			v.y = -v.y
+	else:
+		q.x += px
+		v.x = -v.x
+	return [q, v]
+
+## Apply the shared restitution and stop threshold after the contact response.
 func _dying(dt: float) -> void:
 	var any := false
 	for p in parts:
@@ -544,14 +577,9 @@ func _dying(dt: float) -> void:
 		var v: Vector2 = p[1]
 		var q := s.global_position + v * dt
 		if hit != null and hit.floor_ofs(int(q.x), int(q.y)) != 0:
-			var px := hit.edge_r(int(q.x), int(q.y)) if v.x > 0.0 else hit.edge_l(int(q.x), int(q.y))
-			var py := hit.floor_ofs(int(q.x), int(q.y)) if v.y > 0.0 else hit.ceil_ofs(int(q.x), int(q.y))
-			if py != 0 and (px == 0 or absi(py) <= absi(px)):
-				q.y += py
-				v.y = -v.y
-			else:
-				q.x += px
-				v.x = -v.x
+			var contact: Array[Vector2] = _part_contact(q, v)
+			q = contact[0]
+			v = contact[1]
 			if BOUNCE * v.length() < 1.0:
 				v = Vector2.ZERO
 				p[2] = 0.0
