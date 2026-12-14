@@ -9,7 +9,7 @@ const ANIM_STAND := 0x102
 const ANIM_CROUCH := 0x103
 const ANIM_AIR := 0x104
 ## Enemy shot script file -> the learning spell it carries (the chapter 1 sources of the guide, FACTS.md): Bone Pillar fireball -> Fireball, Spittle Bone spray -> Raging
-## Fire, Merman spit -> Splash Needle, Skeleton bone -> Summon Skeleton. Which enemy object carries which spell is INFERRED.
+## Fire, Merman spit -> Splash Needle, Skeleton bone -> Summon Skeleton. Ids from the shot classes' writers (bound-spells.md).
 const SHOT_SPELLS := {
 	"enemy_fireball.gd": 1869,
 	"enemy_spray.gd": 1865,

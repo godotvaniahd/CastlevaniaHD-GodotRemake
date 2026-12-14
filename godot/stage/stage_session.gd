@@ -258,9 +258,12 @@ static func char_kind(p: Object) -> int:   # kind of the permission check 0x823c
 	var d: Variant = p.get("def")
 	return int(d.char_id) if d != null else 1
 
-static func thief_rings(p: Object) -> int:
+static func _equip_count(p: Object, stat: int) -> int:   # pieces worn with this equip stat
 	var st = p.get("equip_stat")
-	return int(st.get(0x0e, 0)) if st is Dictionary else 0
+	return int(st.get(stat, 0)) if st is Dictionary else 0
+
+static func thief_rings(p: Object) -> int:
+	return _equip_count(p, 0x0e)
 
 static func _adj(x: int, t: int) -> int:
 	for i in t:
@@ -319,8 +322,7 @@ static func soul_lck(p: Object) -> int:
 	return int(float(p.get("lck")) + float(p.get("lck_bonus") if p.get("lck_bonus") != null else 0.0))
 
 static func soul_rings(p: Object) -> int:
-	var st = p.get("equip_stat")
-	return int(st.get(0x0a, 0)) if st is Dictionary else 0
+	return _equip_count(p, 0x0a)
 
 # Pick-up event 0x104 from the soul drop (handler 0x82460f40): skipped for a dead or skeleton player; soul level + 1, name notice.
 func _on_soul_absorbed(sid: int, p) -> void:

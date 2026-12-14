@@ -456,7 +456,8 @@ func try_open(p: Node2D, char_kind := 1, lck := -1.0, thief := -1, soul_eater :=
 		mimic.wake()
 		return true
 	if net_open.is_valid() and not net_open.call(self, p): return false   # online: the host rolls (COOP.md "Prototype")
-	var st: Dictionary = p.get("equip_stat") if p.get("equip_stat") is Dictionary else {}
+	var equip: Variant = p.get("equip_stat")
+	var st: Dictionary = equip if equip is Dictionary else {}
 	if lck < 0.0:   # opener's LCK (base + armour bonus), Thief Ring (stat 0x0e) and Soul Eater Ring (0x0a) counts, read when the chest is set up (0x823a8cd0 tail)
 		lck = float(p.get("lck")) + float(p.get("lck_bonus")) if p.get("lck") != null and p.get("lck_bonus") != null else 0.0
 	if thief < 0:

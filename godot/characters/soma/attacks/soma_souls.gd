@@ -118,7 +118,7 @@ static func drop_roll(word: int, rate: int, lck: int, rings: int) -> bool:
 	return roll < x
 
 # Kill result: soul key (soulset id, or DLC_KEY + local for a DLC row) of the soul that drops, or 0. rec = EnemyParam record (o24/o26 soul u32, o2c rate, per mille).
-# Gate (killer alive, not skeleton) is the caller's; the killer here is always the one Soma-side model.
+# The gate (killer is Soma, alive, not a skeleton) is the caller's.
 static func kill_drop(rec: Dictionary, word: int, lck: int, rings: int) -> int:
 	if EnemyBase._s32(rec, "o24", "o26") == 0:
 		return 0
