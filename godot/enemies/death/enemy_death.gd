@@ -748,7 +748,8 @@ func _tile_hit(p: Vector2) -> bool:   # 0x822bff60 / 0x822c3e08: tile type 0x823
 func _spark(at: Vector2, d: Vector2) -> void:   # 0x822c5e70 (ribbon class 0x82236468): speed 500 +- 50, life 0.1 +- 0.05, cone 0.349, 2 strips (CONFIRMED 2026-11-10: the emitter update returns its strips-alive flag, so it ends with its first emission)
 	var par: Node = get_parent() if get_parent() != null else self
 	for i in 2:
-		RibbonSpark.spawn_strip(par, at, d, 0.3490659, 500.0, 50.0, 0.1, 0.05, rng)
+		RibbonSpark.spawn_strip(par, at, d, 0.3490659, 500.0, 50.0, 0.1, 0.05, rng,
+			null, DrawOrder.layer_depth(5, 65535.0))
 
 var _late := DeathLateStates.new(self)   # M10 P4: death_late_states.gd
 func _s_death(dt: float) -> void:

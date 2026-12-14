@@ -29,7 +29,11 @@ func _init() -> void:
 	th.check("Buer cone <= 0.349 rad", amax <= 0.3491 and amax > 0.25, str(amax))
 	var d := DiscArmorSpark.spawn(stage, Vector2(100, 100), Vector2(1, -0.5), r)
 	th.check("Disc life in [0.06, 0.1], speed [400, 600], 4 strips per emission", d.life >= 0.06 and d.life <= 0.1 and d.vel.length() >= 400.0 and d.vel.length() <= 600.0 and stage.get_children().filter(func(c): return c is DiscArmorSpark).size() == 4, str(d.life, " ", d.vel.length()))
-	for c in stage.get_children():
+	for c: DiscArmorSpark in stage.get_children():
+		var before: Vector2 = c.vel
+		c._physics_process(dt)
+		th.check("Disc strip keeps its velocity on layer 3", c.vel == before
+			and c.z_index == DrawOrder.layer_depth(3, 65535.0))
 		c.free()
 	# one strip, step by step: deceleration k and gravity
 	var s := RibbonSpark.spawn_strip(stage, Vector2.ZERO, Vector2(1, 0), 0.0, 500.0, 0.0, 0.1, 0.0, r)

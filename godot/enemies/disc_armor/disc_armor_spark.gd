@@ -14,11 +14,16 @@ const STRIPS := 4
 const COUNT := 1000000            # +0x78 = 0: no limit; the disc stops the emission when it stops sitting
 const STEP := 1.0 / 30.0          # 30 emissions per second
 
+## Disc sparks retain the emitter's zero acceleration while the disc is grounded.
+func _init() -> void:
+	acceleration = Vector2.ZERO
+
 ## Return the first strip as the handle for the four-strip emission.
 static func spawn(parent: Node, at: Vector2, d: Vector2, r: RandomNumberGenerator) -> DiscArmorSpark:
 	var first: DiscArmorSpark = null
 	for i in STRIPS:
-		var s := RibbonSpark.spawn_strip(parent, at, d, SPREAD, SPEED, SPEED_VAR, LIFE, LIFE_VAR, r, DiscArmorSpark) as DiscArmorSpark
+		var s: DiscArmorSpark = RibbonSpark.spawn_strip(parent, at, d, SPREAD, SPEED, SPEED_VAR, LIFE, LIFE_VAR,
+			r, DiscArmorSpark, DrawOrder.layer_depth(3, 65535.0)) as DiscArmorSpark
 		if first == null:
 			first = s
 	return first

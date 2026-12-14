@@ -546,7 +546,15 @@ func _tile_checks() -> void:
 	var m := _make(tg)
 	await _frames(2)
 	m.is_solid = func(_p: Vector2) -> bool: return false
+	var first: int = root.get_child_count()
 	th.check("S8 sparks: over a type 0x01 (one-way) cell -> sparks", _spark_run(m, 0x01) > 0)
+	for index: int in range(first, root.get_child_count()):
+		var spark: RibbonSpark = root.get_child(index) as RibbonSpark
+		if spark != null:
+			var before: Vector2 = spark.vel
+			spark._physics_process(1.0 / 60.0)
+			th.check("S8 spark draws in front with gravity", spark.z_index == DrawOrder.FRONT
+				and spark.vel.is_equal_approx(before + Vector2(0, 5000.0 / 60.0)))
 	th.check("S8 sparks: over an empty cell -> none", _spark_run(m, 0) == 0)
 	th.check("thrown scythe lands in a one-way cell", _scythe_lands(m, 0x01))
 	th.check("thrown scythe: empty cell -> still flying", not _scythe_lands(m, 0))
