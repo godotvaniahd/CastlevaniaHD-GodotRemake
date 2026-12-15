@@ -73,6 +73,8 @@ static func emit(e: Node2D, rec: Dictionary) -> DllShotFumaRyukotsu:
 	var s := make(rec, e.get("rng"))
 	if "is_solid" in e:
 		s.is_solid = e.is_solid
+	if "hit" in e:
+		s.hit = e.hit
 	var cb = e.get("spawn_shot")
 	if cb is Callable and cb.is_valid():
 		s.spawn_shot = cb
@@ -116,6 +118,7 @@ func _companion() -> void:   # form 0: one record {0xb, 4, word 1, flags 0x40000
 	companions += 1
 	var c := DllShotFumaRyukotsu.make({"pos": position + Vector2(-dir * COMPANION_OFS, 0.0), "mode": 1, "flags": 0x40000042, "power": atk, "face_left": dir < 0.0}, rng)
 	c.is_solid = is_solid
+	c.hit = hit
 	c.spawn_shot = spawn_shot
 	if spawn_shot.is_valid():
 		spawn_shot.call(c)
@@ -253,13 +256,13 @@ func _mover() -> bool:   # 0x85412370: true when the pop is over
 	if _contact[2] and v.x < 0.0:
 		v.x = -v.x
 		flip = true
-	if _contact[3] and v.x > 0.0:
+	elif _contact[3] and v.x > 0.0:
 		v.x = -v.x
 		flip = true
 	if _contact[1] and v.y < 0.0:
 		v.y = -v.y
 		flip = true
-	if _contact[0] and v.y > 0.0:
+	elif _contact[0] and v.y > 0.0:
 		v.y = -v.y
 		flip = true
 	if not flip:
@@ -282,7 +285,16 @@ func _end_pop() -> void:
 	_remove()
 
 func _probe_contacts() -> void:   # centre + four edge probes (vt+0xfc .. 0x114)
-	if not is_solid.is_valid() or form < 3:
+	if form < 3:
+		return
+	if hit != null:
+		_contact[0] = hit.floor_ofs(int(position.x), int(position.y + probe)) != 0
+		_contact[1] = hit.ceil_ofs(int(position.x), int(position.y - probe)) != 0
+		_contact[2] = hit.edge_l(int(position.x - probe), int(position.y)) != 0
+		_contact[3] = hit.edge_r(int(position.x + probe), int(position.y)) != 0
+		return
+	if not is_solid.is_valid():
+		_contact.fill(false)
 		return
 	_contact[0] = bool(is_solid.call(position + Vector2(0.0, probe)))
 	_contact[1] = bool(is_solid.call(position + Vector2(0.0, -probe)))

@@ -229,7 +229,7 @@ static func wire_stage(s: Node2D, hit: Variant) -> void:
 		s.pre_hit = hit   # SO-P6-2: shells with ctor byte +0x15e = 1 (Ghost Chaser, Nightmare) run the forward room trace
 	if "overlay_at" in s:
 		s.overlay_at = hit.overlay_point   # AL-I-2: 0x823c2230 reads the dynamic overlay byte only
-	if "hit" in s and s is CharlotteRagingFire:
+	if s is CharlotteRagingFire or s is DllShotFumaFugubara:
 		s.hit = hit
 	if "beam_row" in s:
 		s.beam_row = hit.beam_row

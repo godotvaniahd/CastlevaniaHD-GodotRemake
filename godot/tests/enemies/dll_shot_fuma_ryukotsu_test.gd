@@ -38,6 +38,17 @@ func _until_dead(s: DllShotFumaRyukotsu, max_frames := 3000) -> int:
 	return n
 
 func _init() -> void:
+	var corner: DllShotFumaRyukotsu = _spawn(0x02_00_03)
+	corner.hit = StageHit.load_bin("res://assets/stage00/stage00_00_hit.bin")
+	corner.hit.set_type(199, 39, 0)
+	corner.hit.set_type(199, 40, 1)
+	corner.hit.set_type(200, 39, 3)
+	corner.position = Vector2(3194, 634)
+	corner.vel = Vector2(10, 20)
+	corner._probe_contacts()
+	corner._mover()
+	th.check_eq("one-way floor and right wall share a bounce", [corner.vel, corner.bounces], [Vector2(-10, -20), 1])
+	corner.free()
 	# form 0: anim 8 list 1, v (150, 0), one companion (word 1, flags 0x40000042, 4 px behind)
 	var f0 := _spawn(0x1000000, 0x4000010a, false, Vector2(100, 50))
 	th.check("form 0: 150 px/s, mirrored, fumacom anim 8", f0.vel == Vector2(150, 0) and f0.spr.flip_h and f0.spr.animation == &"a008")

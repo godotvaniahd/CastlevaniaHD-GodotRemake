@@ -25,6 +25,22 @@ func _step(s: Node, n: int) -> void:
 
 func _init() -> void:
 	var base := {"pos": Vector2(0, 40), "vel": Vector2.ZERO, "flags": 0x40000042, "power": 19.0}
+	var probe: DllShotFumaFugubara = _spawn(base)
+	probe.hit = StageHit.load_bin("res://assets/stage00/stage00_00_hit.bin")
+	probe.hit.set_type(199, 39, 0)
+	probe.hit.set_type(199, 40, 1)
+	probe.hit.set_type(200, 39, 3)
+	probe.position = Vector2(3199, 638.5)
+	probe.state = 1
+	probe._update(0.0)
+	th.check_eq("signed floor correction preserves fractional y", probe.position.y, 635.5)
+	probe._update(0.0)
+	th.check("first walk rearms wall probes", probe.wall_probes and not probe.burst_flag)
+	probe._update(0.0)
+	th.check("right edge bursts", probe.burst_flag)
+	probe.hit.set_type(199, 40, 0x41)
+	th.check_eq("slope row six corrects the probe to row five", probe._surface(Vector2(3190, 650)), 645.0)
+	probe.free()
 	var s := _spawn(base)
 	th.check("init: dir +1, mirrored (flip 2), anim 2, hit box on, v 0", s.dir == 1.0 and s._mirror and s.spr.animation == &"a002" and s.harmful and s.vel == Vector2.ZERO)
 	var l := _spawn({"pos": Vector2(0, 40), "face_left": true, "flags": 0x40000042, "power": 1.0})

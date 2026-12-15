@@ -12,7 +12,7 @@
 #   burst (any of: wall, life over, player contact / attack slot): v = 0, vt+0x19c(0) = hit box off, pending flag; the next update -> state 3: part hidden, probes off; then state 4 -> removed (vt+0x158).
 #   Life: timer > 3.0 s (+ 0.25 s per soul rank for Soma's soul) in states < 3 -> burst. The spec int word 14 (5) is the draw layer, NOT a life (host 0x82485f88; PS3-dll-ryukotsu-1).
 # Player contact (vt+0x40) and attack (vt+0x48) run the same burst handler; the descriptor flags 0x42 / record flags 0x40000042 have bit 3 clear, so the host never routes an attack to it:
-# NOT BREAKABLE by the player's attacks (CLAUDE.md rule 9), it only bursts on contact. INFERRED (host unread): ground probe result = "solid at the probe point, surface = top of the solid column above",
+# NOT BREAKABLE by the player's attacks (CLAUDE.md rule 9), it only bursts on contact. StageHit supplies signed directional probe results. INFERRED:
 # the hit box = box 0 of the shown frame, the pending flag clears one update later.
 class_name DllShotFumaFugubara extends DllShotBase
 const DIR_LIST := "res://assets/enemies_dlc/03/dll_fumacom/fumacom"
@@ -58,6 +58,8 @@ static func emit(e: Node2D, rec: Dictionary) -> DllShotFumaFugubara:
 	var s := make(rec)
 	if "is_solid" in e:
 		s.is_solid = e.is_solid
+	if "hit" in e:
+		s.hit = e.hit
 	var cb = e.get("spawn_shot")
 	if cb is Callable and cb.is_valid():
 		s.spawn_shot = cb
@@ -136,7 +138,10 @@ func _burst() -> void:
 func _solid(p: Vector2) -> bool:
 	return is_solid.is_valid() and bool(is_solid.call(p))
 
-func _surface(probe: Vector2) -> float:   # NAN: no ground at the probe; else the y of the top of the solid column above it
+func _surface(probe: Vector2) -> float:   # NAN: no ground at the probe; else the probe y plus its signed correction
+	if hit != null:
+		var correction: int = hit.floor_ofs(int(probe.x), int(probe.y))
+		return probe.y + correction if correction != 0 else NAN
 	if not _solid(probe):
 		return NAN
 	var y := probe.y
@@ -181,7 +186,9 @@ func _update(dt: float) -> void:   # 0x84f11c30
 			vel.x = dir * SPEED
 			if wall_probes and not burst_flag:
 				var wp := position + Vector2(dir * WALL_X, 0.0)
-				if _solid(wp):
+				var wall: bool = _solid(wp) if hit == null else (
+					hit.edge_r(int(wp.x), int(wp.y)) != 0 if dir >= 0.0 else hit.edge_l(int(wp.x), int(wp.y)) != 0)
+				if wall:
 					_burst()
 					return
 			var s2 := _surface(position + Vector2(0.0, probe_y))
@@ -205,6 +212,9 @@ func _update(dt: float) -> void:   # 0x84f11c30
 
 func _move(dt: float) -> void:
 	if vel == Vector2.ZERO:
+		return
+	if hit != null:
+		position += vel * dt
 		return
 	var steps := maxi(1, int(ceil(absf(vel.y) * dt / 3.0)))
 	var d := vel * dt / float(steps)
