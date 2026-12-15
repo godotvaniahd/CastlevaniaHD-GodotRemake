@@ -538,7 +538,9 @@ func _make_swatches() -> void:
 	var dir := d.sprite_dir if d != null else "res://assets/soma"
 	if not FileAccess.file_exists(dir + "/object.json"):
 		return
-	var sf := OpdLoader.load_object(dir, d != null and d.use_pivot, d.sprite_origin if d != null else Vector2.ZERO)
+	# The picker record already positions the pivot. Gameplay adds a separate
+	# feet-relative origin which would lift these previews a second time.
+	var sf: SpriteFrames = OpdLoader.load_object(dir, d != null and d.use_pivot)
 	var data: Dictionary = SEL_DATA.get(color_char, SEL_DATA[1])
 	var idle := _anim_of(sf, int(data.idle))
 	var offs: Array = sf.get_meta("offsets")[idle]

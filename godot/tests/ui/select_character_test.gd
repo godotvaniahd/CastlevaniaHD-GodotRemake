@@ -143,6 +143,16 @@ func _init() -> void:
 	lob.color_input("menu_cancel")
 	th.check_eq("B in the popup = kind 0", SePlayer.played, ["SE_SYS_CANSEL"])
 	th.check_eq("back on the list: legend again", lob.legend.map(func(e): return e[1]), ["OK", "Back", "Next"])
+	for cid: int in [2, 5, 9]:
+		lob.color_char = cid
+		lob._make_swatches()
+		var preview: AnimatedSprite2D = lob.swatches[0]
+		var defn: CharacterDef = lob.char_def(cid)
+		var frames: SpriteFrames = OpdLoader.load_object(defn.sprite_dir, true)
+		var anchor: Vector2 = frames.get_meta("offsets")[preview.animation][0]
+		th.check_eq("picker uses the pivot once for %d" % cid, preview.offset, anchor)
+	lob._free_swatches()
+	lob.color_char = 1
 	# MN-select-character-5: biography
 	lob._enter(SoloLobby.Mode.CHARS)
 	l.index = 1
