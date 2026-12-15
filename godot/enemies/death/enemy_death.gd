@@ -441,17 +441,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		ghost_dmg += applied
 	hp = clampf(hp - applied, 0.0, max_hp)
 	if int(d) > 0:   # damage number / sound / spark use the full damage
-		var hb := hurt_boxes()
-		var at := position + Vector2(0, -40)
-		if not hb.is_empty():
-			at = Vector2(hb[0].get_center().x, hb[0].position.y)
-		DamageNumber.spawn(get_parent(), at, int(d))
-		SaveData.record_damage(int(d))
-		SePlayer.play_cue(SePlayer.hit_cue(flags), at)
-		var hp_at: Vector2 = hb[0].get_center() if not hb.is_empty() else at
-		var hdir := Vector2(1.0 if target == null or position.x >= target.position.x else -1.0, 0.0)
-		if BloodEffect.spawn(get_parent(), hp_at, hdir, flags, int(param_record().get("o4a", -1))) == null:
-			HitSpark.spawn(get_parent(), hp_at, flags)
+		_hit_feedback(d, flags)
 	if hp > 0.0:
 		_apply_ailments(flags)
 	if hp <= 0.0:

@@ -748,9 +748,11 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 			if e.has_method("hittable_by") and not e.hittable_by(player):   # room lock (DLL_FCfranc +0x44b9, host 0x82254240 / 0x8225afa0): a hit from another room is dropped
 				continue
 			HitCheck.mark_part(e, bi)   # Gergoth: the box hit decides the leg armour (enemy_gergoth.gd)
+			HitCheck.mark_contact(e, bs, bi)   # spark / number at the struck part
 			HitCheck.mark_attack(e, bs[0].get_center() if not bs.is_empty() and bs[0] is Rect2 else _cast_point(), knock_speed, knock_vec(), player)
 			lst[e] = _rehit_for(e, rehit_t)
 			var dealt: float = e.receive_hit(pw, fl)
+			HitCheck.mark_contact(e, bs, -1)   # a stale point never leaks into another source's hit
 			hit_enemy.emit(e, dealt)
 			if dealt > 0.0 and player.has_method("on_dealt_damage"):
 				player.on_dealt_damage()   # SO-P3 Succubus (message 0x114)

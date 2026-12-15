@@ -40,7 +40,8 @@ var facing := 1:                      # +1 right, -1 left; a change re-places th
 			facing = v
 var state := 0                        # +0xf3a4
 var active := true                    # +0x117
-var removed := false                  # +0x1d2 as this port uses it: set when the class's own removal / death end runs
+var hit_at := Vector2.INF               # feedback point of the coming hit (HitCheck.mark_contact), INF = none
+var removed := false                # +0x1d2 as this port uses it: set when the class's own removal / death end runs
 var killed := false                   # +0x1d2 as the exe sets it: at the killing blow (0x82246df0 / Kill 0x822404d8); the zone manager (0x82249ef8) starts the 3..5 s respawn wait when it sees it
 var zone_wait_from_kill := false      # opt-in (classes that never free themselves, e.g. mum): the zone wait starts at `killed`, not at `removed`
 var petrified := false                # +0x220
@@ -392,11 +393,15 @@ func _hit_feedback(d: float, flags: int) -> void:
 	var at := position + Vector2(0, -40)
 	if not hb.is_empty():
 		at = Vector2(hb[0].get_center().x, hb[0].position.y)
+	var contact := hit_at   # the attack walk's contact point on the struck part (HitCheck.mark_contact), else hurt box 0
+	hit_at = Vector2.INF
+	if contact.is_finite():
+		at = contact
 	DamageNumber.spawn(get_parent(), at, int(d))
 	SaveData.record_damage(int(d))   # Grimoire "Damage Dealt": every hit's damage number (0x82248e90)
 	SePlayer.play_cue(SePlayer.hit_cue(flags), at)   # element table 0x821de560, else SE_HIT_NL 0x2a
 	# hit position not traced: centre of the hurt box (INFERRED); +0x1b4 is the normalized hit direction (attacker -> enemy, INFERRED from the target)
-	var hp_at: Vector2 = hb[0].get_center() if not hb.is_empty() else at
+	var hp_at: Vector2 = contact if contact.is_finite() else (hb[0].get_center() if not hb.is_empty() else at)
 	var hdir := Vector2(1.0 if target == null or position.x >= target.position.x else -1.0, 0.0)
 	# 0x82228938: slash / spear first and blood index o4a >= 0 -> blood instead of the spark (BloodEffect)
 	if BloodEffect.spawn(get_parent(), hp_at, hdir, flags, int(param_record().get("o4a", -1))) == null:

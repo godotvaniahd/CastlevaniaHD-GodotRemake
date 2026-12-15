@@ -84,6 +84,20 @@ static func first_hurt_by(hurt: Array, test: Callable) -> int:
 static func first_hurt(rects: Array, hurt: Array) -> int:   # first hurt box any of the attack rects overlaps
 	return first_hurt_by(hurt, func(hb) -> bool: return any(rects, hb))
 
+# The feedback point of the coming hit (0x823c70a8 between the attack box and the hurt shape actually touched), read once by EnemyBase._hit_feedback
+# so the spark / number sit on the struck part, not on hurt box 0 (Gergoth leg hit showed on the head). INF clears it.
+static func mark_contact(e: Object, attacks: Array, index: int) -> void:   # index -1 clears
+	var en := e as EnemyBase
+	if en == null:
+		return
+	en.hit_at = Vector2.INF
+	var hurt := en.hurt_shapes()
+	if index < 0 or index >= hurt.size():
+		return
+	var a: Variant = first(attacks, hurt[index])
+	if a != null:
+		en.hit_at = contact_point(a, hurt[index])
+
 static func mark_part(e: Object, index: int) -> void:   # tells the enemy which box the coming hit landed on (EnemyGergoth.hit_part)
 	if index >= 0 and "hit_part" in e:
 		e.hit_part = index

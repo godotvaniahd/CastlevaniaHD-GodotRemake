@@ -87,17 +87,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		d = minf(d, maxf(own.hp - own.max_hp * EnemyGergoth.FLOOR_HP, 0.0))
 	own.hp = clampf(own.hp - d, 0.0, own.max_hp)
 	if int(d) > 0:
-		var hb := own.hurt_boxes()
-		var at := own.position + Vector2(0, -40)
-		if not hb.is_empty():
-			at = Vector2(hb[0].get_center().x, hb[0].position.y)
-		DamageNumber.spawn(own.get_parent(), at, int(d))
-		SaveData.record_damage(int(d))   # Grimoire "Damage Dealt" (0x82248e90)
-		SePlayer.play_cue(SePlayer.hit_cue(flags), at)
-		var hp_at: Vector2 = hb[0].get_center() if not hb.is_empty() else at
-		var hdir := Vector2(1.0 if own.target == null or own.position.x >= own.target.position.x else -1.0, 0.0)
-		if BloodEffect.spawn(own.get_parent(), hp_at, hdir, flags, int(own.param_record().get("o4a", -1))) == null:   # 0x82228938 (EnemyBase.receive_hit)
-			HitSpark.spawn(own.get_parent(), hp_at, flags)
+		own._hit_feedback(d, flags)   # number, record, sound, blood / spark at the struck part (EnemyBase._hit_feedback)
 	if own.hp > 0.0:
 		own._apply_ailments(flags)
 	if own.hp <= 0.0:
