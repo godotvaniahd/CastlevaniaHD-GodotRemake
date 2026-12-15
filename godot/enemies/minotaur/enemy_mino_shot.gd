@@ -9,7 +9,7 @@
 # v = 255 - 8 per frame; gone at age > 10 s or once the fade passes 254. Floor (vt+0x94 sets +0x1b1, the Minotaur always calls it):
 # falling with a floor 10 px below -> contact vt+0x6c 0x824eea70: bounce count n += 1, spin rate / n, vx x 0.4 and vy x -0.1
 # (n > 2: x 0.33 / n and x -0.03 / n). Hit (vt+0x30 0x824d8138, either side) -> vt+0x84 0x824eeea8: n += 1, velocity x -0.5, harmless.
-# INFERRED: the surface reflect 0x82483d08 before the damping (vy taken as the fall speed), the hit's push-vector step before x -0.5,
+# INFERRED: the surface reflect 0x82483d08 before the damping (vy taken as the fall speed),
 # room-edge contacts (40 px ahead) not built, per-frame steps run once per physics frame.
 class_name EnemyMinoShot extends Node2D
 const SPR := "res://assets/fx/skill/mg/mg06"
@@ -20,6 +20,11 @@ const FADE_STEP := 8          # alpha -= 8 per frame after the first bounce
 var vel := Vector2.ZERO       # +0x44
 var atk := 0.0                # +0x110
 var flags := 0x40000009       # +0xb0 | 8: a target for the player's attacks
+## HitCheck supplies the attacking region and its owner's knock together.
+## A missing owner skips the push, while a valid zero knock reverses velocity.
+var hit_knock: float = -1.0
+var hit_vec: Vector2 = Vector2.ZERO
+var hit_from: Vector2 = Vector2.ZERO
 var harmful := true
 var dead := false
 var age := 0.0                # +0x188
@@ -108,14 +113,20 @@ func _knock() -> void:   # vt+0x84 0x824eeea8
 	vel *= -0.5
 	harmful = false
 
-func on_player_hit() -> void:   # it hit a player (player_damage.gd)
-	_knock()
+## Body contact uses the rock's direction and the struck player's knock.
+func on_player_hit(knock: float = 0.0) -> void:
+	if not dead:
+		vel = guard_velocity(vel, knock)
+		_knock()
 
 func hurt_rect() -> Rect2:
 	return Rect2(position - Vector2(HALF, HALF), Vector2(HALF, HALF) * 2.0)
 
-func take_player_hit(_power: float, _flags: int, _from: Vector2, _kick := false) -> float:
+func take_player_hit(_power: float, _flags: int, _from: Vector2, _kick: bool = false) -> float:
 	if not dead:
+		if hit_knock >= 0.0:
+			vel = hit_vec.normalized() * hit_knock if hit_knock > 0.0 and hit_vec != Vector2.ZERO else -vel
+		hit_knock = -1.0
 		_knock()
 	return 0.0
 

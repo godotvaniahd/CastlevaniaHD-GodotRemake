@@ -18,7 +18,30 @@ func drain(d: float) -> bool:
 	return false
 """
 
+class ContactFixture extends EnemySuccubus:
+	func boxes() -> Array:
+		return [Rect2(0, 0, 12, 12), Rect2(8, 0, 12, 12)]
+
+func _check_contact() -> void:
+	var enemy: ContactFixture = ContactFixture.new()
+	enemy.atk = 100.0
+	enemy.state = EnemySuccubus.FLY
+	var outer: Rect2 = Rect2(14, 2, 1, 1)
+	var both: Rect2 = Rect2(9, 2, 1, 1)
+	var neutral: float = enemy.contact_damage(both, 0.0, 0.0, 300.0, [25])
+	th.check_eq("first box wins overlap", enemy.contact_flags(), 0x40000009)
+	var slash: float = enemy.contact_damage(outer, 0.0, 0.0, 300.0, [25])
+	th.check_eq("outer box selects slash", enemy.contact_flags(), 0x40000029)
+	th.check("slash resistance reduces only outer contact", slash < neutral)
+	enemy.state = EnemySuccubus.HIDDEN
+	th.check_eq("disguise neutral damage", enemy.contact_damage(outer, 0.0, 0.0, 300.0, [25]), neutral)
+	th.check_eq("disguised box is contact only", enemy.contact_flags(), 0x40000001)
+	enemy.latching = true
+	th.check_eq("latch does no damage", enemy.contact_damage(outer, 0.0, 0.0, 300.0), 0.0)
+	enemy.free()
+
 func _init() -> void:
+	_check_contact()
 	SePlayer.enabled = false
 	var gs := GDScript.new()
 	gs.source_code = STUB

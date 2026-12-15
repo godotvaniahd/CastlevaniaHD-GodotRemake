@@ -59,6 +59,7 @@ var kisses := 0                       # +0xf415
 var held: Node2D = null               # +0xf418
 var last_facing := 0
 var mt := 0.0                         # anim time (+0x68 of the body part)
+var _contact_flags: int = 0x40000009
 var latching := false                 # +0xf3bc: set in the latch / kiss states (body boxes: no contact, both hurtable)
 var frozen := false                   # sprite +0x4c = 0 (anim paused)
 var anim_speed := 1.0                 # vt+0xec
@@ -570,6 +571,21 @@ func hurt_boxes() -> Array:
 	if _disguised():
 		return bs.slice(0, 1)
 	return bs.slice(0, 2)
+
+## The body is registered first. Overlap with both regions stays neutral.
+func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, player_max_hp: float, p_resist: Array = [], _flags: int = 0x40000009) -> float:
+	if removed or not visible or hp <= 0.0 or latching:
+		return 0.0
+	var regions: Array = contact_boxes()
+	for i: int in regions.size():
+		if HitCheck.overlap(regions[i], player_rect):
+			_contact_flags = 0x40000001 if _disguised() else (0x40000009 if i == 0 else 0x40000029)
+			return CvDamage.enemy_hits_player(atk, _contact_flags, player_def, player_mnd, player_max_hp, p_resist)
+	return 0.0
+
+## PlayerDamage uses the selected region for feedback after the damage query.
+func contact_flags() -> int:
+	return _contact_flags
 
 func contact_boxes() -> Array:
 	var bs := boxes()

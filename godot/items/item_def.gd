@@ -115,6 +115,10 @@ func guard_effect_type() -> int:
 func guard_effect_value() -> int:
 	return _f("o2c") if kind == KIND_GUARD else -1
 
+## Armour contributes a signed slash resistance, including vulnerabilities.
+func guard_slash_resist() -> int:
+	return _f("o14") if kind == KIND_GUARD else 0
+
 func guard_def() -> int:
 	return _f("o3c") if kind == KIND_GUARD else -1
 

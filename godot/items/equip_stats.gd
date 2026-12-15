@@ -26,11 +26,16 @@ const NAMES := {
 static func stat_name(t: int) -> String:
 	return NAMES.get(t, "stat %d (open)" % t)
 
+## Keep armour separate from enchantments when saving a skeleton form.
+static func worn_slash_resist(folded: Dictionary) -> int:
+	return int(folded.slash_resist) if folded.has("slash_resist") else 0
+
 # Stat block of the given rows (only guard rows count).
 static func fold(defs: Array) -> Dictionary:
 	var stat := {}
 	var bonus := {}
 	var def_sum := 0
+	var slash_resist: int = 0
 	var ail := [0, 0, 0]   # ailment resist bonus [poison, curse, stone] = guard columns o26 / o24 / o28 (PlayerAilments.RESIST_COL)
 	for name in ItemDef.GUARD_BONUS:
 		bonus[name] = 0
@@ -40,6 +45,7 @@ static func fold(defs: Array) -> Dictionary:
 		if d == null or d.kind != ItemDef.KIND_GUARD:
 			continue
 		def_sum += d.guard_def()
+		slash_resist += d.guard_slash_resist()
 		for i in 3:
 			ail[i] += int(d.row.get(PlayerAilments.RESIST_COL[i], 0))
 		for name in ItemDef.GUARD_BONUS:
@@ -60,7 +66,7 @@ static func fold(defs: Array) -> Dictionary:
 				stat[t] = v
 		else:
 			stat[t] = int(stat.get(t, 0)) + v
-	return {"stat": stat, "bonus": bonus, "def": def_sum, "ailment_resist": ail}
+	return {"stat": stat, "slash_resist": slash_resist, "bonus": bonus, "def": def_sum, "ailment_resist": ail}
 
 # Per-second rates from a folded stat block: block 0 (t 7) and 1 (t 6) x 0.2, block 2 (t 9) and 3 (t 8) x 1/3 (0x8245b008, CONFIRMED).
 static func regen_per_second(stat: Dictionary) -> Dictionary:

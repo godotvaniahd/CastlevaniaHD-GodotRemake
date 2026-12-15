@@ -186,6 +186,7 @@ func _init() -> void:
 		t.take_player_hit(10.0, 0, Vector2.ZERO)
 		th.check("rock: a player hit knocks it back x -0.5, harmless", t.vel == Vector2(-25, 150) and t.hit_rects().is_empty(), str(t.vel))
 		t.free()
+		_check_rock_contacts()
 	# Fire breath (state 6): anim 4, spray on after 0.6 s, 45 deg down-forward, off at the end.
 	shots.clear()
 	l.facing = 1
@@ -237,3 +238,20 @@ func _init() -> void:
 	await _wait(0.1)
 	th.check("the breath emitter is freed with its owner", not is_instance_valid(spray_ref))
 	th.finish()
+
+## Damage and attacker position do not determine the push vector.
+func _check_rock_contacts() -> void:
+	for body: bool in [true, false]:
+		for knock: float in [0.0, 60.0]:
+			var rock: EnemyMinoShot = EnemyMinoShot.new()
+			rock.launch(Vector2.ZERO, Vector2(80, 0), 10.0)
+			if body:
+				rock.on_player_hit(knock)
+			else:
+				HitCheck.mark_attack(rock, Vector2.LEFT, knock, Vector2(0, -4))
+				rock.take_player_hit(99.0, 0, Vector2.RIGHT)
+			var expected: Vector2 = Vector2(-30, 0) if body else Vector2(0, 30)
+			if knock == 0.0:
+				expected = Vector2(40, 0)
+			th.check_eq("rock owner knock %s body %s" % [knock, body], [rock.vel, rock.bounces, rock.harmful], [expected, 1, false])
+			rock.free()

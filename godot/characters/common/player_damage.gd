@@ -70,6 +70,7 @@ func _physics_process(dt: float) -> void:
 	var fl := 0x40000009   # enemy contact flags
 	var contact := true
 	var hit_by: Node = null
+	var slash_box: bool = false
 	var def := player.defense()
 	for e in stage.all_enemies():
 		var native_regions: bool = e.has_method("native_contact_region")
@@ -81,12 +82,14 @@ func _physics_process(dt: float) -> void:
 		if native_regions:
 			d = CvDamage.enemy_hits_player(e.atk, int(region.flags), def, player.magic_defense(), player.max_hp, [])
 		else:
-			d = e.contact_damage(rect, def, player.magic_defense(), player.max_hp, [], cf)
+			var resist: Array = [player.slash_resist()] if e is EnemySuccubus else []
+			d = e.contact_damage(rect, def, player.magic_defense(), player.max_hp, resist, cf)
 		if d > 0.0:
 			src_x = e.position.x
 			if e.has_method("contact_flags"):   # re-read: an enemy with several boxes (Death 0x40001009 / 0x40000021, slam circle) reports the box that hit this frame
 				cf = e.contact_flags()
 			fl = cf
+			slash_box = e is EnemySuccubus and (cf & 0x20) != 0
 			strong = (cf & 0x20000) != 0 and (cf & 0x80000000) == 0   # resolver 0x8244c6f8: flag 0x20000 without bit 31 = strong (knocked back), e.g. the Puppet Master's body 0x40020009
 			break
 	if d <= 0.0:
@@ -112,9 +115,12 @@ func _physics_process(dt: float) -> void:
 			if d > 0.0:
 				break
 	if d > 0.0:
-		take_hit(d, src_x, strong, fl, contact)
+		take_hit(d, src_x, strong, fl, contact, slash_box)
 		if hit_by != null and hit_by.has_method("on_player_hit"):   # an enemy shot reacts to its hit (Harpy knife bounces, Featherblade fades)
-			hit_by.on_player_hit()
+			if hit_by is EnemyMinoShot:
+				hit_by.on_player_hit(player.knock_field)
+			else:
+				hit_by.on_player_hit()
 	else:
 		spike_check()
 
@@ -369,7 +375,7 @@ func drain(d: float) -> bool:
 	hurt.emit(d)
 	return false
 
-func take_hit(d: float, src_x := 0.0, strong := false, flags := 0x40000009, contact := false) -> bool:
+func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0x40000009, contact: bool = false, slash_box: bool = false) -> bool:
 	if d <= 0.0 or player.dead or invincible() or player.in_maiden:   # resolver 0x8244bf10: ignored while host +0x9a0 is set or inside an iron maiden (DLL vt+0x3b4)
 		return false
 	# Final Guard (DLL state 0x27, SO-B2-6): blocks every hit without percent damage through the same path as the block below (no damage, no invincibility)
@@ -412,8 +418,11 @@ func take_hit(d: float, src_x := 0.0, strong := false, flags := 0x40000009, cont
 	if contact:
 		post_inv = POST_INV
 	# 0x8244bf10 -> hit effect 0x82228d38(pos, attack flags, 0, 0): same element spark + SE_HIT_* as on enemies (ENEMY_AI.md)
-	player.se_cue(SePlayer.hit_cue(flags), player.body_rect().get_center())
-	AttackFx.hit_spark(player.get_parent(), player.body_rect().get_center(), flags)   # position INFERRED (body centre)
+	var feedback: int = flags & ~0x20 if slash_box and player.slash_resist() > 0 else flags
+	var centre: Vector2 = player.body_rect().get_center()
+	player.se_cue(SePlayer.hit_cue(feedback), centre)
+	if not slash_box or BloodEffect.spawn(player.get_parent(), centre, Vector2.ZERO, feedback, 0) == null:
+		AttackFx.hit_spark(player.get_parent(), centre, feedback)
 	DamageNumber.spawn_player(player, int(d), DamageNumber.ROW_PLAYER)   # red (V-OBSERVED); position INFERRED
 	if player.hp <= 0.0:   # 0x830ab1b0 tests P+0x134 (dead) before the hit type: state 0x1f, no flinch / knockback / hurt voice
 		player.die(hit_type)

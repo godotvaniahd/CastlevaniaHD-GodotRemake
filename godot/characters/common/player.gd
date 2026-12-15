@@ -875,6 +875,10 @@ func base_speed() -> float:
 	return WALK * (0.5 if water else 1.0)
 func damage_taken_mult() -> float:
 	return _equip.damage_taken_mult()
+## Sum the signed equipment and enchant contributions for slash contacts.
+func slash_resist() -> int:
+	return EquipStats.worn_slash_resist(_last_fold) + int(enchant_stat.get(SomaSouls.RESIST_OFFSET[0], 0))
+
 func defense() -> float:
 	return _equip.defense()
 func magic_defense() -> float:
