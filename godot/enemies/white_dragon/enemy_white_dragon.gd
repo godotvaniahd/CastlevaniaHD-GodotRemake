@@ -90,7 +90,6 @@ var _head_c := Vector2.ZERO          # slot point (world)
 var _head_v := Vector2.ZERO
 var _head_spin := 0.0
 var _head_live := false
-var final_wait := 0.0
 var spray: EnemySpray = null         # +0xfce8
 var spawn_shot: Callable = Callable()
 var room_at: Callable = Callable()
@@ -597,27 +596,23 @@ func _strike_step(dt: float) -> bool:   # 0x8236b2e0: true while the nodes still
 func _death(dt: float) -> void:   # 0x8236a858
 	_head_step(dt)
 	match sub:
-		0:   # the head part is flung (0x82247d00; its speed / spin are INFERRED: one piece, enemy_base scatter ranges) and hidden
+		0:
 			_fling_head()
 			pivot.visible = false
 			death_i = HEAD - 1
 			death_t = DEATH_STEP
 			sub = 1
 		1:
-			death_t += dt
-			if death_t < DEATH_STEP:
-				return
-			death_t = 0.0
-			if death_i >= 0:   # one node from the end every 0.05 s: small explosion (effect 0x8236bf18, scale 0.1, not drawn) + SE 0x38
-				SePlayer.play(SE_POP, world(death_i))
-				_explode(world(death_i), 0.1, float(sf.get_meta("frames")[5].w), 10)
-				shown[death_i] = false
-				death_i -= 1
-			else:   # last one at the head x 1.5 once the head piece has touched terrain twice (+0xfcf8 >= 2, 0x8236a9e8; the 3 s cap is a Godot guard
-				# for a head that never touches terrain, INFERRED, roadmap M4/ENEMY_ROUTINES)
-				final_wait += DEATH_STEP
-				if hits < 2 and final_wait < 3.0:
-					return
+			if death_i >= 0:
+				death_t += dt
+				if death_t >= DEATH_STEP:
+					death_t = 0.0
+					SePlayer.play(SE_POP, world(death_i))
+					_explode(world(death_i), 0.1, float(sf.get_meta("frames")[5].w), 10)
+					shown[death_i] = false
+					death_i -= 1
+			# Contact count gates the head independently of the neck clock.
+			if hits >= 2:
 				SePlayer.play(SE_POP, head_world())
 				_explode(head_world(), 0.2, float(sf.get_meta("frames")[5].w) * 1.5, 30)
 				visible = false
@@ -763,7 +758,6 @@ func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, pl
 	return 0.0
 
 func _on_death() -> void:   # OnDeath 0x82369488: fire emitter off, +0xfcec -> state 5
-	final_wait = 0.0
 	_spray_off()
 	state = S_DEAD
 	sub = 0
@@ -771,7 +765,6 @@ func _on_death() -> void:   # OnDeath 0x82369488: fire emitter off, +0xfcec -> s
 func _reset() -> void:
 	hits = 0
 	_head_live = false
-	final_wait = 0.0
 	_spray_off()
 	position = spawn_pos
 	pivot.visible = true

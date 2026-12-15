@@ -101,7 +101,25 @@ func _init() -> void:
 	for i in 90: await physics_frame
 	th.check("a head that touches no terrain counts no contact (+0xfcf8 = 0, the kill hit does not count) and the last explosion waits", not d.removed and d.hits == 0, str(d.hits))
 	for i in 220: await physics_frame
-	th.check("nodes popped one by one, then removed (3 s cap when the counter stays under 2)", d.removed and not d.shown[0])
+	th.check("no timeout even after the last neck pop", not d.removed and not d.shown[0])
+	d._on_part_contact()
+	d._death(0.0)
+	th.check("one contact leaves the dragon active", not d.removed)
+	d._on_part_contact()
+	d._death(0.0)
+	th.check("two contacts end the wait", d.removed and not d.visible)
+	var early := EnemyWhiteDragon.new()
+	root.add_child(early)
+	early.setup("res://assets/enemies/wdrag", JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/wdrag/enemy.json")), target)
+	early._ensure_init()
+	early.receive_hit(9999.0)
+	early._death(0.0)
+	early._death(0.0)
+	early._on_part_contact()
+	early._on_part_contact()
+	early._death(0.0)
+	th.check("contacts finish between pops with nodes remaining", early.removed and early.shown[0] and early.death_i >= 0)
+	early.queue_free()
 	d.queue_free()
 	for i in 300: await physics_frame
 	var left := 0

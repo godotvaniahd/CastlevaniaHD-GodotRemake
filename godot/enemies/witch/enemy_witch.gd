@@ -287,10 +287,10 @@ func _on_hit_alive() -> void:   # vt+0x84 0x822e9878: a damaging hit asks for a 
 	want_heal = true
 
 # 0x822e9158 (state 4): death clock +0xf3d0; past 10 s -> state 5. Sub 9 falls: vy += 600 dt + 0.4 T^2 per frame (T = +0xf3dc; the
-# +0xe8 gravity scale taken as 1, as the Merman); the floor probe 0x823c2d80 at part 0 (= the position: the majo frames are drawn around
+# +0xe8 gravity scale is 1); the floor probe 0x823c2d80 at part 0 (= the position: the majo frames are drawn around
 # the feet, no pivot) -> sub 10: snapped onto the floor, speed 80, slides along it in the heading set at entry (her facing) with SE 0xaf
 # every frand(0.5, 1) s; no floor under her -> sub 9 again (T = 0, vy = 0); a wall 8 px ahead at y - 8 (0x823c2468 / 0x823c2720) ->
-# state 5. The x 0.7 slide speed on floor attribute & 0xc0 (0x823c31d8) is not built (no tile attributes in StageHit).
+# state 5. The slide speed uses the raw slope bits at part 0 before the floor snap.
 func _death(dt: float) -> void:
 	death_t += dt
 	t += dt
@@ -310,13 +310,14 @@ func _death(dt: float) -> void:
 			if not is_solid.is_valid():
 				_vanish()   # no stage: nothing to slide on
 		return
+	var tile: int = hit.type_at(int(position.x) >> 4, int(position.y) >> 4) if hit != null else 0
+	vel = Vector2(heading.x * speed * (0.7 if tile & 0xc0 else 1.0), 2.0)
 	if not BodyProbe.on_floor(_solid, position):
 		sub = 0
 		t = 0.0
 		vel = Vector2.ZERO
 		return
 	position.y = BodyProbe.drop_to_floor(_solid, position, 2)   # the exe re-snaps part 0 to the floor surface every frame (0x823c2d80), so the vy 2 never sinks her past the surface row
-	vel = Vector2(heading.x * speed, 2.0)   # vel.x = heading x speed only, vy stays 2.0 (x0.7 on floor attribute & 0xc0, not built)
 	slide_se_t -= dt
 	if slide_se_t < 0.0:
 		slide_se_t = rng.randf_range(0.5, 1.0)

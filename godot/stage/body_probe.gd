@@ -48,10 +48,11 @@ static func wall_side(solid: Callable, p: Vector2) -> bool:   # solid 1 px right
 # probe 0x823c2d80 at the hit point gives the surface and the probe point (box bottom - 1) goes on it. No hit: y += 100 - P.
 # `p_off` = the probe point's y relative to the origin in Godot coordinates. The +-1 px between "box bottom - 1 on the surface" and Godot's
 # "box bottom on the first solid row" is INFERRED (p_off is the Godot box bottom). Returns the new origin y.
-static func exe_drop(hit: StageHit, origin: Vector2, p_off: float) -> float:
+## A miss can use the native probe offset even when a hit already includes the floor correction.
+static func exe_drop(hit: StageHit, origin: Vector2, p_off: float, miss_adjust: float = 0.0) -> float:
 	var h := hit.ray_cast(origin, origin + Vector2(0, 100), 3)
 	if h == Vector2.INF:
-		return origin.y + 100.0 - p_off
+		return origin.y + 100.0 - p_off + miss_adjust
 	return _floor_surface(hit, h, origin) - p_off
 
 # Placement ray 0x8224ecc8 (Dullahan, Final Guard driver Init): a ray of `length` px straight down from `origin` (0x823c37d0 mode 3). Hit: the point

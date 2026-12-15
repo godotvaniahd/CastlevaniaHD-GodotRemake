@@ -89,6 +89,18 @@ func _init() -> void:
 		await physics_frame
 		if d.removed:
 			break
+	var slope: EnemyWitch = _make(Vector2(160, FLOOR), target)
+	slope._ensure_init()
+	slope.hit = TestHarness.flat_floor(304)
+	slope.sub = 1
+	slope.speed = EnemyWitch.V0
+	for dir: int in [-1, 1]:
+		slope.heading = Vector2(dir, 0)
+		for flag: int in [0x40, 0x80, 0xc0, 3]:
+			slope.hit.set_grid_type(10, int(FLOOR) >> 4, flag)
+			slope._death(0.0)
+			th.check_eq("slide %d raw %d" % [dir, flag], slope.vel, Vector2(dir * (56 if flag & 0xc0 else 80), 2))
+	slope.queue_free()
 	# heal: probes 0..196, places the zone at the probe row + 7 (the exe y += 7 before the result counts, 0x822e8c18)
 	var h := _make(Vector2(1000, 200), target)
 	h.want_heal = true

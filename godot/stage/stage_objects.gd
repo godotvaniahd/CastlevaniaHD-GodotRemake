@@ -760,6 +760,12 @@ const EXE_RAY_DY := {"axe_am": -25.0, "ya_skl": -19.0, "cyupa": -25.0, "fu_sg": 
 # Classes whose Init skips the probe call for some set.dat params (-> +0x1b0 = 0, no first-frame drop): class -> param value without the drop.
 const EXE_NO_DROP_PARAM := {"eye": 2}
 
+## Glasya's probe is one pixel above its origin. The floor correction
+## cancels that pixel on hits, but a missed ray has no floor correction.
+static func spawn_drop_y(stage_hit: StageHit, origin: Vector2, enemy_name: String) -> float:
+	var start: Vector2 = origin + Vector2(0, EXE_RAY_DY.get(enemy_name, 0.0))
+	return BodyProbe.exe_drop(stage_hit, start, EXE_DROP[enemy_name], 1.0 if enemy_name == "grasha" else 0.0)
+
 static func exe_drops(en: Dictionary) -> bool:
 	return EXE_DROP.has(en.name) and not (EXE_NO_DROP_PARAM.has(en.name) and int(en.get("param", 0)) == EXE_NO_DROP_PARAM[en.name])
 
@@ -821,7 +827,7 @@ func _add_static_enemy(en: Dictionary) -> void:
 	if e is EnemyMerman:   # the set.dat point is the exe position = the frame pivot (79, 33), 27 px above the feet; Init 0x822df398 tests the water at the head there
 		e.position.y += EnemyMerman.FEET_BELOW
 	if exe_drops(en) and hit != null:   # base first-update drop 0x82240cb0 (+0x11d = 1): 100 px ray from the origin, probe point on the surface
-		e.position.y = BodyProbe.exe_drop(hit, e.position + Vector2(0, EXE_RAY_DY.get(en.name, 0.0)), EXE_DROP[en.name])
+		e.position.y = spawn_drop_y(hit, e.position, en.name)
 	if "spawn_bone" in e:
 		e.spawn_bone = func(b: Node2D) -> void:   # EnemyBone (skeleton) or EnemyAxe (axe knight)
 			if "is_solid" in b: b.is_solid = hit.point
