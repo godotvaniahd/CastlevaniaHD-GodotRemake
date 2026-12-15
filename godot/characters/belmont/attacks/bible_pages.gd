@@ -73,4 +73,5 @@ func _draw() -> void:
 		if absf(area) < 0.05:   # edge-on page: nothing to draw (the triangulation fails on a flat quad)
 			continue
 		var col := Color(1, 1, 1, clampf(p.life, 0.0, 1.0))
-		draw_polygon(pts, PackedColorArray([col, col, col, col]), uvs, _tex)
+		# The projected rectangle already has ordered corners, even nearly edge-on.
+		draw_primitive(pts, PackedColorArray([col, col, col, col]), uvs, _tex)

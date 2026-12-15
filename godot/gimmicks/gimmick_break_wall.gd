@@ -242,7 +242,10 @@ class WallDebris extends Node2D:
 			var pts := PackedVector2Array()
 			for v in p.poly:
 				pts.append((v as Vector2).rotated(p.ang) + p.c)
-			var col := Color(1, 1, 1, clampf(p.alpha, 0.0, 1.0))
+			# Jittered corners can cross. Skip only fragments the canvas cannot triangulate.
+			if Geometry2D.triangulate_polygon(pts).is_empty():
+				continue
+			var col: Color = Color(1, 1, 1, clampf(p.alpha, 0.0, 1.0))
 			draw_polygon(pts, PackedColorArray([col, col, col, col]), p.uv, tex)
 
 func _debris(push: Vector2) -> Array:
