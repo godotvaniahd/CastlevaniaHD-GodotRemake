@@ -75,6 +75,8 @@ var vel := Vector2.ZERO
 var atk := 0.0
 var flags := 0x40000009
 var harmful := false
+var _guard_pending: bool = false
+
 var dead := false
 var mode := 0                 # +0x164
 var bounces := 1              # +0x1a8
@@ -93,6 +95,8 @@ var spr: Sprite2D = null
 var ribbon: EdgeRibbon = null   # handle +0x198
 
 func _ready() -> void:
+	# Player guard selection must precede motion regardless of spawn order.
+	process_physics_priority = 1
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR + "/object.json"))
 	var f = data.frames[FRAME]
 	spr = Sprite2D.new()
@@ -237,6 +241,9 @@ func step(dt: float) -> void:   # tick 0x824f8af0
 	position += vel * dt          # base tick 0x824823a0
 	_think(dt)
 	_mover(dt)
+	if _guard_pending:
+		_guard_pending = false
+		on_guarded()
 	if spr != null:
 		spr.rotation = -angle
 
@@ -308,4 +315,6 @@ func on_guarded() -> void:
 
 ## The skull's own query is independent of which attacker the guard took.
 func on_guarded_second() -> void:
-	on_guarded()
+	# Keep the registered overlap across movement. Recheck state at dispatch.
+	if state == 1 and not dead:
+		_guard_pending = true

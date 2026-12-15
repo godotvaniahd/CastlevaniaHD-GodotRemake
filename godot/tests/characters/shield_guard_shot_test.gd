@@ -153,10 +153,13 @@ func _guard_pair() -> void:
 	ys.position = g.get_center()
 	ys.state = 1
 	ys.harmful = true
-	ys.vel = Vector2(-100, 0)
+	ys.vel = Vector2(-120, 0)
+	ys.mode = 1
 	st.bones = [ys]
 	th.check_eq("SH-G6 skull over the guard: taken", dmg._guard_query(), true)
-	th.check_eq("SH-G6 skull: vx x -0.5 twice = -25", ys.vel.x, -25.0)
+	th.check_eq("shield selects the skull before movement", ys.vel.x, 60.0)
+	ys.step(1.0 / 60.0)
+	th.check_eq("skull moves between callbacks", [ys.position.x - g.get_center().x, ys.vel.x], [1.0, -30.0])
 	_check_skull_routes(world, st, dmg, ys, g)
 	world.queue_free()
 	await physics_frame
@@ -167,12 +170,15 @@ func _check_skull_routes(world: Node2D, st: StageObjects, dmg: PlayerDamage, sku
 	var first: GuardContact = GuardContact.new()
 	world.add_child(first)
 	st.static_enemies = [first]
-	skull.vel = Vector2(80, -37)
+	skull.position = g.get_center()
+	skull.vel = Vector2(-120, -37)
 	skull.spin = 0.125
 	skull.bounces = 3
 	dmg._guard_query()
-	th.check_eq("body first leaves one skull rebound", skull.vel, Vector2(-40, -37))
+	th.check_eq("body first leaves velocity intact until motion", skull.vel, Vector2(-120, -37))
 	th.check_eq("guard preserves spin, count and HP", [skull.spin, skull.bounces, skull.hp], [0.125, 3, EnemyYorickSkull.HP_MAX])
+	skull.step(1.0 / 60.0)
+	th.check_eq("body first rebounds after movement", [skull.position.x - g.get_center().x, skull.vel.x], [-2.0, 60.0])
 	st.static_enemies.clear()
 	var other: FakeShot = FakeShot.new()
 	other.rect = g
@@ -180,6 +186,7 @@ func _check_skull_routes(world: Node2D, st: StageObjects, dmg: PlayerDamage, sku
 	st.bones = [other, skull]
 	skull.vel = Vector2(-80, 31)
 	dmg._guard_query()
+	skull.step(0.0)
 	th.check_eq("shot first leaves one skull rebound", skull.vel, Vector2(40, 31))
 	st.bones = [skull]
 	for inactive: int in [0, 2]:
@@ -188,6 +195,7 @@ func _check_skull_routes(world: Node2D, st: StageObjects, dmg: PlayerDamage, sku
 		th.check_eq("inactive skull state %d ignores both calls" % inactive, skull.vel, Vector2(40, 31))
 	skull.state = 1
 	dmg._guard_query()
+	skull.step(0.0)
 	th.check_eq("live skull takes both calls without changing y", skull.vel, Vector2(10, 31))
 	skull.dead = true
 	skull.on_guarded()
