@@ -108,6 +108,7 @@ var _marks: Dictionary = {}       # held player -> charm effect (AsyuCharm, 0x82
 func _init() -> void:
 	art_dir = -1
 	boss = true
+	target_ui_offset = Vector2(0.0, -64.0)   # ctor 0x8225f954 (0x821f8ad0 / 0x821f8ed0): the Target label arrow 64 px above her
 	exe_terrain = EnemyTerrain.new()   # BT-6a: Init probes (register_frame_box in _init_state), base collision after Think; the mover 0x82316cc8 is uncapped (BT-0)
 	exe_terrain.uncapped = true
 

@@ -73,6 +73,13 @@ var _net_dead := false                # puppet: the host's copy has died (death 
 func camera_focus() -> Array:   # vt+0x7c 0x822434e8: [point the stage-intro camera holds on, hold seconds] = (position +0x58 / +0x5c, 2.0 s)
 	return [position, 2.0]
 
+# Boss "Target" label offset +0x8c / +0x90 (PS3 name TargetUIOffset, EnemyDll_DllBase::Set/GetTargetUIOffset): base ctor 0x8223fbb0 sets (0, 0);
+# the boss classes write their own (docs/CAMERA.md "Boss Target label"). The label's arrow tip sits on target_ui_point() (draw 0x825b2fa8).
+var target_ui_offset := Vector2.ZERO
+
+func target_ui_point() -> Vector2:   # +0x58 + +0x8c; classes whose node position is not the exe +0x58 override it
+	return position + target_ui_offset
+
 func _tp() -> Vector2:   # +0x60: the target player's body middle (own position without a target); classes with another fallback override it
 	if target == null:
 		return position

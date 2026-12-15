@@ -902,3 +902,10 @@ func _reset() -> void:
 # EnemyAimPoint (AIM-4): the exe position P (part +0x108[0] frame 0 has no box): the object point = position + anchor offset.
 func aim_point() -> Vector2:
 	return position + Vector2(0.0, _obj_off())
+
+# Boss Target label (update 0x8228fe90, listing 0x82290270..0x822902cc): every update once the skeleton is loaded, TargetUIOffset +0x8c =
+# joint 10's record (x, y) - (0, 32) (0x821bf808); before that the base (0, 0). The point = the exe object P (aim_point) + that offset.
+func target_ui_point() -> Vector2:
+	if jp != null and jp.wx.size() > 10:
+		target_ui_offset = Vector2(-jp.wx[10] if jp.flip else jp.wx[10], jp.wy[10] - 32.0)
+	return aim_point() + target_ui_offset

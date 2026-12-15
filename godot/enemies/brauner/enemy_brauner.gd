@@ -61,6 +61,7 @@ var pic_alpha := 0.0
 func _init() -> void:
 	art_dir = -1
 	boss = true
+	target_ui_offset = Vector2(0.0, -80.0)   # Think 0x8226ad1c: (0, +0xf528 - 80) (0x821d64d0); +0xf528 = 30 while he flies as the picture (raised 30 px)
 	exe_terrain = EnemyTerrain.new()   # BT-6: the base terrain step (EnemyBase._terrain_frame); the exe point = the position (the man's feet)
 
 func _se(cue: String) -> void:
@@ -349,6 +350,7 @@ func _s_fly(dt: float) -> void:
 					play(0x21, false)
 					spr2.visible = false
 					position.y -= 30.0
+					target_ui_offset = Vector2(0.0, -50.0)   # +0xf528 = 30 (0x821bfa84, l.49656): the label point stays put
 					t = 0.0
 			else:
 				t += dt
@@ -440,6 +442,7 @@ func _s_fly(dt: float) -> void:
 				ghosts_on = true
 				z_index = DrawOrder.ENEMY   # landing: vt+0xb0(3), depth 0x8291f548
 				position.y += 30.0
+				target_ui_offset = Vector2(0.0, -80.0)   # +0xf528 = 0 (l.49975)
 				_se("VX_BRN_WAZA_C")
 			elif a == 2:
 				t += dt
@@ -538,6 +541,7 @@ func _s_fly(dt: float) -> void:
 			elif a != 0x27:
 				vel = Vector2.ZERO
 				position.y += 30.0   # the picture form's origin is 30 px above the man's feet
+				target_ui_offset = Vector2(0.0, -80.0)   # +0xf528 = 0 (dead path, l.50300)
 				var n := 0
 				while is_solid.is_valid() and is_solid.call(position) and n < 64:   # probe 0x823c22c0: lifted out of the floor
 					position.y -= 1.0

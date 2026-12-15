@@ -135,6 +135,7 @@ func _enter_step(dt: float) -> void:
 				own._ghost = null
 				own.position = Vector2(own.spawn_pos.x, own._dst_y)   # sub 9: +0x58 = +0xf3cc / +0xf3d0
 				own.armed = true
+				own.target_ui_offset = Vector2(0.0, -53.4)   # sub 9 0x822b139c / 0x822b1400 (0x821f95b0): the Target label arrow 53.4 px above him
 				own.atk_t = 0.0
 				own.atk_iv = 0.0   # +0xf66c is 0 from the ctor and the entrance does not touch it: the first roll is the first chooser run after the entrance
 				own._change(own.S_WAIT)

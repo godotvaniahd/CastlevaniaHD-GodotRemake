@@ -27,6 +27,11 @@ var phase := 0                             # +0xf3a8
 var start_t := 0.0                         # +0xf3b0
 var started := false                       # +0xf3ac
 var form_classes: Array = []
+# Boss Target label (docs/CAMERA.md "Boss Target label"): the exe controller's +0x58 follows the current form, except form 1 in states 1 / 3
+# (hidden / warp out); the label reads it + TargetUIOffset +0x8c: Load (0, -48) = [0x8291f294] + [0x8291f29c] (listing 0x8225d5bc..0x8225d698),
+# latch +0xf3b4 (0, -16) once form 1 is outside 1 / 3 / 8, form 2 handover (0, -48), form 3 handover (0, -64) (monitor 0x8225dae8).
+var tui_base := Vector2.ZERO
+var tui_latch := false
 
 func _init() -> void:
 	boss = true
@@ -71,6 +76,21 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 		max_hp += f.max_hp
 	hp = max_hp
 	_sum()
+	target_ui_offset = Vector2(0.0, -48.0)
+
+func target_ui_point() -> Vector2:   # before the monitor runs, +0x58 = the spawn point (Load copies +0x50)
+	return (tui_base if started else position) + target_ui_offset
+
+func _track_label(f: EnemyBase, form1: bool) -> void:   # 0x8225dae8: the not-dead branch after the handover test
+	if not is_instance_valid(f) or f.removed:
+		return
+	var st: int = int(f.get("state")) if form1 else -1
+	if form1 and (st == 1 or st == 3):
+		return
+	tui_base = f.position
+	if form1 and not tui_latch and st != 8:
+		tui_latch = true
+		target_ui_offset = Vector2(0.0, -16.0)
 
 func _current() -> EnemyBase:
 	return forms[mini(phase, forms.size() - 1)] if not forms.is_empty() else null
@@ -91,6 +111,7 @@ func _think(dt: float) -> void:   # driver 0x8225d988 + chain monitor 0x8225dae8
 		start_t += dt
 		if start_t >= START_T:
 			started = true
+			tui_base = position
 			forms[0].activate()
 		return
 	if is_instance_valid(cur):
@@ -98,13 +119,17 @@ func _think(dt: float) -> void:   # driver 0x8225d988 + chain monitor 0x8225dae8
 		facing = cur.facing
 	if phase < forms.size() - 1:
 		var f = forms[phase]
+		var was := phase
 		if f.get("handover") == true:
 			f.finish_handover()
 			phase += 1
+			target_ui_offset = Vector2(0.0, -48.0 if phase == 1 else -64.0)
 			var n = forms[phase]
 			n.start_from(f.position, f.facing)
 			n.activate()
+		_track_label(f, was == 0)
 	else:
+		_track_label(forms[phase], false)
 		var last = forms[phase]
 		if last.get("handover") == true or last.get("final_done") == true:
 			if not finished:

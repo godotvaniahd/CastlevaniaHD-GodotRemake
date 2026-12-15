@@ -1,7 +1,8 @@
-# Boss "Target" label (docs/enemies/puppet.md "Re-read 2026-11-15" item 6, fix PT3; exe draw 0x825b2fa8, texture data/menu/target.dds).
-# 256 x 128 px quad (1080-line design space, scaled to the window like the HUD) whose bottom centre sits on the focus enemy's screen point
-# (position + aim point, aim (0, 0) by default). Shown from the stage intro start to its end, or while the camera is in Full Screen mode;
-# hidden once the enemy is killed / removed / freed and while the tree is paused.
+# Boss "Target" label (docs/CAMERA.md "Boss Target label"; exe draw 0x825b2fa8 = PS3 Surface::Target::onDraw, texture data/menu/target.dds).
+# 256 x 128 px quad (1080-line design space, scaled to the window like the HUD) at (sx - 128, sy - 128) on screen layer 7 (y down), so its
+# bottom centre (the arrow tip) sits on the focus enemy's screen point = exe +0x58 + TargetUIOffset +0x8c (EnemyBase.target_ui_point(): each
+# boss class sets its own offset, e.g. Puppet (0, -53.4), Death / Astarte (0, -64)). Shown from the stage intro start to its end, or while the
+# camera is in Full Screen mode; hidden once the enemy is killed / removed / freed and while the tree is paused.
 class_name TargetLabel extends CanvasLayer
 const W := 256.0; const H := 128.0; const DESIGN_H := 1080.0
 const ROW_ENGLISH := 1    # rows: 0 Japanese, 1 English, 2 French, 3 German, 4 Italian, 5 Spanish (0x82931b84); other languages 1
@@ -34,11 +35,8 @@ func want_visible() -> bool:
 		return false
 	return cam.intro_state != 6 or cam.fit
 
-func aim_point() -> Vector2:   # +0x8c / +0x90: (0, 0) unless the class sets it
-	return enemy.target_aim() if enemy.has_method("target_aim") else Vector2.ZERO
-
-func screen_point() -> Vector2:   # world -> viewport px (camera top-left anchored, zoom z)
-	return (enemy.position + aim_point() - cam.global_position) * cam.z
+func screen_point() -> Vector2:   # world -> viewport px (0x82472f08; camera top-left anchored, zoom z)
+	return (enemy.target_ui_point() - cam.global_position) * cam.z
 
 func _process(_dt: float) -> void:
 	var on := want_visible()

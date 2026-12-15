@@ -843,7 +843,13 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 # Aim point 0x8bf12ea8 (every update; Init 0x8bf11e20 sets the export flag +0x440e via vt+0x4c): +0x4410 = position + (dx, dy) by part 0's anim, NOT mirrored:
 # anims 0, 1 (0, -14); 2, 3, 12, 13 (0, -30); 4..10 (-30, -104); others (0, 0). The wrapper sync-out (category 0x40000) copies it to host +0xf37c while +0x440e
 # is set: the point homing shells aim at (shell tracker 0x82495ab8). The second output vt+0x4d0 -> DLL +0xd4 = (dx, dy - 40) (anims 4..10: dy - 55) goes to host
-# +0x8c / +0x90 (category 0x80000, vt+0x298); its host reader is not found (roadmap ENEMY_ROUTINES "DLL_Ryukotsu").
+# +0x8c / +0x90 (category 0x80000, vt+0x298 = PS3 EnemyDll_DllBase::SetTargetUIOffset / GetTargetUIOffset); its host reader is the boss Target
+# label draw 0x825b2fa8 (docs/CAMERA.md "Boss Target label"): target_ui_point() below.
+func target_ui_point() -> Vector2:
+	var a := _anim_id()
+	target_ui_offset = aim_point() - position + Vector2(0.0, -55.0 if (a >= 4 and a <= 10) else -40.0)   # 0x8bf01d60 / 0x8bf01d50
+	return position + target_ui_offset
+
 func aim_point() -> Vector2:
 	var a := _anim_id()
 	var o := Vector2.ZERO

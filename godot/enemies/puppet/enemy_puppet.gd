@@ -114,6 +114,7 @@ var drop_t := 0.0             # 0x822b1e40 timer (1.5 s while crawling)
 func _init() -> void:
 	art_dir = 1
 	boss = true
+	target_ui_offset = Vector2(0.0, -5000.0)   # ctor 0x822aca54 (0x821f98e0): the Target label sits far above the screen until the entrance ends
 
 func _se(cue: String) -> void:
 	SePlayer.play_cue(cue, position)

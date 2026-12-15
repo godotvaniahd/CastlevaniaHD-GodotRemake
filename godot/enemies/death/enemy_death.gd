@@ -281,6 +281,7 @@ func set_arena(r: Rect2) -> void:   # tests / stages without room data: the boun
 
 # ---- Init 0x822baee0 (first update)
 func _init_state() -> void:
+	target_ui_offset = Vector2(0.0, -64.0)   # 0x822bb258 (0x821f8ed0): the Target label arrow 64 px above him
 	home_pt = position
 	home_room = _room(position)
 	_scan_bounds()

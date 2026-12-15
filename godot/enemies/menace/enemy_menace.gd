@@ -1084,6 +1084,14 @@ func _reset() -> void:
 	jv = Vector2.ZERO
 	_init_state()
 
+# Boss Target label (aux 0x8229f598, listing 0x8229f8b0..0x8229f900): while the skeleton is loaded and the corpse is not dissolving,
+# TargetUIOffset +0x8c = joint 24's record (x, y) - (0, 100) (0x821c4464); the point = the exe object P (the root, _root()) + that offset.
+func target_ui_point() -> Vector2:
+	if jp == null or jp.wx.size() <= 24:
+		return position + target_ui_offset
+	target_ui_offset = Vector2(-jp.wx[24] if jp.flip else jp.wx[24], jp.wy[24] - 100.0)
+	return _root() + target_ui_offset
+
 # EnemyAimPoint (AIM-2, aux 0x8229eba8): the first intact weak part, knee -> face -> chest: P + joint record (x, y) + L (cos(theta + A), sin(theta + A)), theta = the
 # joint angle (as launch_bomb); all three broken -> P; kept while the skeleton is absent.
 const AIM_PARTS := [[2, 15, 1.5707963, 260.0], [1, 22, 2.2689, 40.0], [0, 8, 2.618, 100.0]]   # [weak index, joint, A, L]
