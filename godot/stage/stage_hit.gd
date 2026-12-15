@@ -429,9 +429,17 @@ func moving_collider_at(px: int, py: int) -> bool:
 			return m.moving_flag
 	return false
 
+# Row of a one-way tile that is its standing surface: 0, except the lower-half cell 0x31 (bits 0x20 + 0x10, no slope / 0x04), whose surface is row 8
+# (floor_ofs: the floor probe of 0x823c2d80 lifts out of it by `d + 8`; the organ-pipe tops of 00_05, 70 cells, were stood on 8 px too high). CONFIRMED (decompile).
+static func oneway_surface_row(t: int) -> int:
+	if (t & 0xc4) == 0 and (t & 0x30) == 0x30:
+		return 8
+	return 0
+
 # One-way floor directly at feet row py: tile rule (row = top of a jump-through tile) or the top row of a one-way mover.
 func oneway_floor(px: int, py: int) -> bool:
-	if (py & 15) == 0 and is_oneway(type_at(px >> 4, py >> 4)):
+	var t := type_at(px >> 4, py >> 4)
+	if (py & 15) == oneway_surface_row(t) and is_oneway(t):
 		return true
 	for m in movers:
 		if m.active() and not m.solid_kind():
