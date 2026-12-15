@@ -34,10 +34,23 @@ func setup_spark(deg: float) -> void:
 
 func _start() -> void:
 	if angle < 0.0:
+		# A low cast can already straddle the floor before the first move.
+		if stage_hit != null and _support(int(floor(position.x)), int(floor(position.y))):
+			vel.y = 0.0
 		set_anim(SET, ANIM_BOMB)
 		Player.attack_se(self, 0xb4, position)
 	else:
 		set_anim(SET, ANIM_SPARK)
+
+## The signed floor result ends one pixel above the surface. Align the
+## bomb bottom on landing without climbing a wall through its centre.
+func _support(px: int, py: int) -> bool:
+	var correction: int = stage_hit.floor_ofs(px, py + int(PROBE))
+	if correction == 0:
+		return false
+	if vel.y > 0.0 and correction >= -int(PROBE):
+		position.y = float(py + correction + 1)
+	return true
 
 func _update(dt: float) -> void:
 	_anim_step(dt, true)
@@ -49,13 +62,14 @@ func _update(dt: float) -> void:
 	if probe_hit:
 		_burst()
 		return
-	# the four shell probes (0x82490310) at integer points, no push-out (FU-H2): floor (0, 8) with one-way floors, ceiling (0, -8), left / right (+-8, 0)
+	# the four shell probes (0x82490310) at integer points (FU-H2): floor (0, 8) with one-way floors, ceiling (0, -8), left / right (+-8, 0)
 	var px := int(floor(position.x))
 	var py := int(floor(position.y))
 	var on_floor := false
 	var touch := false
 	if stage_hit != null:
-		on_floor = stage_hit.floor_ofs(px, py + int(PROBE)) != 0
+		on_floor = _support(px, py)
+		py = floori(position.y)
 		touch = stage_hit.ceil_ofs(px, py - int(PROBE)) != 0 or stage_hit.edge_l(px - int(PROBE), py) != 0 or stage_hit.edge_r(px + int(PROBE), py) != 0
 	else:
 		on_floor = solid_at(position + Vector2(0, PROBE))

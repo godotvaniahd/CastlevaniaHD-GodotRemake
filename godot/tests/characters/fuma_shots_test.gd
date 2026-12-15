@@ -113,14 +113,22 @@ func _init() -> void:
 	_wire(d9l, h)
 	var b9l := d9l.world_box()
 	th.check_eq("drum level 9 facing left: same box size, centred about the point", [b9l.size, b9l.position + b9l.size / 2.0 - d9l.position], [Vector2(28, 28), (b9.position + b9.size / 2.0 - d9.position) * Vector2(-1, 1)])
-	# --- FU-H2: bomb probes, no push-out
+	# --- FU-H2: bomb probes and launch clearance
 	var bomb := FumaHexplosive.new()
 	bomb.setup_bomb(18, 1, 1, 12.0, Vector2(100, 460))
 	_wire(bomb, h)
 	_run(bomb, 1)
 	th.check_eq("bomb falls while the floor probe (0, 8) is free", snappedf(bomb.vel.y, 0.01), FumaHexplosive.FALL)
 	_run(bomb, 40)
-	th.check_eq("bomb rolls on the floor (vy 0), its probe in the floor cell, not lifted", [bomb.vel.y, int(bomb.position.y) + 8 >= 480, int(bomb.position.y) + 8 <= 482], [0.0, true, true])
+	th.check_eq("airborne bomb lands flush", [bomb.vel.y, bomb.position.y], [0.0, 472.0])
+	for facing: int in [-1, 1]:
+		var low: FumaHexplosive = FumaHexplosive.new()
+		low.setup_bomb(18, 1, facing, 12.0, Vector2(90, 480 - 8.5) + FumaHexplosive.SPAWN)
+		_wire(low, h)
+		th.check_eq("low cast starts flush", low.position.y, bomb.position.y)
+		_run(low, 6)
+		th.check_eq("low cast rolls at the same height", [low.position.y, low.vel.y, low.probe_hit], [472.0, 0.0, false])
+		low.queue_free()
 	# wall: probe (8, 0) touches -> state 1, the burst is the NEXT update
 	var made: Array = []
 	var bw := FumaHexplosive.new()
