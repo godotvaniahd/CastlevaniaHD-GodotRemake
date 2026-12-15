@@ -23,6 +23,7 @@ const CHARGE_SPEED_HARD := 160.0
 const CHARGE_D := Vector2(96.0, 144.0)   # 0x88481d0c / 0x88481d10: distance rand(96, 144)
 const FLAGS_BODY := 0x40000089
 
+var _perch_shifted: bool = false
 var prev := 0                # +0x44c4 previous state
 var timer := 0.0             # +0x44c8
 var swoop_t := 0.0           # +0x44d8
@@ -41,6 +42,10 @@ func _go(s: int) -> void:
 	_enter(s)
 
 func _run(dt: float) -> void:
+	# The first PreUpdate moves the perch before the wake check.
+	if not _perch_shifted:
+		position.y -= 6.0
+		_perch_shifted = true
 	match state:
 		S_PERCH: _perch()
 		S_HOVER: _hover(dt)
@@ -143,6 +148,7 @@ func _charge(dt: float) -> void:   # 0x88491ce8: accelerates sideways over rand(
 
 func _reset() -> void:
 	super._reset()
+	_perch_shifted = false   # The host restored the raw spawn point.
 	prev = 0
 	lock_id = -1
 	want_players = false

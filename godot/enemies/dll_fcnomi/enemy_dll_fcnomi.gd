@@ -143,6 +143,7 @@ func _spawn_drop() -> void:
 	if not airborne:
 		pre_done = true
 		drop_done = true
+		return   # The event mask clears before the final writeback.
 	position.y += 8.0
 
 func _pre_think() -> void:   # vt+0x18 0x88891d28

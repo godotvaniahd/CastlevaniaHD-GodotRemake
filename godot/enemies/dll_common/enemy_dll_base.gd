@@ -213,6 +213,8 @@ func _spawn_drop() -> void:
 	airborne = _floor_airborne()
 	if not airborne:
 		drop_done = true
+		# The cleared event mask suppresses the final local increment.
+		return
 	position.y += 8.0
 
 # Base first update 0x82240cb0 (+0x11d on, feet registered): the 100 px ray drop (BodyProbe.exe_drop), probe point = feet[0].
@@ -220,6 +222,8 @@ func _first_drop() -> void:
 	if _dropped:
 		return
 	_dropped = true
+	if hit != null and terrain.registered and not drop_done:
+		terrain.in_air = true   # The first snap preserves the constructor latch.
 	if hit != null and terrain.gravity_on and terrain.n_feet != 0:
 		position.y = BodyProbe.exe_drop(hit, position, terrain.feet[0].y)
 

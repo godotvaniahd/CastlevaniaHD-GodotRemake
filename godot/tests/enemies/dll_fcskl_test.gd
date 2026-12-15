@@ -38,6 +38,16 @@ func _init() -> void:
 	th.check("stats row: HP / ATK from EnemyParam04", StageObjects._dlc_stats("DLL_FCskl") != null)
 
 	# 1. drop, hidden state 0 waiting (visible: unlike the zombie, part 0 is shown)
+	var latch: EnemyDllFcSkl = _skl(hit, Vector2(3250, 640), 1, p)
+	latch._ensure_init()
+	latch._first_drop()
+	var snapped: float = latch.position.y
+	latch._spawn_drop()
+	th.check("first registered drop starts airborne", latch.airborne and latch.position.y == snapped + 8.0)
+	latch.terrain.in_air = false
+	latch._spawn_drop()
+	th.check("grounded event masks final increment", latch.drop_done and latch.position.y == snapped + 8.0)
+	latch.free()
 	var z := _skl(hit, Vector2(3250, 620), 1, p)
 	_step(z, 3)
 	th.check("first frames: on the floor row (y 640), not airborne, state 0", absf(z.position.y - 640.0) <= 1.0 and not z.airborne and z.state == EnemyDllFcSkl.S_WAIT, "y %.2f s %d" % [z.position.y, z.state])
