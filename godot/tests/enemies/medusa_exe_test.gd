@@ -41,6 +41,14 @@ func _init() -> void:
 	e.vy = 0.0
 	e._physics_process(DT)
 	th.check("speed ramp: max x dt x 0.7 per update", absf(e.ramp - e.max_speed * DT * 0.7) < 1e-4, "%f" % e.ramp)
+	th.check_eq("rising loop survives a mid-cycle descent", e.spr.animation, &"a001")
+	for i in 19:
+		e.spr._physics_process(DT)
+	e._physics_process(DT)
+	th.check_eq("before the native wrap", e.spr.animation, &"a001")
+	e.spr._physics_process(DT)
+	e._physics_process(DT)
+	th.check_eq("wrap samples downward speed", e.spr.animation, &"a000")
 	for i in 100:
 		e._physics_process(DT)
 	th.check("speed reaches the head's max", absf(e.ramp - e.max_speed) < 1e-3)
@@ -137,6 +145,7 @@ func _init() -> void:
 	var heads := []
 	for i in 3:
 		heads.append(_mk(zroot, 0, Rect2()))
+	th.check("head depth adds the object term twice in sibling order", is_equal_approx(heads[2].part_depth - heads[0].part_depth, 0.004) and heads[2].get_index() > heads[0].get_index())
 	var mz := MedusaZone.add_to(zroot, zd, heads, [pl], false)
 	for i in 30:
 		await physics_frame

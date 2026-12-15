@@ -31,6 +31,9 @@ var hit: StageHit = null   # the raw tile flag bytes (slope bits 0xc0); null = a
 var on_sound: Callable = Callable()
 var sounds: Array = []
 var _seg := 1                   # +0x17c next corner
+var _velocity: Vector2 = Vector2.ZERO
+var _pending_corner: bool = false
+var _launching: bool = false
 var _phase := 0.0
 var _last := Vector2.ZERO       # bullet position at the start of the frame
 var _line: Line2D
@@ -135,6 +138,7 @@ func _ready() -> void:
 
 func release() -> void:   # Lerajie's fire frame: +0x179 = 1 -> state 3
 	held = false
+	_launching = true
 	harmful = true
 	_last = bullet_pos()
 	_line.visible = false
@@ -169,23 +173,28 @@ func _physics_process(dt: float) -> void:
 		return
 	_fly(dt)
 
-func _fly(dt: float) -> void:   # state 3: run the path, SE + spark + re-aim at each corner, feed the trail, end at the last corner
+## The release frame tests the first segment before any movement. Later
+## frames integrate first. Reaching a corner arms a snap for the next update.
+func _fly(dt: float) -> void:
 	_last = _dot.position
-	var move := SPEED * dt
-	while move > 0.0 and _seg < path.size():
+	if not _launching:
+		_dot.position += _velocity * dt
+	_launching = false
+	if _seg < path.size():
 		var to: Vector2 = path[_seg]
-		var dist := _dot.position.distance_to(to)
-		if dist > move:
-			_dot.position += (to - _dot.position) / dist * move
-			move = 0.0
-		else:
-			# arrival: the frame ends on the corner (0x824f2450 snaps the next one, SE 0x65 + spark at every corner, the last included)
+		if _pending_corner:
 			_dot.position = to
-			move = 0.0
+			_pending_corner = false
 			_seg += 1
 			_se(SE_RICOCHET, to)
 			_spark(to)
 			_turn_bullet()
+		else:
+			var dist: float = _dot.position.distance_to(to)
+			var step: Vector2 = _velocity * dt
+			if dist <= step.length():
+				_pending_corner = true
+				_velocity = step.normalized() * dist
 	if _trail != null:
 		_trail.feed(_dot.global_position)   # 0x82235518 every flight frame, the corner frames too
 	if _seg >= path.size():
@@ -208,6 +217,7 @@ func _turn_bullet() -> void:
 	if _seg >= path.size():
 		return
 	var d: Vector2 = path[_seg] - _dot.position
+	_velocity = d.normalized() * SPEED
 	if d.length_squared() > 0.0:
 		_dot.rotation = -(PI - atan2(d.y, d.x))
 

@@ -63,9 +63,21 @@ var se_loop_on := false                # handle +0xf41c != -1
 var se_t := 0.0                        # +0xf420
 var coop := false                      # F (0x8243f6d0)
 
+## A single part has ordinal zero. The init and draw passes each add the
+## object term. Heads enter the front band in ascending stage allocation
+## order, so sibling order preserves the fractional depth within that band.
+var part_depth: float = 25000.0
+var _loop_wrapped: bool = false
+
+func _on_loop_wrap() -> void:
+	_loop_wrapped = true
+
 func setup(dir_path: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard := false) -> void:
 	super.setup(dir_path, enemy_json, p_target, is_hard)
-	z_index = DrawOrder.FRONT          # Init: part render layer 5 (vt+0xb0(5))
+	var object_order: int = get_parent().enemy_count if get_parent() is StageObjects else maxi(0, get_index())
+	part_depth = 25000.0 + 0.002 * float(object_order & 0xffff)
+	z_index = DrawOrder.layer_depth(5, part_depth)
+	spr.animation_looped.connect(_on_loop_wrap)
 	max_speed = SPEED_BASE + float(rng.randi_range(-200, 199)) * 0.1
 
 func _exit_tree() -> void:
@@ -75,7 +87,8 @@ func _exit_tree() -> void:
 func _init_state() -> void:
 	state = S_HIDDEN
 	spr.visible = false
-	play(0, true)
+	# The native two-step loop wraps at 19 / 59.94 seconds.
+	play(0, true, 59.94 / OpdLoader.TICK_RATE)
 
 func _set_alpha(a: float) -> void:
 	spr.modulate = Color(1, 1, 1, clampf(a, 0.0, 255.0) / 255.0)
@@ -150,6 +163,7 @@ func _appear() -> void:
 	var mid := (zone.end.x - zone.position.x) * 0.5 + zone.position.x
 	facing = -1 if mid <= position.x else 1
 	SePlayer.play(SE_APPEAR, Vector2(int(position.x), int(position.y)))
+	_loop_wrapped = false
 	play(1, true)
 	state = S_FLY
 	_set_alpha(0.0)
@@ -179,7 +193,10 @@ func _fly(dt: float) -> void:
 	elif vy < -VY_LIMIT:
 		accel = ACCEL_STEP
 	vy += (ramp / max_speed) * accel * dt * FRAMES
-	play(1 if vy < 0.0 else 0, true)
+	# Sample the sign only after the previous draw wrapped the two-step loop.
+	if _loop_wrapped:
+		_loop_wrapped = false
+		play(1 if vy < 0.0 else 0, true)
 	position.y += vy * dt * FRAMES
 	var gone := (vel.x < 0.0 and position.x < zone.position.x) or (vel.x > 0.0 and zone.end.x < position.x)
 	if faded_in and gone:

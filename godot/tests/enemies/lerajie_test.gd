@@ -164,12 +164,27 @@ func _init() -> void:
 	for i in 70:
 		await physics_frame
 	th.check("the trail frees itself once the shot is gone", not is_instance_valid(my_trail))
+	var short := EnemyRicochetShot.new()
+	short.path = [Vector2.ZERO, Vector2(20, 0), Vector2(20, 10)]
+	root.add_child(short)
+	short.set_physics_process(false)
+	short.release()
+	short._fly(0.01)
+	th.check("equal step arms the corner on release without sound", short._pending_corner and short.sounds.is_empty() and short.bullet_pos() == Vector2.ZERO)
+	short._fly(0.01)
+	th.check("first snap turns without another reach test", short._seg == 2 and not short._pending_corner and short.bullet_pos() == Vector2(20, 0) and short.sounds.size() == 1)
+	short._fly(0.01)
+	th.check("integrate before testing a short second segment", short._pending_corner and short.bullet_pos() == Vector2(20, 20) and not short.dead)
+	short._fly(0.01)
+	th.check("last snap emits the second spark and ends flight", short.dead and short.sounds.size() == 2 and short.bullet_pos() == Vector2(20, 10))
 	# the bullet's hit boxes sweep its step (33 px a frame), no gaps
 	var sw := EnemyRicochetShot.new()
 	sw.path = [Vector2(0, 0), Vector2(400, 0)]
 	root.add_child(sw)
 	await physics_frame
 	sw.release()
+	await physics_frame
+	th.check_eq("release only tests the first step", sw.bullet_pos(), Vector2.ZERO)
 	await physics_frame
 	var rs: Array = sw.hit_rects()
 	var xmax := -1e9
