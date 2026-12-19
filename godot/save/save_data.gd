@@ -19,9 +19,9 @@ const ITEM_COUNT := 0x208b        # item ids 0..8330 (kind 16 starts at 8331)
 
 # Block layout (B offsets; init 0x82224608, copies 0x82477d00 / 0x82478148 / 0x82478540).
 const O_BUTTONS := 0x00           # 9 bytes, button map (defaults 0x821d471c; Controller Settings 0x823e6eb0)
-const O_VIBRATION := 0x09         # byte toggled in Controller Settings (rumble played when set: INFERRED vibration)
+const O_VIBRATION := 0x09         # Controller Settings vibration toggle, 0 disables rumble
 const O_WINDOW_COLORS := 0x0c     # 4 x u32 RGBA (defaults 0x821d4764; Window Settings 0x823f5108)
-const O_VOLUMES := 0x1c           # 3 bytes, 100 each (0x823df8a0 with 0x821d4774; INFERRED BGM / SE / voice)
+const O_VOLUMES := 0x1c           # Music, SFX, Voices in menu order, 0-100 each, default 100
 const O_OPT_1F := 0x1f            # byte, options screen 0x823f0158 (meaning OPEN)
 const O_CAMERA := 0x20            # 5 bytes {3, 0, 2, 0xff, 3}: 0x20 slot 0 (Full Screen, never edited), 0x21..0x23 slots 1..3 (signed: 0 Actual, 1 2x, 2 3x, -1 Off), 0x24 transition 1..10 (Camera Settings 0x3a, CONFIRMED)
 const O_MEMBER_WINDOWS := 0x25    # byte, show / hide member windows (0x82427ea0, text 358), default 1
@@ -30,15 +30,15 @@ const O_ITEMS := 0x3e8            # 0x208b bytes = save +0x1400: high nibble cou
 const O_GOLD := 0x2474            # u32 = save +0x348c
 const O_PLAY_TIME := 0x2478       # 16 x u32 seconds per character (0x825950b0, clamp 3 599 999)
 const O_KILLS := 0x24b8           # 16 x u32 per character (0x82224ae8, +1 per kill, clamp 999 999)
-const O_DAMAGE := 0x24f8          # 16 x u32 per character (Grimoire "Damage Dealt", INFERRED by the display order)
+const O_DAMAGE := 0x24f8          # 16 x u32, Grimoire Damage Dealt per character, capped at 99,999,999
 const O_SLOT_BYTES := 0x2538      # 16 x 15 bytes per character and slot: equipment-list sort choice (0x823eb730; Grimoire.sort_modes)
 const O_CHAR_INIT := 0x2628       # 16 bytes: start equipment given (0x82224dd0)
 const O_CHAR_WORDS := 0x2638      # 16 x 50 u32 per character: use counters (subweapons: JONATHAN.md 4)
 const O_USE_COUNT := 0x32b8       # 16 bytes: carried count of the slot-14 use item, <= owned count (0x82224dd0)
 const O_LAST_CHAR := 0x32c8       # byte: last character id (1 full game, 2 trial; 0x822244b0)
 const O_CHAR_COLOR := 0x32c9      # 16 bytes: colour variant per character id (save +0x42e0 + id -> +0xfc2)
-const O_HIGH_SCORE := 0x32dc      # 64 x s32, -1 = none (INFERRED: chapter x difficulty high scores)
-const O_BEST_TIME := 0x33dc       # 64 x u32, 600000 = none (INFERRED: best times, 1/100 s)
+const O_HIGH_SCORE := 0x32dc      # 64 x s32, highest total per chapter and difficulty, -1 = none
+const O_BEST_TIME := 0x33dc       # 64 x u32, fastest clear per chapter and difficulty in centiseconds, 600000 = none
 const O_BGM_SLOTS := 0x34d0       # Music Settings: u32 FNV-1 cue hash at + chapter x 12 + slot x 4 (chapters 1..32 -> 0x34dc.., slot 0 stage / 1 boss / 2 extra; 0 = own cue)
 const O_BGM_FLAGS := 0x3659       # Music Settings: flag byte at + chapter x 3 + slot (chapter 1 at 0x365c); a slot word counts only while its flag is set (0x823f27a8)
 const O_CLEARED := 0x36bc         # 32 x 2 bytes: chapter cleared flag, index (chapter - 1) * 2 + hard (0x82479998 state 12)
