@@ -103,9 +103,28 @@ func _init() -> void:
 	h.closed.connect(func(): closed.append(1))
 	h._on_back()
 	th.check_eq("B on the top list: closed", closed, [1])
+	# SceneFlow keeps the silent menu manager alive throughout a stage.
+	var music := MenuMusic.new()
+	root.add_child(music)
+	var stage := BgmPlayer.create("00_00")
+	root.add_child(stage)
+	stage.play_stage()
 	var hs := HelpOptions.create(SaveData.current(), true)
+	root.add_child(hs)
+	await process_frame
+	if stage.playing:
+		th.check("stage music plays alone", music.silent())
+	th.check_eq("pause options leave menu music stopped", music.cue, "")
 	th.check_eq("in-stage flag", hs.in_stage, true)
+	for _i in 40: await process_frame
+	hs.list.index = 2
+	hs.list.handle("menu_ok")
+	for _i in 80: await process_frame
+	var nested := hs.sub as HelpOptions
+	th.check("pause settings inherit the stage flag", nested != null and nested.in_stage)
+	th.check("pause settings keep menu music stopped", music.silent() and music.cue.is_empty())
 	hs.free()
+	stage.free()
 	h.queue_free()
 	await process_frame
 	# Settings sub-page (page 0x38) opens as an OVERLAY on the live Help & Options frame: it must draw ABOVE the parent
@@ -118,9 +137,11 @@ func _init() -> void:
 	ho.list.handle("menu_ok")
 	for _i in 80: await process_frame   # let the overlay open and settle
 	var so: HelpOptions = ho.sub
+	th.check_eq("menu options and nested settings restore the options cue", music.cue, MenuMusic.CUES[2])
 	var shared := so != null and so.book.leaves_unique().any(func(lf): return ho.book.leaves_unique().has(lf))
 	th.check_eq("Settings overlay opens above the parent and shares none of its book leaves", [so != null, so.layer > ho.layer if so else false, shared], [true, true, false])
 	th.check_eq("the parent's book is intact (not mid-flip, its own content shows)", ho.book.content_hidden(), false)
 	ho.queue_free()
+	music.free()
 	await process_frame
 	th.finish()
