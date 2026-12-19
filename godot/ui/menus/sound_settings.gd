@@ -54,8 +54,8 @@ const SONG_JUMP := 11                            # LB / RB in mode 2
 const CHAPTERS := 32
 const VOICE_DELAY := 0.5                         # Voices sample (0x823f10c8 tail)
 # preview player (0x823f2998): 0 idle, 5 menu music fading, 1 loading, 2 playing, 3 stopping, 4 menu music restarting
-const MENU_FADE := 1.0                           # menu manager +0x538 = 1000 (INFERRED ms)
-const PREVIEW_OUT := 0.5                         # stop message 0xd with duration 500 (INFERRED about 0.5 s)
+const MENU_FADE := 1.0                           # Menu music stop request, 1000 ms nominal
+const PREVIEW_OUT := 0.5                         # Preview stop or song change, 500 ms nominal
 const ROWS := [
 	{"id": "music", "text": "Music", "hint": "Adjust the music volume.", "track": -50},
 	{"id": "sfx", "text": "SFX", "hint": "Adjust the volume of sound effects.", "track": -50},
