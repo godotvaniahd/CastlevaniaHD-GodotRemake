@@ -237,7 +237,7 @@ func item_byte(id: int) -> int:
 func count(id: int) -> int:   # high nibble: copies held, or the soul level
 	return item_byte(id) >> 4
 
-func seen(id: int) -> bool:   # bit 0x1: set by every acquire (item compendium, INFERRED)
+func seen(id: int) -> bool:   # Item Compendium bit 0x1 persists once the old or new count is positive.
 	return item_byte(id) & 1 != 0
 
 func owned_once(id: int) -> bool:   # bit 0x2: first time the count went above 0 (300 of them -> achievement 9)
