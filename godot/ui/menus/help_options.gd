@@ -67,7 +67,7 @@ static func create(p_save: SaveData, p_in_stage := false, p_mode := Mode.TOP) ->
 
 func _ready() -> void:
 	super()
-	MenuMusic.select_group(2)   # BGM_004 (Help & Options outside a stage, INFERRED)
+	MenuMusic.select_group(2)   # Group 2 is the outside-stage cue. This request is unconditional here.
 	if save == null:
 		save = SaveData.current()
 	set_page_pictures(PICTURES[mode][0], PICTURES[mode][1])

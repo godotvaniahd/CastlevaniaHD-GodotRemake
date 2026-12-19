@@ -1,5 +1,5 @@
 # Menu music manager of the book (exe state machine 0x82419970, select 0x82419f08, docs/menus/shared-widgets.md section 9; CONFIRMED unless tagged).
-# `select(group)` per page: group 0 = BGM_002 (main menu, solo lobby), 1 = BGM_003 (online pages), 2 = BGM_004 (Help & Options outside a stage, INFERRED),
+# `select(group)` per page: group 0 = BGM_002 (main menu, solo lobby), 1 = BGM_003 (online pages), 2 = BGM_004 (Help & Options outside a stage),
 # 3 = BGM_007 (staff roll). The same cue as the current one is not restarted (the exe compares the {bank group, cue id} pair); a new one fades the old cue out over
 # 1000 ms, waits until it is silent, then starts. `stop(ms)` = request 2 (stop with a fade of `ms`). One manager per book: SceneFlow owns it and screens reach it
 # through `MenuMusic.active` (no manager = tests of single pages: nothing plays). The cue plays on a BgmPlayer (loop points of bgm.json).
