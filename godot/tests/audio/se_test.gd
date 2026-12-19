@@ -55,13 +55,15 @@ func _run() -> void:
 	var host := root.get_node_or_null("SePlayer")
 	th.check("voice cap", host != null and host.get_child_count() <= SePlayer.MAX_VOICES)
 	# enemy hit queues the hit cue
-	var z = load("res://enemies/zombie/enemy_zombie.gd").new()
-	z.set_physics_process(false)
+	var z := EnemyZombie.new()
+	z.add_child(z.spr)   # setup() normally attaches the sprite for cleanup.
 	root.add_child(z)
 	z.max_hp = 100.0; z.hp = 100.0
 	SePlayer.played.clear()
 	z.receive_hit(50.0, 0x20)
 	th.check("enemy hit by slash -> SE_HIT_SLASH " + str(SePlayer.played), SePlayer.played.has("SE_HIT_SLASH"))
+	# This hit-only fixture has no sprite data. Dispose it before its first update.
+	z.free()
 	await process_frame
 	await _levels()
 	th.finish()
