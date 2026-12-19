@@ -1237,7 +1237,7 @@ func _on_lost() -> void:
 # broadcasts ROSTER (roster + state) and SETTINGS. Ready: every member incl. the host; Start only then; settings and characters are frozen
 # while the sender is ready. Own names come from the user config (no gamertags). Protocol and message names are ours.
 
-static func reason_text(reason: String) -> String:   # exe texts where they exist (16/556, 16/553, 16/582, 16/394), the rest is ours (INFERRED)
+static func reason_text(reason: String) -> String:   # NetLobbyRules distinguishes original text IDs from custom transport messages.
 	return NetLobbyRules.reason_text(reason)
 
 static func code_text(code: int) -> String:   # the exe's error code -> text function 0x82442670 (network-error.md)

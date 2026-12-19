@@ -10,7 +10,7 @@ const DEFAULT_TEXT := [16, 394]   # "Network error."
 # unsigned 11/24 and unauthorised 16/399 (no Xbox sign-in on PC: unused), lost 16/549 (no code reference found: the closest exe text for a Survival loss, INFERRED use)
 const REASONS := {"disbanded": [16, 556], "kicked": [16, 553], "unreachable": [16, 582], "timeout": [16, 0], "disconnected": [16, 75], "unsigned": [11, 24],
 	"unauthorised": [16, 399], "lost": [16, 549]}
-# reasons the exe has no case for: our own texts, INFERRED (internet play, NET_SERVER.md)
+# Project-specific messages for internet play (NET_SERVER.md).
 const OWN_REASONS := {"full": "The team is full.", "started": "The game has already started.", "closed": "The team is closed to new members.",
 	"version": "The game versions do not match.", "server": "Unable to reach the matchmaking server.", "nocode": "No team has this code.", "relay": "Unable to connect to the team."}
 

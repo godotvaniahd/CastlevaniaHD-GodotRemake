@@ -105,6 +105,8 @@ func _init() -> void:
 	m.list.index = 2
 	m.list.handle("menu_ok")
 	th.check_eq("Join request", joins, [["192.168.1.20", 2468]])
+	th.check_eq("invalid pasted ports keep the previous port", [OnlineMenu.parse_address("host:65536"), OnlineMenu.parse_address("[::1]:12oops"), OnlineMenu.parse_address("host:0")], [["host", -1], ["::1", -1], ["host", -1]])
+	th.check_eq("valid port bounds", [OnlineMenu.parse_address("host:1"), OnlineMenu.parse_address("[::1]:65535")], [["host", 1], ["::1", 65535]])
 	th.check_eq("parse_address", [OnlineMenu.parse_address("10.0.0.1"), OnlineMenu.parse_address("10.0.0.1:99"), OnlineMenu.parse_address("[::1]:7")], [["10.0.0.1", -1], ["10.0.0.1", 99], ["::1", 7]])
 	m.set_busy("Searching for the team...")
 	th.check_eq("busy blocks the list", m.list.active, false)
@@ -338,6 +340,15 @@ func _init() -> void:
 	OnlineState.f_hard = -1
 	o.queue_free()
 	await process_frame
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(OnlineConfig.path))
+	OnlineConfig.remember("", 30000)
+	OnlineConfig.remember("", 65536)
+	th.check_eq("invalid port cannot replace the last valid port", OnlineConfig.last_port(), 30000)
+	var bad_config := ConfigFile.new()
+	bad_config.set_value("online", "port", 70000)
+	th.check_eq("write invalid port fixture", bad_config.save(OnlineConfig.path), OK)
+	OnlineConfig._loaded = false
+	th.check_eq("invalid saved port falls back to default", OnlineConfig.last_port(), NetTransport.PORT)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(OnlineConfig.path))
 	th.finish()
 

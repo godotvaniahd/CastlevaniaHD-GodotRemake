@@ -21,7 +21,7 @@ const ART_DIR := "res://assets/ui/menu/"
 const LEFT_X := 548.0          # centre of the left page text (the solo lobby banner uses 553)
 const ARROW_ROW_H := 81.0      # create-a-team label pitch: the exe's 122 px x 2/3
 const VALUE_X := 1013.0        # centre of the value line (right page centre)
-# Texts and hints are the exe's (text ids in MENU_REFERENCE.md); the Join by IP / Port rows and their hints are ours (INFERRED).
+# Texts and hints are the exe's (text ids in MENU_REFERENCE.md); the Join by IP / Port rows and their hints are project additions (M5/32).
 const T_TITLE := "Multiplayer"
 var page := Page.ONLINE
 var left := Control.new()
@@ -449,16 +449,23 @@ func edit_cancel() -> void:
 	values.queue_redraw()
 	_refresh_nick()
 
+## An absent or invalid pasted port keeps the previously selected port.
+static func _pasted_port(value: String) -> int:
+	if value.length() > 5 or not value.is_valid_int() or value.begins_with("+"):
+		return -1
+	var port := int(value)
+	return port if OnlineConfig.valid_port(port) else -1
+
 static func parse_address(text: String) -> Array:   # "ip", "ip:port", "[::1]:port" -> [host, port or -1]
 	var t := text.strip_edges()
 	if t.begins_with("["):
 		var close := t.find("]")
 		if close > 0:
 			var rest := t.substr(close + 1)
-			return [t.substr(1, close - 1), int(rest.substr(1)) if rest.begins_with(":") and rest.length() > 1 else -1]
+			return [t.substr(1, close - 1), _pasted_port(rest.substr(1)) if rest.begins_with(":") else -1]
 	if t.count(":") == 1:
 		var parts := t.split(":")
-		return [parts[0], int(parts[1]) if parts[1].is_valid_int() else -1]
+		return [parts[0], _pasted_port(parts[1])]
 	return [t, -1]
 
 func _on_confirm(i: int) -> void:

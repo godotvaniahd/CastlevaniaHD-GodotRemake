@@ -51,6 +51,8 @@ static func _load() -> void:
 		name_ = str(c.get_value("online", "name", ""))
 		address = str(c.get_value("online", "address", ""))
 		port = int(c.get_value("online", "port", NetTransport.PORT))
+		if not valid_port(port):
+			port = NetTransport.PORT
 		max_players = clampi(int(c.get_value("online", "max_players", 6)), 2, 6)
 	if name_ == "":
 		name_ = "Player %d" % (randi() % 90 + 10)   # "Player N" default; kept once saved
@@ -77,6 +79,10 @@ static func last_address() -> String:
 	_load()
 	return address
 
+## Reject invalid endpoints instead of silently connecting to another port.
+static func valid_port(value: int) -> bool:
+	return value >= 1 and value <= 65535
+
 static func last_port() -> int:
 	_load()
 	return port
@@ -89,7 +95,7 @@ static func remember(p_address := "", p_port := -1, p_max := -1) -> void:
 	_load()
 	if p_address != "":
 		address = p_address
-	if p_port > 0:
+	if valid_port(p_port):
 		port = p_port
 	if p_max >= 2:
 		max_players = p_max
