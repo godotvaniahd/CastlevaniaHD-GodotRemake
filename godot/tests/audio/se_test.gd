@@ -50,10 +50,8 @@ func _run() -> void:
 	root.add_child(gb)
 	gb.free()
 	th.check("Gergoth beam freed mid-loop leaves no loop voice", gse == null or not is_instance_valid(gse) or gse.is_queued_for_deletion())
-	for i in 40:
-		SePlayer.play(0x2a)
-	var host := root.get_node_or_null("SePlayer")
-	th.check("voice cap", host != null and host.get_child_count() <= SePlayer.MAX_VOICES)
+	if FileAccess.file_exists("res://assets/audio/se.json"):
+		_voice_pool()
 	# enemy hit queues the hit cue
 	var z := EnemyZombie.new()
 	z.add_child(z.spr)   # setup() normally attaches the sprite for cleanup.
@@ -67,6 +65,24 @@ func _run() -> void:
 	await process_frame
 	await _levels()
 	th.finish()
+
+## Exercise the project pool independently of per-cue and category limits.
+func _voice_pool() -> void:
+	_clear_host()
+	var cues: Dictionary = SePlayer._load()["cues"]
+	cues["__pool_test"] = {"files": cues["SE_HIT_NL"]["files"]}
+	var host := SePlayer._get_host()
+	for i in SePlayer.MAX_VOICES:
+		SePlayer.play_cue("__pool_test")
+	th.check_eq("one-shots fill the voice pool", host.get_child_count(), SePlayer.MAX_VOICES)
+	SePlayer.play_cue("__pool_test")
+	th.check_eq("voice cap rejects another one-shot", host.get_child_count(), SePlayer.MAX_VOICES)
+	th.check("full pool rejects loop", SePlayer.play_loop_cue("__pool_test") == null)
+	if host.get_child_count() > 0:
+		host.get_child(0).free()
+	th.check("loop reuses released slot", SePlayer.play_loop_cue("__pool_test") != null)
+	cues.erase("__pool_test")
+	_clear_host()
 
 func near(a: float, b: float, msg: String, eps := 0.02) -> void:
 	th.check("%s (%.3f, want %.3f)" % [msg, a, b], absf(a - b) <= eps)
