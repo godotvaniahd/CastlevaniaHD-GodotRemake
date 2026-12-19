@@ -79,8 +79,6 @@ static func boot() -> SaveData:
 	WebSave.request_persistent_storage()   # web only; no-op elsewhere
 	var s := load_file(path)
 	if s == null:
-		if FileAccess.file_exists(path):   # unreadable (another format version, damaged): kept beside the new save, never overwritten (audit 2026-11-28)
-			DirAccess.rename_absolute(path, "%s.unreadable-%d" % [path, int(Time.get_unix_time_from_system())])
 		s = new_game()
 		save_exists = s.write_file(path)
 	else:
@@ -173,7 +171,8 @@ func to_bytes() -> PackedByteArray:
 
 static func from_bytes(b: PackedByteArray) -> SaveData:
 	var s := SaveData.new()
-	if b.size() == BLOCK_SIZE:
+	# A truncated RCHD file can be exactly the size of a raw block.
+	if b.size() == BLOCK_SIZE and b.slice(0, 4) != MAGIC.to_ascii_buffer():
 		s.block = b.duplicate()
 		return s
 	if b.size() < 12 or b.slice(0, 4).get_string_from_ascii() != MAGIC:
@@ -186,18 +185,46 @@ static func from_bytes(b: PackedByteArray) -> SaveData:
 	return s
 
 func write_file(p: String) -> bool:
+	if block.size() != BLOCK_SIZE:
+		return false
 	DirAccess.make_dir_recursive_absolute(p.get_base_dir())
 	var tmp := p + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
 		return false
-	f.store_buffer(to_bytes())
+	var bytes := to_bytes()
+	var stored := f.store_buffer(bytes)
+	f.flush()
+	var complete := stored and f.get_error() == OK and f.get_length() == bytes.size()
 	f.close()
-	if FileAccess.file_exists(p):
-		DirAccess.remove_absolute(p)
-	return DirAccess.rename_absolute(tmp, p) == OK
+	if not complete:
+		DirAccess.remove_absolute(tmp)
+		return false
+	# Reserve a transaction-specific name so a user's .bak is never consumed.
+	var backup := p + ".rchd-replacing"
+	var replacing := FileAccess.file_exists(p)
+	var archive := replacing and load_file(p) == null
+	if archive:
+		backup = "%s.unreadable-%d" % [p, int(Time.get_unix_time_from_system())]
+		if FileAccess.file_exists(backup):
+			DirAccess.remove_absolute(tmp)
+			return false
+	if replacing and DirAccess.rename_absolute(p, backup) != OK:
+		DirAccess.remove_absolute(tmp)
+		return false
+	if DirAccess.rename_absolute(tmp, p) != OK:
+		if replacing:
+			DirAccess.rename_absolute(backup, p)
+		return false
+	# Recovery may have loaded the previous file while the main path was absent.
+	if FileAccess.file_exists(p + ".rchd-replacing"):
+		DirAccess.remove_absolute(p + ".rchd-replacing")
+	return true
 
 static func load_file(p: String) -> SaveData:
+	# A process exit between the two renames leaves only the previous save.
+	if not FileAccess.file_exists(p) and FileAccess.file_exists(p + ".rchd-replacing"):
+		return from_bytes(FileAccess.get_file_as_bytes(p + ".rchd-replacing"))
 	if not FileAccess.file_exists(p):
 		return null
 	return from_bytes(FileAccess.get_file_as_bytes(p))
