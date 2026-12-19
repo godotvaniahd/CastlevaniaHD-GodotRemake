@@ -13,8 +13,6 @@ func _dirty() -> SaveData:   # a save that differs from a fresh new game in prog
 	return s
 
 func _init() -> void:
-	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/soulset_named.json")):
-		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"   # worktree without generated assets
 	SaveData.path = "user://test_save/savedata_reset_test.rchd"                    # never touch a real save
 	MenuInput.setup()
 

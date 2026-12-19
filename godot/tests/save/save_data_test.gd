@@ -3,8 +3,6 @@ extends SceneTree
 var th := TestHarness.new(self)
 
 func _init() -> void:
-	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/soulset_named.json")):
-		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"   # worktree without generated assets
 	var path := "user://test_save/savedata_test.rchd"
 
 	# --- new save: block init 0x82224608 + Soma start equipment 0x82224dd0
