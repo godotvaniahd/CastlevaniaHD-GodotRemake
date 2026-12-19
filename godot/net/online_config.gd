@@ -9,8 +9,7 @@ static var address := ""
 static var port := NetTransport.PORT
 static var max_players := 6
 
-# Rendezvous server (docs/NET_SERVER.md). PLACEHOLDER: V's VPS address is not known yet, so the default points at a name that does not
-# resolve; set the real URL here once V gives it. `--hdnet <url>` (command line) overrides it, `--hdnet-udp <port>` the probe port (tests).
+# Rendezvous defaults for the deployed service (docs/NET_SERVER.md).
 const DEFAULT_SERVER_URL := "https://hdnet.vhascometo.online/hdnet/v1"   # V's VPS (2026-11-17); UDP probe / relay go to the same host's IPv4
 const DEFAULT_PROBE_PORT := 24691
 static var server_url := DEFAULT_SERVER_URL
@@ -22,22 +21,23 @@ static var public_lobby := true    # Create a Team: listed for Custom / Quick Ma
 static func use_webrtc() -> bool:
 	return webrtc and NetTransport.webrtc_available()
 
-# `--hdnet <url>` / `--hdnet-udp <port>`: called once at startup (main.gd) and by tests. The URL may or may not end in /hdnet/v1.
+## Apply rendezvous overrides on first use. The URL may omit /hdnet/v1.
 static func apply_args(args: PackedStringArray) -> void:
 	var i := args.find("--hdnet")
 	if i >= 0 and i + 1 < args.size():
 		server_url = args[i + 1]
 	i = args.find("--hdnet-udp")
 	if i >= 0 and i + 1 < args.size():
-		probe_port = int(args[i + 1])
+		var parsed := parse_port(args[i + 1])
+		if parsed != -1:
+			probe_port = parsed
 
 # Base URL of the API (".../hdnet/v1" appended when the given URL does not already end with it).
 static var _args_done := false
 static func api_base() -> String:
 	if not _args_done:   # the command line is read once, lazily (nobody has to call apply_args); a test that sets server_url first keeps it
 		_args_done = true
-		if "--hdnet" in OS.get_cmdline_args() or "--hdnet-udp" in OS.get_cmdline_args() or "--hdnet" in OS.get_cmdline_user_args():
-			apply_args(OS.get_cmdline_args() + OS.get_cmdline_user_args())
+		apply_args(OS.get_cmdline_args() + OS.get_cmdline_user_args())
 	var u := server_url.strip_edges().rstrip("/")
 	return u if u.ends_with("/hdnet/v1") else u + "/hdnet/v1"
 
@@ -79,7 +79,14 @@ static func last_address() -> String:
 	_load()
 	return address
 
-## Reject invalid endpoints instead of silently connecting to another port.
+## Return -1 for invalid CLI or pasted ports so callers keep their previous setting.
+static func parse_port(value: String) -> int:
+	if value.length() > 5 or not value.is_valid_int() or value.begins_with("+"):
+		return -1
+	var parsed := int(value)
+	return parsed if valid_port(parsed) else -1
+
+## Only nonzero ports can identify a remote endpoint.
 static func valid_port(value: int) -> bool:
 	return value >= 1 and value <= 65535
 

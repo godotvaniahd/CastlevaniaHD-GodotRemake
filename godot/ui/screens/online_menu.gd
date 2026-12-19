@@ -449,23 +449,16 @@ func edit_cancel() -> void:
 	values.queue_redraw()
 	_refresh_nick()
 
-## An absent or invalid pasted port keeps the previously selected port.
-static func _pasted_port(value: String) -> int:
-	if value.length() > 5 or not value.is_valid_int() or value.begins_with("+"):
-		return -1
-	var port := int(value)
-	return port if OnlineConfig.valid_port(port) else -1
-
 static func parse_address(text: String) -> Array:   # "ip", "ip:port", "[::1]:port" -> [host, port or -1]
 	var t := text.strip_edges()
 	if t.begins_with("["):
 		var close := t.find("]")
 		if close > 0:
 			var rest := t.substr(close + 1)
-			return [t.substr(1, close - 1), _pasted_port(rest.substr(1)) if rest.begins_with(":") else -1]
+			return [t.substr(1, close - 1), OnlineConfig.parse_port(rest.substr(1)) if rest.begins_with(":") else -1]
 	if t.count(":") == 1:
 		var parts := t.split(":")
-		return [parts[0], _pasted_port(parts[1])]
+		return [parts[0], OnlineConfig.parse_port(parts[1])]
 	return [t, -1]
 
 func _on_confirm(i: int) -> void:
