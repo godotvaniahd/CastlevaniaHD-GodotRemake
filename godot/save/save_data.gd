@@ -599,7 +599,7 @@ func record_result(chapter: int, hard: bool, code: int, total: int, time_cs: int
 			_w32(O_BEST_TIME + 4 * i, t)
 		set_cleared(chapter, hard)
 
-# ---- Soma's soul slots <-> equip words 8..13 (bullets B / Up / Side / Down, 12 RB, 13 enchant INFERRED)
+# ---- Soma's soul slots <-> equip words 8..13 (bullets B / Up / Side / Down, 12 RB, 13 enchant)
 func souls_from_save(souls: SomaSouls, char_id := SOMA) -> void:
 	for i in SomaSouls.SLOT_COUNT:
 		souls.bullet[i] = _soulset(equip(char_id, 8 + i))
