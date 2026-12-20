@@ -10,7 +10,7 @@
 class_name PauseMenu extends CanvasLayer
 signal resume
 signal exit_game
-signal late_row_chosen            # rows 2..5 were chosen: the pen turns to anim 6 for the rest of the stage (+0x89)
+signal late_row_chosen            # Remember the selection even when multiplayer keeps the first pen.
 enum State { OPENING, OPEN, CLOSING, BOOK_OUT, BOOK, BOOK_IN }
 const ROWS := ["Resume Game", "Help & Options", "Achievements", "Leaderboards", "Download Content", "Exit Game"]
 const EXIT_TEXT := "Any unsaved data will be lost. Are you sure?"
@@ -40,7 +40,8 @@ var popup: MenuPopup = null
 var book: HelpOptions = null
 var state := State.OPENING
 var p := 0.0
-var pen_broken := false                       # a row 2..5 was chosen (this stage): pen anim 6
+var pen_broken := false
+var multiplayer_pen := false
 var panel := ColorRect.new()
 var rows_ctl := Control.new()
 var legend := Control.new()
@@ -66,8 +67,10 @@ static func legend_baseline(pp: float) -> float:          # "OK" / "Back" text b
 static func glyph_center_y(pp: float) -> float:           # 360 + 109.33 p
 	return 360.0 + 109.33 * pp
 
-# pen anim for a cursor row: 4 rows 0..1, 5 rows 2..5, 6 once rows 2..5 were chosen
-static func pen_anim(row: int, broken: bool) -> String:
+## Multiplayer keeps the initial pen across row changes and subsequent menu opens.
+static func pen_anim(row: int, broken: bool, multiplayer: bool) -> String:
+	if multiplayer:
+		return ANIM_PEN[0]
 	if broken:
 		return ANIM_PEN[2]
 	return ANIM_PEN[0] if row < 2 else ANIM_PEN[1]
@@ -100,7 +103,7 @@ func _ready() -> void:
 	if FileAccess.file_exists(MENU_DIR + "/object.json"):
 		corner_ul = menu_sprite(ANIM_CORNER_UL)
 		corner_dr = menu_sprite(ANIM_CORNER_DR)
-		pen = menu_sprite(pen_anim(0, pen_broken))
+		pen = menu_sprite(pen_anim(0, pen_broken, multiplayer_pen))
 		add_child(corner_ul)
 		add_child(corner_dr)
 		add_child(pen)
@@ -175,7 +178,7 @@ func is_open() -> bool:
 
 func _update_pen() -> void:
 	if pen != null:
-		var a := pen_anim(list.index, pen_broken)
+		var a := pen_anim(list.index, pen_broken, multiplayer_pen)
 		if pen.animation != a:
 			pen.play(a)
 	_apply()

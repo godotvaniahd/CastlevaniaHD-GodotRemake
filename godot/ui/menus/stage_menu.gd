@@ -12,11 +12,14 @@ var pause: PauseMenu = null
 var wheel: PhraseWheel = null
 var combo_t := 0.0
 var gave_up := false
-var pen_broken := false   # a pause row 2..5 was chosen in this stage: the pen stays on anim 6 (the exe pause object lives per stage, +0x89)
+var pen_broken := false   # A late row was chosen during this stage.
+var multiplayer_pen := false
 
-func setup(p: Node2D, h: Hud) -> void:
+func setup(p: Node2D, h: Hud, network_members: int = 1) -> void:
 	player = p
 	hud = h
+	# Snapshot once at stage creation, even if a member leaves before the next pause.
+	multiplayer_pen = network_members > 1
 
 func open_pause() -> PauseMenu:
 	if GameInput.menu_mode != 0:
@@ -24,6 +27,7 @@ func open_pause() -> PauseMenu:
 	if SkeletonForm.is_skeleton(player):   # a skeleton cannot open the menu (COOP.md "Skeleton moves", M5/09)
 		return null
 	pause = PauseMenu.new()
+	pause.multiplayer_pen = multiplayer_pen
 	pause.pen_broken = pen_broken
 	pause.late_row_chosen.connect(func(): pen_broken = true)
 	pause.exit_game.connect(func(): exit_requested.emit())

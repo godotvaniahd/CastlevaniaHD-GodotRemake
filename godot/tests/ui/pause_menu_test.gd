@@ -155,6 +155,25 @@ func _init() -> void:
 	th.check_eq("Yes: exit requested", exited, 1)
 	pm.queue_free()
 	await process_frame
+	GameInput.menu_mode = 0   # Simulate entering a new stage after Exit Game.
+	sm.pen_broken = false
+	sm.setup(sm.player, sm.hud, 2)
+	pm = sm.open_pause()
+	pm.advance(0.1)
+	for i in 3:
+		pm.list.handle("menu_down")
+	th.check_eq("multiplayer row 3 keeps the first pen", [pm.list.index, str(pm.pen.animation)], [3, "a004"])
+	pm.list.handle("menu_up")
+	pm.list.confirm()
+	th.check_eq("selecting a late row keeps the multiplayer pen", [sm.pen_broken, str(pm.pen.animation)], [true, "a004"])
+	sm.stage_ended()
+	pm.queue_free()
+	await process_frame
+	pm = sm.open_pause()
+	th.check_eq("multiplayer pen survives reopening", str(pm.pen.animation), "a004")
+	sm.stage_ended()
+	sm.player.free()
+	sm.hud.free()
 	th.finish()
 
 func _near(name: String, got, want, tol: float) -> void:

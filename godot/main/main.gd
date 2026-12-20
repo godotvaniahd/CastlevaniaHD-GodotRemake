@@ -103,7 +103,7 @@ func _load_stage() -> void:
 	session.restart.connect(_stage_done)   # Results "Next" (its save point 0x8241e600 ran on the page): back to the lobby, or restart in dev mode
 	var smenu := StageMenu.new()   # Start = pause menu, Back = phrase wheel, give-up combo (stage_menu.gd)
 	add_child(smenu)
-	smenu.setup(player, hud)
+	smenu.setup(player, hud, specs.size() if net != null else 1)
 	session.finished.connect(func(_code: int): smenu.stage_ended())   # the pause closes itself when the stage result is set
 	smenu.exit_requested.connect(func():   # pause Exit Game: result -3, no records or save; the title flow reloads the last save
 		GameInput.menu_mode = 0
