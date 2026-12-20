@@ -3,7 +3,7 @@
 # assets/fx/dracula (tools/rebuild_assets.mjs). Warp mask records (two R + two N, draw 0x82276548, quad helper 0x82276bd8): per update with the fade clocks c1 / c2 the quads
 # rise from the feet to 304 px, spread +-32 px and fade. R_i: one quad per side from the mask point to (half-width, height) with es10_01, UV (1, 1) at the point, (1, 0) top
 # inner, (0, 0) top outer, (0, 1) bottom outer, vertex alphas 0xff / 0x80 / 0x00 / 0x00, NORMAL alpha blend, layer FRONT. N_i: the same quad shape with es10_01 masked by warp_mask
-# through a second UV set ((1, 0.5), (0.5 - s, 0.5), (0.5 - s, 1 for N_0 / 0 for N_1), (1, 1 / 0), s = the N scale); INFERRED: the dchd_mask pixel shader (GPU code, not traced)
+# through a second UV set ((1, 0.5), (0.5 - s, 0.5), (0.5 - s, 1 for N_0 / 0 for N_1), (1, 1 / 0), s = the N scale); the decoded dchd_mask pixel shader
 # = es10_01 x colour cut out where warp_mask's alpha is 0 (decoded, RE pass 5). N x lanes = 0 .. half-width (not scaled, RE pass 5).
 class_name DraculaFx extends Node2D
 
@@ -99,26 +99,15 @@ void fragment() {
 	}
 }
 """
-# dchd_opd_constcolor (x1dr00.md RE pass 5): the texel is replaced by the vertex colour wherever its alpha != 0 (flat silhouette), additive blend.
-const CONST_SHADER := """
-shader_type canvas_item;
-render_mode blend_add;
-void fragment() {
-	float a = texture(TEXTURE, UV).a;
-	COLOR = vec4(COLOR.rgb, a > 0.0 ? COLOR.a : 0.0);
-}
-"""
-static var _const_mat: ShaderMaterial = null
 static var _mat1a: ShaderMaterial = null
 static var _mat3a: ShaderMaterial = null
 
-static func const_material() -> ShaderMaterial:
-	if _const_mat == null:
-		var sh := Shader.new()
-		sh.code = CONST_SHADER
-		_const_mat = ShaderMaterial.new()
-		_const_mat.shader = sh
-	return _const_mat
+## The two morph frames have different palettes. Share the program but bind each frame's own palette.
+static func const_material(source: ShaderMaterial) -> ShaderMaterial:
+	var result := ShaderMaterial.new()
+	result.shader = preload("res://formats/palette_sprite_constcolor.gdshader")
+	result.set_shader_parameter("palette", source.get_shader_parameter("palette"))
+	return result
 
 static func mat1_add() -> ShaderMaterial:   # boss_x1dr00 additive (the form 1 morph grid)
 	frames1()

@@ -13,7 +13,7 @@
 # - Draw (0x8251dc10 / 0x823d2648): per live ring the owner's body frame with vertices scaled by the ring scale, vertex colour 0xFF000000 + alpha x 255
 #   (RGBA, alpha in the low byte like the blood colours: RED; DAT_821df7cc = -255 makes the decompile's "-0x1000000 - a x -255" = 0xFF000000 + a x 255);
 #   in state 2 one copy at scale 1 with 0x80000000 + intensity x 255 (dark red). The vertex colour replaces the frame colour: V's Xenia screenshot
-#   (docs: CHARACTERS.md) shows a SOLID red (255, 20, 20) outline around the body, i.e. the texture alpha x the vertex colour added onto a dark background:
+#   (docs: CHARACTERS.md) shows a SOLID red (255, 20, 20) outline around the body, with the vertex colour gated by nonzero resolved alpha,
 #   drawn here as a red silhouette (not the palette colours), behind the body.
 # The heal ("blood contact", CONFIRMED 2026-10-25): blood droplets of slash / spear hits (BloodEffect, emitter 0x822287d8) that land in the body box while this
 # object lives add 0.1 HP each, paid by message 0x112 when the blood ends (AlucardSpells.heal_blood).
@@ -50,7 +50,7 @@ var mat := ShaderMaterial.new()
 func setup_aura(p: Player) -> void:
 	player = p
 	Player.attack_se(self, 0x17f, p.position)   # Start 0x8251d740: SE_PL_DARKMET
-	mat.shader = load("res://characters/alucard/attacks/alucard_dark_meta.gdshader")
+	mat.shader = preload("res://formats/palette_sprite_constcolor.gdshader")
 	var pm := p.spr.material as ShaderMaterial
 	if pm != null:
 		mat.set_shader_parameter("palette", pm.get_shader_parameter("palette"))

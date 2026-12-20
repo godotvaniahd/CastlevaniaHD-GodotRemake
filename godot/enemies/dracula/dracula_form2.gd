@@ -79,7 +79,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	add_child(m_new)
 	m_new.show_frame(53)
 	m_glow = DeathPart.make(DraculaFx.frames3(), DraculaFx.mat3(), 0.0, 4)
-	m_glow.material = DraculaFx.const_material()   # constcolor + additive
+	m_glow.material = DraculaFx.const_material(DraculaFx.mat3())   # constcolor + additive
 	add_child(m_glow)
 	m_glow.show_frame(53)
 

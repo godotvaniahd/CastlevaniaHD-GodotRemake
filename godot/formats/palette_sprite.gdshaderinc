@@ -29,5 +29,10 @@ void fragment() {
 	if (p.a <= 0.0) {
 		p = vec4(0.0);
 	}
+#ifdef OPD_CONSTCOLOR
+	// OPD selector 3 uses resolved alpha only to decide whether to draw the vertex colour.
+	COLOR = p.a > 0.0 ? tint : vec4(0.0);
+#else
 	COLOR = p * tint;
+#endif
 }
