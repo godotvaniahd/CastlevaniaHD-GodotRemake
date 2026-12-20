@@ -53,7 +53,7 @@ for (let i = 0; i < N; i++) {
   if (cues[name]) ids[i] = name;
 }
 const cats = {};
-for (const k of man.categories ?? []) if (k.instanceLimit < 255) cats[k.index] = { name: k.name, lim: k.instanceLimit, beh: k.instanceBehavior >> 3, fi: k.fadeInMs, fo: k.fadeOutMs };
+for (const k of man.categories ?? []) if (k.instanceLimit < 255) cats[k.index] = { name: k.name, lim: k.instanceLimit, beh: (k.instanceFlags ?? k.instanceBehavior) >> 3, fi: k.fadeInMs, fo: k.fadeOutMs };
 // the 5 XGS RPC volume curves in variable order CameraMode_01..05: [[x world px, y dB]...] (point types 0 / 2 / 3 only sit on segment ends: linear)
 const curves = (man.rpc ?? []).map((r) => r.points.map((p) => [p.x, +(p.y / 100).toFixed(4)]));
 fs.writeFileSync(path.join(out, 'se.json'), JSON.stringify({ ids, cues, cats, curves }) + '\n');

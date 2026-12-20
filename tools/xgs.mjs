@@ -13,7 +13,7 @@ export function parseXgs(buf) {
   const categories = [];
   for (let i = 0; i < nCats; i++) {
     const o = catsOff + i * 10, parent = u16(o + 6), vol = u8(o + 8);
-    categories.push({ index: i, name: catNames[i], instanceLimit: u8(o), fadeInMs: u16(o + 1), fadeOutMs: u16(o + 3), instanceBehavior: u8(o + 5),
+    categories.push({ index: i, name: catNames[i], instanceLimit: u8(o), fadeInMs: u16(o + 1), fadeOutMs: u16(o + 3), instanceFlags: u8(o + 5), instanceBehavior: u8(o + 5) >> 3,
       parent: parent === 0xffff ? -1 : parent, volumeByte: vol, volumeDb: +xactDb(vol).toFixed(3), visibility: u8(o + 9) });
   }
   const variables = [];
