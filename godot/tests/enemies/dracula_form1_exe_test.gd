@@ -216,9 +216,11 @@ func _run() -> void:
 	owner.pillar_type_next = 2
 	owner._aux()
 	await _frames(40)
-	var alive_before := shots.filter(func(s): return is_instance_valid(s) and s.get_parent() == root and s.get("boss") == owner).size()
+	# Snapshot the owner's shots while the owner is valid. Comparing to a freed owner can match unrelated nodes.
+	var owned: Array = shots.filter(func(shot: Variant) -> bool:
+		return is_instance_valid(shot) and shot.get_parent() == root and shot.get("boss") == owner)
 	owner.queue_free()
 	await _frames(4)
-	var left := shots.filter(func(s): return is_instance_valid(s) and s.get("boss") == owner).size()
-	th.check("every shot frees itself when Dracula is removed", alive_before > 0 and left == 0, str(alive_before, " -> ", left))
+	var left: int = owned.filter(func(shot: Variant) -> bool: return is_instance_valid(shot)).size()
+	th.check("every shot frees itself when Dracula is removed", not owned.is_empty() and left == 0, str(owned.size(), " -> ", left))
 	th.finish()
