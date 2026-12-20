@@ -33,8 +33,6 @@ func _player(world: Node2D) -> Player:
 	return p
 
 func _init() -> void:
-	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/soulset_named.json")):
-		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"
 	var world := Node2D.new()
 	root.add_child(world)
 	var p := _player(world)
