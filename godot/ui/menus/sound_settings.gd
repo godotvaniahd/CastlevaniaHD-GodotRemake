@@ -624,7 +624,7 @@ func _draw_jukebox() -> void:   # widgets 20..39 (0x823f1ae0 / 0x823f1d60 / 0x82
 			break
 		table.draw(deco, SLOT_W + k, slot_text(i), col)
 		table.draw(deco, SLOT_SONG_W + k, slot_song_text(i), col)
-		if mode == 1 and i == slot_cur:   # widget 26
+		if mode != 0 and i == slot_cur:   # Keep the assigned song visible while browsing replacements.
 			table.draw(deco, 26, slot_song_text(i), MenuWidgetTable.RED, table.pos(SLOT_SONG_W + k).x + red.x, table.pos(SLOT_SONG_W + k).y + red.y)
 	for k in SONG_VISIBLE:
 		var i := song_top + k

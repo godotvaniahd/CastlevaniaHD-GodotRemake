@@ -73,18 +73,21 @@ func _jukebox() -> void:
 	th.check_eq("validation alone is no change", s.changed(), false)
 	th.check_eq("widget 40 shown, Play Music", [s.play_shown(), s.play_label()], [true, "Play Music"])
 	s.list.index = 4
+	_check_highlights(s, [])
 	s.enter_slots()
 	th.check_eq("A on Music Settings: mode 1", [s.mode, s.list.active], [1, false])
 	s.handle_jukebox("menu_up", false)
 	th.check_eq("held up at the top does not wrap", s.slot_cur, 0)
 	s.handle_jukebox("menu_up", true)
 	th.check_eq("fresh up wraps to the last slot, window follows", [s.slot_cur, s.slot_top], [4, 2])
+	_check_highlights(s, [26])
 	s.handle_jukebox("menu_lb", true)
 	th.check_eq("LB: cursor - 2 and the window with it", [s.slot_cur, s.slot_top], [2, 0])
 	s.slot_cur = 1
 	s.song_cur = 20
 	s.handle_jukebox("menu_ok", true)
 	th.check_eq("A: mode 2, song top = clamp(cursor - 6)", [s.mode, s.song_top], [2, 14 if MusicList.count() >= 26 else maxi(MusicList.count() - 12, 0)])
+	_check_highlights(s, [26, 39])
 	s.song_cur = 5
 	s.press_x()
 	th.check_eq("X: menu music fades (state 5)", [s.preview_state, s.preview_song], [5, 5])
@@ -233,3 +236,22 @@ func _check_live_levels(s: SoundSettings) -> void:
 	s.defaults()
 	effect.queue_free()
 	voice.queue_free()
+
+class HighlightRecorder extends MenuWidgetTable:
+	var highlights: Dictionary = {}
+
+	func draw(_canvas: CanvasItem, index: int, title: String, color: Color = INK, x: float = NAN, y: float = NAN, _copy: Vector2 = Vector2.ZERO) -> void:
+		if color == RED:
+			highlights[index] = [title, Vector2(x, y)]
+
+func _check_highlights(s: SoundSettings, expected: Array) -> void:
+	var original: MenuWidgetTable = s.table
+	var recorder := HighlightRecorder.new()
+	recorder.widgets = original.widgets
+	s.table = recorder
+	s._draw_jukebox()
+	s.table = original
+	th.check_eq("red song rows in mode %d" % s.mode, recorder.highlights.keys(), expected)
+	if 26 in expected:
+		var at: Vector2 = original.pos(23 + s.slot_cur - s.slot_top) - Vector2.ONE * MenuWidgetTable.K
+		th.check_eq("highlight follows the assigned song", recorder.highlights.get(26), [s.slot_song_text(s.slot_cur), at])
