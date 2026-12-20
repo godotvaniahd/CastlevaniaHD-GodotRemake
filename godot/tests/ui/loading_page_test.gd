@@ -7,13 +7,11 @@ func _init() -> void:
 	await th.setup()
 	MenuInput.setup()
 	SePlayer.played.clear()
-	var lp := LoadingPage.new()
+	var lp: LoadingPage = LoadingPage.new()
 	root.add_child(lp)
+	# A slow first frame can start a leaf before the manual clock takes over.
+	lp.set_process(false)
 	await process_frame
-	lp.set_process(false)   # the test drives the riffle clock
-	lp.elapsed = 0.0
-	lp.book.time = 0.0
-	lp.riffle.timer = 0.0
 	# MN-loading-1: text and frame
 	th.check_near("text centre x", LoadingPage.TEXT_AT.x, 544.0, 0.005)
 	th.check_near("text centre y", LoadingPage.TEXT_AT.y, 394.67, 0.005)
