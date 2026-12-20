@@ -18,7 +18,9 @@ func _init() -> void:
 	var y6 := s.list.position.y + s.list.row_y(6) + s.list.row_h * 0.5 + 0.35 * 32
 	th.check_eq("row bottoms 507 / 1014 x 2/3", [snappedf(y4, 0.01), snappedf(y6, 0.01)], [338.0, 676.0])
 	th.check_eq("static widgets from the exe table `sound_settings`: 43, title (816, 208), volume value x 1120 right-aligned, Play All value centred at (912, 468), list text x 528 x 2/3", [s.table.count(), s.table.at(1).x, s.table.at(1).y, s.table.at(16).x, s.table.at(16).align, s.table.at(19).x, s.table.at(19).y, snappedf(s.list.position.x + s.list.text_x, 0.01)], [43, 816.0, 208.0, 1120.0, 2.0, 912.0, 468.0, 352.0])
+	th.check_eq("no pending sample on open", s.voice_t, 0.5)
 	_check_live_levels(s)
+	th.check_eq("Defaults does not schedule a voice", s.voice_t, 0.5)
 	s.list.index = 0
 	s.step(-1)
 	th.check_eq("left: Music 99, the bus follows (-0.087 dB)", [s.volume(0), roundi(SoundVolume.offset_db(0) * 1000.0)], [99, -87])
@@ -120,6 +122,8 @@ func _jukebox() -> void:
 	s.step(1)
 	s._process(0.3)
 	th.check_eq("no voice before 0.5 s", s.voice_played, [])
+	s.defaults()
+	th.check_eq("Defaults preserves elapsed voice delay", is_equal_approx(s.voice_t, 0.3), true)
 	s._process(0.25)
 	th.check_eq("Voices sample: Soma's select voice 0.5 s after the last change", s.voice_played, ["VX_SOM_SELECT"])
 	s.queue_free()

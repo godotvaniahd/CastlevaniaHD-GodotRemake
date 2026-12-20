@@ -87,7 +87,7 @@ var slot_pen: AnimatedSprite2D = null
 var song_pen: AnimatedSprite2D = null
 var slot_bar: BoneScroll = null
 var song_bar: BoneScroll = null
-var voice_t := VOICE_DELAY                       # +0x134 (start value INFERRED: no voice at open)
+var voice_t: float = VOICE_DELAY  # No pending sample on open.
 var voice_played: Array = []                     # tests: the cues of the Voices sample
 var preview_state := 0                           # +0x12c
 var preview_song := -1                           # +0x130 (the song asked for / playing)
@@ -211,8 +211,6 @@ func set_volume(i: int, v: int) -> void:   # 0x823df8a0: the byte and the bus at
 			preview.volume_db = preview._level()
 	if i in [SoundVolume.Group.SFX, SoundVolume.Group.VOICE] and is_inside_tree():
 		SePlayer.apply_volume(i)
-	if i == SoundVolume.Group.VOICE and volume(i) > 0:
-		voice_t = 0.0   # the Voices sample 0.5 s after the last change
 	_redraw()
 
 func _redraw() -> void:
@@ -231,6 +229,9 @@ func step(dir: int, fresh := true) -> void:
 		if v == volume(i):
 			return
 		set_volume(i, v)
+		# Only a positive Voices step restarts the delay. Defaults preserves a pending sample.
+		if i == SoundVolume.Group.VOICE and v > 0:
+			voice_t = 0.0
 		markers[i][0 if dir < 0 else 1].pulse_t = MenuMarker.PULSE_TIME
 		MenuList.sfx(2)
 	elif i == 3:
@@ -245,7 +246,6 @@ func defaults() -> void:   # 0x823f28c8
 	save.block[SaveData.O_VOLUMES + 3] = 0
 	if usable:
 		validate(true)
-	voice_t = VOICE_DELAY   # INFERRED: Defaults is not a Voices step (0x823f0158 resets the timer on row 2 only)
 	_refresh_jukebox()
 
 func changed() -> bool:   # 0x823f2c08
