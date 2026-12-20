@@ -16,7 +16,7 @@ static func cue(stage_id: String, boss := false) -> String:
 
 # cue for a sound-manager slot sel (0x82599f08): -1 stage, 0 boss, 1 extra (stage record +0x78, 00_08 BGM_3_B3; "" -> the boss cue, AUDIO.md).
 # Stage start (0x82593438, MN-sound-settings-7): a non-zero Music Settings slot of the chapter replaces the record's cue (slot 0 stage, 1 boss,
-# 2 extra), then the extra falls back to the boss cue when empty. Each console reads its own save (INFERRED: no sync seen). A hash that is not
+# 2 extra), then the extra falls back to the boss cue when empty. Online, the host selects the chapter and each console reads its own music slots. A hash that is not
 # in the music list keeps the record's cue (INFERRED: the page's validation never leaves one).
 static func cue_slot(stage_id: String, sel: int) -> String:
 	var stage := record_cue(stage_id, 0)
