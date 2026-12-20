@@ -90,10 +90,10 @@ func _init() -> void:
 	th.check_eq("wrap on a fresh press", lob.popup_sel, 7)
 	th.check_eq("popup: legend hidden", lob.legend, [])
 	# MN-select-character-4: voice + sprites
-	th.check_eq("Soma voice", lob.select_voice(1, false), "VX_SOM_SELECT")
-	th.check_eq("Soma voice, RT held", lob.select_voice(1, true), "VXJ_SOM_SELECT")
-	th.check_eq("Maria voice", lob.select_voice(9, false), "VX_MAR_SELECT")
-	th.check_eq("Simon has no voice", lob.select_voice(10, false), "")
+	th.check_eq("Soma voice", SoloLobby.select_voice(1, false), "VX_SOM_SELECT")
+	th.check_eq("Soma voice, RT held", SoloLobby.select_voice(1, true), "VXJ_SOM_SELECT")
+	th.check_eq("Maria voice", SoloLobby.select_voice(9, false), "VX_MAR_SELECT")
+	th.check_eq("Simon has no voice", SoloLobby.select_voice(10, false), "")
 	th.check_near("Soma feet y", SoloLobby.swatch_feet_y(1), 414.67, 0.05)
 	th.check_near("Alucard feet y", SoloLobby.swatch_feet_y(2), 381.33, 0.05)
 	th.check_eq("8 swatches at scale 1.333", [lob.swatches.size(), lob.swatches[0].scale.x > 1.33 and lob.swatches[0].scale.x < 1.34], [8, true])
@@ -126,7 +126,13 @@ func _init() -> void:
 	lob.color_input("menu_ok")
 	th.check_eq("colour A: kind 8 + Japanese voice with RT", SePlayer.played, ["SE_SYS_OK2", "VXJ_SOM_SELECT"])
 	th.check_eq("chosen sprite set", lob.sel_sprite == lob.swatches[0], true)
-	lob.rt_test = -1
+	lob.rt_test = 0
+	var settings: SoundSettings = SoundSettings.create(SaveData.current())
+	root.add_child(settings)
+	settings.list.index = 2
+	settings.step(-1)
+	settings._process(0.55)
+	th.check_eq("voice preview keeps Japanese after RT release", settings.voice_played, ["VXJ_SOM_SELECT"])
 	SePlayer.played.clear()
 	lob._process(1.1)
 	th.check_eq("kind 6 after the 1.0 s wait", SePlayer.played.has("SE_SYS_PAGE"), true)
@@ -138,6 +144,10 @@ func _init() -> void:
 	lob.rt_test = 0
 	lob.color_input("menu_ok")
 	th.check_eq("colour A: English voice without RT", SePlayer.played, ["SE_SYS_OK2", "VX_SOM_SELECT"])
+	settings.step(1)
+	settings._process(0.55)
+	th.check_eq("confirming without RT restores English", settings.voice_played, ["VXJ_SOM_SELECT", "VX_SOM_SELECT"])
+	settings.queue_free()
 	lob.popup_wait = -1.0
 	SePlayer.played.clear()
 	lob.color_input("menu_cancel")
@@ -176,4 +186,7 @@ func _init() -> void:
 	lob.smk_up.pulse_t = 0.0; lob.smk_down.pulse_t = 0.0
 	lob._on_button("menu_lt")
 	th.check_eq("LT pulses the up marker", [lob.smk_up.pulse_t > 0.0, lob.smk_down.pulse_t > 0.0], [true, false])
+	# Let the deferred book transition enter the tree before the test quits.
+	lob.queue_free()
+	await process_frame
 	th.finish()

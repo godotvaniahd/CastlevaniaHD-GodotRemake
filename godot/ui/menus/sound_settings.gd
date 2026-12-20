@@ -482,11 +482,10 @@ func _process(dt: float) -> void:
 		if voice_t >= VOICE_DELAY:
 			_play_voice()
 
-func _play_voice() -> void:   # 0x823dc320(S+0xfc1); English (the Japanese switch [0x8291cb84] is not mapped here: INFERRED English)
-	var code := str(SoloLobby.SEL_DATA.get(SaveData.sel_char, {}).get("voice", ""))
-	if code == "":
+func _play_voice() -> void:
+	var cue: String = SoloLobby.select_voice(SaveData.sel_char, SoloLobby.japanese_select_voice)
+	if cue.is_empty():
 		return
-	var cue := "VX_" + code + "_SELECT"
 	voice_played.append(cue)
 	SePlayer.play_cue(cue)
 

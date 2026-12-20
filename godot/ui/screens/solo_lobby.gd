@@ -632,10 +632,13 @@ func rt_held() -> bool:
 		return rt_test == 1
 	return Input.get_joy_axis(0, JOY_AXIS_TRIGGER_RIGHT) > 0.5 or (InputMap.has_action("menu_rt") and Input.is_action_pressed("menu_rt"))
 
-# select voice cue of a character (exe 0x823dc320): English VX_<code>_SELECT, VXJ_ with RT held ("" for ids >= 10)
-func select_voice(char_id: int, rt: bool) -> String:
+## The English build latches RT on colour confirmation. Sound Settings reads the same session choice.
+static var japanese_select_voice: bool = false
+
+## Selection and the Voices preview share one cue table. Characters without a select line stay silent.
+static func select_voice(char_id: int, japanese: bool) -> String:
 	var code := str(SEL_DATA.get(char_id, {}).get("voice", ""))
-	return "" if code == "" else ("VXJ_" if rt else "VX_") + code + "_SELECT"
+	return "" if code == "" else ("VXJ_" if japanese else "VX_") + code + "_SELECT"
 
 func color_input(action: String, fresh := true) -> void:
 	if popup_wait > 0.0:
@@ -651,7 +654,8 @@ func color_input(action: String, fresh := true) -> void:
 			_place_frame()
 		"menu_ok":
 			MenuList.sfx(SE_COLOUR_OK)   # kind 8 + the select voice
-			SePlayer.play_cue(select_voice(color_char, rt_held()))
+			japanese_select_voice = rt_held()
+			SePlayer.play_cue(select_voice(color_char, japanese_select_voice))
 			popup_wait = COLOR_WAIT
 			if popup_sel < swatches.size():   # the chosen sprite plays the record anim +0x292 once, the others keep +0x290
 				sel_sprite = swatches[popup_sel]
