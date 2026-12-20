@@ -19,18 +19,18 @@ func _init() -> void:
 	var bad := GimmickWarpMirror.add_to(so, {"x": 100, "y": 100, "params": [200, 100, 5]})
 	th.check("type p2 >= 3 becomes 0", bad.type == 0)
 	bad.queue_free()
-	# three layers per mirror: texture 00 = mask node (clip_children) holding the reflection, 01 and 02 above
+	# The silhouette clips the reflected layers below the sheen and frame.
 	var zs := []
 	for c in m.get_children():
 		if c is Sprite2D:
 			zs.append(c.z_index)
 	th.check("3 textures per mirror in layer 2: _02 mask < _01 < _00", m.masks.size() == 2 and m.masks[0].clip_children == CanvasItem.CLIP_CHILDREN_ONLY and m.masks[0].texture.resource_path.ends_with("wmirror00_02.png") and zs.size() == 6 and zs.count(DrawOrder.BG_OBJECT) == 2 and zs.count(DrawOrder.BG_OBJECT + 1) == 2 and zs.count(DrawOrder.BG_OBJECT + 2) == 2, str(zs))
-	var add_ok := m.sheens.size() == 2 and m.frames_.size() == 2 and m.masks[0].material == null
+	var add_ok := m.sheens.size() == 2 and m.frames_.size() == 2 and m.masks[0].material is ShaderMaterial
 	for sh in m.sheens:
 		add_ok = add_ok and sh.material is CanvasItemMaterial and (sh.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD and sh.texture.resource_path.ends_with("wmirror00_01.png") and not sh.region_enabled and sh.scale == Vector2.ONE
 	for fr in m.frames_:
 		add_ok = add_ok and fr.material == null and fr.texture.resource_path.ends_with("wmirror00_00.png") and fr.scale == Vector2.ONE
-	th.check("fix 6: pass 2 (_01 sheen) additive, passes 1 (mask) and 3 (frame) normal alpha, textures 1:1 in pixels", add_ok)
+	th.check("fix 6: pass 1 binary mask, pass 2 additive sheen, pass 3 normal frame, textures 1:1 in pixels", add_ok)
 	var bx := m.box(0)
 	th.check("fix 7: rect x - 51 .. x + 51, y - 95 .. y - 8; sprites lifted 8 px", bx == Rect2(2880 - 51, 2116 - 95, 102, 87) and m.frames_[0].position.y == 2116.0 - 95.0, str(bx))
 	m.use_pressed = func() -> bool: return press
@@ -44,6 +44,11 @@ func _init() -> void:
 	th.check("reflection picks mirror 0, no overlap with mirror 1", m.refl_mirror == 0, str(m.refl_mirror))
 	th.check("reflection positions: (player + (4, -4)) and the paired offset", m.reflection_pos(0, p) == p.position + Vector2(4, -4) and m.reflection_pos(1, p) == Vector2(2712, 2116) + (p.position - Vector2(2880, 2116)) + Vector2(4, -4))
 	th.check("type 1 weights stay 0 / 1: only the paired mirror shows it", not m.refl[0].visible and m.refl[1].visible and absf(m.refl[1].modulate.a - 1.0) < 0.001)
+	var reflected: Sprite2D = m.refl[1]
+	th.check("mask keeps the reflection in world space at player scale",
+		not reflected.top_level and reflected.get_parent() == m.masks[1]
+		and reflected.global_position.is_equal_approx(m.reflection_pos(1, p) + p.spr.position)
+		and reflected.global_scale.is_equal_approx(p.spr.scale))
 	m.type = 0
 	m.update_reflection()
 	th.check("type 0: own mirror 1, paired 0", m.weights == [1.0, 0.0] and m.refl[0].visible and not m.refl[1].visible)
@@ -121,6 +126,9 @@ func _init() -> void:
 	m.bg_tex = ImageTexture.create_from_image(Image.create(64, 64, false, Image.FORMAT_RGBA8))
 	m.update_sheen()
 	var bp0: Sprite2D = m.bgpics[0]
+	th.check("mask keeps background coordinates and pixel scale",
+		not bp0.top_level and bp0.global_position.is_equal_approx(m.box(0).position)
+		and bp0.global_scale.is_equal_approx(Vector2.ONE))
 	var x1 := 2880.0 - 51.0
 	th.check("fix 8: sheen offset = clamp((x - view x) x 0.05, +-50)", is_equal_approx(m.sheen_offset(0, 2880.0 - 400.0), 20.0) and m.sheen_offset(0, 2880.0 + 5000.0) == -50.0 and m.sheen_offset(0, 0.0) == 50.0)
 	th.check("fix 8: bg picture region = (rect x1 - off, rect y1, 102, 87) in the mask node", bp0.texture == m.bg_tex and bp0.region_rect.size == Vector2(102, 87) and is_equal_approx(bp0.region_rect.position.y, 2116.0 - 95.0) and absf(bp0.region_rect.position.x - (x1 - m.sheen_offset(0, bp0.region_rect.position.x * 0.0 + m._cam().get_screen_center_position().x if m._cam() != null else 2880.0))) < 0.01, str(bp0.region_rect))

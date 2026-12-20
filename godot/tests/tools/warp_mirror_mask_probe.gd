@@ -49,4 +49,12 @@ func _run() -> void:
 			if pixel.is_equal_approx(expected):
 				matches += 1
 	print("Mirror pixels matching dchd_mask: %d/6" % matches)
-	quit()
+	# A barely nonzero mask must preserve the reflection's own cross-fade.
+	mask.fill(Color(1, 1, 1, 1.0 / 255.0))
+	mirror.masks[0].texture = ImageTexture.create_from_image(mask)
+	mirror.refl[0].modulate.a = 0.5
+	await RenderingServer.frame_post_draw
+	var mixed: Color = view.get_texture().get_image().get_pixel(51, 65)
+	var fade_ok: bool = absf(mixed.r - 0.5) <= 0.01 and absf(mixed.g - 0.5) <= 0.01 and mixed.b == 0.0
+	print("Half-weight reflection at mask alpha 1/255: ", mixed)
+	quit(0 if matches == 6 and fade_ok else 1)

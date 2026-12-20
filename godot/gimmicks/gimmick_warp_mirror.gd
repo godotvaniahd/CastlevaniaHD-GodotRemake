@@ -63,6 +63,8 @@ static func add_to(so: Node, o: Dictionary) -> GimmickWarpMirror:
 # Three stacked layers per mirror in layer 2 (pass order _02 mask < reflection < _01 sheen < _00 frame): the _02 node is the mask (clip_children) of the reflection.
 func build() -> void:
 	var z0 := DrawOrder.layer_depth(2, 20458.752)   # layer 2, depth base [0x82923940] = 20458.752 (batch 1 emulation, read 2026-11-16; passes 20524.287 / 20543.949 / 20563.609 / 20583.270)
+	var gate := ShaderMaterial.new()
+	gate.shader = preload("res://gimmicks/warp_mirror_mask.gdshader")
 	var tex: Array = []   # by file number 00, 01, 02
 	for n in 3:
 		var path := DIR + "wmirror00_%02d.png" % n
@@ -75,21 +77,22 @@ func build() -> void:
 		mask.scale = Vector2(W / 104.0, H / 88.0)
 		mask.z_index = z0
 		mask.z_as_relative = false
-		mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY   # dchd_mask: the white _02 silhouette is the mask of the reflection (not drawn itself: INFERRED from the shader name)
+		mask.clip_children = CanvasItem.CLIP_CHILDREN_ONLY
+		mask.material = gate
 		add_child(mask)
 		masks.append(mask)
 		var bp := Sprite2D.new()   # pass 1 colour: the stage _bg picture, region = the mirror rect shifted by the sheen offset (warpMirror.md fix 8)
 		bp.centered = false
-		bp.top_level = true
-		bp.position = pos - Vector2(floorf(W * 0.5), H + LIFT)
+		# Top-level sprites bypass the clip. Cancel the silhouette stretch on the two child layers.
+		bp.scale = Vector2.ONE / mask.scale
 		bp.region_enabled = true
-		bp.region_rect = Rect2(bp.position, Vector2(W, H))
+		bp.region_rect = Rect2(mask.position, Vector2(W, H))
 		mask.add_child(bp)
 		bgpics.append(bp)
 		var r := Sprite2D.new()
 		r.centered = false
 		r.visible = false
-		r.top_level = true   # world coordinates inside the mask node
+		r.scale = bp.scale
 		mask.add_child(r)
 		refl.append(r)
 		for k in [1, 2]:   # pass 2 = _01 (sheen), pass 3 = _00 (frame)
@@ -181,7 +184,7 @@ func _show_reflection(p: Node2D) -> void:
 		r.texture = tex
 		r.offset = s.offset
 		r.flip_h = s.flip_h
-		r.scale = s.scale
+		r.scale = s.scale / masks[i].scale
 		r.material = s.material   # the player's palette word +0x1a2
 		r.modulate.a = weights[i]   # alpha byte = weight x 255
 		r.global_position = reflection_pos(i, p) + (s as Node2D).position
