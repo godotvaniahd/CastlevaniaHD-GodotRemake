@@ -169,10 +169,27 @@ static func _fade_out(e: Dictionary, sec: float) -> void:
 
 static func _track(n: Node, cue_name: String, c: Dictionary, db: float, fade_in: float) -> void:
 	_seq += 1
-	_active.append({"node": n, "cue": cue_name, "cat": int(c.get("cat", -1)), "pri": int(c.get("pri", 0)), "seq": _seq})
+	var group: int = SoundVolume.Group.VOICE if c.get("voice", false) else SoundVolume.Group.SFX
+	var entry: Dictionary = {"node": n, "cue": cue_name, "cat": int(c.get("cat", -1)), "pri": int(c.get("pri", 0)), "seq": _seq,
+		"group": group, "base_db": db - SoundVolume.offset_db(group), "progress": 1.0}
+	_active.append(entry)
 	if fade_in > 0.0:
-		n.volume_db = -80.0
-		n.create_tween().tween_property(n, "volume_db", db, fade_in)
+		_set_fade_progress(0.0, entry)
+		n.create_tween().tween_method(_set_fade_progress.bind(entry), 0.0, 1.0, fade_in)
+
+## Keep the authored and distance gains while the slider changes the fade target.
+static func _set_fade_progress(progress: float, entry: Dictionary) -> void:
+	if not _live(entry):
+		return
+	entry.progress = progress
+	var target: float = entry.base_db + SoundVolume.offset_db(entry.group)
+	entry.node.volume_db = lerpf(SoundVolume.SILENT_DB, target, progress)
+
+## Apply a category change to running one-shots and loops without restarting them.
+static func apply_volume(group: int) -> void:
+	for entry: Dictionary in _active:
+		if entry.group == group:
+			_set_fade_progress(entry.progress, entry)
 
 ## live instances of a cue (tests)
 static func active_count(cue_name: String) -> int:

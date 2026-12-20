@@ -209,6 +209,8 @@ func set_volume(i: int, v: int) -> void:   # 0x823df8a0: the byte and the bus at
 		SoundVolume.apply(get_tree())
 		if preview != null and preview.playing and preview_state == 2:
 			preview.volume_db = preview._level()
+	if i in [SoundVolume.Group.SFX, SoundVolume.Group.VOICE] and is_inside_tree():
+		SePlayer.apply_volume(i)
 	if i == SoundVolume.Group.VOICE and volume(i) > 0:
 		voice_t = 0.0   # the Voices sample 0.5 s after the last change
 	_redraw()

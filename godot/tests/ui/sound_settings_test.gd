@@ -18,6 +18,7 @@ func _init() -> void:
 	var y6 := s.list.position.y + s.list.row_y(6) + s.list.row_h * 0.5 + 0.35 * 32
 	th.check_eq("row bottoms 507 / 1014 x 2/3", [snappedf(y4, 0.01), snappedf(y6, 0.01)], [338.0, 676.0])
 	th.check_eq("static widgets from the exe table `sound_settings`: 43, title (816, 208), volume value x 1120 right-aligned, Play All value centred at (912, 468), list text x 528 x 2/3", [s.table.count(), s.table.at(1).x, s.table.at(1).y, s.table.at(16).x, s.table.at(16).align, s.table.at(19).x, s.table.at(19).y, snappedf(s.list.position.x + s.list.text_x, 0.01)], [43, 816.0, 208.0, 1120.0, 2.0, 912.0, 468.0, 352.0])
+	_check_live_levels(s)
 	s.list.index = 0
 	s.step(-1)
 	th.check_eq("left: Music 99, the bus follows (-0.087 dB)", [s.volume(0), roundi(SoundVolume.offset_db(0) * 1000.0)], [99, -87])
@@ -204,3 +205,27 @@ func _check_slider_span(at: Vector2, width: float, span: float) -> void:
 		th.check("fill at %s rate %s" % [at, rate], Rect2(rect.position * 1.5, rect.size * 1.5).is_equal_approx(expected))
 		var head := Gauge.head_origin(at, width, rate) * 1.5
 		th.check("head at %s rate %s" % [at, rate], head.is_equal_approx(Vector2(at.x + span * rate, int(at.y + 1))))
+
+func _check_live_levels(s: SoundSettings) -> void:
+	var effect := AudioStreamPlayer2D.new()
+	var voice := AudioStreamPlayer.new()
+	root.add_child(effect)
+	root.add_child(voice)
+	effect.volume_db = -12.0
+	voice.volume_db = -3.0
+	SePlayer._track(effect, "test_effect", {}, -12.0, 0.0)
+	SePlayer._track(voice, "test_voice", {"voice": true}, -3.0, 0.0)
+	s.set_volume(1, 50)
+	th.check_eq("live SFX keeps distance gain and leaves voice alone", [roundi(effect.volume_db * 100), voice.volume_db], [-1802, -3.0])
+	s.set_volume(2, 0)
+	th.check_eq("live voice mutes independently", [roundi(effect.volume_db * 100), voice.volume_db], [-1802, -83.0])
+	s.defaults()
+	th.check_eq("defaults restore both active levels", [effect.volume_db, voice.volume_db], [-12.0, -3.0])
+	SePlayer._set_fade_progress(0.5, SePlayer._active.back())
+	s.set_volume(2, 50)
+	th.check_eq("mid-fade slider keeps progress", roundi(voice.volume_db * 100), -4451)
+	SePlayer._set_fade_progress(1.0, SePlayer._active.back())
+	th.check_eq("fade ends at updated voice level", roundi(voice.volume_db * 100), -902)
+	s.defaults()
+	effect.queue_free()
+	voice.queue_free()
