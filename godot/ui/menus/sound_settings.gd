@@ -170,6 +170,7 @@ func _ready() -> void:
 	add_child(preview)
 	_refresh_jukebox()
 	list.confirmed.connect(_on_confirm)
+	list.moved.connect(_clear_defaults_check)
 	back.connect(func(): _leave())
 
 func _picture(frame: int, at: Vector2) -> void:   # at + the frame's OPD origin (as Window Settings), own size x 2/3
@@ -300,8 +301,8 @@ func song_text(i: int) -> String:
 # ---- modes 1 / 2 (MN-sound-settings-3)
 func enter_slots() -> void:   # A on row 4: SE kind 4 (played by the list), pen check, mode 1
 	mode = 1
+	list.inactive_check = true
 	list.set_active(false)
-	MenuList.pen_check(list.pen)
 	_refresh_jukebox()
 
 func slot_move(d: int, fresh := true, jump := false) -> void:
@@ -359,7 +360,6 @@ func enter_songs() -> void:   # A in mode 1: the song cursor from the last visit
 	mode = 2
 	song_top = clampi(song_cur - 6, 0, maxi(MusicList.count() - SONG_VISIBLE, 0))
 	MenuList.sfx(MenuList.SE_OK)
-	MenuList.pen_check(slot_pen)
 	_refresh_jukebox()
 
 func choose_song() -> void:   # A in mode 2: the song's hash into the slot, SE kind 4, preview stopped, mode 1
@@ -376,6 +376,7 @@ func back_mode() -> void:   # B in modes 1 / 2: SE kind 0, preview stopped, one 
 	stop_preview()
 	mode -= 1
 	if mode == 0:
+		list.inactive_check = false
 		list.set_active(true)
 	_refresh_jukebox()
 
@@ -507,6 +508,10 @@ func _update_legend() -> void:
 func _refresh_jukebox() -> void:
 	if slot_pen != null:
 		slot_pen.visible = mode >= 1 and not slots.is_empty()
+		# The parent stays checked until the player returns to its list.
+		var animation: StringName = &"a001" if mode == 2 else &"a000"
+		if slot_pen.animation != animation:
+			slot_pen.play(animation)
 		slot_pen.position = (w1080(SLOT_W + slot_cur - slot_top) - SLOT_PEN) * K
 	if song_pen != null:
 		song_pen.visible = mode == 2
@@ -523,10 +528,20 @@ func _refresh_jukebox() -> void:
 	_update_legend()
 	_redraw()
 
+## Moving to another row ends the Defaults check before the next selection.
+func _clear_defaults_check(_index: int) -> void:
+	if list.pen_hold > 0.0:
+		list.pen_hold = 0.0
+		list.pen.play("a000")
+
 func _on_confirm(i: int) -> void:
 	match ROWS[i].id:
 		"jukebox": enter_slots()
-		"defaults": defaults()
+		"defaults":
+			defaults()
+			if list.pen:
+				list.pen.stop()
+				list.pen_check_hold(list._check_time() + 2.0)
 		"done": _leave()
 
 var _leaving := false

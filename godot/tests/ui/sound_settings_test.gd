@@ -36,9 +36,18 @@ func _init() -> void:
 	th.check_eq("Play All SFX flips on", s.play_all(), true)
 	s.list.index = 2
 	s.step(-1)
-	s.defaults()
+	s.list.index = 5
+	s.list.confirm()
 	th.check_eq("Defaults: 100s, Play All SFX off", [s.volume(2), s.play_all()], [100, false])
 	th.check_eq("nothing changed after Defaults", s.changed(), false)
+	th.check_eq("Defaults checks immediately", s.list.pen.animation, &"a001")
+	s.list._process(s.list._check_time() + 1.99)
+	th.check_eq("Defaults holds the completed check", s.list.pen.animation, &"a001")
+	s.list._process(0.02)
+	th.check_eq("Defaults check expires", s.list.pen.animation, &"a000")
+	s.list.confirm()
+	s.list.move(-1)
+	th.check_eq("moving clears the Defaults check", [s.list.pen.animation, s.list.pen_hold], [&"a000", 0.0])
 	s.list.index = 1
 	s.step(-1)
 	var got := []
@@ -76,6 +85,7 @@ func _jukebox() -> void:
 	_check_highlights(s, [])
 	s.enter_slots()
 	th.check_eq("A on Music Settings: mode 1", [s.mode, s.list.active], [1, false])
+	_check_pens(s, true, false)
 	s.handle_jukebox("menu_up", false)
 	th.check_eq("held up at the top does not wrap", s.slot_cur, 0)
 	s.handle_jukebox("menu_up", true)
@@ -88,6 +98,7 @@ func _jukebox() -> void:
 	s.handle_jukebox("menu_ok", true)
 	th.check_eq("A: mode 2, song top = clamp(cursor - 6)", [s.mode, s.song_top], [2, 14 if MusicList.count() >= 26 else maxi(MusicList.count() - 12, 0)])
 	_check_highlights(s, [26, 39])
+	_check_pens(s, true, true)
 	s.song_cur = 5
 	s.press_x()
 	th.check_eq("X: menu music fades (state 5)", [s.preview_state, s.preview_song], [5, 5])
@@ -109,12 +120,17 @@ func _jukebox() -> void:
 	th.check_eq("the new song plays", [s.preview_state, s.preview.cue_name], [2, "BGM_2_2"])
 	th.check_eq("switched preview starts at its own cue level", is_equal_approx(s.preview.volume_db, s.preview._level()), true)
 	s.choose_song()
+	_check_pens(s, true, false)
 	th.check_eq("A: the hash goes into the slot, preview stops, mode 1", [MusicList.cue_of(sv.bgm_slot(1, 1)), s.preview_state, s.mode], ["BGM_2_2", 3, 1])
 	s.preview_tick(0.5)
 	s.preview_tick(0.016)
 	th.check_eq("menu music back: state 0", s.preview_state, 0)
 	th.check_eq("a slot change counts as changed", s.changed(), true)
+	s.enter_songs()
 	s.handle_jukebox("menu_cancel", true)
+	_check_pens(s, true, false)
+	s.handle_jukebox("menu_cancel", true)
+	_check_pens(s, false, false)
 	th.check_eq("B in mode 1: mode 0, list active", [s.mode, s.list.active], [0, true])
 	s.defaults()
 	th.check_eq("Defaults resets the slots to the chapters' own cues", [MusicList.cue_of(sv.bgm_slot(1, 0)), MusicList.cue_of(sv.bgm_slot(1, 1))], ["BGM_1_1", "BGM_1_B1"])
@@ -255,3 +271,13 @@ func _check_highlights(s: SoundSettings, expected: Array) -> void:
 	if 26 in expected:
 		var at: Vector2 = original.pos(23 + s.slot_cur - s.slot_top) - Vector2.ONE * MenuWidgetTable.K
 		th.check_eq("highlight follows the assigned song", recorder.highlights.get(26), [s.slot_song_text(s.slot_cur), at])
+
+func _check_pens(s: SoundSettings, row_checked: bool, slot_checked: bool) -> void:
+	for pen: AnimatedSprite2D in [s.list.pen, s.slot_pen]:
+		if pen.animation == &"a001":
+			pen.animation_finished.emit()
+	th.check_eq("row pen after check animation in mode %d" % s.mode,
+		[s.list.pen.visible, s.list.pen.animation], [true, &"a001" if row_checked else &"a000"])
+	th.check_eq("slot pen after check animation in mode %d" % s.mode,
+		[s.slot_pen.visible, s.slot_pen.animation], [row_checked, &"a001" if slot_checked else &"a000"])
+	th.check_eq("song pen in mode %d" % s.mode, s.song_pen.visible, slot_checked)
