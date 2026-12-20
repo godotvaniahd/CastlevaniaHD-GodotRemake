@@ -30,7 +30,7 @@ func _run() -> void:
 	th.check("fronts: ring 32 c1 = 0, c3 = 255; c0 = 255 everywhere", m.ring_c[32][1] == 0.0 and m.ring_c[32][3] == 255.0 and m.ring_c[0][0] == 255.0 and m.ring_c[32][0] == 255.0)
 	th.check("fronts: the pole band (ring 0) keeps c1 = c2 = 255, c3 = 0", m.ring_c[0][1] == 255.0 and m.ring_c[0][2] == 255.0 and m.ring_c[0][3] == 0.0)
 	th.check("dome UV: u = (j mod 4) / 4 + clock, v = (k mod 8) / 8 + clock", m.dome_uv(5, 9, 0.1, 0.2).is_equal_approx(Vector2(0.35, 0.325)))
-	th.check("dchd_dm: rgb = tex.rgb x (1 - G) x vertex rgb, a = vertex alpha", DraculaMegiddo.DM_SHADER.contains("(1.0 - COLOR.g) * COLOR.rgb") and DraculaMegiddo.DM_SHADER.contains("COLOR.a"))
+	th.check("dchd_dm: rgb = tex.rgb x (1 - G) x vertex rgb, a = vertex alpha", DraculaMegiddo.DM_SHADER.contains("tint = COLOR;") and DraculaMegiddo.DM_SHADER.contains("vec4(t * (1.0 - tint.g) * tint.rgb, tint.a)"))
 	var lim_ok := true
 	for j in 33:
 		for c in 4:

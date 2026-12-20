@@ -184,9 +184,13 @@ var _dome_mat: ShaderMaterial = null
 const DM_SHADER := """
 shader_type canvas_item;
 // dchd_dm (decoded, DRA3.md RE pass 5): rgb = tex.rgb x (1 - G) x vertex rgb, a = vertex alpha (the texture alpha is not used)
+varying vec4 tint;
+void vertex() {
+	tint = COLOR;
+}
 void fragment() {
 	vec3 t = texture(TEXTURE, UV).rgb;
-	COLOR = vec4(t * (1.0 - COLOR.g) * COLOR.rgb, COLOR.a);
+	COLOR = vec4(t * (1.0 - tint.g) * tint.rgb, tint.a);
 }
 """
 
