@@ -13,13 +13,18 @@ const SHADER := """shader_type canvas_item;
 uniform sampler2D nrm : filter_linear, repeat_enable;
 uniform vec3 light_dir = vec3(0.0, 0.0, 1.0);
 uniform float scroll = 0.0;
+// Fragment COLOR already includes an unscrolled texture sample.
+varying vec4 vertex_tint;
+void vertex() {
+	vertex_tint = COLOR;
+}
 void fragment() {
 	vec2 uv = UV - vec2(scroll, 0.0);   // u = 1 - row / R - scroll: the scroll is applied here so the mesh's UVs stay fixed
 	vec4 c = texture(TEXTURE, uv);
 	vec3 n = texture(nrm, uv).xyz * 2.0 - 1.0;
 	vec3 l = normalize(light_dir);
 	float f = dot(l, n) / l.z;
-	COLOR = clamp(vec4(c.rgb * f, c.a) * COLOR, 0.0, 1.0);
+	COLOR = clamp(vec4(c.rgb * f, c.a) * vertex_tint, 0.0, 1.0);
 }
 """
 

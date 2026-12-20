@@ -35,12 +35,17 @@ const DENT_PLAYER := 0.125       # 0x821dc450: dent depth = w x 0.125 (neighbour
 const NORMAL_SHADER := """shader_type canvas_item;
 uniform sampler2D nrm : filter_linear, repeat_enable;
 uniform vec3 light_dir = vec3(0.0, 0.0, 1.0);
+// Fragment COLOR already includes an unscrolled texture sample.
+varying vec4 vertex_tint;
+void vertex() {
+	vertex_tint = COLOR;
+}
 void fragment() {
 	vec4 c = texture(TEXTURE, UV);
 	vec3 n = texture(nrm, UV).xyz * 2.0 - 1.0;
 	vec3 l = normalize(light_dir);
 	float f = dot(l, n) / l.z;
-	COLOR = clamp(vec4(c.rgb * f, c.a) * COLOR, 0.0, 1.0);
+	COLOR = clamp(vec4(c.rgb * f, c.a) * vertex_tint, 0.0, 1.0);
 }
 """
 
