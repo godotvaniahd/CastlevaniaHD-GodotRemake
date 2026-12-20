@@ -20,7 +20,7 @@ func _init() -> void:
 	th.check_near("tracking", l.tracking, -2.88, 0.05)
 	th.check_near("red copy offset x", l.red_offset.x, -0.67, 0.01)
 	th.check_near("red copy offset y", l.red_offset.y, -0.67, 0.01)
-	th.check_near("hint bottom", mm.hint_label.position.y + mm.hint_label.size.y, 58.0, 0.05)
+	th.check_near("hint baseline", mm.hint_label.position.y + mm.hint_label.pivot_offset.y, 58.0, 0.05)
 	th.check_near("hint centre x", mm.hint_label.position.x + mm.hint_label.size.x * 0.5, 640.0, 0.05)
 	th.check_eq("hint px 38 scaled 0.8333 x 0.9333 (31.67 x 35.47)", [mm.hint_label.get_theme_font_size("font_size"), mm.hint_label.scale], [38, MenuFrame.HINT_SCALE])
 	th.check_near("legend x", mm.legend[0][2].x + 24.0, 885.33, 0.05)

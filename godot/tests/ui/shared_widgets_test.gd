@@ -44,10 +44,10 @@ func _hint() -> void:
 	f.layout_hint()
 	_eq("hint white, black 1 px outline", [h.get_theme_color("font_color"), h.get_theme_color("font_outline_color"), h.get_theme_constant("outline_size")], [Color.WHITE, Color.BLACK, 1])
 	_eq("hint scale 0.8333 x 0.9333 of 38 px", [h.get_theme_font_size("font_size"), h.scale], [38, Vector2(0.8333, 0.9333)])
-	_eq("1 line: centre 640, text bottom 58", [h.position.x + h.size.x * 0.5, h.position.y + h.size.y], [640.0, 58.0])
+	_eq("1 line: centre 640, last baseline 58", [h.position.x + h.size.x * 0.5, (h.get_transform() * Vector2(0, h.size.y - 4.0)).y], [640.0, 58.0])
 	h.text = "Line one\nLine two"
 	f.layout_hint()
-	_eq("2 lines: bottom 68", h.position.y + h.size.y, 68.0)
+	_eq("2 lines: last baseline 68", (h.get_transform() * Vector2(0, h.size.y - 4.0)).y, 68.0)
 	f.queue_free()
 	await process_frame
 

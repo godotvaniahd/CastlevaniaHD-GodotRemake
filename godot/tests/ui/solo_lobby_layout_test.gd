@@ -23,7 +23,7 @@ func _init() -> void:
 	th.check_eq("red copy", l.red_offset, Vector2(-0.67, -0.67))
 	th.check_near("pen nib x", l.position.x + l.pen_x, 829.33, 0.05)
 	th.check_near("pen nib y = bottom - 11.33", l.position.y + l.row_h * 0.5 + l.pen_dy, want[0] - 11.33, 0.05)
-	th.check_near("hint bottom", lob.hint_label.position.y + lob.hint_label.size.y, 58.0, 0.05)
+	th.check_near("hint baseline", lob.hint_label.position.y + lob.hint_label.pivot_offset.y, 58.0, 0.05)
 	var it: Array = lob.lobby_left_items()
 	th.check_near("Single Player centre bottom", it[0].y, 162.67, 0.05)
 	th.check_near("Single Player px", it[0].scale.x * 38.0, 50.67, 0.05)

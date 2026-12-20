@@ -31,7 +31,7 @@ func _init() -> void:
 	th.check_near("scrollbar x", l.position.x + l.size.x - 18.0, 695.33, 0.05)
 	th.check_near("scrollbar y", l.position.y + l.bone_y, 288.0, 0.05)
 	th.check_near("scrollbar length", l.bone_len, 320.0, 0.05)
-	th.check_near("hint bottom", lob.hint_label.position.y + lob.hint_label.size.y, 58.0, 0.05)
+	th.check_near("hint baseline", lob.hint_label.position.y + lob.hint_label.pivot_offset.y, 58.0, 0.05)
 	th.check_eq("legend: OK / Back only", [lob.legend.size(), lob.legend[0][1], lob.legend[1][1]], [2, "OK", "Back"])
 	th.check_near("legend OK text x", lob.legend[0][2].x + 24.0, 436.0, 0.05)
 	th.check_near("legend Back text x", lob.legend[1][2].x + 24.0, 596.0, 0.05)

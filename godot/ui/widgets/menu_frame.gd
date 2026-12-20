@@ -19,9 +19,9 @@ var root := Control.new()
 var list := MenuList.new()
 var hint_label := Label.new()
 # Frame hint style (0x823dc740 / 0x823dc8b8, docs/menus/shared-widgets.md section 2): white, 1 px black outline, mlscv 38 px scaled 0.8333 x 0.9333 (31.67 x 35.47),
-# centred on x 640, text bottom y 58 (one line) or 68 (more lines, pitch 37.33 = 40 x 0.9333 INFERRED), applied to every page.
-const HINT_SCALE := Vector2(0.8333, 0.9333)
-const HINT_BOTTOM := [58.0, 68.0]
+# Every page centres the hint at x 640 and anchors its last baseline at y 58 or 68.
+const HINT_SCALE := Vector2(1.25, 1.4) / 1.5
+const HINT_BASELINE := [58.0, 68.0]
 const HINT_PITCH := 40.0   # unscaled line pitch (37.33 px on screen)
 # Book background fade (0x82417bb0 from the book draw 0x82417850; book state +0x394, CONFIRMED 2026-11-28 from the update 0x824172f8: 3 closed, 4 opening,
 # 5 open, 6 closing): wallTest2 alpha = 255 x clamp(4 tau, 0, 1), tau = time since the open (4), 0.25 (5), 0.25 - time since the close (6): a 0.25 s fade
@@ -346,17 +346,17 @@ func wall_fade(opening: bool) -> void:
 	_wall_tween = create_tween()
 	_wall_tween.tween_property(wall, "modulate:a", 1.0 if opening else 0.0, WALL_FADE)
 
-# place the hint for its current text: bottom y 58 / 68, centred on x 640 (the label scales about its bottom centre)
+## Keep the last baseline fixed as the label scales. The font has four pixels below it.
 func layout_hint() -> void:
 	_hint_seen = hint_label.text
-	var lines := hint_label.text.count("
-") + 1
+	var lines := hint_label.text.count("\n") + 1
 	var h := 48.0 + HINT_PITCH * (lines - 1)
 	var f: Font = hint_label.get_theme_font("font")
 	hint_label.add_theme_constant_override("line_spacing", int(round(HINT_PITCH - f.get_height(38))))
 	hint_label.size = Vector2(1280, h)
-	hint_label.pivot_offset = Vector2(640, h)
-	hint_label.position = Vector2(0, HINT_BOTTOM[1 if lines > 1 else 0] - h)
+	var baseline := h - f.get_descent(38)
+	hint_label.pivot_offset = Vector2(640, baseline)
+	hint_label.position = Vector2(0, HINT_BASELINE[1 if lines > 1 else 0] - baseline)
 
 func _on_moved(i: int) -> void:
 	hint_label.text = str(list.rows[i].get("hint", "")) if i < list.rows.size() else ""
