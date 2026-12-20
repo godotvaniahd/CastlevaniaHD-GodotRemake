@@ -305,6 +305,10 @@ async function dlcItems() {
   const dec = path.join(WORK, 'dlc_decoded');
   fs.rmSync(dec, { recursive: true, force: true });
   node('decode_dlc_tables.mjs', root, dec);
+  for (const dir of ['assets/json', 'godot/assets/json']) {
+    fs.mkdirSync(P(dir), { recursive: true });
+    fs.copyFileSync(path.join(dec, 'bgm_dlc.json'), P(dir, 'bgm_dlc.json'));
+  }
   for (const t of DLC_ITEM_TABLES) {
     const files = fs.readdirSync(dec).filter((f) => f.startsWith(t + '_dlc') && f.endsWith('.json')).sort();   // package number order
     const records = [];

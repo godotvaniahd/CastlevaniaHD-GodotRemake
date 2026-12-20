@@ -1,6 +1,6 @@
 # Music Settings song list (exe 0x82599a20, sound manager [0x8291d9d0] +0xc; docs/menus/sound-settings.md MN-sound-settings-6, CONFIRMED unless tagged):
 # the 17 base cues in table order 0x82103e88 (display text 12/n), then the songs of each DLC package with music (data/sound/bgmNN_def.dat,
-# rebuilt into res://assets/json/bgm_dlc.json by tools/decode_dlc_tables.mjs; package order by NN INFERRED). Each entry's id = the FNV-1 32 hash
+# rebuilt into res://assets/json/bgm_dlc.json by tools/decode_dlc_tables.mjs; two-digit package order confirmed on PS3, Xbox follows mount order). Each entry's id = the FNV-1 32 hash
 # of its cue name (0x825bff28); the save's Music Settings slots hold that hash.
 class_name MusicList extends RefCounted
 

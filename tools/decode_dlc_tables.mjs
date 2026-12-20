@@ -122,6 +122,26 @@ for (const pkg of fs.readdirSync(root).sort()) {
   }
 }
 fs.writeFileSync(path.join(outDir, 'index.json'), JSON.stringify(index, null, 1));
+// DLC music (docs/menus/sound-settings.md MN-sound-settings-6): data/sound/bgmNN_def.dat = 0x24-byte records {u32 text id (cat = bits 16..23,
+// index = low 16 bits, in textresNN_en), char[32] cue name}; the Music Settings list appends them after the 17 base cues. Match the PS3 folder order for two-digit package numbers. Xbox uses mount order.
+const bgm = [];
+for (const pkg of fs.readdirSync(root)) {
+  const sd = path.join(root, pkg, 'data', 'sound');
+  for (const f of fs.existsSync(sd) ? fs.readdirSync(sd) : []) {
+    const m = f.match(/^bgm(\d+)_def\.dat$/);
+    if (!m) continue;
+    const nn = m[1], textFile = path.join(root, pkg, 'data', 'text', `textres${nn}_en.txrc`);
+    const t = fs.existsSync(textFile) ? readText(textFile) : null;
+    const b = fs.readFileSync(path.join(sd, f));
+    for (let o = 0; o + 0x24 <= b.length; o += 0x24) {
+      const id = u32(b, o), cue = b.slice(o + 4, o + 0x24).toString('latin1').replace(/\0.*$/s, '');
+      bgm.push({ package: Number(nn), text_id: id, cue, name: text(t, (id >>> 16) & 0xff, id & 0xffff) });
+    }
+  }
+}
+bgm.sort((a, b) => a.package - b.package);
+fs.writeFileSync(path.join(outDir, 'bgm_dlc.json'), JSON.stringify({ source: 'DLC data/sound/bgmNN_def.dat', records: bgm }, null, 1));
+console.log(`bgm_dlc.json: ${bgm.length} DLC songs`);
 for (const w of warnings) console.warn('warning: ' + w);
 const errors = index.filter(e => e.error).length;
 console.log(`${index.length - errors} tables decoded, ${errors} failed, ${warnings.length} warnings`);
