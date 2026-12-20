@@ -3,7 +3,6 @@
 # 1.5, centred on (816, 336)) and the names (mlscv, scale 1.3, centred on (1520, 632), one line per "\n"), black, tracking -50 (-1.2 px at 720p), line gap +10 (pitch =
 # (43 + 10) x scale). The text shows while the page is current: not leaving, not (left leaf turning left and t >= 0.2), not (right leaf turning right and t <= 0.8) (0x8241c898).
 # The page stays CreditList.duration(count, index) seconds, then `finished`; Start (fresh press) = `skipped` (the exe sets the entry index to the count and opens 0x3e end).
-# INFERRED: the vertical centring of the text block (the exe centres on y with the +0x7c flag; here the block of n lines is centred about the point, baseline = + 0.35 px).
 class_name CreditPage extends MenuFrame
 signal finished
 signal skipped
@@ -75,12 +74,17 @@ func _draw_sheet() -> void:
 	_block(f, str(entry.get("role", "")), ROLE_AT, ROLE_SCALE)
 	_block(f, str(entry.get("names", "")), NAMES_AT, NAMES_SCALE)
 
-# lines of `txt` centred on `at` both ways; pitch = (line height + 10) x scale
+## The final line contributes its metric without a trailing gap. Convert the top to a Godot baseline.
+static func first_baseline(centre: float, count: int, sc: float, ascent: float) -> float:
+	var height := LINE_METRIC + (count - 1) * (LINE_METRIC + LINE_GAP)
+	return centre + (ascent - height * 0.5) * sc
+
 func _block(f: Font, txt: String, at: Vector2, sc: float) -> void:
 	if txt == "":
 		return
 	var lines := txt.split("\n")
 	var pitch := (LINE_METRIC + LINE_GAP) * sc
-	for k in lines.size():
-		var y := at.y + (k - (lines.size() - 1) * 0.5) * pitch + 0.35 * PX * sc
+	var first := first_baseline(at.y, lines.size(), sc, f.get_ascent(PX))
+	for k: int in lines.size():
+		var y := first + k * pitch
 		MenuList.draw_text(sheet, f, Vector2(at.x, y), lines[k], PX, Color.BLACK, Vector2(sc, sc), TRACK, true)

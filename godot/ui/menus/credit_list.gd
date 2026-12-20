@@ -1,9 +1,7 @@
 # Staff roll credit list (exe ctor 0x8241a598, build 0x8241a9f8, merge 0x8241b3c0, picture names 0x8241b060; docs/menus/ending.md "Credit data", CONFIRMED).
 # Records come from assets/json/credits.json (tools/menu_tables.mjs: the 35 base records x 0x18c at 0x821ccc98 + every DLC data/credit/creditNN_def.dat), never typed here.
 # Build: sort (key unsigned, sub key, package number, id); every run of consecutive entries with the same key is merged: L name lines (1 + count of "\n" per entry),
-# P = ceil(L / 11) pages, the joined lines dealt to the first P entries of the run (floor(L / P) each, +1 for the first L mod P), the other entries of the run are removed
-# (each entry keeps its own role). A single entry is never split. INFERRED: a run with fewer entries than P pages keeps one page per entry (the exe's behaviour for
-# P > run length is not read; the base data and the DLC record never get there).
+# P = ceil(L / 11) pages. The first L mod P pages get one extra line. A single entry is never split.
 class_name CreditList extends RefCounted
 const PAGE_LINES := 11
 const JSON_FILE := "/credits.json"
@@ -43,29 +41,29 @@ static func _merge(sorted: Array) -> Array:
 		var j := i + 1
 		while j < sorted.size() and int(sorted[j].key) == int(sorted[i].key):
 			j += 1
-		out.append_array(_merge_run(sorted.slice(i, j)))
+		var keep := _merge_run(sorted, i, j)
+		out.append_array(sorted.slice(i, i + keep))
 		i = j
 	return out
 
-# one run of equal keys -> its pages (a single entry stays as it is)
-static func _merge_run(run: Array) -> Array:
-	if run.size() == 1:
-		return run
+## Deal names into consecutive records, including the next key if needed.
+## Return only the retained records of this run so each later key is processed once.
+static func _merge_run(entries: Array, first: int, end: int) -> int:
+	if end - first == 1:
+		return 1
 	var lines: PackedStringArray = []
-	for e in run:
-		lines.append_array(str(e.names).split("\n"))
-	var pages := mini(ceili(float(lines.size()) / PAGE_LINES), run.size())
+	for i: int in range(first, end):
+		lines.append_array(str(entries[i].names).split("\n"))
+	var pages := ceili(float(lines.size()) / PAGE_LINES)
+	@warning_ignore("integer_division")
 	var each := lines.size() / pages
 	var extra := lines.size() % pages
 	var at := 0
-	var out: Array = []
-	for k in pages:
+	for k: int in mini(pages, entries.size() - first):
 		var n := each + (1 if k < extra else 0)
-		var e: Dictionary = run[k]
-		e.names = "\n".join(lines.slice(at, at + n))
+		entries[first + k].names = "\n".join(lines.slice(at, at + n))
 		at += n
-		out.append(e)
-	return out
+	return mini(pages, end - first)
 
 # left / right texture names (0x8241b060 / 0x8241acf8 / 0x8241add8): id 1 -> title_m_e (title_m_j in Japanese), id -1 -> credits_dummy_lNN cycling, else creditsNN_l0; right creditsNN_r0 (a missing file draws nothing)
 static func _name_pictures(entries: Array, japanese: bool) -> void:

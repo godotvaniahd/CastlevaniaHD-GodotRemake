@@ -64,4 +64,7 @@ func _notice() -> void:
 	(notice.page as MenuFrame).book.step(2.0)
 
 func _done() -> void:
+	notice.queue_free()
+	await process_frame
+	await RenderingServer.frame_post_draw
 	quit()

@@ -21,6 +21,10 @@ func _init() -> void:
 	th.finish()
 
 func _list_tests() -> void:
+	var ascent := MenuWidgetTable.font_of(0).get_ascent(CreditPage.PX)
+	th.check_near("one-line role centres its 43 px height", CreditPage.first_baseline(224.0, 1, 1.0, ascent), 236.5, 0.001)
+	th.check_near("two lines span 96 px including one gap", CreditPage.first_baseline(224.0, 2, 1.0, ascent), 210.0, 0.001)
+	th.check_near("six names scale the whole block", CreditPage.first_baseline(0.0, 6, CreditPage.NAMES_SCALE, ascent), -104.0, 0.001)
 	var recs: Array = CreditList.load_records()
 	th.check_eq("credits.json: 35 base records + the DLC 06 record", recs.size(), 36)
 	var base := recs.filter(func(r): return int(r.pkg) == 0)
@@ -36,6 +40,13 @@ func _list_tests() -> void:
 	var run := CreditList.build([_rec(5000, _lines(10, "a"), "X", 1), _rec(5000, _lines(10, "b"), "Y", 2), _rec(5000, _lines(5, "c"), "Z", 3), _rec(6000, "tail", "T", 4)])
 	th.check_eq("a 25-line run gives 3 pages of 9 / 8 / 8 (+ the next key)", run.map(func(e): return e.names.split("\n").size()), [9, 8, 8, 1])
 	th.check_eq("each merged page keeps its own role", run.map(func(e): return e.role), ["X", "Y", "Z", "T"])
+	var pair := [_rec(1, _lines(12, "a"), "X", 1), _rec(1, _lines(11, "b"), "Y", 2)]
+	var spill := CreditList.build(pair + [_rec(2, "tail", "T", 3)])
+	th.check_eq("23 lines span the next entry", spill.map(func(e: Dictionary) -> int: return CreditList.line_count(e.names)), [8, 8, 7])
+	th.check_eq("spill changes names only", [spill[2].key, spill[2].role, spill[2].left, spill[2].names], [2, "T", "credits03_l0", "b4\nb5\nb6\nb7\nb8\nb9\nb10"])
+	var bounded := CreditList.build(pair)
+	th.check_eq("missing final page does not redistribute names", [bounded.size(), bounded[1].names], [2, spill[1].names])
+	th.check_eq("single record remains intact", CreditList.build([pair[0]])[0].names, _lines(12, "a"))
 	var dummy := CreditList.build([_rec(1, "a", "", -1), _rec(2, "b", "", -1), _rec(3, "c", "", -1), _rec(4, "d", "", -1), _rec(5, "e", "", -1)])
 	th.check_eq("id -1 entries cycle credits_dummy_l00..03", dummy.map(func(e): return e.left), ["credits_dummy_l00", "credits_dummy_l01", "credits_dummy_l02", "credits_dummy_l03", "credits_dummy_l00"])
 	th.check_near("duration 239 / 35 = 6.829 s", CreditList.duration(35, 0), 6.8286, 0.001)
