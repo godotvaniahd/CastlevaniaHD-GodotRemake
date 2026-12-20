@@ -4,12 +4,17 @@
 # A (or, online only, 30.0 s without A) = SE kind 8, then leave with SE kind 6: solo -> `next` (lobby), or `ending` when chapter 6 (00_08) was cleared and someone listens
 # (the ending page 0x3e is not built: without a listener `next` goes to the lobby); online -> `next` (team lobby). B and X do nothing (X = Save Film is cut with Replays, DECISIONS).
 # Gaps: the "Create save data now?" box (save-popups-notices.md), the shared frame's page picture ids and
-# the solo character art = chara_SELnn top-left (774, 222.67) own size x 2/3 (MN-results-7, built); online names use the frame font (book font +0x1b0 unread).
+# the solo character art = chara_SELnn top-left (774, 222.67) own size x 2/3 (MN-results-7, built).
 class_name ResultsScreen extends MenuFrame
 signal next
 signal ending     # chapter 6 cleared (exe: next page 0x3e); emitted instead of `next` when connected
 const ROWS := ["Kill Score", "Gold Score", "Item Score", "Time Bonus", "No Damage Bonus", "Total Score"]
 const K := 2.0 / 3.0
+const TAG_SHEET := "res://assets/ui/menu/gamertag0.png"
+const TAG_CHARS := "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+const TAG_CELL := Vector2(14, 21)
+const TAG_COLUMNS := 13
+const TAG_FIRST_ROW := 10
 const PAGE_PIC_L := Vector2(309.33, 96.0)    # 1080p (464, 144) / (1168, 144)
 const PAGE_PIC_R := Vector2(778.67, 96.0)
 const PAGE := "results"
@@ -38,6 +43,7 @@ var leaving := false
 var sounds: Array = []                       # SE kinds played (tests)
 var riffle := PageRiffle.new()
 var font2: Font = null
+var _tag_sheet: Texture2D
 var canvas := Control.new()
 var _pages_tex: Array = []
 var draw_stats := {}                         # what the last _draw_page drew {art, glyph, names, widgets} (tests)
@@ -108,6 +114,8 @@ func _ready() -> void:
 	set_buttons([])
 	hint_label.text = ""
 	font2 = load(FONT2) if ResourceLoader.exists(FONT2) else font
+	if online:
+		_tag_sheet = load(TAG_SHEET)
 	for p in ["res://assets/ui/menu/result_l0.png", "res://assets/ui/menu/result_r0.png" if online else "res://assets/ui/menu/s_result_r0.png"]:   # +0x244 / +0x248 online, +0x24c solo (MN-shared-9)
 		_pages_tex.append(load(p) if ResourceLoader.exists(p) else null)
 	_build_texts()
@@ -146,9 +154,7 @@ func _build_texts() -> void:
 		var rk := ranks(ent.map(func(e): return int(e.total)))
 		for k in mini(ent.size(), 6):
 			_t("rank%d" % k, str(rk[k]), 17 + k)
-			var n := {"key": "name%d" % k, "text": str(ent[k].name), "style": 0, "x": 896.0, "y": 344.67 + 42.67 * k, "sx": 0.9 * K, "sy": 0.9 * K, "align": 0, "book": true}   # names: book font, code-placed (x 1344, baseline 517 + 64 i)
-			n["track"] = -100.0 * 0.001 * 36.0 * K
-			texts.append(n)
+			texts.append({"key": "name%d" % k, "text": str(ent[k].name), "x": 1344.0 * K, "y": (517.0 + 64.0 * k) * K, "book": true})
 	_t("Next", "Next", NEXT_W)
 
 # text of a widget (tests / other screens)
@@ -163,6 +169,35 @@ func widget(key: String) -> Dictionary:
 		if t.key == key:
 			return t
 	return {}
+
+## The book scales the advances by 1.5 at 1080p, cancelling the conversion to 720p.
+static func tag_advance(ch: String) -> int:
+	match ch:
+		"I", "1": return 11
+		"i", " ": return 7
+		"j": return 10
+		"l": return 8
+		"r", "t": return 13
+	return 14
+
+## Results uses the third colour set. The quad helper insets the UVs again after the metrics lookup.
+static func tag_region(index: int) -> Rect2:
+	@warning_ignore("integer_division")
+	var cell := Vector2(index % TAG_COLUMNS, TAG_FIRST_ROW + index / TAG_COLUMNS)
+	return Rect2(cell * TAG_CELL + Vector2.ONE, TAG_CELL - Vector2.ONE * 1.5)
+
+func _draw_tag(text: String, origin: Vector2) -> void:
+	var at := origin + Vector2.ONE * 0.5
+	for ch: String in text:
+		var index := TAG_CHARS.find(ch)
+		if index >= 0:
+			canvas.draw_texture_rect_region(_tag_sheet, Rect2(at, TAG_CELL - Vector2.ONE * 0.5), tag_region(index))
+		elif ch != " ":
+			# Preserve nickname characters outside the console alphabet.
+			var fallback := ThemeDB.fallback_font
+			var px := int(TAG_CELL.y)
+			canvas.draw_string(fallback, at + Vector2(0, fallback.get_ascent(px)), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.BLACK)
+		at.x += tag_advance(ch)
 
 # draw x of a widget: left edge for align 0, centre for 1, right edge for 2 (as given); the exe y is the baseline
 func _draw_widget(t: Dictionary) -> void:
@@ -209,7 +244,7 @@ func _draw_page() -> void:
 	var show := text_visible()
 	for t in texts:
 		if t.has("book"):
-			_draw_widget(t)
+			_draw_tag(t.text, Vector2(t.x, t.y))
 			draw_stats.names += 1
 		elif show:
 			_draw_widget(t)

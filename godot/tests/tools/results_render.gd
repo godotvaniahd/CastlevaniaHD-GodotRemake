@@ -1,8 +1,6 @@
 # Debug render (not headless): godot --path godot --script res://tests/tools/results_render.gd -- <out_prefix>
 # Draws the Results page with sample values (solo, then the online variant with a team ranking) and saves the viewport to PNGs.
 extends SceneTree
-var frames := 0
-var r: ResultsScreen = null
 
 func _make(online: bool) -> ResultsScreen:
 	var x := ResultsScreen.new()
@@ -13,19 +11,20 @@ func _make(online: bool) -> ResultsScreen:
 		x.members = [{"name": "Soma", "total": 7594}, {"name": "Alucard", "total": 7594}, {"name": "Jonathan", "total": 3000}]
 	return x
 
-func _process(_d: float) -> bool:
-	frames += 1
+## Wait for the book to settle even when the GPU renders faster than the page turn.
+func _init() -> void:
 	var args := OS.get_cmdline_user_args()
 	var pre: String = args[0] if args.size() > 0 else "user://results"
-	if frames == 1:
-		r = _make(false)
+	await process_frame
+	for online: bool in [false, true]:
+		var r := _make(online)
 		root.add_child(r)
-	elif frames == 30:
-		root.get_texture().get_image().save_png(pre + "_solo.png")
+		await r.riffle.finished
+		while r.riffle.active_count() > 0:
+			await process_frame
+		await RenderingServer.frame_post_draw
+		var suffix := "_online.png" if online else "_solo.png"
+		root.get_texture().get_image().save_png(pre + suffix)
 		r.queue_free()
-		r = _make(true)
-		root.add_child(r)
-	elif frames == 60:
-		root.get_texture().get_image().save_png(pre + "_online.png")
-		quit()
-	return false
+		await process_frame
+	quit()
