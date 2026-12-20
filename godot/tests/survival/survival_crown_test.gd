@@ -7,8 +7,10 @@ var th := TestHarness.new(self)
 
 func _init() -> void:
 	await th.setup()
-	th.check_eq("no crown outside Survival", Hud.create([Player.new()]).crown, false)
 	var pa := Player.new()
+	var solo := Hud.create([pa])
+	th.check_eq("no crown outside Survival", solo.crown, false)
+	solo.free()
 	var pb := Player.new()
 	var pc := Player.new()
 	root.add_child(pa)
@@ -54,7 +56,30 @@ func _init() -> void:
 	for i in 21:
 		hud._step_crown(0.01)
 	th.check_eq("two sparkles in 0.2 s", hud._crown_sparks.size(), 2)
-	th.check("a sparkle sits at (x, y - 5)", (hud._crown_sparks[0][0] as Vector2).distance_to(hud.crown_pos + Vector2(0, -5)) < 1.0)
+	# Even the fastest fade takes over 0.6 s for both phases.
+	for i in 45:
+		hud._step_crown(0.01)
+	th.check_eq("first sparkle still alive 0.56 s after spawn", hud._crown_sparks.size(), 6)
+	var origin := hud.crown_pos + Vector2(0, -5)
+	var spark := Hud._CrownSpark.new(origin, hud._spark_rng)
+	var jitter := spark.pos - origin
+	th.check("spark scatters above the emitter", jitter.x >= -8.0 and jitter.x < 8.0 and jitter.y >= -10.0 and jitter.y < 0.0)
+	th.check("spark aspect", is_equal_approx(spark.size.y, spark.size.x * 0.7))
+	spark.speed = 5.0
+	spark.acceleration = 50.0
+	spark.fade_rate = 500.0
+	var start := spark.pos
+	spark.advance(0.1)
+	th.check("accelerates before moving", spark.pos.is_equal_approx(start + Vector2.UP))
+	th.check_eq("fade in is 1.5 times faster", spark.alpha, 75.0)
+	for i in 3:
+		spark.advance(0.1)
+	th.check_eq("clamp before fade out", spark.alpha, 255.0)
+	spark.advance(0.1)
+	th.check_eq("fade out at base rate", spark.alpha, 205.0)
+	th.check_eq("retire at zero alpha", spark.advance(0.42), false)
+	th.check_eq("guard2 origin", hud._spark_offset, Vector2(-7, -7))
+	th.check_eq("spark palette", (hud._spark_layer.material as ShaderMaterial).get_shader_parameter("palette_offset"), 6)
 	th.check("the crown texture is loaded", ResourceLoader.exists("res://assets/ui/menu/SurvivalCrown.png") and hud._t("SurvivalCrown") != null)
 	# clock: no alert style in Survival without a penalty
 	th.check_eq("draw offset (x - 8, y - 23)", Hud.CROWN_DRAW, Vector2(-8.0, -23.0))

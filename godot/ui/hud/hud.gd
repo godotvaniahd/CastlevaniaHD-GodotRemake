@@ -52,13 +52,44 @@ var _fired := false
 const CROWN_PARK := Vector2(540.0, -100.0)
 const CROWN_RATE := 10.0
 const CROWN_SPARK_EVERY := 0.1
-const CROWN_SPARK_LIFE := 0.5     # INFERRED: the sparkle object's look and life (0x825b2bc0) are not read
+const CROWN_SPARK_FRAME := 488
 const CROWN_DRAW := Vector2(-8.0, -23.0)
 var crown := false
 var crown_scores: Callable = Callable()   # () -> Array of [score, player node] of the present players, in slot order
 var crown_pos := CROWN_PARK
 var _crown_t := 0.0
-var _crown_sparks: Array = []             # [position, age]
+var _crown_sparks: Array[_CrownSpark] = []
+var _spark_layer: _Layer
+var _spark_texture: Texture2D
+var _spark_offset: Vector2
+var _spark_rng := RandomNumberGenerator.new()
+
+## Each sparkle accelerates upward and reverses its fade at full opacity.
+class _CrownSpark:
+	var pos: Vector2
+	var speed: float
+	var acceleration: float
+	var fade_rate: float
+	var size: Vector2
+	var alpha := 0.0
+	var fading := false
+
+	func _init(origin: Vector2, rng: RandomNumberGenerator) -> void:
+		speed = rng.randi_range(50, 99) * 0.1
+		acceleration = rng.randi_range(500, 999) * 0.1
+		fade_rate = rng.randi_range(5000, 6999) * 0.1
+		size = Vector2(1.0, 0.7) * (rng.randi_range(8, 9) * 0.1)
+		pos = origin + Vector2(rng.randi_range(-80, 79), rng.randi_range(-100, -1)) * 0.1
+
+	func advance(dt: float) -> bool:
+		speed += acceleration * dt
+		pos.y -= speed * dt
+		if fading:
+			alpha = maxf(0.0, alpha - fade_rate * dt)
+			return alpha > 0.0
+		alpha = minf(255.0, alpha + 1.5 * fade_rate * dt)
+		fading = alpha >= 255.0
+		return true
 
 func crown_target() -> Vector2:
 	if not crown_scores.is_valid():
@@ -86,15 +117,34 @@ func _step_crown(dt: float) -> void:
 	_crown_t += dt
 	if _crown_t >= CROWN_SPARK_EVERY:
 		_crown_t -= CROWN_SPARK_EVERY
-		_crown_sparks.append([crown_pos + Vector2(0.0, -5.0), 0.0])
-	for s in _crown_sparks:
-		s[1] += dt
-	_crown_sparks = _crown_sparks.filter(func(s): return s[1] < CROWN_SPARK_LIFE)
+		_crown_sparks.append(_CrownSpark.new(crown_pos + Vector2(0.0, -5.0), _spark_rng))
+	for i: int in range(_crown_sparks.size() - 1, -1, -1):
+		if not _crown_sparks[i].advance(dt):
+			_crown_sparks.remove_at(i)
+	if _spark_layer != null:
+		_spark_layer.queue_redraw()
+
+## Share one additive palette material across the crown trail. The crown itself uses plain RGBA.
+func _setup_crown_sparks(parent: Node2D) -> void:
+	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Dust.DIR + "/object.json"))
+	var frame: Dictionary = data.frames[CROWN_SPARK_FRAME]
+	_spark_texture = load(Dust.DIR + "/" + frame.png)
+	_spark_offset = Vector2(frame.ox, frame.oy)
+	var mat := OpdLoader.make_material(Dust.DIR, OpdLoader.BLEND_ADD)
+	mat.set_shader_parameter("palette_offset", 6)
+	mat.set_shader_parameter("shift_all", true)
+	_spark_layer = _Layer.new()
+	_spark_layer.fn = _draw_crown_sparks
+	_spark_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_spark_layer.material = mat
+	parent.add_child(_spark_layer)
+
+func _draw_crown_sparks(c: Node2D) -> void:
+	for spark: _CrownSpark in _crown_sparks:
+		c.draw_set_transform(Vector2(int(spark.pos.x), int(spark.pos.y)), 0.0, spark.size)
+		c.draw_texture(_spark_texture, _spark_offset, Color8(255, 255, 255, int(spark.alpha)))
 
 func _draw_crown(c: Node2D) -> void:
-	for s in _crown_sparks:   # the crown's sparkles: a fading dot (look INFERRED)
-		var a := 1.0 - float(s[1]) / CROWN_SPARK_LIFE
-		c.draw_circle(s[0], 3.0 * a + 1.0, Color(1.0, 0.95, 0.6, a))
 	var tex := _t("SurvivalCrown")
 	if tex != null:
 		c.draw_texture(tex, crown_pos + CROWN_DRAW)
@@ -137,6 +187,8 @@ func _ready() -> void:
 	_main = _Layer.new()
 	_main.fn = _draw_main
 	root.add_child(_main)
+	if crown:
+		_setup_crown_sparks(root)
 	_load_font()
 	_load_marker_frames()
 	_marks = Node2D.new()
