@@ -40,7 +40,9 @@ func _make() -> StageSession:
 
 func _init() -> void:
 	await th.setup()
-	th.check("row per result code", [ResultSplash.row_for(1), ResultSplash.row_for(-1), ResultSplash.row_for(-2), ResultSplash.row_for(2), ResultSplash.row_for(3), ResultSplash.row_for(4), ResultSplash.row_for(-3)] == [0, 1, 1, 2, 4, 3, -1])
+	var rows: Array[int] = [-1, 0, -1, 1, 1, -1, 0, 2, 4, 3, -1]
+	for code: int in range(-5, 6):
+		th.check_eq("banner for result %d" % code, ResultSplash.row_for(code), rows[code + 5])
 	th.check("no splash for Exit Game (-3)", ResultSplash.create(-3) == null)
 
 	var a := _splash(1)
@@ -121,6 +123,14 @@ func _init() -> void:
 			s._process(0.05)
 			t += 0.05
 		th.check("then the fade starts", s._phase >= 2)
+	var replay := _make()
+	replay.end(-4)
+	th.check("replay error shows Success", replay.splash != null and replay.splash.row == 0)
+	th.check_eq("replay error starts success music", replay.jingle_cue, "BGM_005")
+	th.check_eq("replay error respects the alternate cue", StageSession.jingle_cue_for(-4, 0, 1), "BGM_006")
+	th.check_eq("replay error awards no clear bonuses", [replay.result, replay.time_bonus, replay.no_damage_bonus], [-4, 0, 0])
+	replay._process(0.1)
+	th.check_eq("wait for the replay error banner", replay._phase, 1)
 	var e := _make()
 	e.end(-3)
 	th.check("Exit Game: no splash, no jingle", e.splash == null and e.jingle_cue == "")

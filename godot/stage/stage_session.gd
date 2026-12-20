@@ -584,7 +584,7 @@ func _open_results(page: RifflePage) -> void:
 static func jingle_cue_for(code: int, fail_word := 0, success_word := 0) -> String:
 	if StageSession.survival() or code == -3:
 		return ""
-	if code == 1:
+	if code == 1 or code == -4:   # Replay errors use the success jingle without earning clear bonuses.
 		return "BGM_006" if success_word == 1 else "BGM_005"
 	if code == -1 or code == -2:
 		return "BGM_008" if fail_word < 1 or fail_word > 4 else "BGM_%03d" % (8 + fail_word)

@@ -25,19 +25,15 @@ var r1: Array = []                       # frand 100..450 x 2/3
 var tex: Texture2D = null
 var finished := false
 
-# row of the banner for a result code (stage task 0x8247b1xx): 1 Success, -1 / -2 Failed, 2 You Win, 3 Draw, other positives You Lose; -3 (Exit Game) none -> -1
+## Replay errors share the Success artwork. Only the six listed outcomes and replay error have banners.
 static func row_for(result: int) -> int:
-	if result == -3:
-		return -1
-	if result == 1:
-		return 0
-	if result == -1 or result == -2:
-		return 1
-	if result == 2:
-		return 2
-	if result == 3:
-		return 4
-	return 3
+	match result:
+		-4, 1: return 0
+		-2, -1: return 1
+		2: return 2
+		3: return 4
+		4: return 3
+	return -1
 
 static func create(result: int) -> ResultSplash:
 	var r := row_for(result)
