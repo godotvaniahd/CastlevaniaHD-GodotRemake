@@ -8,7 +8,7 @@
 # Unregistered classes keep the VIS visual and the attacker-side PvpTarget path. Record = [id, type, kind, slot, args].
 class_name AttackReplay extends RefCounted
 const ReplayShots := preload("res://net/replay_shots.gd")
-enum { SWING = 1, BONE, SCYTHE, CUT, CAST, BODY, SHOT, RELEASE, REGION }   # record types
+enum { SWING = 1, BONE, SCYTHE, CUT, CAST, BODY, SHOT, RELEASE, REGION, BITE }   # record types
 enum Region { ROPE = 1, SHIELD }                         # REGION kinds (replay_region.gd)
 const SCOPE := "replay_scope"             # meta on a world that has its ReplayScope pair
 const SCOPE_PRIO := 100                   # physics priority of the recorded / replayed objects (between the two ReplayScope nodes)
@@ -38,6 +38,7 @@ func _init() -> void:
 	registry[SHOT] = _spawn_shot
 	registry[RELEASE] = _release
 	registry[REGION] = _spawn_region
+	registry[BITE] = _bite
 
 func setup(p_net: NetSession) -> void:
 	net = p_net
@@ -63,6 +64,11 @@ static func record_shot(player: Node, s: Node2D, key: int, rt: float, stepped :=
 	var p := player as Player
 	if p != null and p.replay != null:
 		p.replay.shots.record(p, s, key, rt, stepped)
+
+## Send only a bite accepted in hover. A swing during emergence or recovery does nothing.
+static func record_bite(player: Node, dragon: Node) -> void:
+	if dragon.has_meta(ReplayShots.ID):
+		record(player as Player, BITE, int(dragon.get_meta(ReplayShots.ID)), [])
 
 ## A held shot is let go at the cast end (CharacterSpells._end): the copies let theirs go.
 static func record_release(player: Node, s: Node, blocked := false) -> void:
@@ -222,6 +228,9 @@ func add_victim(o: Node, rec: Array, regions: Callable, power: float, flags: int
 
 func _spawn_shot(copy: Player, rec: Array) -> void:
 	shots.spawn(self, copy, rec)
+
+func _bite(copy: Player, rec: Array) -> void:
+	shots.bite(net.players.find(copy), int(rec[2]))
 
 func _release(_copy: Player, rec: Array) -> void:
 	var a: Array = rec[4]

@@ -295,6 +295,54 @@ func _soul_sweep(ld: Array, net_a: NetSession, net_b: NetSession) -> Array:
 			th.check("Yorick sweep: the caster's own skull did not hurt it", a.players[0].hp == a.players[0].max_hp, str(a.players[0].hp))
 	return out
 
+func _dragon_case(ld: Array, cls: Script, id: int, level: int, expected: float) -> void:
+	var a: StageLoader = ld[0]
+	var b: StageLoader = ld[1]
+	var ap: Player = a.players[0]
+	var bp: Player = b.players[1]
+	var gd := SomaGuardian.new()
+	a.objs.get_parent().add_child(gd)
+	var souls := SomaSouls.new()
+	souls.absorbed[id] = level
+	gd.setup(ap, a.objs.get_parent(), souls)
+	gd.stage = a.objs
+	souls.guardian = id
+	_heal(ap)
+	ap.mp = ap.max_mp
+	gd.frame(1.0 / 60.0, true)
+	var source: Node2D = gd.bats[0]
+	var label := "dragon %d level %d " % [id, level]
+	th.check(label + "replicated", await th.wait_for(func(): return not _in_world(b, cls, true).is_empty(), 120))
+	var copies := _in_world(b, cls, true)
+	if copies.is_empty():
+		gd.queue_free()
+		return
+	var copy: Node2D = copies[0]
+	var judge: ReplayVictim
+	for node in copy.get_children():
+		if node is ReplayVictim: judge = node
+	th.check(label + "victim cooldown", judge != null and is_equal_approx(judge.rehit, expected), str(copy.get_meta("rehit_time")))
+	th.check(label + "passive hover", await th.wait_for(func(): return copy.state == 1 and source.state == 1, 120) and copy.hit_rects().is_empty())
+	ap.attack.cancel()
+	ap.attack.cooldowns = [0.0, 0.0]
+	th.check(label + "owner swing", _swing(ap) != null)
+	gd._step_bats(1.0 / 60.0)
+	th.check(label + "local bite", source.state == 2)
+	th.check(label + "remote bite", await th.wait_for(func(): return not copy.hit_rects().is_empty(), 60))
+	if judge != null and not copy.hit_rects().is_empty():
+		_heal(bp)
+		_on(bp, copy.hit_rects()[0])
+		th.check(label + "victim judges bite", await th.wait_for(func(): return judge._cool > 0.0 and bp.hp < bp.max_hp, 10))
+		th.check(label + "returns to hover", await th.wait_for(func(): return copy.state == 1, 120))
+		await physics_frame
+		await physics_frame
+		th.check(label + "no repeated bite", copy.state == 1 and copy.hit_rects().is_empty())
+	gd._stop()
+	gd.queue_free()
+	for l in ld:
+		_free_shots(l, [cls])
+	await physics_frame
+
 func _shot_side(ld: Array, t: Array) -> void:
 	var a: StageLoader = ld[0]
 	var b: StageLoader = ld[1]
@@ -829,6 +877,9 @@ func _init() -> void:
 	await _shot_side(ld, t)
 	await _leftovers(ld)
 	await _soul_objects(ld)
+	await _dragon_case(ld, SomaSoulWhiteDragon, int(SomaSouls.table()[43].id), 1, 15.0 / 59.94)
+	await _dragon_case(ld, SomaSoulSkeleDragon, SomaSouls.DLC_KEY + 72, 1, 0.75)
+	await _dragon_case(ld, SomaSoulSkeleDragon, SomaSouls.DLC_KEY + 72, 9, 0.35)
 	for n in t:
 		n.shutdown()
 	StageSession.play_mode = StageSession.MODE_SOLO

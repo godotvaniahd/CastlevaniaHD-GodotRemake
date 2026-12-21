@@ -138,7 +138,7 @@ func _start(id: int) -> void:
 func _world_add(o: Node2D) -> void:
 	if world == null:
 		return
-	AttackReplay.record_shot(player, o, KEY, _rehit(), true)
+	AttackReplay.record_shot(player, o, KEY, float(o.get_meta("rehit_time", _rehit())), true)
 	world.add_child(o)
 
 func _rehit() -> float:
@@ -164,7 +164,10 @@ func _step_bats(dt: float) -> void:
 	var rt := _rehit()
 	for b in bats:
 		if not (b is CharlotteSpellObj):   # the Death scythes step themselves
+			var hovering: bool = (b is SomaSoulWhiteDragon or b is SomaSoulSkeleDragon) and b.state == 1
 			b.step(dt)
+			if hovering and b.state == 2:
+				AttackReplay.record_bite(player, b)
 		if b.dead:
 			continue
 		if b is SomaSoulBrauner and stage != null:

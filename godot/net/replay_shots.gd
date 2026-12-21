@@ -102,6 +102,19 @@ func spawn(r: AttackReplay, copy: Player, rec: Array) -> void:
 				_made.erase(k)
 	r.world().add_child(o)
 
+func bite(slot: int, id: int) -> void:
+	var w: WeakRef = _made.get("%d:%d" % [slot, id])
+	var o: Node = w.get_ref() if w != null else null
+	if o is SomaSoulWhiteDragon or o is SomaSoulSkeleDragon:
+		o.attack_flag = _consume_bite.bind(o)
+
+# A delayed spawn and its first bite can arrive together. Keep the event until hover.
+func _consume_bite(o: Node) -> bool:
+	if o.state != 1 or o.released:
+		return false
+	o.attack_flag = Callable()
+	return true
+
 ## The owner's cast ended: a held shot (Merman holder, Wrecking Ball, familiars) is let go on the copy too.
 func release(slot: int, id: int, blocked := false) -> void:
 	var w: WeakRef = _made.get("%d:%d" % [slot, id])
