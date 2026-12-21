@@ -29,7 +29,14 @@ func _physics_process(dt: float) -> void:
 		is_solid = func(p: Vector2) -> bool: return bool(base.call(p)) and ShotTilePrecheck.passes(pre_hit, p, vel, launch_room)
 	super(dt)
 
+## Both Soma and the skeleton form throw this bone. Only Survival adds
+## the target bit so another player can burst it.
+func set_bone_contact(in_survival: bool) -> void:
+	var record: Dictionary = SomaSouls.row(SomaSouls.STARTING_BULLET)
+	flags = CharacterSpells.set_shot_contact(self, int(record.o12), int(record.o10), 8 if in_survival else 0)
+
 func setup_soul(level: int, p_facing: int, dmg: float) -> void:
+	set_bone_contact(StageSession.survival())
 	type = tier_for(level - 1)
 	facing = p_facing
 	vel = launch_vel(p_facing, type)

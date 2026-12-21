@@ -115,6 +115,7 @@ func _init() -> void:
 		atk._physics_process(dt)
 	# Launch (exe 0x8248bbe0 / 0x8249dd88): vx +-60, vy -179.6 at tier 0; gravity vy += (9.8 + 10 + 5*tier) * T, T += dt first
 	var sh: SomaSoulShot = atk.shots[0]
+	th.check_eq("local bone contact", [sh.flags, sh.get_meta("hit_flags", 0), sh.get_meta("knock_speed", 0.0)], [0x80000042, 0x80000042, 150.0])
 	th.check("bone launch = (+60, -179.6)", sh.vel == Vector2(60.0, -179.6), str(sh.vel))
 	th.check("facing left launch = (-60, -179.6)", SomaSoulShot.launch_vel(-1) == Vector2(-60.0, -179.6))
 	var fall := SomaSoulShot.new()

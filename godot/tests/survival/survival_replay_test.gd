@@ -678,6 +678,13 @@ func _init() -> void:
 		AttackReplay.record_bone(ap, _bone(Vector2(-4000, -4000)), 0.4, 2)
 	th.check("40 records queued on A, none lost", t[0].replay.queue.size() == 40)
 	th.check("B received all 40 as copies of A's bones", await th.wait_for(func(): return _copies(b).size() == 40, 240), str(_copies(b).size()))
+	if not _copies(b).is_empty():
+		var copy_bone: SomaSoulShot = _copies(b)[0]
+		var judge: ReplayVictim = null
+		for child: Node in copy_bone.get_children():
+			if child is ReplayVictim:
+				judge = child
+		th.check_eq("Survival bone contact", [copy_bone.flags, judge.flags if judge != null else 0], [0x8000004a, 0x8000004a])
 	th.check("C received all 40 too (relayed by the host)", await th.wait_for(func(): return _copies(c).size() == 40, 240), str(_copies(c).size()))
 	th.check("no batch above 32 records", t[1].replay.max_batch <= AttackReplay.MAX_PER_TICK and t[1].replay.max_batch > 0, str(t[1].replay.max_batch))
 	th.check("A's queue is empty", t[0].replay.queue.is_empty())

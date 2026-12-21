@@ -17,7 +17,6 @@ const Cut := ReplayKinds.Cut                             # CUT kinds: the owner'
 const MAX_PER_TICK := 32
 const OWNED := "replayed"                 # meta on the owner's own object: this attack was recorded (attacker-side PvpTarget hits, VIS mirror and sound relay are off)
 const COPY := "replay_copy"               # meta on a replayed object on the receiving console: PlayerDamage skips it (ReplayVictim judges it through Pvp.victim_hit)
-const BONE_FLAGS := 0x80000009            # INFERRED: a player-owned bone = the enemy bone's 0x40000009 with owner bit 0x80000000 (struck() bursts it in Survival only)
 
 var net: NetSession = null
 var queue: Array = []                     # records not sent yet
@@ -313,7 +312,7 @@ func _spawn_bone(_copy: Player, rec: Array) -> void:
 	b.power = float(a[3])
 	b.atk = b.power
 	b.spin = float(a[5])
-	b.flags = BONE_FLAGS
+	b.set_bone_contact(true)
 	b.position = a[0]
 	var h := net.objs.hit
 	if h != null:
@@ -321,7 +320,7 @@ func _spawn_bone(_copy: Player, rec: Array) -> void:
 		b.room_of = h.room_px
 		b.overlay_at = h.overlay_point
 		b.pre_hit = h
-	_adopt(b, rec, Callable(b, "hit_rects"), b.power, 0, float(a[4]))
+	_adopt(b, rec, Callable(b, "hit_rects"), b.power, b.flags, float(a[4]))
 	_world().add_child(b)
 
 func _spawn_scythe(copy: Player, rec: Array) -> void:
