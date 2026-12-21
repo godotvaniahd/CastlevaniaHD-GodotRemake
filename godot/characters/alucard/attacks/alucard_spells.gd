@@ -142,6 +142,11 @@ func _cast_step(dt: float) -> void:
 		hell_pending = {}
 		_push_hellfire(c, hell_tap)
 
+## The damaging child selects the record. Tetra creates four Summon Spirits.
+static func _set_magic_contact(shot: Node2D, id: int) -> void:
+	var record: Dictionary = spell_row(id)
+	set_shot_contact(shot, int(record.o0c), int(record.o08))
+
 func _push_hellfire(c: Dictionary, tap: bool) -> void:
 	_voice(0x21 if tap else 0x22)   # no voice at the Hellfire Enter; the 1/3 s push plays the tap / hold variant
 	var facing: int = player.facing if "facing" in player else 1
@@ -151,6 +156,7 @@ func _push_hellfire(c: Dictionary, tap: bool) -> void:
 			var h := AlucardHellfire.new()
 			h.variant = v
 			h.setup_spell(facing, spell_damage(id), cast_origin())
+			_set_magic_contact(h, HELLFIRE)
 			_add_shot(h, int(c.slot) + 2, rehit_of(id))
 	else:   # held: the Dracula soul object (category 0 soul formula o22 / o24), type = Hellfire level - 1 (0x823ca6d8 remap), re-hit o2e of soulset row 3
 		var di := AlucardDarkInferno.new()
@@ -158,6 +164,7 @@ func _push_hellfire(c: Dictionary, tap: bool) -> void:
 		var lo := float(r.get("o22", 0))
 		var d := lo + (float(r.get("o24", 0)) - lo) * 0.125 * float(type_of(HELLFIRE)) * mastery()
 		di.setup_spell(facing, d + (d / 64.0 + 0.25) * intel(), cast_origin())
+		set_shot_contact(di, int(r.o12), int(r.o10))
 		_add_shot(di, int(c.slot) + 2, float(ItemCatalog.row(SOUL_DRACULA).get("o2e", 0)) * TargetRehit.FRAME_S)
 
 func _resolve_anim(aid: int) -> void:
@@ -196,17 +203,20 @@ func _push() -> Array:
 			t.setup_spell(type_of(id), facing, spell_damage(SUMMON_SPIRIT, type_of(id)), cast_origin() + TETRA_OFFSETS[i])
 			t.silent = i > 0
 			t.targets = _targets
+			_set_magic_contact(t, SUMMON_SPIRIT)
 			_add_shot(t, int(c.slot) + 2, rehit_of(SUMMON_SPIRIT))
 			out.append(t)
 		return out
 	if id == SOUL_STEAL:   # 0x8253cc98: the hit field at the cast point - 60
 		var ss := AlucardSoulSteal.new()
 		ss.setup_spell(spell_damage(id), cast_origin(), player)
+		_set_magic_contact(ss, SOUL_STEAL)
 		_add_shot(ss, int(c.slot) + 2, rehit_of(id))
 		return [ss]
 	var s := AlucardSpirit.new()
 	s.setup_spell(type_of(id), facing, spell_damage(id), cast_origin())
 	s.targets = _targets
+	_set_magic_contact(s, SUMMON_SPIRIT)
 	_add_shot(s, int(c.slot) + 2, rehit_of(id))
 	return [s]
 

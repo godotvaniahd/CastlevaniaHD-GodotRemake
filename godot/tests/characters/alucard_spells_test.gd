@@ -69,6 +69,7 @@ func _init() -> void:
 		vars.append(s.variant)
 	th.check_near("variants 0 1 2", vars[0] * 100 + vars[1] * 10 + vars[2], 12, 0)
 	var h: AlucardHellfire = sp.shots[0]
+	th.check_eq("contact h", [h.get_meta("hit_flags", 0), h.get_meta("knock_speed", 0.0)] if h != null else [], [0x80000102, 100.0])
 	th.check_near("flame spawns at the cast point", h.position.distance_to(p.target_point()), 0.0, 0.01)
 	th.check_near("hellfire damage", h.power, 8.0 + (8.0 / 64.0 + 0.25) * 5.0, 0.001)
 	th.check_near("hellfire re-hit one tick", h.get_meta("rehit_time"), 1.0 / 59.94, 0.0001)
@@ -134,6 +135,7 @@ func _init() -> void:
 	th.check_near("tetra paid 30 MP", p.mp, 70.0, 0.01)
 	th.check_near("four spirits", sp.shots.size() - n0, 4, 0)
 	var s0: AlucardSpirit = sp.shots[n0]
+	th.check_eq("contact s0", [s0.get_meta("hit_flags", 0), s0.get_meta("knock_speed", 0.0)] if s0 != null else [], [0x80001002, 200.0])
 	var s3: AlucardSpirit = sp.shots[n0 + 3]
 	th.check_near("spirit 0 offset x -60", s0.position.x, p.target_point().x - 60.0, 0.01)
 	th.check_near("spirit 3 offset y -50 - 60", s3.position.y, p.target_point().y - 50.0 - 60.0, 0.01)
@@ -152,6 +154,7 @@ func _init() -> void:
 		t0 += 1
 	th.check_near("one Dark Inferno at 1/3 s", sp.shots.size() - n0, 1, 0)
 	var di: AlucardDarkInferno = sp.shots[n0] if sp.shots.size() > n0 and sp.shots[n0] is AlucardDarkInferno else null
+	th.check_eq("contact di", [di.get_meta("hit_flags", 0), di.get_meta("knock_speed", 0.0)] if di != null else [], [0x80021102, 200.0])
 	th.check_near("shot is the Dark Inferno", 1.0 if di != null else 0.0, 1.0, 0)
 	if di != null:
 		th.check_near("dark inferno damage", di.power, 12.0 + (12.0 / 64.0 + 0.25) * 5.0, 0.001)
@@ -258,6 +261,7 @@ func _init() -> void:
 	th.check_near("soul steal accepted", 1.0 if sp.request(SomaSouls.SLOT_B) else 0.0, 1.0, 0)
 	th.check_near("soul steal paid 30 MP", p.mp, 70.0, 0.01)
 	var ss: AlucardSoulSteal = sp.shots[n1] if sp.shots.size() > n1 and sp.shots[n1] is AlucardSoulSteal else null
+	th.check_eq("contact ss", [ss.get_meta("hit_flags", 0), ss.get_meta("knock_speed", 0.0)] if ss != null else [], [0x80001002, 200.0])
 	th.check_near("soul steal field pushed", 1.0 if ss != null else 0.0, 1.0, 0)
 	if ss != null:
 		th.check_near("field 60 px above the cast point", ss.position.y, p.target_point().y - 60.0, 0.01)
