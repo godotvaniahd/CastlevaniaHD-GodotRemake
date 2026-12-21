@@ -5,7 +5,7 @@
 # per-frame hit2 boxes read into a box list (+0x1a4) that the base region 0x824844b8 gathers -> fade, waiting for its spawned ice shards to clear; every 0.2 s (DAT_82103d38) it
 # spawns ice-crystal particles and secondary ice sub-objects plus a screen palette flash. Element o0c = 16 = ICE (weapon flag 0x200, same element as Frozen Shade / Ice Fang);
 # HoD has NO freeze / stun status (FACTS: only poison / curse / stone), so the element only picks the ice hit SE and the enemy's ice resist -- nothing is actually frozen.
-# flags 0x80000202, re-hit o18 / 59.94 = 0.2003 s, power d = o0e 40, knock |o08| 300. Own clock (not the player's o1a / 59.94 = 3.003 s state lock).
+# flags 0x80200202, re-hit o18 / 59.94 = 0.2003 s, power d = o0e 40, knock |o08| 300. Own clock (not the player's o1a / 59.94 = 3.003 s state lock).
 # 2D approximation (roadmap M5/14): the exe's 3D-projected ground sprite + per-frame hit2 boxes + the many spawned ice sub-objects collapse here to one expanding ground ice band
 # (drawn only) with drawn crystals. Clock and hit window are the sp06 values (rise 1.2179 s, wait 0.2 s, field 3.0447 s; box = frame 7 hit2 only); the shards' own boxes stay unbuilt. Rule 9: not breakable (flags carry no bit 3 / 8; the child registers hit boxes, no hurt box).
 class_name UnionCocytus extends UnionObject

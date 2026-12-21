@@ -62,9 +62,9 @@ static func duration(index: int) -> float:
 static func rehit(index: int) -> float:
 	return field(index, "o18") * TargetRehit.FRAME_S
 
-## 0x82533088 for a player owner: 0x80000002 | element bits of o0c (0x821ca1e4) | 0x20000 when o08 < 0.
+## 0x82533088 for a player owner: 0x80200002 | element bits of o0c (0x821ca1e4) | 0x20000 when o08 < 0.
 static func flags(index: int) -> int:
-	var f := PLAYER_OWNER
+	var f: int = PLAYER_OWNER | 0x200000   # All category 9 attacks carry the union bit.
 	var e := int(field(index, "o0c"))
 	for i in WEAPON_FLAG_TABLE.size():
 		if e & (1 << i):

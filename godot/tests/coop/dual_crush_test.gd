@@ -98,12 +98,14 @@ func _go() -> void:
 			aura = aura and UnionTable.pair_index(x, y) == UnionTable.AURA_BLAST and UnionTable.pair_index(y, x) == UnionTable.AURA_BLAST
 	th.check("pair table: Simon / Fuma on either side -> Aura Blast", aura)
 	th.check("pair table: not symmetric (3+6 Thunder X, 6+3 Cocytus; 1+6 = 6+1 Cocytus)", UnionTable.pair_index(3, 6) == 4 and UnionTable.pair_index(6, 3) == 6 and UnionTable.pair_index(1, 6) == 6 and UnionTable.pair_index(6, 1) == 6)
+	for move: int in 9:
+		th.check("category 9 marker on union %d" % move, (UnionTable.flags(move) & 0x200000) != 0)
 	# ---- unionset core (TU values): cost, duration, re-hit, flags, power
 	th.check("union rows: 9 rows, MP cost 60 each", UnionTable.rows().size() == 9 and range(9).all(func(i): return UnionTable.cost(i) == 60.0))
 	th.check("duration o1a / 59.94: Holy 4.0 s, Phlegethon 1.0 s, Aura 1.33 s", absf(UnionTable.duration(0) - 4.004) < 0.01 and absf(UnionTable.duration(7) - 1.001) < 0.01 and absf(UnionTable.duration(8) - 1.3347) < 0.01)
 	th.check("re-hit o18 / 59.94: Megiddo 0.83 s, Thousand Blades 1 f", absf(UnionTable.rehit(2) - 50.0 * TargetRehit.FRAME_S) < 1e-6 and absf(UnionTable.rehit(3) - TargetRehit.FRAME_S) < 1e-6)
-	th.check("flags: Megiddo 0x80000002 | o0c 136 (0x100 | 0x1000) | 0x20000 (o08 < 0)", UnionTable.flags(2) == (0x80000002 | 0x100 | 0x1000 | 0x20000), "%x" % UnionTable.flags(2))
-	th.check("flags: Thousand Blades o08 50 > 0 -> no 0x20000; o0c 4 -> 0x80", UnionTable.flags(3) == (0x80000002 | 0x80))
+	th.check("flags: Megiddo 0x80200002 | o0c 136 (0x100 | 0x1000) | 0x20000 (o08 < 0)", UnionTable.flags(2) == (0x80200002 | 0x100 | 0x1000 | 0x20000), "%x" % UnionTable.flags(2))
+	th.check("flags: Thousand Blades o08 50 > 0 -> no 0x20000; o0c 4 -> 0x80", UnionTable.flags(3) == (0x80200002 | 0x80))
 	var d := 130.0
 	th.check("power: d + (d/64 + 0.25) x INT (own INT)", is_equal_approx(UnionTable.power(2, 10.0), d + (d / 64.0 + 0.25) * 10.0))
 	th.check("power: partner INT averaged", is_equal_approx(UnionTable.power(2, 10.0, 30.0), d + (d / 64.0 + 0.25) * 20.0))
@@ -539,7 +541,7 @@ func _cocytus(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	th.check("Cocytus: the factory makes UnionCocytus", u != null)
 	u.setup(a, null, UnionTable.COCYTUS, 0)   # param 0 -> +12 px by side
 	th.check("Cocytus: at the owner's body centre (0x82448730) + 12 px, not the feet", u.position == a.target_point() + Vector2(UnionCocytus.POINT_X, 0))
-	th.check("Cocytus: ICE element flag 0x200, no 0x20000 (o08 300 > 0), no freeze status bit", UnionTable.flags(6) == 0x80000202, "%x" % UnionTable.flags(6))
+	th.check("Cocytus: ICE element flag 0x200, no 0x20000 (o08 300 > 0), no freeze status bit", UnionTable.flags(6) == 0x80200202, "%x" % UnionTable.flags(6))
 	th.check("Cocytus: sp06 clock rise 1.2179 + wait 0.2 + field 3.0447 s (PS3-cocytus-1)", absf(UnionCocytus.RISE - 1.21789) < 1e-3 and absf(UnionCocytus.FIELD - 3.0447) < 1e-3 and absf(u.life_max - (UnionCocytus.RISE + 0.2 + UnionCocytus.FIELD + UnionCocytus.FADE)) < 1e-4)
 	th.check("Cocytus: own clock outlasts the o1a / 59.94 lock", u.life_max > UnionTable.duration(6))
 	lvl.add_child(u)
@@ -603,7 +605,7 @@ func _phlegethon(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	th.check("Phlegethon: the factory makes UnionPhlegethon", u != null)
 	u.setup(a, null, UnionTable.PHLEGETHON, 0)   # param 0 -> dir +1
 	th.check("Phlegethon: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
-	th.check("Phlegethon: FIRE element flag 0x100, no 0x20000 (o08 200 > 0), no bit 3 / 8 (not breakable)", UnionTable.flags(7) == 0x80000102 and (UnionTable.flags(7) & 8) == 0, "%x" % UnionTable.flags(7))
+	th.check("Phlegethon: FIRE element flag 0x100, no 0x20000 (o08 200 > 0), no bit 3 / 8 (not breakable)", UnionTable.flags(7) == 0x80200102 and (UnionTable.flags(7) & 8) == 0, "%x" % UnionTable.flags(7))
 	th.check("Phlegethon: own clock (build + hold + fade = 5.64 s), not o1a / 59.94 = 1.001 s", absf(u.life_max - (UnionPhlegethon.BUILD + UnionPhlegethon.HOLD + UnionPhlegethon.FADE)) < 1e-4 and u.life_max > UnionTable.duration(7))
 	th.check("Phlegethon: param 0 -> dir +1", u.dir == 1.0)
 	var u1 := UnionObject.make(UnionTable.PHLEGETHON) as UnionPhlegethon
@@ -665,7 +667,7 @@ func _bloody(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	u.setup(a, null, UnionTable.BLOODY_CROSS, 0)
 	th.check("Bloody Cross: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
 	th.check("Bloody Cross: own clock grow 0.5 + hold 3.0 + fade 0.2 = ~3.7 s, not o1a / 59.94 = 3.5 s", absf(u.life_max - (UnionBloodyCross.GROW + UnionBloodyCross.HOLD + UnionBloodyCross.FADE)) < 1e-6 and u.life_max > UnionTable.duration(1))
-	th.check("Bloody Cross: not breakable (flags 0x80020022 = player | o0c bit0 0x20 | 0x20000 (o08 < 0); no bit 3 / 8)", UnionTable.flags(1) == (0x80000002 | 0x20 | 0x20000) and (UnionTable.flags(1) & 8) == 0, "%x" % UnionTable.flags(1))
+	th.check("Bloody Cross: not breakable (flags 0x80220022 = player | o0c bit0 0x20 | 0x20000 (o08 < 0); no bit 3 / 8)", UnionTable.flags(1) == (0x80200002 | 0x20 | 0x20000) and (UnionTable.flags(1) & 8) == 0, "%x" % UnionTable.flags(1))
 	lvl.add_child(u)
 	u.set_physics_process(false)
 	# an enemy on the vertical bar, above the body centre (hurt box centre pos + (0,-16))
@@ -723,7 +725,7 @@ func _blades(a: Player, w: CharacterAttack, e: Dummy, dc: DualCrush) -> void:
 	th.check("Thousand Blades: the factory makes UnionThousandBlades", u != null)
 	u.setup(a, null, UnionTable.THOUSAND_BLADES, 0)   # param 0 (Jonathan id 3) -> +x throw
 	th.check("Thousand Blades: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
-	th.check("Thousand Blades: not breakable (flags 0x80000082 carry no bit 3 / 8)", UnionTable.flags(3) == (0x80000002 | 0x80) and (UnionTable.flags(3) & 8) == 0)
+	th.check("Thousand Blades: not breakable (flags 0x80200082 carry no bit 3 / 8)", UnionTable.flags(3) == (0x80200002 | 0x80) and (UnionTable.flags(3) & 8) == 0)
 	th.check("Thousand Blades: own-clock lifetime (all spawned + last knife gone), ~2.0 + 0.6 s, not o1a", u.life_max >= UnionThousandBlades.COUNT * UnionThousandBlades.INTERVAL + UnionThousandBlades.BLADE_LIFE)
 	lvl.add_child(u)
 	u.set_physics_process(false)

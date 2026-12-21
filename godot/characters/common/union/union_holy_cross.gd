@@ -3,7 +3,7 @@
 # then a holy blast — SE 0xbe, 6 beams fan out from the point (3 per side), grow with t^2 and fade to nothing over ~1.67 s. The object lives by its OWN phase clock
 # (charge 4.0 s + blast 1.667 s), NOT the player's o1a / 59.94 lock; host release / finish (+0x16d = 1, 0x824ce540 / net packet 7, never an enemy hit) forces the blast early. SE 0x183 opens the charge.
 # The exe's 5 phases (+0x290 0..4) collapse here to charge / blast / done. Region (base 0x824844b8) = the object's own hit rects = the 6 beam quads, key +0x9f = 0x20
-# (all beams share one re-hit entry per target: the base object's list). Rule 9: not breakable (flags 0x80020802 carry no bit 3 / 8; no hurt box).
+# (all beams share one re-hit entry per target: the base object's list). Rule 9: not breakable (flags 0x80220802 carry no bit 3 / 8; no hurt box).
 # The exe draw (0x825258b8 -> 0x82525900) billboards six 3D-projected quad records; here a clean 2D additive fan (roadmap M5/14: exact on-screen beam length / angles).
 class_name UnionHolyCross extends UnionObject
 

@@ -13,7 +13,7 @@
 #   +0x16d is the host slot-0 release (0x82487e28 -> vt+0x5c 0x8249c260), not an enemy hit; normal lock end / hits do not set it. Own region 0x82515088 registers the cross attack rects (vt+0x74 RegistAttackCollision): phase 1 grows the arms, phase 2 is a
 #   fixed set of ~6 boxes forming the cross. Particles 0x82510E78: up to 5/frame every 0.1 s in the hold, blood debris floor-probed around the point, x sign-alternating.
 #   Init 0x825103f8 builds the cross vertex lists (10 sub-inits) and spawns a blood decal/pool child (vtable 0x821e5798, obj 0x8228E5C0) stored +0x2cc.
-# power +0x110 d = o0e 130 (TU), formula as shared; re-hit o18/59.94 = 0.834 s; flags 0x80020022 (player | o0c=1 -> 0x20 | 0x20000); knock |o08| 300; shared hit key +0x9f = 0x20. No own SE (SE is the
+# power +0x110 d = o0e 130 (TU), formula as shared; re-hit o18/59.94 = 0.834 s; flags 0x80220022 (player | o0c=1 -> 0x20 | 0x20000); knock |o08| 300; shared hit key +0x9f = 0x20. No own SE (SE is the
 #   DLL state 0x24 SE 0x186 + voice WAZA02, and the blood child). Rule 9: NOT breakable (flags carry no bit 3 / 8; registers hit boxes, no hurt box).
 # 2D approximation (roadmap M5/14): the exe's 3D-projected cross sprite stack (center/side lines, rolls, auras, rubble) + the per-frame Grand Cross boxes + the per-enemy
 #   sub-object (and its co-op double) collapse here to one upright crimson cross (vertical + horizontal bars = the hit region), blood debris, a ground blood pool, and a short
