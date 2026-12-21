@@ -29,7 +29,8 @@ const FADE := 8.0                # 0x821c0328
 const BOX := Rect2(-6, -5, 34, 10)   # frames 17..20 box (art faces right... mirrored by facing)
 var facing := 1
 var atk := 0.0
-var flags := 0x40000009   # bit 8 set by the load slot 0x824da258 for an enemy owner (SHOT_FLAGS.md)
+## The fireball carries fire damage and gains the target bit for an enemy owner.
+var flags: int = 0x40000109
 var age := 0.0
 var trail_t := 0.0
 var fade := 1.0                  # +0x17c

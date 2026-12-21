@@ -73,7 +73,8 @@ var kicked := false           # +0x1ae
 
 var vel := Vector2.ZERO
 var atk := 0.0
-var flags := 0x40000009
+## Enemy skulls carry the blunt element and can be struck.
+var flags: int = 0x40000049
 var harmful := false
 var _guard_pending: bool = false
 

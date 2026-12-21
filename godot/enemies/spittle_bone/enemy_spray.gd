@@ -21,7 +21,8 @@ var kind := 0                   # +0x194 (ctor r9)
 const SE_FIRE_BLAST := 0x6c
 var dir := Vector2.RIGHT
 var atk := 0.0
-var flags := 0x40000001   # no target bit 8 (SHOT_FLAGS.md)
+## Raging Fire supplies fire damage and strong knockback to each flame particle.
+var flags: int = 0x40020101
 var launched := false           # +0x170
 var frames := 0.0               # +0x184
 var _next := 0.0

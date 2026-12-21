@@ -41,11 +41,11 @@ func _init() -> void:
 	for b in bones:
 		if is_instance_valid(b) and not b.is_queued_for_deletion(): alive += 1
 	print("bones still alive: ", alive)
-	# 0x8249e568 (2026-11-14): vy <= 16 deflects: velocity unit((bone - attacker) + region vector) x 27, flags 0x80420001, power x2; faster falling breaks
+	# 0x8249e568 (2026-11-14): vy <= 16 deflects: velocity unit((bone - attacker) + region vector) x 27, flags 0x80420041, power x2; faster falling breaks
 	var b1 := EnemyBone.new(); b1.vel = Vector2(80, -50); b1.atk = 10.0; b1.position = Vector2(100, 60); root.add_child(b1)
 	b1.hit_from = Vector2(90, 60); b1.hit_vec = Vector2(-1, 0)   # attacker on the left swinging left: d = ((1, 0) + (-1, 0)) / 2 = 0 -> velocity 0
 	b1.struck()
-	var ok1 := b1.deflected and b1.vel == Vector2.ZERO and b1.flags == 0x80420001 and b1.power == 20.0 and b1.hit_rects().is_empty()
+	var ok1 := b1.deflected and b1.vel == Vector2.ZERO and b1.flags == 0x80420041 and b1.power == 20.0 and b1.hit_rects().is_empty()
 	var b3 := EnemyBone.new(); b3.vel = Vector2(80, 0); b3.position = Vector2(100, 60); root.add_child(b3)
 	b3.hit_from = Vector2(100, 70); b3.hit_vec = Vector2(1, 0)   # attacker below, swing right: d = ((0, -1) + (1, 0)) / 2 -> unit (0.707, -0.707) x 27
 	b3.struck()

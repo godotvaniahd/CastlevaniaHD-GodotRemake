@@ -8,7 +8,8 @@
 class_name EnemyFlameShot extends CharlotteFlameShot
 
 var atk := 0.0
-var flags := 0x40000001
+## The Fire Demon soul row supplies fire damage and strong knockback.
+var flags: int = 0x40020101
 
 static func launch(at: Vector2, d: int, p_atk: float) -> EnemyFlameShot:
 	var f := EnemyFlameShot.new()

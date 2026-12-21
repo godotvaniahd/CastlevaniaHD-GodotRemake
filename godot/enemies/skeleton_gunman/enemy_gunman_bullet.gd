@@ -5,7 +5,7 @@
 # Removed by a hit on the player (vt+0x30 0x8249c280: +0x17 = 1) and by a tile contact: the ctor sets +0x15e = 1 (0x824efca4), so the generic check
 # 0x82482ac0 counts a tile contact only when its forward trace along the velocity (ShotTilePrecheck: another room than the launch room +0x15f, or an
 # overlay byte, before an empty cell; AL-I-15) passes, and the bullet's slot vt+0x6c 0x824ef830 then removes it unless the tile byte has bit 0x20 or 0x10 (one-way ledges 0x21 / 0x31, the 0xa1 / 0xd1 .. slope cells): it flies
-# through those and ends on solid tiles, plain slope cells and water. Rule 9: NOT breakable: no bit 8 in +0xb0 (0x40000001; SHOT_FLAGS.md). Power = owner ATK (0x82533878).
+# through those and ends on solid tiles, plain slope cells and water. Rule 9: NOT breakable: no bit 8 in +0xb0 (0x40020081; SHOT_FLAGS.md). Power = owner ATK (0x82533878).
 # Owned by the enemy: hurts players through stage.bones (harmful, dead, atk, flags, hit_rects()). Godot draws the flash (anim 5) at the exe position.
 class_name EnemyGunmanBullet extends Node2D
 
@@ -17,7 +17,8 @@ const PIVOT := Vector2(102, 24)     # fu_sg frame pivot (the flash frames use it
 const DIR := "res://assets/enemies/fu_sg"
 
 var atk := 0.0
-var flags := 0x40000001
+## The rifle flash passes its piercing and strong knockback flags to the bullet.
+var flags: int = 0x40020081
 var harmful := true
 var dead := false
 var vel := Vector2.ZERO

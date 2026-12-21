@@ -4,7 +4,8 @@
 class_name EnemyFeatherblade extends CharlotteFeatherblades
 
 var atk := 0.0
-var flags := 0x40000001
+## Featherblades use the Harpy soul row for piercing damage.
+var flags: int = 0x40000081
 
 func on_player_hit() -> void:   # 0x824d77e0 via the hit handler 0x824d7780: hit off, fade
 	on_hit(null)

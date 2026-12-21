@@ -1,12 +1,15 @@
 # Aliorumnas glyph shots: the same objects as Shanoa's Ignis / Grando / Fulgur (0x824dd590 / 0x824d3e10 / 0x824fe520, SHANOA.md 3a),
 # owned by the enemy (docs/enemies/maze.md "Cast"), so they hurt players through stage.bones (player_damage.gd reads harmful, dead, atk,
-# flags, hit_rects()). Flags 0x40000001 as set by vt+0x6c 0x82331be8; damage = owner ATK (INFERRED: the objects read the owner's power).
+# flags, hit_rects()). The glyph load replaces the spawn flags. Damage = owner ATK.
 # Fulgur's target search (0x82533fa0 with an enemy owner) picks among the players.
 class_name EnemyGlyphShot extends ShanoaGlyphShot
 
-var atk := 0.0
-var flags: int:   # Grando carries the target bit 8 (SHOT_FLAGS.md), Ignis / Fulgur do not
-	get: return 0x40000009 if kind == 1 else 0x40000001
+## Ignis, Grando, Fulgur and Nova Skeleton's Nitesco. Only Grando is strong and breakable.
+const GLYPH_FLAGS: Array[int] = [0x40000101, 0x40020209, 0x40000401, 0x40000901]
+
+var atk: float = 0.0
+var flags: int:
+	get: return GLYPH_FLAGS[kind]
 var harmful := true
 
 # Rule 9: only Grando is breakable. Its init 0x824d4070 sets the hit flags +0xb0 = 0x82533088(3, 1, ..) | 8 (the target bit), so a

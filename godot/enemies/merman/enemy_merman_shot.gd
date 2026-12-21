@@ -19,7 +19,8 @@ var facing := 1
 var vx := 0.0
 var scale_f := 1.0
 var atk := 0.0
-var flags := 0x40000001   # no target bit 8 (SHOT_FLAGS.md)
+## The spit inherits ice damage from Splash Needle.
+var flags: int = 0x40000201
 var harmful := true
 var dead := false
 var start := Vector2.ZERO

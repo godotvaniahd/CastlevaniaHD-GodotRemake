@@ -4,7 +4,8 @@
 class_name EnemyDemonseed extends CharlotteDemonseed
 
 var atk := 0.0
-var flags := 0x40000009
+## Demonseed children inherit blunt damage and the target bit from the spawner.
+var flags: int = 0x40000049
 var room_at: Callable = Callable()   # stage room id at a point (0x823c3150)
 var room0 := -999                    # +0x15f: launch room (shot driver 0x82482128, first update)
 

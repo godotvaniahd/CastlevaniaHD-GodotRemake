@@ -245,7 +245,7 @@ func _init() -> void:
 	s.spawn_shot = func(n) -> void:
 		root.add_child(n)
 		if n is EnemySpray.SprayParticle:
-			log.append([1, n.atk, n.speed, n.decel, n.vdir])
+			log.append([1, n.atk, n.speed, n.decel, n.vdir, n.flags])
 		else:
 			log.append([0, n.atk, 0.0, 0.0, n.dir])
 	s.set_physics_process(true)
@@ -256,6 +256,7 @@ func _init() -> void:
 	th.check("enemy-owned emitter outlives 1 s (limit is player-only, 0x8249a9f8)", s.spray != null and is_instance_valid(s.spray))
 	await create_timer(0.6).timeout
 	var parts := log.filter(func(r): return r[0] == 1)
+	th.check("spray particles carry fire and strong knockback", not parts.is_empty() and parts.all(func(row: Array) -> bool: return row[5] == 0x40020101))
 	th.check("emitter = the 2 s sweep, one particle per 4 frames (~30)", parts.size() >= 28 and parts.size() <= 32 and (s.spray == null or not is_instance_valid(s.spray)), "n=%d" % parts.size())
 	var ok := parts.size() > 0
 	for r in parts:
