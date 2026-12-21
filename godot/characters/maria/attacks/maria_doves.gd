@@ -7,7 +7,8 @@ class_name MariaDoves extends MariaShot
 
 func _init() -> void:
 	use_pivot = true   # M-P1
-	exe_flags = 0x80000022   # M-F1
+	var record: Dictionary = ItemCatalog.row(128)   # Doves, weapon row 77
+	exe_flags = CharacterSpells.set_shot_contact(self, int(record.o0a), int(record.o0c))
 
 const SPEED := 360.0                  # 0x821ee778, start velocity x
 const ACCEL_Y := -300.0               # 0x821d82c0

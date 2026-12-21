@@ -9,7 +9,8 @@ class_name MariaHymnNote extends MariaShot
 func _init() -> void:
 	tile_precheck = true   # ctor 0x82529978 sets shell +0x15e = 1 (SO-P6-2)
 	use_pivot = true   # M-P1
-	exe_flags = 0x80000842   # M-F1
+	var record: Dictionary = MariaSpells.beast(MariaSpells.BEAST_BASE + MariaSpells.HYMN)
+	exe_flags = CharacterSpells.set_shot_contact(self, int(record.o0c), int(record.o08))
 
 const DRIFT := 60.0
 const SPEED0 := 30.0                # 0x821bfa84

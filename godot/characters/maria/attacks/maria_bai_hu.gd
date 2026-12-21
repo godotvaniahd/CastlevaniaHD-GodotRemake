@@ -7,7 +7,8 @@ class_name MariaBaiHu extends MariaShot
 
 func _init() -> void:
 	use_pivot = true   # M-P1
-	exe_flags = 0x80000422   # M-F1
+	var record: Dictionary = MariaSpells.beast(MariaSpells.BEAST_BASE + 2)
+	exe_flags = CharacterSpells.set_shot_contact(self, int(record.o0c), int(record.o08))
 
 const GRAVITY := 588.011
 const FALL_CAP := 450.0            # 0x82103c28

@@ -8,7 +8,8 @@ class_name MariaQingLong extends MariaShot
 func _init() -> void:
 	tile_precheck = true   # ctor 0x8253b7e0 sets shell +0x15e = 1 (SO-P6-2)
 	use_pivot = true   # M-P1
-	exe_flags = 0x80020222   # M-F1
+	var record: Dictionary = MariaSpells.beast(MariaSpells.BEAST_BASE)
+	exe_flags = CharacterSpells.set_shot_contact(self, int(record.o0c), int(record.o08))
 
 const TURN_RATE := 9.42477796      # 2 pi x 1.5 (static init at 0x82850880)
 const LIFETIME := 1.0              # 0x82102fdc

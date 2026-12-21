@@ -101,16 +101,8 @@ func _resolve_anim(aid: int) -> void:
 ## adds a target bit after the shared builder returns.
 static func _set_contact(shot: Node2D, id: int) -> void:
 	var row: Dictionary = glyph_row(id)
-	var attributes: int = int(row.o0c)
-	var blow: int = int(row.o08)
-	var flags: int = 0x80000002 | ((attributes & 0xff) << 5) | ((attributes & 0xe00) << 4) | ((attributes & 0x1000) << 11)
-	if blow < 0:
-		flags |= 0x20000
-	if id == GRANDO:
-		flags |= 8
 	shot.set_meta("glyph", id)
-	shot.set_meta("hit_flags", flags)
-	shot.set_meta("knock_speed", float(absi(blow)))
+	set_shot_contact(shot, int(row.o0c), int(row.o08), 8 if id == GRANDO else 0)
 
 func _push() -> Array:
 	var c := cast_pending

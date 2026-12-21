@@ -13,7 +13,8 @@ class_name MariaZhuQue extends MariaShot
 
 func _init() -> void:
 	use_pivot = true   # M-P1
-	exe_flags = 0x80020022   # M-F1
+	var record: Dictionary = ItemCatalog.row(MariaSpells.AXE_ID)
+	exe_flags = CharacterSpells.set_shot_contact(self, int(record.o06), int(record.o08))
 
 const TURN_RATE := TAU            # 0x8292e05c (static init: 2 pi)
 const A_UP := 4.71238898          # 270 deg

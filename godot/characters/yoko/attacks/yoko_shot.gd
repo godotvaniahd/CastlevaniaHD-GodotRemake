@@ -105,7 +105,8 @@ func setup_spirit(spirit_row: int, facing: int, dmg: float, at: Vector2, n := 1,
 	count = n
 	index = i
 	anchor = at
-	set_meta("hit_flags", [0x80000902, 0x80020282, 0x80000c02][row])   # Y-F1
+	var record: Dictionary = YokoSpells.spirit(YokoSpells.SPIRIT_BASE + row)
+	CharacterSpells.set_shot_contact(self, int(record.o0c), int(record.o08))
 	z_index = DrawOrder.WEAPON
 	match row:
 		0:

@@ -400,3 +400,14 @@ static func _is_guard(e: Object, bi: int) -> bool:
 	if e.has_method("shield_up") and e.shield_up():
 		return bi == 0
 	return false
+
+## A player shot uses the sign for the strong flag and the magnitude for
+## hit reactions. Callers select the damage record, which can differ from the cast.
+static func set_shot_contact(shot: Node2D, attributes: int, blow: int, extra_flags: int = 0) -> int:
+	var flags: int = 0x80000002 | extra_flags
+	flags |= ((attributes & 0xff) << 5) | ((attributes & 0xe00) << 4) | ((attributes & 0x1000) << 11)
+	if blow < 0:
+		flags |= 0x20000
+	shot.set_meta("hit_flags", flags)
+	shot.set_meta("knock_speed", float(absi(blow)))
+	return flags
