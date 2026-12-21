@@ -301,14 +301,15 @@ func _object_for(id: int) -> BelmontShot:
 
 ## Hooks a shot of subweapon `id` thrown from `slot` into the host: hit flags, re-hit, stage access, the thrower, child shots.
 func _configure(s: Node2D, id: int, slot: int) -> void:
-	s.set_meta("hit_flags", flags_of(id))
-	s.set_meta("knock_speed", absf(float(row_of(id).get("o08", 0))))   # 0x82533418: |o08| -> the shot's +0x18 (the enemy hit handler's +0x1cc knock speed)
+	var record: Dictionary = row_of(id)
+	# The original Axe keeps its target bit. The DLC axe uses a separate shell.
+	set_shot_contact(s, int(record.o06), int(record.o08), 8 if id == AXE else 0)
 	s.set_meta("subweapon", id)
 	if s is BelmontShot:
 		s.thrower = player
 		s.host_ref = weakref(self)
 		s.add_shot = func(c: BelmontShot) -> void: _configure(c, id, slot)
-	_add_shot(s, slot + 2, float(row_of(id).get("o14", 0)) * TargetRehit.FRAME_S)
+	_add_shot(s, slot + 2, float(record.o14) * TargetRehit.FRAME_S)
 
 ## Every enemy hit by one of the subweapon shots adds use-counter points.
 func _on_shot_hit(s: Node2D, _e: Node2D) -> void:

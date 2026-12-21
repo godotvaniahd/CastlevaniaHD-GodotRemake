@@ -16,4 +16,13 @@ func _init() -> void:
 		th.check_eq("spirit %d" % row, [spirit.get_meta("hit_flags"), spirit.get_meta("knock_speed", 0.0)],
 				[[0x80000902, 150.0], [0x80020282, 200.0], [0x80000c02, 100.0]][row])
 		spirit.free()
+	var host: BelmontSubweapons = BelmontSubweapons.new()
+	host.world = Node2D.new()
+	for i: int in 20:
+		var shot: Node2D = Node2D.new()
+		host._configure(shot, BelmontSubweapons.KNIFE + i, 0)
+		var flags: int = shot.get_meta("hit_flags")
+		th.check_eq("subweapon %d owner and region type" % i, flags & 0xc000001f, 0x8000000a if i == 1 else 0x80000002)
+	host.world.free()
+	host.free()
 	th.finish()
