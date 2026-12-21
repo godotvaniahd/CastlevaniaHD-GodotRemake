@@ -43,9 +43,59 @@ func _run(pu: SomaSoulPuppet, p: Player, secs: float, until_state := -1) -> void
 		if until_state >= 0 and is_instance_valid(pu) and pu.state == until_state:
 			return
 
+class Receiver extends Node2D:
+	var removed := false
+	var hp := 1000.0
+	var contacts := 0
+	func hurt_boxes() -> Array:
+		return [Rect2(0, 0, 800, 600)]
+	func receive_hit(_power: float, _flags := 0) -> float:
+		contacts += 1
+		return 0.0
+
+# CShot_Puppet::SetAttackCollision and Xbox vt+0x78 both return immediately.
+func _cast_contact(index: int, h: StageHit, airborne := false) -> void:
+	var world := Node2D.new()
+	root.add_child(world)
+	var caster := Player.new()
+	world.add_child(caster)
+	caster.position = Vector2(300, 300 if airborne else 336)
+	var receiver := Receiver.new()
+	world.add_child(receiver)
+	var attack := SomaSoulAttack.new()
+	world.add_child(attack)
+	attack.setup(caster, world, [receiver], null)
+	var id := int(SomaSouls.table()[index].id)
+	attack.souls.absorbed[id] = 1
+	attack.souls.bullet = [id, 0, 0, 0]
+	th.check("full player accepts soul %d" % index, attack.request(0))
+	const DT := 1.0 / 60.0
+	for tick in 12:
+		attack._physics_process(DT)
+	if index == SomaSoulAttack.IDX_SKELETON:
+		th.check("overlap control reaches receive_hit", receiver.contacts > 0)
+	else:
+		var puppet := attack.shots.front() as SomaSoulPuppet if attack.shots.size() == 1 else null
+		th.check("cast creates one owned puppet", puppet != null and puppet.owner_player == caster)
+		if puppet != null:
+			CharacterSpells.wire_stage(puppet, h)
+			var states := {}
+			for tick in 300:
+				if puppet.dead: break
+				states[puppet.state] = true
+				if caster.skill != null: caster.skill.update(DT)
+				puppet._physics_process(DT)
+				attack._physics_process(DT)
+			th.check("puppet swaps and expires without a contact", states.has(3) and states.has(4) == airborne
+				and puppet.dead and receiver.contacts == 0 and attack.rehit.is_empty(), str(states))
+	world.queue_free()
+
 func _init() -> void:
 	GameInput.setup()
 	var h := _flat()
+	_cast_contact(SomaSoulAttack.IDX_SKELETON, h)
+	_cast_contact(SomaSoulAttack.IDX_PUPPET, h)
+	_cast_contact(SomaSoulAttack.IDX_PUPPET, h, true)
 	# spawn point and launch velocity (PM-1)
 	var a := _mk(h, Vector2(200, 336))
 	var p: Player = a[0]
