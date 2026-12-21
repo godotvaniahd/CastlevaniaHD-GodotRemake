@@ -93,6 +93,7 @@ func _init() -> void:
 	var got := await _until(l, func(): return l.tongue != null, 60)
 	th.check("tongue after 0.5 s", got and is_equal_approx(l.tongue.dir.x, 1.0))
 	var tg: EnemyCaveTrollTongue = l.tongue
+	th.check("the Cave Troll tongue retains piercing damage", tg.flags == 0x40000081)
 	var harmful_seen := false
 	var longest := 0.0
 	var harmless_long := false

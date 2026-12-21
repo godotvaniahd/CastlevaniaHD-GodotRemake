@@ -9,7 +9,7 @@
 # The ribbon is evaluated one update before the state moves the control points (0x824ece80 evaluates, then calls the state): the hit regions
 # (0x824ee058: one box per ribbon point, 9 points, half size 0.4 lane 0 of the 0x821f8938 vector, INFERRED lanes) and the draw (0x824ed0f0:
 # 8 segments of half width 4, hand frame 25 sliced in four u bands 0.1..0.9) use the points of that evaluation.
-# Hit flags 0x40000002 (builder 0x82533088, enemy owner), power = the owner's ATK, not breakable (rule 9: no bit 8 in +0xb0).
+# Enemy ribbons carry blunt damage at the owner's ATK and have no breakable target bit.
 class_name MumRibbon extends Node2D
 
 const SPEED := Vector2(80.0, 80.0)          # table 0x821c6268 index 8
@@ -20,7 +20,7 @@ const T_START := 0.02                       # 0x821c2cb4
 const SE_START := 0x90                      # Function_82250AD8(0x90, x, y) in the start block (INFERRED: a sound id)
 const HALF_WIDTH := 4.0
 const BOX := 0.4
-const FLAGS := 0x40000002
+const FLAGS: int = 0x40000042
 
 var atk := 0.0
 var flags := FLAGS

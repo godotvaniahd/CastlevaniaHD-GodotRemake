@@ -64,6 +64,7 @@ func _spit() -> void:
 		d = Vector2(g.facing, 0)
 	d = d.normalized().rotated(-g.timer * g.facing)
 	var s := EnemyCaveTrollTongue.new()
+	s.flags = 0x40000001  # Organ lashes discard the Cave Troll's piercing element.
 	s.position = p
 	s.dir = d
 	s.max_len = g.LASH_TONGUE_MAX * g.rng.randf_range(0.5, 1.0)

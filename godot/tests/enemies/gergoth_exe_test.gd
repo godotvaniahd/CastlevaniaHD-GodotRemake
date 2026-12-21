@@ -172,6 +172,7 @@ func _init() -> void:
 	th.check("organ lash made about 90 tongues (1.5 s)", l.spits_n >= 85 and l.spits_n <= 95, "n=%d" % l.spits_n)
 	var all_tongue := tongues.all(func(t): return t is EnemyCaveTrollTongue and t.max_len >= 6.0 and t.max_len <= 12.0)
 	th.check("every lash object is a tongue of 6..12 units", all_tongue)
+	th.check("Gergoth replaces the tongue element at spawn", not tongues.is_empty() and tongues.all(func(t: EnemyCaveTrollTongue) -> bool: return t.flags == 0x40000001))
 	# the sweep: the first tongues point down-forward, the last ones up (rotated by 1.5 rad)
 	if tongues.size() > 20:
 		var a0: float = tongues[0].dir.y

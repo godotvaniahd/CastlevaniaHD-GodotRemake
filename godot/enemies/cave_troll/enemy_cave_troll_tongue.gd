@@ -1,7 +1,7 @@
 # Cave Troll tongue (docs/enemies/cyupa.md "Tongue"): skill object class 0x824ac220 (0x330 B, vtable 0x821eada8, soul skill 0x1c),
 # drawn from p_cyupa frame 0x22 (16 x 16) stretched along its direction. The owner moves it every frame (mouth point).
 # Update 0x824ac4e8 (CONFIRMED): sub 0 SE 0x5f SE_EN_CHUPA_SITA_NOBASU, step = max x 0.1; sub 1 grows len += step, step x 0.95 (the 0.95
-# lane is INFERRED, VMX) until len >= max; then step = life x max x 0.04, sub 2 shrinks until len <= 0.01, removed. Length unit = 16 px.
+# multiplier agrees on PS3 and Xbox) until len >= max; then step = life x max x 0.04, sub 2 shrinks until len <= 0.01, removed. Length unit = 16 px.
 # Hit registration vt+0x78 0x824ace50 only in sub 1: a quad 2 px thick along the tongue (unit sin / cos offsets), power = owner ATK
 # (0x82533878 enemy owner). Same interface as the other enemy shots (harmful, dead, atk, flags, hit_rects(), hits_rect()).
 class_name EnemyCaveTrollTongue extends Node2D
@@ -15,7 +15,8 @@ var length := 0.0               # +0x1e4
 var step := 0.0                 # +0x180
 var sub := 0                    # +0x32c
 var atk := 0.0
-var flags := 0x40000001
+## The Cave Troll retains the soul row's piercing element. Gergoth overrides it on spawn.
+var flags: int = 0x40000081
 var harmful := false
 var dead := false
 var spr := Sprite2D.new()
