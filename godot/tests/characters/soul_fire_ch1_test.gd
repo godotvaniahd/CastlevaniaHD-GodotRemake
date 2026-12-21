@@ -68,6 +68,22 @@ func _done() -> void:
 func _init() -> void:
 	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/soulset_named.json")):
 		ItemCatalog.json_dir = ProjectSettings.globalize_path("res://assets/json")
+	# Inspect damaging objects after their actual spawn callback, including children.
+	for sample: Array in [[14, 0x80020902, 400.0], [22, 0x8002002a, 300.0], [23, 0x80020082, 300.0],
+			[25, 0x80000102, 150.0], [27, 0x80000042, 0.0], [46, 0x80000042, 100.0], [49, 0x80000202, 100.0]]:
+		var id: int = sample[0]
+		_setup(id, 1, Vector2(700, 200))
+		atk.cast_pending = {"id": id, "slot": 0}
+		var source: Node2D = atk._push()[0]
+		if id == 23:
+			source._fire()
+		elif id == 25:
+			source._emit()
+		elif id == 49:
+			source.step(1.0 / 60.0)
+		var contact: Node2D = atk.shots.back()
+		th.check_eq("soul contact %d" % id, [contact.get_meta("hit_flags", 0), contact.get_meta("knock_speed", 0.0)], sample.slice(1))
+		_done()
 	# Re-hit time and clamp (0x82533c60, 0x8224e4e8)
 	th.check("rehit Skeleton = 25 frames", absf(SomaSouls.rehit_time(38) - 25.0 * 0.01668335) < 1e-6, str(SomaSouls.rehit_time(38)))
 	th.check("rehit Merman = 1 frame, Sniper 15, Spittle 32", absf(SomaSouls.rehit_time(49) - 0.01668335) < 1e-6 and absf(SomaSouls.rehit_time(23) - 15.0 * 0.01668335) < 1e-6 and absf(SomaSouls.rehit_time(25) - 32.0 * 0.01668335) < 1e-6)

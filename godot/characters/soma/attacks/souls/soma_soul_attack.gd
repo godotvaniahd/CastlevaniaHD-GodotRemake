@@ -253,11 +253,24 @@ func _push() -> Array:
 		var m = made[i]
 		var dll: bool = m is SomaDllShot or m is SomaSoulFcFamiliar   # SO-G14: DLL shot children are spawned with slot kind 0 (key 2, one entry per target for every child of every cast); the index-0 cast object keeps slot + 2
 		if "on_shot" in m:
-			m.on_shot = func(c2): _add_shot(c2, 2 if dll else key, rt)
+			m.on_shot = func(child: Node2D) -> void:
+				if li == IDX_MERMAN:
+					# The water child always uses Splash Needle, including Soma's casts.
+					CharlotteShot.tag(child, CharlotteShot.SPLASH_NEEDLE)
+				elif li == IDX_SNIPER or li == IDX_SPITTLE:
+					_set_soul_contact(child, id)
+				_add_shot(child, 2 if dll else key, rt)
+		if li in [IDX_GERGOTH, IDX_AXE, IDX_UNE, IDX_FLEAMAN]:
+			_set_soul_contact(m, id, 8 if li == IDX_AXE else 0)
 		_add_shot(m, key if (i == 0 or not dll) else 2, rt)
 		if m is SomaSoulShot:
 			AttackReplay.record_bone(player, m, rt, key)   # Survival online: the other consoles replay this bone and judge it on the victim's console (RP-1 / RP-2)
 	return made
+
+## Only objects whose damage initializer selects the cast soul use this row.
+static func _set_soul_contact(shot: Node2D, id: int, extra: int = 0) -> void:
+	var record: Dictionary = SomaSouls.row(id)
+	set_shot_contact(shot, int(record.o12), int(record.o10), extra)
 
 # SO-S0: the Charlotte / Alucard spell objects of a soul cast. Later shots of a spawner (needles, bubbles) are tagged and handed to the host here.
 func _push_shared(li: int, id: int, key: int, level: int, facing: int, dmg: float, pos: Vector2) -> Array:
