@@ -34,6 +34,7 @@ func _go() -> void:
 	_ail2()
 	await _ail3()
 	await _ail45()
+	await _puppet_contact()
 	await _ail6()
 	th.finish()
 
@@ -166,6 +167,24 @@ func _ail45() -> void:
 	var bb := EnemyBubble.new()
 	th.check("AIL-4 bubble stays breakable", bb.has_method("take_player_hit") and bb.has_method("hurt_rect"))
 	bb.free()
+
+## Both doll spawns use the same region. Let the flags alone drive knockback.
+func _puppet_contact() -> void:
+	for lifetime: float in [PuppetDoll.LIFE, 4.0]:
+		var p: Player = _player(_hit_map(), 400.0)
+		var dmg: PlayerDamage = PlayerDamage.new()
+		dmg.player = p
+		p.damage = dmg
+		await physics_frame
+		p.ailments.pending_roll = 0
+		var doll: PuppetDoll = PuppetDoll.make("", p.position + Vector2.RIGHT, p, 10.0, lifetime)
+		th.check("doll flags (%s s)" % lifetime, doll.flags == 0x40022109)
+		dmg.take_hit(doll.atk, doll.position.x, false, doll.flags, false)
+		th.check("doll contact curses (%s s)" % lifetime, p.ailments.has[1])
+		th.check("doll contact knocks back (%s s)" % lifetime, dmg.hit_type in [5, 6, 9, 10])
+		doll.spr.free()  # Off-tree fixture, so _ready never parents the sprite.
+		doll.free()
+		p.queue_free()
 
 func _ail6() -> void:
 	var h := _hit_map()
