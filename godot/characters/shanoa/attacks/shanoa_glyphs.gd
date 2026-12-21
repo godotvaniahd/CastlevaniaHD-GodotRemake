@@ -10,8 +10,6 @@ const GRANDO := 2062
 const FULGUR := 2063
 const NITESCO := 2064
 const MAGNES := 2065
-const GLYPH_FLAGS := {2061: 0x80000102, 2062: 0x80020202, 2063: 0x80000402, 2064: 0x80000902,
-	2066: 0x80000042, 2067: 0x80023442, 2068: 0x80000802}   # SH-F1; DLC: Globus o0c 2 (bit 1), Acerbatus o0c 674 + knock -200, Luminatio o0c 64 (bit 6), builder 0x82533088
 const BUILT := [IGNIS, GRANDO, FULGUR, NITESCO, 2066, 2067, 2068]   # + the DLC glyphs Globus, Acerbatus, Luminatio (ShanoaDlcShot)
 const ANIM_STAND := 0x49    # Enter 0x83251680, request kinds 2..5 (the crouch Enter rewrites itself to the stand state)
 const ANIM_AIR := 0x4b      # Enter 0x83251ba0
@@ -99,6 +97,21 @@ func _resolve_anim(aid: int) -> void:
 	cast_ticks = 38.0
 	_measure_cast()
 
+## Both native and DLL glyphs register the magnitude on the shot. Only Grando
+## adds a target bit after the shared builder returns.
+static func _set_contact(shot: Node2D, id: int) -> void:
+	var row: Dictionary = glyph_row(id)
+	var attributes: int = int(row.o0c)
+	var blow: int = int(row.o08)
+	var flags: int = 0x80000002 | ((attributes & 0xff) << 5) | ((attributes & 0xe00) << 4) | ((attributes & 0x1000) << 11)
+	if blow < 0:
+		flags |= 0x20000
+	if id == GRANDO:
+		flags |= 8
+	shot.set_meta("glyph", id)
+	shot.set_meta("hit_flags", flags)
+	shot.set_meta("knock_speed", float(absi(blow)))
+
 func _push() -> Array:
 	var c := cast_pending
 	cast_pending = {}
@@ -109,8 +122,7 @@ func _push() -> Array:
 	if ShanoaDlcShot.is_dlc(id):   # Globus / Acerbatus / Luminatio: DLL shots with their own sprites
 		var fc: int = player.facing if "facing" in player else 1
 		for s in ShanoaDlcShot.make_cast(id, fc, glyph_damage(id), cast_origin(), level_of(id) - 1):
-			s.set_meta("glyph", id)
-			s.set_meta("hit_flags", GLYPH_FLAGS.get(id, 0))
+			_set_contact(s, id)
 			_add_shot(s, int(c.slot) + 2 + 16 * s.index, rehit_of(id))
 			out.append(s)
 		return out
@@ -122,8 +134,7 @@ func _push() -> Array:
 		s.hit = stage.hit if stage != null else null
 		s.targets_fn = _targets           # Fulgur picks the nearest enemy within 256 px
 		s.bind_feet(player)               # PB-2b: Nitesco's origin takes the feet point in the crouch states
-		s.set_meta("glyph", id)
-		s.set_meta("hit_flags", GLYPH_FLAGS.get(id, 0))   # SH-F1
+		_set_contact(s, id)
 		_add_shot(s, int(c.slot) + 2 + 16 * i, rehit_of(id))   # one damage source per object (key INFERRED)
 		out.append(s)
 	return out

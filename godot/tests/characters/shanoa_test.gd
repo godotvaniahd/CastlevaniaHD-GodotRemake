@@ -119,6 +119,18 @@ func _init() -> void:
 	th.check_eq("B cast refused with MP 5 < 15", glyphs.request(ShanoaGlyphs.SLOT_B), false)
 	p.mp = 100.0
 	await _settle()
+	# Verify every spawned object, including the post-builder target bit on Grando.
+	for sample: Array in [[2061, 0x80000102, 100.0], [2062, 0x8002020a, 100.0],
+			[2063, 0x80000402, 50.0], [2064, 0x80000902, 150.0],
+			[2066, 0x80000042, 100.0], [2067, 0x80023442, 200.0], [2068, 0x80000802, 100.0]]:
+		glyphs.cast_pending = {"id": sample[0], "slot": 0}
+		var spawned: Array = glyphs._push()
+		th.check_eq("glyph contact %d spawned" % sample[0], spawned.size() > 0, true)
+		for shot: Node2D in spawned:
+			th.check_eq("glyph contact %d" % sample[0],
+					[shot.get_meta("hit_flags", 0), shot.get_meta("knock_speed", 0.0)], sample.slice(1))
+			glyphs.shots.erase(shot)
+			shot.queue_free()
 	# --- DLC glyphs on the B slot: Globus 2 balls, Acerbatus 1, Luminatio 2; flags from the builder, MP o24
 	th.check_eq("DLC glyph rows: cost o24 12 / 20 / 15, re-hit o28 12 / 20 / 20 frames", [[2066, 2067, 2068].map(func(i): return ShanoaGlyphs.cost_of(i)), [2066, 2067, 2068].map(func(i): return int(ItemCatalog.row(i).o28))], [[12.0, 20.0, 15.0], [12, 20, 20]])
 	for spec in [[2066, 2, 0x80000042, 12.0], [2067, 1, 0x80023442, 20.0], [2068, 2, 0x80000802, 15.0]]:
