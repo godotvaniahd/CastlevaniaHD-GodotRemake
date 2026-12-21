@@ -111,7 +111,12 @@ func _init() -> void:
 		th.check("Creature cannonball (ctor ORs 0x20108): kick box on it counts as a hit", p._kick_touches())
 		th.check("the cannonball detonates", cb.blasting)
 		var rn := GimmickRotateNeedle.new()
-		th.check("hazard flags 0x30081 / 0x30101 carry neither 0x8 nor 0x10", (rn.flags & 0x18) == 0 and (GimmickFirePillar.new().flags & 0x18) == 0)
+		var pillar := GimmickFirePillar.new()
+		th.check("hazard flags 0x30081 / 0x30101 carry neither 0x8 nor 0x10", (rn.flags & 0x18) == 0 and (pillar.flags & 0x18) == 0)
+		rn.free()
+		pillar.free()
+		p.attack.stage = null
+		st.free()
 	else:
 		th.check("second kick started", false, str(p.air))
 	th.finish()

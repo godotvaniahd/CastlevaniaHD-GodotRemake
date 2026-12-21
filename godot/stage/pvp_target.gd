@@ -14,6 +14,10 @@ static var last_hit_point := Vector2.INF   # contact point of the hit being sent
 
 static func create(p: Node2D, p_slot: int, p_send: Callable) -> PvpTarget:
 	var t := PvpTarget.new()
+	# This proxy skips EnemyBase.setup, which normally parents the sprite.
+	t.spr.visible = false
+	t.spr.set_physics_process(false)
+	t.add_child(t.spr)
 	t.player = p
 	t.slot = p_slot
 	t.send_hit = p_send

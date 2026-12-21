@@ -101,4 +101,11 @@ func _init() -> void:
 		var t2 := atk.hit_targets([(r.copy as FakePlayer).body_rect()], {}, 40.0, 0x80000009, {}, 0.5)
 		th.check("play mode %d: spell shot and weapon walk do not see players" % mode, sent.is_empty() and not t2 and not sp._targets().any(func(e): return e is PvpTarget))
 	StageSession.play_mode = StageSession.MODE_SOLO
+	sp.stage = null
+	atk.stage = null
+	r.objs.free()
+	atk.spr.free()   # this fixture never loads a weapon
+	var sprite := weakref(r.t.spr) as WeakRef
+	r.t.free()
+	th.check("PvP target frees its inherited sprite", sprite.get_ref() == null)
 	th.finish()

@@ -123,6 +123,10 @@ func _init() -> void:
 	var r7 := _mk(1, [pts[1]])
 	_run(r7[2], 0.12)
 	th.check("Survival: a player behind is not", absf(r7[2].angle_deg + 10.0) < 0.001, str(r7[2].angle_deg))
+	for target in pts:
+		target.free()
+	foe.free()
+	high.free()
 	th.finish()
 
 func _build_checks(n: WeaponNebula) -> void:

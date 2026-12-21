@@ -61,4 +61,6 @@ func _init() -> void:
 	var c5 := FakeCandle.new()
 	sp.break_candles(bs, box, [c5])
 	th.check_eq("a BelmontShot still gets _on_enemy (base: pierces, stays alive)", [c5.broken, bs.dead], [true, false])
+	for fixture: Node in [sp, a, c, b, c2, b2, p, c3, d, c4, bs, c5]:
+		fixture.free()
 	th.finish()

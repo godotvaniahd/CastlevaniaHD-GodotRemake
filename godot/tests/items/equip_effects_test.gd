@@ -30,6 +30,7 @@ func _mk(names := []) -> Player:
 	root.add_child(p)
 	p.damage = PlayerDamage.new()
 	p.damage.setup(p, null)
+	p.tree_exiting.connect(p.damage.free)   # this off-tree fixture advances damage timers explicitly
 	p.apply_equip(_fold(names))
 	p.hp = 300.0
 	return p
