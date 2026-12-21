@@ -355,7 +355,7 @@ func _think(dt: float) -> void:
 				sub = 1
 			elif sub == 1:
 				_turn_tilt(true)
-				_retarget()
+				_retarget_during_turn()
 				if frames >= 20.0:
 					turn_n = 0.0
 					sub = 2
@@ -600,10 +600,16 @@ func _tile_empty() -> bool:   # 0x822ef658: tile type 0x823c31d8 at part 0, low 
 func _pick_shoot_time() -> void:
 	shoot_after = rng.randf_range(0.5, 2.0)
 
+# State 5 (0x822ef51c) uses facing even outside the state 6 turn boxes.
+func _retarget() -> void:
+	if target == null: return
+	goal = _tp() + Vector2(-100 * facing, -80)
+	dir = (goal - position).normalized()
+
 # Reposition target (0x822efd2c..0x822efe80): player in box (300,300,0,300) -> (px+100, py-80), in (0,300,300,300) -> (px-100, py-80).
 # From that goal the arrow spawn (goal + (-+30, 8)) sees the player at (-+70, 72): about 45.8 deg, on the fixed arrow line
 # (V-OBSERVED: it floats to put the player on its 45 deg line, then shoots). The shot trigger itself is only timer + clear line.
-func _retarget() -> void:
+func _retarget_during_turn() -> void:
 	if target == null: return
 	if _in_box(300, 300, 0, 300):
 		goal = _tp() + Vector2(100, -80)
@@ -618,7 +624,7 @@ func _fire() -> void:   # vt+0x6c 0x822ee020: part pos + (+-30, 8), fixed 45 deg
 	a.position = position + Vector2(30 * facing, 8)
 	# CONFIRMED (VMX128 decompile 2026-10-19): dir = (facing, 1.0) (const vector 0x821f8ab0 = 1.0, 0x822ee0c8..0x822ee134), not
 	# normalized; the arrow multiplies it by 60 * 10 -> (+-600, +600) px/s, ~849 px/s. No player term: V-OBSERVED (Xenia) the bow
-	# never turns; the sniper gets the player onto this line by flying to (player +-100, -80) in approach (see _retarget).
+	# never turns; the sniper gets the player onto this line by flying to (player +-100, -80) in approach.
 	a.dir = Vector2(facing, 1.0)
 	a.on_sound = on_sound
 	a.stage_hit = hit   # PC-O4

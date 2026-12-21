@@ -22,6 +22,21 @@ func _init() -> void:
 	var target := Node2D.new()
 	target.position = Vector2(2000, 200)
 	root.add_child(target)
+	var far := _make(0, target)
+	far.position = Vector2(1200, 1200)
+	target.position = far.position + Vector2(350, 160)
+	for tick in 240:
+		await physics_frame
+		if far.state == EnemySniper.S_APPROACH: break
+	var start := far.position
+	var look := far.facing
+	await physics_frame
+	await physics_frame
+	th.check("approach outside turn box tracks player and descends",
+		far.state == EnemySniper.S_APPROACH and far.goal.is_equal_approx(target.position + Vector2(-100 * look, -80))
+		and far.position.x > start.x and far.position.y > start.y, "start=%s pos=%s goal=%s" % [start, far.position, far.goal])
+	far.queue_free()
+	target.position = Vector2(2000, 200)
 	var e := _make(0, target)
 	th.check("EnemyParam HP 12 ATK 10", e.max_hp == 12.0 and e.atk == 10.0, "%s %s" % [e.max_hp, e.atk])
 	await _wait(0.3)
@@ -207,6 +222,7 @@ func _init() -> void:
 	th.check("player target point = body centre (feet - 20.5)", pl.target_point().is_equal_approx(Vector2(400, 279.5)), str(pl.target_point()))
 	e.target = pl
 	e.position = pl.position + Vector2(-150, -150)
+	e.facing = 1
 	e._retarget()
 	th.check("sniper goal from the body centre", e.goal.is_equal_approx(pl.target_point() + Vector2(-100, -80)), str(e.goal - pl.position))
 	# vt+0xb0 = 0x82358150: box AND same room id (0x823c3150) at part 0 and at the player point
