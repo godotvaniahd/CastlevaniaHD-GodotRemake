@@ -1,7 +1,7 @@
 # Headless test: godot --headless --path godot --script res://tests/enemies/creature_exe_test.gd   (docs/enemies/frank.md, checklist 2026-11-02)
 # Spawn (step 2): no set.dat param (vt+0x4c = stub), facing from set.dat, floor drop by the body box, no sound group. Boxes (step 5):
 # the exe registers frame box 0 only as one 0x40020009 rect (hurt + contact): the contact box is box 0, not box 1. Shots (step 6): the
-# bolt is not breakable (no flag bit 3), the cannonball is (flag bit 8 = 0x100 -> hurt_rect / take_player_hit -> blast). Effects (step 7):
+# bolt is not breakable (no flag bit 3), the cannonball is (0x8 -> hurt_rect / take_player_hit -> blast). Effects (step 7):
 # the chunk pieces and the impact burst (death) and the cannonball contact bursts free themselves.
 extends SceneTree
 var th := TestHarness.new(self)
@@ -161,6 +161,7 @@ func _init() -> void:
 	# Shots (rule 9): the bolt is not breakable, the cannonball is.
 	var bolt := EnemyCreatureBolt.make(Vector2.ZERO, -1, 10.0)
 	root.add_child(bolt)
+	th.check("bolt carries lightning and strong knockback", bolt.flags == 0x40020401, "flags=%x" % bolt.flags)
 	th.check("bolt: not breakable (no flag bit 3 = 8, no hurt_rect / take_player_hit / hp)", (bolt.flags & 8) == 0 and not bolt.has_method("hurt_rect") and not bolt.has_method("take_player_hit") and not ("hp" in bolt), "flags=%x" % bolt.flags)
 	# a held (unlaunched) bolt ends too when the owner dies (driver +0x1d2 -> 0x824cf3e0, 0.2 s), it used to stay forever
 	await physics_frame
@@ -172,7 +173,8 @@ func _init() -> void:
 		bolt.free()
 	var ball := EnemyCreatureBall.launch(Vector2.ZERO, Vector2.RIGHT, 10.0)
 	root.add_child(ball)
-	th.check("cannonball: breakable (flag bit 8 = 0x100, has hurt_rect + take_player_hit)", (ball.flags & 8) == 8 and ball.has_method("hurt_rect") and ball.has_method("take_player_hit"), "flags=%x" % ball.flags)
+	th.check("cannonball carries fire and strong knockback", ball.flags == 0x40020109, "flags=%x" % ball.flags)
+	th.check("cannonball: breakable (0x8, has hurt_rect + take_player_hit)", (ball.flags & 8) == 8 and ball.has_method("hurt_rect") and ball.has_method("take_player_hit"), "flags=%x" % ball.flags)
 	# a player attack detonates the ball -> it blasts (three bursts)
 	var p := Node2D.new()
 	p.position = Vector2.ZERO
@@ -181,6 +183,7 @@ func _init() -> void:
 	await physics_frame   # _ready builds the part
 	ball.take_player_hit(10.0, 0, p.position)
 	th.check("cannonball: a player hit blasts it", ball.blasting)
+	th.check("blast retains the cannonball flags", ball.flags == 0x40020109)
 	# Boxes (step 5): a frame with two boxes (the arm) still uses box 0 for contact (the body, not box 1).
 	var m := _make(target, Vector2(400, FLOOR))
 	for i in 3:

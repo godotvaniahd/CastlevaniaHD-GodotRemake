@@ -15,7 +15,8 @@ const END_T := 0.2         # 0x824cf3e0
 const SE_RUN := 0x81
 
 var atk := 0.0
-var flags := 0x40000001
+## The bolt carries lightning and strong knockback without a breakable target bit.
+var flags: int = 0x40020401
 var launched := false
 var ending := false
 var head := Vector2.ZERO     # +0x194 / +0x198, relative to the spawn point

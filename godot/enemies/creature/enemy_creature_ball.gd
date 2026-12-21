@@ -14,7 +14,8 @@ const SE_FIRE := 0x84
 const SE_BLAST := 0x7d
 
 var atk := 0.0
-var flags := 0x40000009   # the ctor 0x824cc510 ORs 0x20108 into +0xb0: bit 8 = target (SHOT_FLAGS.md)
+## Flight and blast share fire, strong knockback and the breakable target bit.
+var flags: int = 0x40020109
 var heading := Vector2.RIGHT
 var speed := 0.0
 var blasting := false
