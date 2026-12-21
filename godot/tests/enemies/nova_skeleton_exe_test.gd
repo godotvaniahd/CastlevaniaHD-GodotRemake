@@ -14,14 +14,13 @@ func target_point() -> Vector2: return global_position + Vector2(0, -20.5)
 func acquire(_id: int, _d: int) -> void: pass
 """
 
+## Measure the same simulation time with real-time or accelerated headless rendering.
 func _secs(s: float) -> void:
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < int(s * 1000.0):
+	for tick: int in ceili(s * Engine.physics_ticks_per_second):
 		await physics_frame
 
 func _until(cond: Callable, s: float) -> bool:
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < int(s * 1000.0):
+	for tick: int in ceili(s * Engine.physics_ticks_per_second):
 		await physics_frame
 		if cond.call():
 			return true
