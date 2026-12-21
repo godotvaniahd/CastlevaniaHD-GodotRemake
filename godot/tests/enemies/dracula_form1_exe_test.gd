@@ -142,6 +142,8 @@ func _run() -> void:
 		if balls.size() >= 3: break
 	th.check("3..5 fireballs", balls.size() >= 3 and balls.size() <= 5, str(balls.size()))
 	var b0: DraculaHellfire.DraculaFireball = balls[0]
+	for fireball: DraculaHellfire.DraculaFireball in balls:
+		th.check("Hellfire carries fire and the target bit in every lane", fireball.flags == 0x40000109, "flags=%x" % fireball.flags)
 	var lanes3 := [b0.lane_of(0, 3), b0.lane_of(1, 3), b0.lane_of(2, 3), b0.lane_of(3, 5), b0.lane_of(4, 5)]
 	th.check("lanes n = 3: 0, +16, -16; n = 5: +32, -32", lanes3 == [0.0, 16.0, -16.0, 32.0, -32.0], str(lanes3))
 	var l4 := [b0.lane_of(0, 4), b0.lane_of(1, 4), b0.lane_of(2, 4), b0.lane_of(3, 4)]

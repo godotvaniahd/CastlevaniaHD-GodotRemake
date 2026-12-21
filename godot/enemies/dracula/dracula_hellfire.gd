@@ -103,7 +103,8 @@ class DraculaFireball extends Node2D:
 	var count := 3
 	var sgn := 1.0
 	var atk := 0.0
-	var flags := 0x40000009
+	## The fireball gains the fire element on load and retains its breakable target bit.
+	var flags: int = 0x40000109
 	var harmful := true
 	var dead := false
 	var spawn_shot: Callable = Callable()
