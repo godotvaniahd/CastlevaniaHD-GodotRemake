@@ -173,6 +173,8 @@ func _apply_flags(raw: int, knockback: int) -> void:
 	for i in 12:
 		if raw & (1 << i):
 			flags |= int(ItemDef.WEAPON_FLAG_TABLE[i])
+	# Hand regions suppress negative blow speeds but still flag any nonzero blow.
+	knock_speed = float(maxi(knockback, 0))
 	if knockback != 0:
 		flags |= 0x20000
 	locks_movement = PlayerSystems.locks_movement(raw)
@@ -225,7 +227,6 @@ func _load_hand(k: int) -> void:
 	weapon_row = d.local_index()
 	weapon_se = int(r.get("o2e", 0))
 	_apply_flags(d.weapon_flags_raw(), d.weapon_knockback())
-	knock_speed = float(d.weapon_knockback())   # rec+0x0c: the attack object's +0x18 (enemy hit handler +0x1cc)
 	rehit_time = PlayerSystems.rehit_seconds(int(r.get("o28", 0)), overrides())
 	weapon_id = d.id
 	_load_sprite(_weapon_dir(d))

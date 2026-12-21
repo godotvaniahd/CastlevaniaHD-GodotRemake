@@ -99,9 +99,9 @@ func weapon_hit_flags() -> int:
 func weapon_two_handed() -> bool:
 	return kind == KIND_WEAPON and (weapon_flags_raw() & 0x2000) != 0
 
-# rec+0x0c u16 (Axe 200, swords 100, knuckles 50): the attacker value the enemy hit handler stores as "knockback" (+0x1cc, enemy death-part fling).
+# rec+0x0c signed (Axe 200, swords 100, knuckles 50): the attacker value the enemy hit handler stores as "knockback" (+0x1cc, enemy death-part fling).
 func weapon_knockback() -> int:
-	return _f("o0c") & 0xffff if kind == KIND_WEAPON else 0
+	return _f("o0c") if kind == KIND_WEAPON else 0
 
 # rec+0x28 byte 0 (JSON o28 high byte) x 1/59.94 s: hit registration float (Axe 45 -> 0.751 s).
 func weapon_hit_float() -> float:
