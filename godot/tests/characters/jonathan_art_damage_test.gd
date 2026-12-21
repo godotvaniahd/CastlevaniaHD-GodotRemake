@@ -17,6 +17,8 @@ var frame := 0
 class Dummy extends Node2D:
 	var hp := 100000.0
 	var removed := false
+	var hit_from: Vector2
+	var hit_knock: float = -1.0
 	var got: Array = []   # [frame, power, flags]
 	var test: Object
 	func hurt_boxes() -> Array:
@@ -73,11 +75,13 @@ func _init() -> void:
 	th.check_eq("Sonic Strike 150 %", arts.art_damage(5), float(int(1.5 * lash)))
 	th.check_eq("Forward Roll 0 %", arts.art_damage(8), 0.0)
 	# --- flags, re-hit time
-	th.check_eq("Uppercut flags: body 4 | element 1 (0x40) | knock-back 0x20000", arts.art_flags(0), 4 | 0x40 | 0x20000)
-	th.check_eq("Sonic Strike flags: body 4 | element 0 (0x20) | knock-back", arts.art_flags(5), 4 | 0x20 | 0x20000)
-	th.check_eq("Danger Knee flags", arts.art_flags(4), 4 | 0x40 | 0x20000)
+	th.check_eq("Uppercut flags: body 4 | element 1 (0x40) | knock-back 0x20000", arts.art_flags(0), 0x80000004 | 0x40 | 0x20000)
+	th.check_eq("Sonic Strike flags: body 4 | element 0 (0x20) | knock-back", arts.art_flags(5), 0x80000004 | 0x20 | 0x20000)
+	th.check_eq("Danger Knee flags", arts.art_flags(4), 0x80000004 | 0x40 | 0x20000)
 	th.check_near("re-hit 30 frames / 59.94 s", arts.art_rehit(0), 30.0 / 59.94, 0.001)
 	# --- Uppercut hits a target above the fist, once per 0.5 s
+	th.check_eq("Sliding Kick uses the kick bit", arts.art_flags(9), 0x80120044)
+	atk.knock_speed = 150.0
 	var d := Dummy.new()
 	d.test = self
 	d.position = Vector2(495, FLOOR)
@@ -89,7 +93,8 @@ func _init() -> void:
 	for i in 60:
 		await _tick()
 	th.check_eq("Uppercut starts and hits", d.got.size() >= 1, true)
-	th.check_eq("first hit: power int(2 x lash), art flags", [d.got[0][1], d.got[0][2]], [float(int(2.0 * lash)), 4 | 0x40 | 0x20000])
+	th.check_eq("Uppercut suppresses the equipped hand speed", d.hit_knock, 0.0)
+	th.check_eq("first hit: power int(2 x lash), art flags", [d.got[0][1], d.got[0][2]], [float(int(2.0 * lash)), 0x80000004 | 0x40 | 0x20000])
 	if d.got.size() >= 2:
 		th.check_eq("re-hit gap >= 30 frames", d.got[1][0] - d.got[0][0] >= 29, true)
 	th.check_eq("hits are spaced by the re-hit time (at most 2 in the 0.5 s rise)", d.got.size() <= 2, true)

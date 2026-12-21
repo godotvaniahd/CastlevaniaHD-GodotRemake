@@ -119,7 +119,7 @@ const REHIT_KIND := 2
 const KICK_ARTS := [2, 9]
 const STAT_BOOTS := 3
 ## Hit flag of a body attack, and of an art with a knock-back class (`o08` != 0).
-const FLAG_BODY := 4
+const FLAG_BODY := 0x80000004
 const FLAG_KNOCK := 0x20000
 ## Sonic Strike's second body box lasts this long from the dash start (obj+0x27d, JONATHAN.md 5).
 const STRIKE_BOX_TIME := 0.2669
@@ -142,7 +142,7 @@ func art_flags(art: int) -> int:
 	var d := ItemDef.of(ITEM_BASE + art)
 	if d == null:
 		return FLAG_BODY
-	var f := FLAG_BODY
+	var f: int = FLAG_BODY | (0x100000 if art == 9 else 0)
 	var bits := int(d.row.get("o0c", 0))
 	for i in ItemDef.WEAPON_FLAG_TABLE.size():
 		if bits & (1 << i):
@@ -150,6 +150,11 @@ func art_flags(art: int) -> int:
 	if int(d.row.get("o08", 0)) != 0:
 		f |= FLAG_KNOCK
 	return f
+
+## Body contacts use the positive part of the signed art blow.
+func art_knock_speed(art: int) -> float:
+	var item: ItemDef = ItemDef.of(ITEM_BASE + art)
+	return maxf(0.0, float(item.row.o08)) if item != null else 0.0
 
 ## Re-hit time of an art per target: `o26` frames / 59.94.
 func art_rehit(art: int) -> float:
@@ -189,7 +194,10 @@ func _hits() -> void:
 			rec = AttackReplay.record_body(player, pw, fl, rt)
 		else:
 			rec = AttackReplay.record_body(player, pw, fl, rt, 2, STRIKE_BOX_TIME - phase_t)
+		var saved_speed: float = atk.knock_speed
+		atk.knock_speed = art_knock_speed(art)
 		atk._apply_boxes(bs, hit_done, {"kind": REHIT_KIND, "power": pw, "flags": fl, "rehit_time": rt, "replayed": rec}, null, player.position)
+		atk.knock_speed = saved_speed
 
 func _on_art_hit(_e, _dmg) -> void:
 	if running >= 0:
