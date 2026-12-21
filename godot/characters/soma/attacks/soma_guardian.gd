@@ -181,11 +181,13 @@ func _step_bats(dt: float) -> void:
 			var lst: Dictionary = rehit.get(e, {})
 			if lst.get(KEY, 0.0) > 0.0:
 				continue
-			var bi := HitCheck.first_hurt(b.hit_rects(), e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes())
+			var rects: Array = b.hit_rects()
+			var bi := HitCheck.first_hurt(rects, e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes())
 			if bi >= 0:
 				if e.has_method("hittable_by") and not e.hittable_by(player):   # room lock: a familiar's hit belongs to its owner player (0x82248c48 resolves owner +0xa4)
 					continue
 				HitCheck.mark_part(e, bi)
+				CharacterSpells.mark_shot_contact(e, b, rects, player)
 				var dealt: float = e.receive_hit(b.power, int(b.get_meta("hit_flags", 0)))
 				if dealt > 0.0 and player.has_method("on_dealt_damage"):
 					player.on_dealt_damage()   # SO-P3 Succubus (message 0x114)
@@ -359,6 +361,7 @@ func _scythe_vs_shots(b: CharlotteDeathscythe) -> void:
 		if not is_instance_valid(sh) or not sh.has_method("take_player_hit") or ("dead" in sh and sh.dead):
 			continue
 		if CharacterSpells._overlaps(rects, sh.shapes() if sh.has_method("shapes") else [sh.hurt_rect()]):
+			CharacterSpells.mark_shot_contact(sh, b, rects, player)
 			sh.take_player_hit(b.power, int(b.get_meta("hit_flags", 0)), b.global_position)
 			b.on_hit(sh)
 			return

@@ -284,8 +284,7 @@ func _physics_process(_dt: float) -> void:
 				if e.has_method("hittable_by") and not e.hittable_by(player):   # room lock: the exe resolves a shot to its owner player (0x82248c48) before the room test (asyu 0x822619c8, Death 0x822c63e8, DLL host 0x8225afa0)
 					continue
 				HitCheck.mark_part(e, bi)
-				var rc: Vector2 = rects[0].get_center() if rects[0] is Rect2 else s.global_position
-				HitCheck.mark_attack(e, rc, float(s.get_meta("knock_speed", 0.0)), _shot_vel(s))   # shot +0x18 = |o08| (0x82533418), region vector = velocity +0x44
+				mark_shot_contact(e, s, rects, player)
 				var dealt: float = e.receive_hit(s.power, int(s.get_meta("hit_flags", 0)))
 				if dealt > 0.0 and is_instance_valid(player) and player.has_method("on_dealt_damage"):
 					player.on_dealt_damage()   # SO-P3 Succubus (message 0x114)
@@ -332,8 +331,7 @@ func hit_bones(s: Node2D, rects: Array, key: int) -> void:
 		var lst: Dictionary = rehit.get(b, {})
 		if lst.get(key, 0.0) > 0.0 or not _overlaps(rects, b.shapes() if b.has_method("shapes") else [b.hurt_rect()]):
 			continue
-		var rc: Vector2 = rects[0].get_center() if rects[0] is Rect2 else s.global_position
-		HitCheck.mark_attack(b, rc, float(s.get_meta("knock_speed", 0.0)), _shot_vel(s))
+		mark_shot_contact(b, s, rects, player)
 		b.take_player_hit(s.power, int(s.get_meta("hit_flags", 0)), s.global_position)
 		lst[key] = TargetRehit.clamp_time(s.get_meta("rehit_time", 0.0))
 		rehit[b] = lst
@@ -345,6 +343,11 @@ func hit_bones(s: Node2D, rects: Array, key: int) -> void:
 			s._on_enemy(b)
 
 ## A shot's velocity: the knock vector its attack region carries (zero for a spell without one).
+## Enemy reactions read the owner and the shot's motion before resolving damage.
+static func mark_shot_contact(target: Object, shot: Node2D, rects: Array, caster: Node2D) -> void:
+	var center: Vector2 = rects[0].get_center() if rects[0] is Rect2 else shot.global_position
+	HitCheck.mark_attack(target, center, float(shot.get_meta("knock_speed", 0.0)), _shot_vel(shot), caster)
+
 static func _shot_vel(s: Node2D) -> Vector2:
 	return s.vel if "vel" in s and s.vel is Vector2 else Vector2.ZERO
 

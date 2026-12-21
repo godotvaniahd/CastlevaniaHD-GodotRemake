@@ -9,6 +9,9 @@ var th := TestHarness.new(self)
 class Dummy extends Node2D:
 	var hp := 100.0
 	var removed := false
+	var hit_attacker: Node2D
+	var hit_knock: float = -1.0
+	var hit_from: Vector2
 	var got: Array = []
 	func hurt_boxes() -> Array:
 		return [Rect2(position + Vector2(-8, -40), Vector2(16, 40))]
@@ -138,6 +141,7 @@ func _init() -> void:
 		atk._physics_process(dt)
 		if d.got.size() > 0:
 			break
+	th.check_eq("bone owner and knock", [d.hit_attacker == pl, d.hit_knock], [true, 150.0])
 	th.check("bone hits dummy for 7.71875", d.got == [7.71875], str(d.got))
 	await process_frame
 	atk.shots = atk.shots.filter(func(s): return is_instance_valid(s) and not s.dead)

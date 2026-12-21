@@ -7,6 +7,9 @@ var th := TestHarness.new(self)
 class Dummy extends Node2D:
 	var hp := 1000.0
 	var removed := false
+	var hit_attacker: Node2D
+	var hit_knock: float = -1.0
+	var hit_from: Vector2
 	var got: Array = []
 	var flags_got: Array = []
 	func hurt_boxes() -> Array:
@@ -83,6 +86,7 @@ func _init() -> void:
 	g.frame(dt, true)
 	for i in 600:
 		g.frame(dt, false)
+	th.check_eq("bat owner and knock", [e.hit_attacker == p, e.hit_knock], [true, 100.0])
 	th.check("bat hit the enemy", e.got.size() > 0, str(e.got.size()))
 	th.check("SO-P5-5 bat hit carries flags 0x80000022", e.flags_got.size() > 0 and e.flags_got.all(func(f): return f == 0x80000022), str(e.flags_got.slice(0, 2)))
 	var ghost_p5 := SomaSoulGhost.new()
