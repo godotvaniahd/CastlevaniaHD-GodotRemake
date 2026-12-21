@@ -12,7 +12,8 @@ const SE_BLADE := 0xa2    # SE_EN_FINALGUARD_FURIOROSHI: each blade
 const FLOOR_SCAN := 10    # 824c7d70: 10 cells of 8 px down from the blade y for the next blade's floor
 
 var atk := 0.0
-var flags := 0x40000001   # first blade 0x40000001 (driver 0x82301d60); later blades keep the base flags (INFERRED the same)
+## Every blade gains 0x80 during initialization, including the first one.
+var flags: int = 0x40000081
 var sub := 0              # +0x164
 var t := 0.0              # +0x16c
 var spawned := false      # +0x175
@@ -133,7 +134,6 @@ func _spawn_next() -> void:
 			break
 		y += 8.0
 	var b := EnemyGroundBlade.make(Vector2(nx.x, y), dir, atk)
-	b.flags = flags
 	b.hit = hit
 	b.is_solid = is_solid
 	b.spawn_shot = spawn_shot

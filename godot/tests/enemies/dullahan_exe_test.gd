@@ -1,6 +1,6 @@
 # Headless test: godot --headless --path godot --script res://tests/enemies/dullahan_exe_test.gd   (docs/enemies/dula00.md, checklist 2026-11-02)
 # Spawn (step 2): no set.dat param, the facing comes from set.dat, no first-frame drop (probes registered in post-think after the base update).
-# Shots (step 6): ground blades (first 0x40000001, later base | 0x80, no bit 3 = 8) and the ghost head (learningset row 0x33 flags, no bit 3) are
+# Shots (step 6): ground blades (all gain 0x80, no target bit) and the ghost head (soulset row 0x33 flags, no target bit) are
 # NOT breakable by the player; the head box 0x40000009 (bit 3) is. Effects (step 7): the neck flame, the head ring and the piece smoke free themselves.
 extends SceneTree
 var th := TestHarness.new(self)
