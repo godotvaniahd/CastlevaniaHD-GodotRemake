@@ -4,6 +4,11 @@ class_name TargetRehit extends RefCounted
 
 const FRAME_S := 0.01668335   ## one game frame in seconds (1 / 59.94)
 
+## Enemy timer update 0x8224ae70 uses fsubs and stores single precision.
+## Vector2 components round both inputs and the result to float32 in standard Godot.
+static func remaining(seconds: float, dt: float) -> float:
+	return (Vector2(seconds, 0) - Vector2(dt, 0)).x
+
 ## Clamp of a re-hit time (branch order of the game): below 0 -> 0.25 s, below 2 s kept, above 2 s -> 2 s, exactly 2 s -> 0.25 s.
 static func clamp_time(t: float) -> float:
 	if t < 0.0:

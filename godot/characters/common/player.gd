@@ -773,6 +773,22 @@ func _air_swing() -> bool:   # while the air attack overlay 0x19 runs, double ju
 func target_point() -> Vector2:
 	return position + _posture_box().get_center() + draw_offset
 
+## Box zero in SetCollision. Julius's hanging frames are relative to the grip,
+## including the unrotated frame at the bottom of the swing (0x8244a350).
+func armor_contact_shape() -> Variant:
+	var r := body_rect()
+	var pivot := position
+	if attack is JuliusAttack and attack.swing != null and attack.swing.busy():
+		pivot.y -= JuliusSwing.TOP
+		if not _frame_boxes().is_empty():
+			r.position.y -= JuliusSwing.TOP
+	if spr.rotation == 0.0:
+		return r
+	var corners := PackedVector2Array()
+	for corner: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+		corners.append(pivot + (corner - pivot).rotated(spr.rotation))
+	return HitQuad.new(corners)
+
 func body_rect() -> Rect2:
 	var bs := _frame_boxes()
 	if bs.size() > 0:

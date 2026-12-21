@@ -9,7 +9,7 @@
 class_name AttackReplay extends RefCounted
 const ReplayShots := preload("res://net/replay_shots.gd")
 enum { SWING = 1, BONE, SCYTHE, CUT, CAST, BODY, SHOT, RELEASE, REGION, BITE }   # record types
-enum Region { ROPE = 1, SHIELD }                         # REGION kinds (replay_region.gd)
+enum Region { ROPE = 1, SHIELD, MAIL }                   # REGION kinds (replay_region.gd)
 const SCOPE := "replay_scope"             # meta on a world that has its ReplayScope pair
 const SCOPE_PRIO := 100                   # physics priority of the recorded / replayed objects (between the two ReplayScope nodes)
 const Cast := ReplayKinds.Cast                           # CAST subtypes (the record's kind)
@@ -99,6 +99,14 @@ static func record_region(player: Player, tag: int, rects: Array, power: float, 
 	if Engine.get_physics_frames() % 2 == 0:
 		var rel := []
 		for b in rects:
+			if b is HitQuad:
+				var points := PackedVector2Array()
+				for pt in b.pts:
+					points.append(pt - player.position)
+				# Keep the rectangle field readable by receivers predating rotated mail.
+				var bounds: Rect2 = b.bounds()
+				record(player, REGION, tag, [tag, [Rect2(bounds.position - player.position, bounds.size)], power, flags, rehit, points])
+				return true
 			rel.append(Rect2((b as Rect2).position - player.position, (b as Rect2).size))
 		record(player, REGION, tag, [tag, rel, power, flags, rehit])
 	return true

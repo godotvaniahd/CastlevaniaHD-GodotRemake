@@ -6,11 +6,13 @@ const TIMEOUT := 0.12
 var copy: Player = null
 var tag := 0
 var rel: Array = []
+var corners := PackedVector2Array()
 var victim: ReplayVictim = null
 var _idle := 0.0
 
 func update(a: Array) -> void:
 	rel = a[1]
+	corners = a[5] if tag == AttackReplay.Region.MAIL and a.size() > 5 and a[5] is PackedVector2Array and a[5].size() == 4 else PackedVector2Array()
 	if victim != null:
 		victim.power = float(a[2])
 		victim.flags = int(a[3])
@@ -21,6 +23,11 @@ func boxes() -> Array:   # world regions at the copy's body
 	var out := []
 	if not is_instance_valid(copy):
 		return out
+	if not corners.is_empty():
+		var world := PackedVector2Array()
+		for pt in corners:
+			world.append(copy.position + pt)
+		return [HitQuad.new(world)]
 	for r in rel:
 		out.append(Rect2(copy.position + (r as Rect2).position, (r as Rect2).size))
 	return out

@@ -64,6 +64,7 @@ var rehit := {}
 var rehit1 := {}
 #8244a450/8224e4e8: body channel4/key0 is distinct from either hand.
 var rehit_body := {}
+var rehit_mail := {}
 ## Third list: the martial arts (BelmontArts), independent of the two hands.
 var rehit_art := {}
 ## Fourth list: the held whip's rope links (BelmontHeldWhip).
@@ -636,9 +637,32 @@ func _targets() -> Array:
 		out = out.filter(func(e): return not (e is PvpTarget))
 	return out
 
+## The body is registered a second time with stat 32, even when no weapon
+## is active and the wearer took no damage (0x8244ae68 / 0x8244afe8).
+func _mail_contact(dt: float) -> void:
+	for e in rehit_mail.keys():
+		var left := TargetRehit.remaining(rehit_mail[e], dt)
+		if not is_instance_valid(e) or left <= 0.0:
+			rehit_mail.erase(e)
+		else:
+			rehit_mail[e] = left
+	var p := player as Player
+	if p == null or p.attack != self or p.dead or not p.is_physics_processing():
+		return
+	var stat := float(p.equip_stat.get(32, 0))
+	if stat > 0.0:
+		const MAIL_FLAGS := 0x80000084
+		const MAIL_TIME := 0.5
+		var shapes := [p.armor_contact_shape()]
+		var was := skip_pvp
+		skip_pvp = AttackReplay.record_region(p, AttackReplay.Region.MAIL, shapes, int(stat), MAIL_FLAGS, MAIL_TIME)
+		hit_targets(shapes, {}, int(stat), MAIL_FLAGS, rehit_mail, MAIL_TIME, true, p, p.position, true)
+		skip_pvp = was
+
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
 	tick_rehit(dt)
+	_mail_contact(dt)
 	cooldowns = cooldowns.map(func(c): return maxf(0.0, c - dt))
 	# 0x82450860: bit 6 (Y) is read after bit 5 (X) and overrides it when its conditions hold.
 	if InputMap.has_action("attack2") and GameInput.just("attack2") and y_ready():
@@ -689,13 +713,15 @@ func _apply_boxes(bs: Array, done: Dictionary, snap := {}, source: Node = null, 
 # all carry 0x8 in 0x40000009) and reports the contact to the attacker (the dive kick bounces on it, vt+0x1d4(1)). Damage goes to what has HP
 # (candle take_hit, shot take_player_hit, enemy receive_hit under the re-hit list `lst`). Returns true when any such region was touched, damaged or not.
 # `timed`: candles and shots too hit again after the re-hit time (the kick / spin box stays on them), else once per `done`.
-func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionary, rehit_t: float, timed := false, source: Node = null, region_pt := Vector2.INF) -> bool:
+func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionary, rehit_t: float, timed := false, source: Node = null, region_pt := Vector2.INF, stationary := false) -> bool:
 	var touched := false
 	if bs.is_empty():
 		return false
 	if stage != null and stage.player_attacks != null:
 		stage.player_attacks.register(source if source != null else self, bs)
-	var qpt: Vector2 = bs[0].get_center() if bs[0] is Rect2 else _cast_point()   # the query's room: the room at its shape centre (room byte 0, 0x823c4e00)
+	var qpt: Vector2 = bs[0].get_center() if bs[0] is Rect2 or stationary else _cast_point()
+	var speed := 0.0 if stationary else knock_speed
+	var direction := Vector2.ZERO if stationary else knock_vec()
 	var reg: Vector2 = region_pt if region_pt.is_finite() else qpt   # where the attack region is registered (STAGES.md "Stage values settled"): the player for frame boxes, else the shot
 	if stage != null:
 		for c in stage.candles:   # any player attack box breaks a candle (ATTACK_AND_CANDLES.md)
@@ -705,7 +731,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 					_mark(c, done, lst, rehit_t, timed)
 					if "next_rehit" in c:
 						c.next_rehit = rehit_t   # the break wall's cool-down = the hitting region's re-hit time (0x8237bc68 state 2)
-					GimmickCell.note_attack(c, bs, knock_vec())   # the cell hit direction uses the attack box (0x82227f00)
+					GimmickCell.note_attack(c, bs, direction)   # the cell hit direction uses the attack box (0x82227f00)
 					if stage.has_method("hit_candle"):
 						stage.hit_candle(c, pw, player)
 					else:
@@ -717,13 +743,13 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 				touched = true
 				if _fresh(b, done, lst, timed):
 					_mark(b, done, lst, rehit_t, timed)
-					HitCheck.mark_attack(b, bs[0].get_center() if not bs.is_empty() and bs[0] is Rect2 else _cast_point(), knock_speed, knock_vec())   # bone 0x8249e568: direction from the attacker / region vector
+					HitCheck.mark_attack(b, qpt, speed, direction)
 					b.struck()
 			elif b.has_method("take_player_hit") and not b.dead and HitCheck.any(bs, b.hurt_rect()):
 				touched = true
 				if _fresh(b, done, lst, timed):
 					_mark(b, done, lst, rehit_t, timed)   # Yorick's skull: 10 HP target (enemy_yorick_skull.gd, 0x824f97a8)
-					HitCheck.mark_attack(b, bs[0].get_center() if not bs.is_empty() and bs[0] is Rect2 else _cast_point(), knock_speed, knock_vec())   # the shot's hit callback reads the attacker's +0x18 / region vector too (Brauner's ink 0x824a36d8, stone 0x824aa358)
+					HitCheck.mark_attack(b, qpt, speed, direction)
 					b.take_player_hit(pw, fl, player.position, "air" in player and player.air == Player.Air.KICK)   # the kick sends the skull away first
 			elif "harmful" in b and b.harmful and not b.dead and (int(b.get("flags")) & 0x8) != 0 and b.has_method("hit_rects") and HitCheck.first(b.hit_rects(), bs[0]) != null:
 				touched = true   # a hit box with flag 8 and no HP of its own (the Axe Knight's axe): a contact target only
@@ -750,7 +776,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 				continue
 			HitCheck.mark_part(e, bi)   # Gergoth: the box hit decides the leg armour (enemy_gergoth.gd)
 			HitCheck.mark_contact(e, bs, bi)   # spark / number at the struck part
-			HitCheck.mark_attack(e, bs[0].get_center() if not bs.is_empty() and bs[0] is Rect2 else _cast_point(), knock_speed, knock_vec(), player)
+			HitCheck.mark_attack(e, qpt, speed, direction, player)
 			lst[e] = _rehit_for(e, rehit_t)
 			var dealt: float = e.receive_hit(pw, fl)
 			HitCheck.mark_contact(e, bs, -1)   # a stale point never leaks into another source's hit

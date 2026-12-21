@@ -295,6 +295,27 @@ func _soul_sweep(ld: Array, net_a: NetSession, net_b: NetSession) -> Array:
 			th.check("Yorick sweep: the caster's own skull did not hurt it", a.players[0].hp == a.players[0].max_hp, str(a.players[0].hp))
 	return out
 
+func _mail_case(a: StageLoader, b: StageLoader) -> void:
+	var ap: Player = a.players[0]
+	var bp: Player = b.players[1]
+	ap.attack.cancel()
+	_heal(ap)
+	ap.apply_equip(EquipStats.fold([ItemDef.of(551 + 188)]))
+	th.check("mail region reaches B", await th.wait_for(func(): return not _regions(b).is_empty(), 60))
+	if not _regions(b).is_empty():
+		var region: ReplayRegion = _regions(b)[0]
+		th.check_eq("mail victim inputs", [region.victim.power, region.victim.flags, region.victim.rehit], [20.0, 0x80000084, 0.5])
+		_heal(bp)
+		_on(bp, region.boxes()[0])
+		th.check("mail damages B on victim console", await th.wait_for(func(): return region.victim._cool > 0 and bp.hp < bp.max_hp, 30))
+		th.check("mail never hits A", ap.hp == ap.max_hp)
+		ap.spr.rotation = -PI / 3.0
+		th.check("rotated mail reaches B as a quad", await th.wait_for(func(): return region.boxes()[0] is HitQuad, 60))
+		ap.spr.rotation = 0.0
+		th.check("ordinary mail clears previous rotation", await th.wait_for(func(): return region.boxes()[0] is Rect2, 60))
+	ap.apply_equip({})
+	th.check("mail region expires when unequipped", await th.wait_for(func(): return _regions(b).is_empty(), 60))
+
 func _dragon_case(ld: Array, cls: Script, id: int, level: int, expected: float) -> void:
 	var a: StageLoader = ld[0]
 	var b: StageLoader = ld[1]
@@ -880,6 +901,7 @@ func _init() -> void:
 	await _dragon_case(ld, SomaSoulWhiteDragon, int(SomaSouls.table()[43].id), 1, 15.0 / 59.94)
 	await _dragon_case(ld, SomaSoulSkeleDragon, SomaSouls.DLC_KEY + 72, 1, 0.75)
 	await _dragon_case(ld, SomaSoulSkeleDragon, SomaSouls.DLC_KEY + 72, 9, 0.35)
+	await _mail_case(a, b)
 	for n in t:
 		n.shutdown()
 	StageSession.play_mode = StageSession.MODE_SOLO
