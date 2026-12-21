@@ -517,6 +517,8 @@ func _b6_b7() -> void:
 		await physics_frame
 	th.check("B2-7 R. Medusa hovers too, cost 8 per second", sk.mode == 2 and absf(g.cost() - 8.0) < 0.01, "mode %d cost %.1f" % [sk.mode, g.cost()])
 	sk.script_held = false
+	p.damage = null
+	dmg.free()
 	p.queue_free()
 
 # ---- SO-B2-8 Death corrections ----
@@ -586,6 +588,7 @@ func _b8() -> void:
 	g._step_bats(DT)
 	th.check("B2-8 DS-6 it bursts on a breakable enemy shot too", shot.hits == 1 and sc3.state == 4, "hits %d" % shot.hits)
 	st.free()
+	shot.free()
 	g.free()
 	await process_frame
 
