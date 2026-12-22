@@ -19,7 +19,7 @@ const SEND_HZ := 30.0             # player and enemy state streams
 const SNAP_DIST := 96.0           # a jump this far is a respawn / teleport: no interpolation
 enum { HELLO = 1, START, PLAYER, ENEMIES, HIT, HIT_DONE, CHEST_REQ, CHEST, VIS,
 	WELCOME, REFUSE, ROSTER, SETTINGS, CHAR, READY, REQUEST, LEAVE, DISBAND, KICKED, NOTICE,   # the second row = lobby messages (events, reliable)
-	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL, BOSS_COMPLETE, BOSS_FLOOR }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
+	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL, BOSS_COMPLETE, BOSS_FLOOR, MIMIC_OPEN }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
 const CLOCK_HZ := 2.0
 enum State { WAITING, FINALIZED, STARTED }     # WAITING: joins allowed; FINALIZED: closed (host may reopen); STARTED: in the stage
 # roster entry = [peer id, character id, name, colour, ready, requested chapter, requested hard, ping ms, unlocked-chapter mask]
@@ -173,6 +173,7 @@ func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_c
 		c.net_open = _chest_gate
 		if is_host():
 			c.chest_opened.connect(_on_chest_opened)
+			c.mimic_opened.connect(_on_mimic_opened)
 	objs.net_act = _world_act
 	objs.net_learn = _glyph_send
 	objs.use_host_completion = not is_host()
@@ -953,6 +954,10 @@ func _on_packet(from: int, m: Array) -> void:
 		CHEST:
 			if not is_host():
 				_apply_chest(m)
+		MIMIC_OPEN:
+			if from == 1 and not is_host() and m.size() == 3 and m[1] is int and m[2] is int:
+				if m[1] >= 0 and m[1] < chests.size() and m[2] >= 0 and m[2] < players.size():
+					chests[m[1]].open_mimic(players[m[2]])
 		WORLD_REQ:
 			if is_host():
 				_world_host(m)
@@ -1178,10 +1183,17 @@ func _host_open(m: Array) -> void:
 	p.position = Vector2(float(m[3]), float(m[4]))   # the opener's console owns its position: check the area where it stood
 	if c.opened or c.state != GimmickChest.S_CLOSED or not c.reaches(p):
 		return   # GimmickChest.try_open's checks; first opener wins (0x823a9c20)
+	if c.open_mimic(p):
+		return
 	# The opener's roll with its character, LCK / Thief / Soul Eater (0x823a8cd0). Not given here: the item, its popup and sound belong to
 	# the opener's console (CHEST); the host's copy of that player gets nothing.
 	var id: int = GimmickChest.WATER_OF_LIFE if c.type == GimmickChest.BLUE and c.coop else c.roll(int(m[8]), float(m[5]), int(m[6]), int(m[7]))
 	_open_here(c, p, id)
+
+## A Mimic reveal carries the opener but no item. Ordinary CHEST triggers a roll on every peer.
+func _on_mimic_opened(c: GimmickChest, p: Node2D) -> void:
+	_send_members([MIMIC_OPEN, chests.find(c), players.find(p)])
+
 
 func _on_chest_opened(c: GimmickChest, p: Node2D, id: int) -> void:
 	net.send(0, [CHEST, chests.find(c), players.find(p), id])

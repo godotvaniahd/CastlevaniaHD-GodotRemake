@@ -68,6 +68,7 @@ var players: Array = []
 var rng := RandomNumberGenerator.new()
 var net_open: Callable = Callable()             # online (net/net_session.gd): (chest, player) -> true = open here; false = the host decides (solo: unset)
 signal chest_opened(chest, player, item_id)
+signal mimic_opened(chest: GimmickChest, player: Node2D)
 signal boss_chest_opened(chest)                  # stage flag 0x100 -> result 1 (clear), COOP.md
 
 static func add_to(so: Node, o: Dictionary) -> GimmickChest:
@@ -444,18 +445,29 @@ func queue_give(p: Object, id: int) -> void:
 	else:
 		_give(p, id)
 
-# Message 0x209 (0x823a9a50) -> 0x823a9c20: first opener wins. The roll is made here (invisible until the delivery after the open anim).
+## Wake the linked enemy without emitting an item or score event. A puppet
+## snapshot may already have hidden the chest when the opener arrives.
+func open_mimic(p: Node2D) -> bool:
+	if type != MIMIC or not _mimic_alive() or opened:
+		return false
+	opened = true
+	opener = p
+	SePlayer.play(SE_OPEN, position)
+	if state != S_DONE:
+		state = S_MIMIC
+	mimic.wake()
+	mimic_opened.emit(self, p)
+	return true
+
+
+## The first opener wins. Online, wait for the host before waking a Mimic or rolling loot.
 func try_open(p: Node2D, char_kind := 1, lck := -1.0, thief := -1, soul_eater := -1) -> bool:
 	if opened or state != S_CLOSED or not reaches(p):
 		return false
-	if type == MIMIC and _mimic_alive():   # update 0x823a8f78 (0x823a94d0..0x823a958c): message 0x209 to the Mimic, state 8, no loot roll
-		opened = true
-		opener = p
-		SePlayer.play(SE_OPEN, position)
-		state = S_MIMIC
-		mimic.wake()
+	if net_open.is_valid() and not net_open.call(self, p):
+		return false
+	if open_mimic(p):
 		return true
-	if net_open.is_valid() and not net_open.call(self, p): return false   # online: the host rolls (COOP.md "Prototype")
 	var equip: Variant = p.get("equip_stat")
 	var st: Dictionary = equip if equip is Dictionary else {}
 	if lck < 0.0:   # opener's LCK (base + armour bonus), Thief Ring (stat 0x0e) and Soul Eater Ring (0x0a) counts, read when the chest is set up (0x823a8cd0 tail)
