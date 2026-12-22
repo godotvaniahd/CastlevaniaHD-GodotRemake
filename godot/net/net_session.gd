@@ -136,6 +136,9 @@ func is_host() -> bool:
 
 # After the level is built (same level on every console, players in roster slot order).
 func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_chests: Array) -> void:
+	_enemy_last.clear()
+	_shot_last.clear()
+	_enemy_refresh_t = 0.0
 	players = p_players
 	objs = p_objs
 	session = p_session
@@ -529,6 +532,9 @@ func _send_shots() -> Array:   # announces / retires shots (reliable); returns t
 				lk = []
 			live.append([sh.id, n.position.x, n.position.y, n.rotation, n.visible, ("dead" in n) and n.dead, lk, vis.shot_vars(n, sh.id, heal)])   # [7] script variables of a shot that draws in _draw()
 	if not gone.is_empty():
+		for positions: Dictionary in _shot_last.values():
+			for id: int in gone:
+				positions.erase(id)
 		_send_members([SHOT_DEL, gone])
 	objs.shots = objs.shots.filter(func(sh): return not sh.get("done", false))
 	return live
@@ -763,6 +769,7 @@ func _physics_process(dt: float) -> void:
 const ENEMY_REFRESH := 2.0
 const INTEREST := 1500.0
 var _enemy_last := {}              # peer -> last snapshot sent per enemy index
+var _shot_last: Dictionary = {}    # peer -> shot id -> last position sent
 var _enemy_refresh_t := 0.0
 var enemy_bytes_total := 0         # all ENEMIES payload bytes sent so far (tests: bytes per second per client)
 var enemy_bytes_sent := 0          # payload bytes of the biggest ENEMIES message of the last tick (tests, bandwidth numbers)
@@ -771,7 +778,13 @@ var enemy_bytes_by_class := {}
 var player_bytes_total := 0        # measure: this console's own PLAYER / VIS payload bytes sent
 var vis_bytes_total := 0
 
-func _send_enemies(dt: float, live_shots := []) -> void:
+## Include the last position this peer knows. A teleport or a player entering
+## the old area must clear the stale puppet before the next periodic refresh.
+static func _in_interest(at: Vector2, point: Vector2) -> bool:
+	return absf(point.x - at.x) <= INTEREST and absf(point.y - at.y) <= INTEREST
+
+
+func _send_enemies(dt: float, live_shots: Array = []) -> void:
 	var es := objs.all_enemies()
 	_enemy_refresh_t += dt
 	var refresh := _enemy_refresh_t >= ENEMY_REFRESH
@@ -794,8 +807,9 @@ func _send_enemies(dt: float, live_shots := []) -> void:
 		var at: Vector2 = players[slot].position
 		var out := []
 		for i in es.size():
-			var near: bool = absf(es[i].position.x - at.x) <= INTEREST and absf(es[i].position.y - at.y) <= INTEREST
-			if full or (near and snaps[i] != last[i]):
+			if not full and snaps[i] == last[i]:
+				continue
+			if full or _in_interest(at, es[i].position) or _in_interest(at, Vector2(last[i][0], last[i][1])):
 				last[i] = snaps[i]
 				var entry := [i, snaps[i]]
 				if float(snaps[i][5]) <= 0.0 or bool(snaps[i][9]):   # dead: [2] = the slot that struck the last blow (kill credit, MA-2)
@@ -804,7 +818,16 @@ func _send_enemies(dt: float, live_shots := []) -> void:
 				if measure:
 					var k: String = es[i].get_script().resource_path.get_file()
 					enemy_bytes_by_class[k] = int(enemy_bytes_by_class.get(k, 0)) + var_to_bytes([i, snaps[i]]).size()
-		var near_shots := live_shots if full else live_shots.filter(func(s): return absf(float(s[1]) - at.x) <= INTEREST and absf(float(s[2]) - at.y) <= INTEREST)   # far shots wait for the refresh (M5/34 bandwidth)
+		var positions: Dictionary = _shot_last.get_or_add(peer, {})
+		var near_shots: Array = []
+		for shot: Array in live_shots:
+			var id: int = shot[0]
+			var point: Vector2 = Vector2(shot[1], shot[2])
+			# SHOT_NEW already gave every peer the spawn position, even far away.
+			var previous: Vector2 = positions.get_or_add(id, point)
+			if full or _in_interest(at, point) or _in_interest(at, previous):
+				positions[id] = point
+				near_shots.append(shot)
 		if out.is_empty() and near_shots.is_empty():
 			continue
 		var msg := [ENEMIES, out, near_shots]

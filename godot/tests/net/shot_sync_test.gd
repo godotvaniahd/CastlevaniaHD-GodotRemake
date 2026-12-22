@@ -47,10 +47,12 @@ func _init() -> void:
 	th.check("the host tracks the shot", o0.shots.size() >= 1)
 	th.check("the client builds the same class on its damage list", await th.wait_for(func(): return o1.net_shots.has(sid) and o1.bones.has(o1.net_shots[sid]), 120))
 	var cs: Node = o1.net_shots.get(sid)
+	var copy_id: int = cs.get_instance_id()
 	th.check("same variables (atk, flags, harmful)", cs != null and cs.atk == 12.0 and cs.harmful and cs.flags == b.flags)
 	# the host moves it; the client's copy follows
 	b.position += Vector2(80, 0)
 	th.check("the client's shot follows the host's position", await th.wait_for(func(): return cs != null and absf(cs.position.x - b.position.x) < 1.0, 120))
+	await _check_interest_exit(t[0], o1, owner_e, b, cs, spot)
 	# M5/34: what the shot's script does to its body sprite (the client's runs no script) reaches the client
 	var bone := EnemyBone.new()
 	bone.position = spot + Vector2(0, -40)
@@ -77,7 +79,40 @@ func _init() -> void:
 	th.check("the client's player takes the shot's hit on its own console", p.hp < hp0, str(p.hp))
 	# the host removes it; the client's goes too
 	b.queue_free()
-	th.check("the host's shot gone: the client's is removed and off the damage list", await th.wait_for(func(): return not o1.net_shots.has(sid) and not o1.bones.has(cs), 120))
+	th.check("the host's shot gone: the client's is removed and off the damage list", await th.wait_for(func() -> bool:
+		return not o1.net_shots.has(sid) and not o1.bones.any(func(n: Variant) -> bool:
+			return is_instance_valid(n) and n.get_instance_id() == copy_id), 120))
 	for n in t:
 		n.shutdown()
 	th.finish()
+
+
+## A teleport can leave a harmful puppet at its last nearby location until refresh.
+func _check_interest_exit(host: NetSession, client: StageObjects, enemy: EnemyBase,
+		shot: Node2D, copy: Node2D, near: Vector2) -> void:
+	var index: int = host.objs.all_enemies().find(enemy)
+	var puppet: EnemyBase = client.all_enemies()[index]
+	var original: Vector2 = enemy.position
+	var running: bool = enemy.is_physics_processing()
+	enemy.set_physics_process(false)
+	enemy.position = near
+	th.check("near enemy arrives", await th.wait_for(func() -> bool: return puppet.position.is_equal_approx(near), 60))
+	host._enemy_refresh_t = 0.0
+	var far: Vector2 = near + Vector2(NetSession.INTEREST * 2.0, 0)
+	enemy.position = far
+	shot.position = far
+	for tick: int in 15:
+		await physics_frame
+	th.check("enemy leaves without waiting for refresh", puppet.position.is_equal_approx(far))
+	th.check("shot leaves without waiting for refresh", copy.position.is_equal_approx(far))
+	enemy.position = far + Vector2.RIGHT
+	shot.position = far + Vector2.RIGHT
+	for tick: int in 10:
+		await physics_frame
+	th.check("far changes still culled", puppet.position.is_equal_approx(far) and copy.position.is_equal_approx(far))
+	host._enemy_refresh_t = NetSession.ENEMY_REFRESH
+	th.check("refresh heals both distant positions", await th.wait_for(func() -> bool:
+		return puppet.position.is_equal_approx(enemy.position) and copy.position.is_equal_approx(shot.position), 60))
+	enemy.position = original
+	enemy.set_physics_process(running)
+	shot.position = near
