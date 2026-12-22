@@ -691,12 +691,14 @@ func _ground_animation_update() -> void:
 	var raw := _raw_input_vec()
 	var dir := int(signf(raw.x))
 	var down := raw.z > 0.5
-	var up := script_up if use_script else GameInput.held("up")
+	# StartPose and StartBackDash reject skeletons before requesting a new state.
+	var skeleton := SkeletonForm.is_skeleton(self)
+	var up := not skeleton and (script_up if use_script else GameInput.held("up"))
 	var jump := (raw.y > 0.5 and not jump_held) if use_script else GameInput.just("jump")
 	var dash := (script_dash and not dash_held) if use_script else GameInput.just("backdash")
 	# Jump / back-dash and attack states are owned by their movement/action paths.
 	# Do not leave a lower-priority posture request behind when they take over.
-	if jump or dash:
+	if jump or (dash and not skeleton):
 		return
 	match _ground_anim_state:
 		7, 8:   # 0x830aec60 / 0x830aef08
@@ -1455,7 +1457,8 @@ func _player_update(delta: float) -> void:
 	var raw_jump := not dead and (script_in.y > 0.5 if use_script else GameInput.held("jump"))
 	var pressed := want_jump and raw_jump and not jump_held   # input word[1] bit 4 edge (0x830ab6e8): a real press, held A never re-fires after a lock
 	var want_dash := not dead and not stone and hurt_t <= 0.0 and not (skill != null and skill.rooted()) and (script_dash if use_script else GameInput.held("backdash"))
-	if want_dash and not dash_held and on_ground and not hard_landing() and dash_t < 0.0 and slide_t < 0.0 and (attack == null or not attack.attacking or attack.can_dash_cancel()) and (not _casting() or soul.can_dash_cancel()):
+	# 0x830aba90 tests the pressed edge, then +0xa8. Still track the held button across revival.
+	if want_dash and not dash_held and not SkeletonForm.is_skeleton(self) and on_ground and not hard_landing() and dash_t < 0.0 and slide_t < 0.0 and (attack == null or not attack.attacking or attack.can_dash_cancel()) and (not _casting() or soul.can_dash_cancel()):
 		if attack != null and attack.attacking:
 			attack.cancel()   # stand swing cancelled by back-dash at any frame (0x830aab60), not a swing that came out of a back-dash
 		if _casting():

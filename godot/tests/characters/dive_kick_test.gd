@@ -81,6 +81,19 @@ func _init() -> void:
 	await _rest()
 	await _rest()
 	SkeletonForm.become(p)
+	p.script_up = true
+	for tick in 5:
+		await physics_frame
+	th.check("skeleton rejects the look-up pose", not p.look_up and p._ground_anim_state != 0x21)
+	p.script_up = false
+	for tick in 4:
+		await physics_frame
+	var before_dash := p.fx
+	p.script_dash = true
+	for tick in 3:
+		await physics_frame
+	th.check("skeleton refuses back-dash without displacement", p.dash_t < 0.0 and p.fx == before_dash)
+	p.script_dash = false
 	await _to_double_jumped()
 	th.check_eq("skeleton double jump uses the skeleton jump frames", p.spr.animation, &"a006")
 	th.check("skeleton reached double jump", p.air_jump_used and not p.on_ground)
@@ -88,7 +101,24 @@ func _init() -> void:
 	await physics_frame
 	p.script_in = Vector3.ZERO
 	th.check("skeleton rejects down+jump without starting the kick", p.air != Player.Air.KICK and p.vel.y < 0.0, str(p.air))
+	await _rest()
+	p.script_dash = true
+	await physics_frame
 	SkeletonForm.revive(p)
+	await physics_frame
+	th.check("revival does not manufacture a fresh dash press", p.dash_t < 0.0)
+	p.script_dash = false
+	p.script_up = true
+	for tick in 5:
+		await physics_frame
+	th.check("revived player can look up", p.look_up)
+	p.script_up = false
+	for tick in 4:
+		await physics_frame
+	p.script_dash = true
+	await physics_frame
+	th.check("revived player can back-dash on a new press", p.dash_t >= 0.0)
+	p.script_dash = false
 	th.finish()
 
 func _rest() -> void:   # release and wait until landed and the landing state is over
