@@ -46,6 +46,8 @@ func _world_sprites(n: NetSession) -> int:   # visible mirror sprites of the wor
 	return h.get_node("sprites").get_children().filter(func(c): return c.visible).size()
 
 func _init() -> void:
+	# Poll both local peers between physics ticks, including after loading a stage.
+	Engine.max_physics_steps_per_frame = 1
 	await th.setup()
 	await _stage_01()
 	await _stage_02()
@@ -124,12 +126,17 @@ func _stage_dll_child_fx() -> void:
 			break
 	th.check("00_02 has a visible host enemy", en != null)
 	if en != null:
+		# Keep the parent still while comparing its child's world position.
+		en.set_physics_process(false)
 		var pf := DllPuff.spawn(en, DllShotRegionHuman.COM_DIR, "a000", Vector2.ZERO, DrawOrder.SHOT)
 		pf.global_position = ld[1].players[1].position + Vector2(0, -90)   # inside the interest box of the remote player
 		pf.set_process_internal(false)
 		pf.set_physics_process(false)
 		var ep: Vector2 = pf.global_position
-		th.check("an enemy's child DllPuff is a world sprite on the client", await th.wait_for(func(): return _world_sprite_at(t[1], ep), 180))
+		var started: int = Time.get_ticks_msec()
+		var delivered: bool = await th.wait_for(func() -> bool: return _world_sprite_at(t[1], ep), 180)
+		print("Enemy child effect delivery (ms): ", Time.get_ticks_msec() - started)
+		th.check("an enemy's child DllPuff is a world sprite on the client", delivered)
 		pf.queue_free()
 		th.check("it is gone on the client with the host's", await th.wait_for(func(): return not _world_sprite_at(t[1], ep), 180))
 	await _down(t)
@@ -366,8 +373,15 @@ func _stage_parts() -> void:
 	# a DLL shot (built in _ready from its own assets)
 	var ds := DllShotPsFishh.make(ld[1].players[1].position + Vector2(0, -30), false, 6.0, RandomNumberGenerator.new(), 0x4000010a)
 	host_e.spawn_shot.call(ds)
+	# Keep the shot alive through the send tick, as for the other two shots.
+	ds.set_physics_process(false)
 	var did: int = o0.shots.back().id
-	th.check("the client builds the DLL shot", await th.wait_for(func(): return o1.net_shots.has(did) and is_instance_valid(o1.net_shots[did]) and o1.net_shots[did].get("spr") != null and o1.net_shots[did].is_node_ready(), 180), str(o0.shots.size()))
+	var sent_at: int = Time.get_ticks_msec()
+	var ready: bool = await th.wait_for(func() -> bool:
+		var replica: Node = o1.net_shots.get(did)
+		return is_instance_valid(replica) and replica.get("spr") != null and replica.is_node_ready(), 180)
+	print("DLL shot delivery (ms): ", Time.get_ticks_msec() - sent_at)
+	th.check("the client builds the DLL shot", ready, str(o0.shots.size()))
 	var cd: Node = o1.net_shots.get(did)
 	th.check("with its sprite", cd != null and cd.spr != null and cd.spr.get_parent() == cd and cd.is_node_ready(), str(cd))
 	ds.queue_free()
