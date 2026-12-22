@@ -5,13 +5,13 @@
 # DLL anim id to a skl_pl anim (below). Revive 0x8244ece0(p, 0): character sprite, base max HP from the character table, equipment rebuilt (0x8245abe8),
 # HP = full max; MP unchanged (INFERRED).
 # Hooks: StageMenu.open_pause refuses a skeleton. 0x82449c30 zeroes the palette row (sprite +0x54), not the frame offsets: the skl_pl frames keep their
-# offsets, loaded with the frame pivot at SKL_ORIGIN for every character (V 2026-11-29: Richter skeleton drawn sunk into the floor with zeroed offsets).
+# offsets, loaded with the frame pivot 18 px above standing y2 for every character (V 2026-11-29: Richter skeleton drawn sunk into the floor with zeroed offsets).
 # Gap: the skeleton's INT source (Soma def int_stat).
 class_name SkeletonForm
 
 const SKL_DIR := "res://assets/players/skl_pl"
 const SKL_HP := 100.0          # 0x821c4464
-const SKL_ORIGIN := Vector2(0, -20)   # INFERRED: the visible bottom of every ground frame of skl_pl is 20 px below its pivot (69, 77); this puts the feet on the floor, as every character's own idle (gap 0)
+const SKL_OFFSET_Y := 18.0   # Player::GetSkeletonOffsetY, 0x8244a434 subtracts this from standing y2
 const A_REST := 2              # A_SKEL_2
 const A_WALK := 0              # A_SKEL_0
 const A_THROW := 5
@@ -83,7 +83,8 @@ static func become(p: Node2D, world: Node2D = null, objects: StageObjects = null
 	var soma_frames: SpriteFrames = saved.frames
 	p._remap = remap_for(soma_frames, d.key if d != null else "Soma")
 	p._colour_off = {}
-	p.spr.sprite_frames = OpdLoader.load_object(SKL_DIR, true, SKL_ORIGIN)
+	var standing: Rect2 = d.body_box if d != null else Player.BODY_BOX
+	p.spr.sprite_frames = OpdLoader.load_object(SKL_DIR, true, Vector2(0, standing.end.y - SKL_OFFSET_Y))
 	p.spr.material = OpdLoader.make_material(SKL_DIR)
 	p.cur_anim = ""
 	# the weapon swing and the soul cast are replaced by the bone throw (X / Y only)

@@ -79,6 +79,16 @@ func _init() -> void:
 	await _kick_from_height(120.0)
 	th.check_near("kick landing 0x14 (16 frames, >= 0.15 s, |vx| 260 > 135)", p.land, 0x14, 0.0)
 	await _rest()
+	await _rest()
+	SkeletonForm.become(p)
+	await _to_double_jumped()
+	th.check_eq("skeleton double jump uses the skeleton jump frames", p.spr.animation, &"a006")
+	th.check("skeleton reached double jump", p.air_jump_used and not p.on_ground)
+	p.script_in = Vector3(1, 1, 1)
+	await physics_frame
+	p.script_in = Vector3.ZERO
+	th.check("skeleton rejects down+jump without starting the kick", p.air != Player.Air.KICK and p.vel.y < 0.0, str(p.air))
+	SkeletonForm.revive(p)
 	th.finish()
 
 func _rest() -> void:   # release and wait until landed and the landing state is over

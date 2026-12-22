@@ -1,6 +1,6 @@
 # Headless test: godot --headless --path godot --script res://tests/coop/skeleton_sprite_sync_test.gd
 # V 2026-11-29 (co-op, Richter): the skeleton was drawn sunk into the floor on its own screen and stayed Richter on the other console.
-# 1. skl_pl frames keep their offsets (pivot at SkeletonForm.SKL_ORIGIN): the visible bottom of the rest frame sits on the feet for every character.
+# 1. skl_pl frames keep their offsets (pivot at standing y2 minus 18): the visible bottom of the rest frame sits on the feet for every character.
 # 2. The remap comes from the character's own animmap (Richter's walk anim -> skl_pl walk).
 # 3. A remote copy follows the PLAYER packet's skeleton bit (NetSession.STATUS_SKELETON): skl_pl sprite on, character sprite back on revive;
 #    the copy's bone throw does not read this console's pad.
@@ -33,6 +33,16 @@ func _initialize() -> void:
 		p._place_sprite()
 		var g := _feet_gap(p)
 		th.check("%s skeleton rest frame bottom on the feet (|gap| <= 2)" % p.def.key, absf(g) <= 2.0, str(g))
+		for pair in [[9, 0], [0x14, 8], [0x17, 7], [0x1c, 6], [0x20, 6], [0x22, 6], [0x49, 5], [0, 2]]:
+			p._play_dll(pair[0])
+			var expected := StringName("a%03d" % pair[1])
+			th.check_eq("%s skeleton DLL %x sprite and loop" % [p.def.key, pair[0]], [p.spr.animation, p.spr.sprite_frames.get_animation_loop(expected)], [expected, pair[0] != 0x49])
+		p._play_dll(9)
+		p.spr.frame = 0
+		p._place_sprite()
+		# skl_pl frame 0, pivot (69,77), top (51,50), hurt box (64,59,8,37).
+		th.check_eq("%s skeleton draw and collision use standing bottom minus 18" % p.def.key, [p.spr.position.y, p.body_rect().position.y - p.position.y, p.body_rect().size.y], [-46.0, -37.0, 37.0])
+		th.check_near("%s skeleton throw length uses 50 ticks minus endpoint" % p.def.key, p._dll_len(0x49), 49.0 / p.spr.sprite_frames.get_animation_speed(&"a005"), 0.00001)
 	var m: Array = CharacterDef.animmap().get("Richter", {}).get("map", [])
 	var walk_opd := "a%03d" % int(m[9][0]) if m.size() > 9 and m[9] != null else ""
 	var remap := SkeletonForm.remap_for(ric.spr.sprite_frames, "Richter")

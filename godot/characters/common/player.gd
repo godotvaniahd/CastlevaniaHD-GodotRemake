@@ -462,14 +462,20 @@ func absorbs_glyphs() -> bool:
 
 var _last_dll_anim_id := -1   # the DLL anim id behind cur_anim: two ids can share the same art (Fuma walk freeze)
 
-## Play a DLL animation using its own mode, even when two ids share the same art.
+## Sprite selection shared by playback and timing. Skeletons map the DLL id directly.
+func _dll_opd(id: int) -> int:
+	if SkeletonForm.is_skeleton(self):
+		return SkeletonForm.skl_anim(id)
+	if def != null:
+		return def.opd_of(id)
+	var m: Array = CharacterDef.animmap().get("Soma", {}).get("map", [])
+	return int(m[id][0]) if id >= 0 and id < m.size() and m[id] != null else -1
+
 ## Keep the existing Soma name in cur_anim for states whose transitions compare that name.
 func _play_dll(id: int, soma_opd: int = -1) -> void:
 	var d: CharacterDef = def
-	var o := d.opd_of(id) if d != null else -1
-	if o < 0 and d == null:
-		var m: Array = CharacterDef.animmap().get("Soma", {}).get("map", [])
-		o = int(m[id][0]) if id < m.size() and m[id] != null else -1
+	var skeleton := SkeletonForm.is_skeleton(self)
+	var o := _dll_opd(id)
 	if o < 0 or spr.sprite_frames == null:
 		return
 	var n := "a%03d" % o
@@ -479,7 +485,9 @@ func _play_dll(id: int, soma_opd: int = -1) -> void:
 	var same_art_new_state: bool = cur_anim == key and _last_dll_anim_id != id
 	_last_dll_anim_id = id
 	cur_anim = key
-	spr.sprite_frames.set_animation_loop(n, (d.mode_of(id) if d != null else 0) == 2)
+	# Player::GetSkeletonAnimeLoop / 0x82447840. Only the bone throw plays once.
+	var loop := id != 0x49 if skeleton else (d.mode_of(id) if d != null else 0) == 2
+	spr.sprite_frames.set_animation_loop(n, loop)
 	_set_colour_shown(d.colour_on(id) if d != null else not (id >= 0x40 and id <= 0x45))
 	_body.play(n)
 	if same_art_new_state:
@@ -612,10 +620,7 @@ func _anim_len(n: String) -> float:
 
 # Length in s of a DLL anim id through this character's table (the host's anim-ended flag, PLAYER_PHYSICS.md "Anim end -> state change"); fallback when unknown.
 func _dll_len(id: int, fallback := 0.0) -> float:
-	var o := def.opd_of(id) if def != null else -1
-	if o < 0 and def == null:
-		var m: Array = CharacterDef.animmap().get("Soma", {}).get("map", [])
-		o = int(m[id][0]) if id < m.size() and m[id] != null else -1
+	var o := _dll_opd(id)
 	var sf := spr.sprite_frames if spr != null else null
 	var n := "a%03d" % o
 	if o < 0 or sf == null or not sf.has_animation(n) or sf.get_animation_speed(n) <= 0.0:
@@ -1527,7 +1532,7 @@ func _player_update(delta: float) -> void:
 		facing = dir
 	_turn_input_dir = dir
 	# Horizontal movement: source-derived ground following and leading-edge wall probes per pixel.
-	var kick_enter := not on_ground and pressed and down_held and air_jump_used and not water and air != Air.RISE and not _air_swing() and (def == null or def.dive_kick)   # FUN_830ab878 -> state 0x16 (not checked in 0xb); DLL vt+0x258 gate
+	var kick_enter := not on_ground and pressed and down_held and air_jump_used and not water and air != Air.RISE and not _air_swing() and (def == null or def.dive_kick) and not SkeletonForm.is_skeleton(self)   # 0x830ab978 -> state 0x16 (not checked in 0xb); DLL vt+0x258 gate
 	if kick_enter:
 		kick_vx = KICK_VX * dir
 	var vx := slide_vx * dt if slide_t >= 0.0 else (0.0 if crouching else dir * walk_speed() * dt)

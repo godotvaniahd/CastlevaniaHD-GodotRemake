@@ -12,7 +12,7 @@ func _round(p: int) -> Array:
 	t[0].host_lobby({"max": 3, "hard": false, "survival": true}, p)
 	for i in 2:
 		var c: NetSession = t[1 + i]
-		c.char_id = 1
+		c.char_id = 11 if i == 1 else 1
 		c.join_lobby("127.0.0.1", p)
 		await th.wait_until(func(): return t[0].roster.size() == 2 + i and c.in_team)
 	t[0].finalize()
@@ -133,8 +133,45 @@ func _box1_frame(p: Player) -> Array:   # [anim, frame] of the body sprite with 
 				return [n, i]
 	return []
 
-func _bodies(l: StageLoader) -> Array:
-	return l.players[0].get_children().filter(func(n): return n is ReplayBody and not n.is_queued_for_deletion())
+func _bodies(l: StageLoader, slot := 0) -> Array:
+	return l.players[slot].get_children().filter(func(n): return n is ReplayBody and not n.is_queued_for_deletion())
+
+func _fuma_body(c: StageLoader, b: StageLoader) -> void:
+	var owner: Player = c.players[2]
+	var victim: Player = b.players[1]
+	th.check_eq("Fuma on C and his copy on B", [owner.def.key, b.players[2].def.key], ["Fuma", "Fuma"])
+	owner.set_physics_process(false)
+	for id in [0x20, 0x2d, 0x2e]:
+		var spin: bool = id == 0x20
+		var anim := StringName("a%03d" % owner.def.opd_of(id))
+		owner.spr.animation = anim
+		owner.spr.pause()
+		owner.kick_vx = Player.KICK_VX if id == 0x2e else 0.0
+		for f in owner.spr.sprite_frames.get_frame_count(anim):
+			owner.spr.frame = f
+			if owner.attack_rect() != null:
+				break
+		th.check("Fuma attack frame %s" % anim, owner.attack_rect() != null)
+		_heal(victim)
+		var hp := victim.hp
+		victim.position = Vector2(-3000, -3000)
+		owner._kick_touches(spin)
+		owner._kick_touches(spin)
+		var arrived := await th.wait_for(func(): return not _bodies(b, 2).is_empty(), 120)
+		th.check("C through host to B %s" % anim, arrived)
+		if not arrived:
+			continue
+		var box: ReplayBody = _bodies(b, 2)[0]
+		var judge := box.get_child(0) as ReplayVictim
+		th.check_eq("Fuma mask, power, owner and count %s" % anim, [judge.flags, judge.power, judge.attacker, _bodies(b, 2).size()], [0x80020024, float(int(owner.attack.strength) + 1) if spin else owner.kick_power(), 2, 1])
+		th.check_near("Fuma cooldown %s" % anim, judge.rehit, 0.1668 if spin else 0.1, 0.00001)
+		th.check("remote Fuma region %s" % anim, await th.wait_for(func(): return not box.rects().is_empty(), 60))
+		if not box.rects().is_empty():
+			_on(victim, box.rects()[0])
+			th.check("remote Fuma hurts B %s" % anim, await th.wait_for(func(): return victim.hp < hp, 60))
+		owner.spr.animation = &"a001"
+		th.check("remote Fuma ends %s" % anim, await th.wait_for(func(): return _bodies(b, 2).is_empty(), 120))
+	owner.set_physics_process(true)
 
 ## Batch A (docs/SURVIVAL.md "Build status"): the other weapon types, the weapon cast objects, the kick / spin box, VIS / sound suppression and the cut of a swing.
 func _weapon_side(ld: Array, net_a: NetSession) -> void:
@@ -904,6 +941,7 @@ func _init() -> void:
 	await _dragon_case(ld, SomaSoulSkeleDragon, SomaSouls.DLC_KEY + 72, 1, 0.75)
 	await _dragon_case(ld, SomaSoulSkeleDragon, SomaSouls.DLC_KEY + 72, 9, 0.35)
 	await _mail_case(a, b)
+	await _fuma_body(c, b)
 	for n in t:
 		n.shutdown()
 	StageSession.play_mode = StageSession.MODE_SOLO
