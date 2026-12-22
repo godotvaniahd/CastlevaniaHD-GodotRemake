@@ -27,6 +27,7 @@ func _init() -> void:
 	_atk_and_stage_end()
 	await _dullahan()
 	OS.remove_logger(errs)
+	th.check_eq("all guard cases completed without unexpected errors", errs.n, 0)
 	th.finish()
 
 func _session() -> NetSession:
@@ -84,20 +85,24 @@ func _dullahan() -> void:
 	m.set_process(false)
 	var snap: Array = m.net_extra()
 	var before := [m.sub, m.hstate, m.head_pos, m._pieces.size()]
-	var bad: Array = [snap.slice(0, 6)]
-	var piece := [0, 0.0, 0.0, 0.0, 1.0, 1, 0, 0, 0]
-	for edit: Array in [[0, "x"], [2, "x"], [1, [1, 2]], [4, "str"], [4, [0, 0.0, 0, 0, 1, "z"]], [5, [1, 2]], [6, "str"], [6, [1, 2]],
-			[6, piece + ["x"]], [6, [99999] + piece.slice(1)], [6, [-1] + piece.slice(1)], [6, [0, Vector2.ZERO] + piece.slice(2)]]:
-		var a := snap.duplicate(true)
+	# Pose and reference use four fields. The piece list exists only during scatter.
+	var base: Array = snap.slice(0, 4)
+	var bad: Array = [base.slice(0, 3), base + [[], []]]
+	var piece: Array = [0, 0.0, 0.0, 0.0, 1.0, 1, 0, 0, 0]
+	for edit: Array in [[0, "x"], [2, "x"], [3, "x"], [1, [1, 2]], [0, int(base[0]) ^ (1 << 20)]]:
+		var a: Array = base.duplicate(true)
 		a[edit[0]] = edit[1]
 		bad.append(a)
+	for pieces: Variant in ["str", [1, 2], piece + ["x"], [99999] + piece.slice(1),
+			[-1] + piece.slice(1), [0, Vector2.ZERO] + piece.slice(2)]:
+		bad.append(base + [pieces])
 	for a: Array in bad:
 		m.net_apply_extra(a)
 	th.check_eq("Dullahan part sync: short / garbage packets change nothing, no script error",
 		[[m.sub, m.hstate, m.head_pos, m._pieces.size()], errs.n], [before, 0])
-	var good := snap.duplicate(true)
+	var good: Array = base.duplicate(true)
 	good[1][0] = 123.0
-	good[6] = PackedFloat32Array(piece)
+	good.append(PackedFloat32Array(piece))
 	m.net_apply_extra(good)
 	th.check_eq("Dullahan part sync: a well-formed packet applies (head x, one piece)", [m.head_pos.x, m._pieces.size(), errs.n], [123.0, 1, 0])
 	m.queue_free()
