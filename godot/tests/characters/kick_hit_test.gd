@@ -7,6 +7,31 @@ class Dummy extends EnemyBase:   # fixed hurt box
 	func boxes() -> Array:
 		return [rect]
 
+func _mail_overlap(p: Player, a: SomaAttack, ej: Dictionary) -> void:
+	var saved := a.enemies
+	p.apply_equip(EquipStats.fold([ItemDef.of(551 + 188)]))
+	for mail_first in [true, false]:
+		var foe := Dummy.new()
+		foe.setup("res://assets/enemies/zombi", ej)
+		foe.max_hp = 200
+		foe.hp = 200
+		foe.def = 0
+		foe.resist.fill(0)
+		foe.rect = p.body_rect().merge(p.attack_rect())
+		root.add_child(foe)
+		a.enemies = [foe]
+		if mail_first:
+			a._physics_process(1.0 / 60.0)
+			th.check("kick still touches during mail cooldown", p._kick_touches())
+			th.check_eq("mail blocks a second body hit", foe.hp, 180.0)
+		else:
+			p._kick_touches()
+			a._physics_process(1.0 / 60.0)
+			th.check_eq("kick blocks mail on the same target", foe.hp, 200.0 - p.kick_power())
+		foe.queue_free()
+	a.enemies = saved
+	p.apply_equip({})
+
 func _init() -> void:
 	create_timer(60.0, true, true).timeout.connect(func() -> void:
 		print("FAIL watchdog")
@@ -41,6 +66,7 @@ func _init() -> void:
 	th.check("kick anim 40 (straight)", p.spr.animation == &"a040", str(p.spr.animation))
 	var ar = p.attack_rect()
 	th.check("kick frame has an attack box", ar != null, str(ar))
+	_mail_overlap(p, a, ej)
 	for i in 10: await physics_frame
 	th.check("no target: still kicking", p.air == Player.Air.KICK)
 	# put a target on the kick box

@@ -63,8 +63,7 @@ var rehit_time := 0.0
 var rehit := {}
 var rehit1 := {}
 #8244a450/8224e4e8: body channel4/key0 is distinct from either hand.
-var rehit_body := {}
-var rehit_mail := {}
+var rehit_body := {}   # 0x8224e4e8 channel 4, key 0 for both the kick and Spiked Mail
 ## Third list: the martial arts (BelmontArts), independent of the two hands.
 var rehit_art := {}
 ## Fourth list: the held whip's rope links (BelmontHeldWhip).
@@ -539,7 +538,7 @@ func boxes() -> Array:
 
 ## 0x8224ae48 (target Tick): the entry counts down by dt and is cleared at <= 0; runs before the frame's hit checks.
 func tick_rehit(dt: float) -> void:
-	for lst: Dictionary in [rehit, rehit1, rehit_art, rehit_chain, rehit_body]:
+	for lst: Dictionary in [rehit, rehit1, rehit_art, rehit_chain]:
 		for e in lst.keys():
 			if not is_instance_valid(e):
 				lst.erase(e)
@@ -547,6 +546,12 @@ func tick_rehit(dt: float) -> void:
 			lst[e] -= dt
 			if lst[e] <= 0.0:
 				lst.erase(e)
+	for e in rehit_body.keys():
+		var left := TargetRehit.remaining(rehit_body[e], dt)
+		if not is_instance_valid(e) or left <= 0.0:
+			rehit_body.erase(e)
+		else:
+			rehit_body[e] = left
 
 ## --- Weapon art hit object (docs/attacks/art/README.md state 0x25 / 0x27: the hand's weapon object in mode 1 = shown without damage, mode 2 = art damage) ---
 var art_mode := 0                  ## 0 off, 1 shown (no boxes), 2 art damage
@@ -639,13 +644,7 @@ func _targets() -> Array:
 
 ## The body is registered a second time with stat 32, even when no weapon
 ## is active and the wearer took no damage (0x8244ae68 / 0x8244afe8).
-func _mail_contact(dt: float) -> void:
-	for e in rehit_mail.keys():
-		var left := TargetRehit.remaining(rehit_mail[e], dt)
-		if not is_instance_valid(e) or left <= 0.0:
-			rehit_mail.erase(e)
-		else:
-			rehit_mail[e] = left
+func _mail_contact() -> void:
 	var p := player as Player
 	if p == null or p.attack != self or p.dead or not p.is_physics_processing():
 		return
@@ -656,13 +655,13 @@ func _mail_contact(dt: float) -> void:
 		var shapes := [p.armor_contact_shape()]
 		var was := skip_pvp
 		skip_pvp = AttackReplay.record_region(p, AttackReplay.Region.MAIL, shapes, int(stat), MAIL_FLAGS, MAIL_TIME)
-		hit_targets(shapes, {}, int(stat), MAIL_FLAGS, rehit_mail, MAIL_TIME, true, p, p.position, true)
+		hit_targets(shapes, {}, int(stat), MAIL_FLAGS, rehit_body, MAIL_TIME, true, p, p.position, true)
 		skip_pvp = was
 
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
 	tick_rehit(dt)
-	_mail_contact(dt)
+	_mail_contact()
 	cooldowns = cooldowns.map(func(c): return maxf(0.0, c - dt))
 	# 0x82450860: bit 6 (Y) is read after bit 5 (X) and overrides it when its conditions hold.
 	if InputMap.has_action("attack2") and GameInput.just("attack2") and y_ready():
