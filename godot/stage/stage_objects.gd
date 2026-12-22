@@ -30,7 +30,9 @@ const BOSS_ONLY_STAGES := {"00_04": "asyu"}   # EMPTY_STAGES whose boss is built
 var boss_skipped := true                 # skip_boss and this stage has no real boss yet (set in setup)
 var focus_enemy: EnemyBase = null        # enemy manager +0x28c: the first spawned enemy with the boss byte +0xec (0x8224c478); the stage-intro camera focus
 var boss: EnemyBase = null               # the real boss placed from set.dat (the first one = the stage boss); its death wakes the boss chest
-var boss_flag := false                   # stage flag 0x80: the boss has finished (forces every bossDoor open)
+signal boss_completed
+var boss_flag: bool = false              # stage flag 0x80: the boss has finished (forces every bossDoor open)
+var use_host_completion: bool = false     # A puppet can replay death before the host animation ends.
 var bosses: Array = []                   # every placed boss (+0xec set); the stage ends with the FIRST spawned one only (focus_enemy, _stage_boss_done)
 var iron_maidens: Array = []             # GimmickIronMaiden nodes (stage 00_01), handed to the Puppet Master
 var boss_chest: GimmickChest = null      # dormant boss chest until a player reaches its room
@@ -1126,6 +1128,8 @@ func _room_at(p: Vector2) -> int:
 # record boss (+0x28c = the first spawned object with the boss byte +0xec = focus_enemy) has +0x1d3 (finished / removed). Other boss-flagged objects (00_10: DLL_FcDraPet) do not count.
 # Stages whose boss class has no boss byte (focus_enemy null) keep the old rule: every placed boss done.
 func _stage_boss_done() -> bool:
+	if use_host_completion:
+		return boss_flag
 	if bosses.is_empty():
 		return false
 	var ok := func(b) -> bool: return not is_instance_valid(b) or b.removed or b.get("finished") == true
@@ -1169,6 +1173,7 @@ func _physics_process(dt: float) -> void:
 		sw.step(dt, players)
 	if not boss_flag and not bosses.is_empty() and _stage_boss_done():
 		boss_flag = true   # the stage's boss-finished flag 0x80 (the stage timer sets it and sends 0x215, STAGES.md): every boss door opens and stays open
+		boss_completed.emit()
 	for d in boss_doors:
 		d.forced_open = boss_flag
 		d.step(dt)

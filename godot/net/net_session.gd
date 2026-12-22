@@ -19,7 +19,7 @@ const SEND_HZ := 30.0             # player and enemy state streams
 const SNAP_DIST := 96.0           # a jump this far is a respawn / teleport: no interpolation
 enum { HELLO = 1, START, PLAYER, ENEMIES, HIT, HIT_DONE, CHEST_REQ, CHEST, VIS,
 	WELCOME, REFUSE, ROSTER, SETTINGS, CHAR, READY, REQUEST, LEAVE, DISBAND, KICKED, NOTICE,   # the second row = lobby messages (events, reliable)
-	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
+	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL, BOSS_COMPLETE, BOSS_FLOOR }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
 const CLOCK_HZ := 2.0
 enum State { WAITING, FINALIZED, STARTED }     # WAITING: joins allowed; FINALIZED: closed (host may reopen); STARTED: in the stage
 # roster entry = [peer id, character id, name, colour, ready, requested chapter, requested hard, ping ms, unlocked-chapter mask]
@@ -175,6 +175,12 @@ func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_c
 			c.chest_opened.connect(_on_chest_opened)
 	objs.net_act = _world_act
 	objs.net_learn = _glyph_send
+	objs.use_host_completion = not is_host()
+	if is_host():
+		objs.boss_completed.connect(_send_members.bind([BOSS_COMPLETE]))
+		for index: int in objs.fafni_floors.size():
+			var floor_node: GimmickFafniFloor = objs.fafni_floors[index]
+			floor_node.floor_changed.connect(_send_floor.bind(index))
 	replay.setup(self)
 	if StageSession.survival():   # PvP: every other player's copy is a target of this console's attacks (stage/pvp_target.gd)
 		if local_slot >= 0 and local_slot < players.size():
@@ -844,8 +850,30 @@ func _set_interp(n: Node2D, from: Vector2, to: Vector2) -> void:
 	n.position = from
 	_interp[n] = [from, to, 0.0]
 
+## Floor messages are ordered with boss completion. Every guest needs collision
+## changes, even when the boss is outside the enemy snapshot interest area.
+func _send_floor(kind: int, impact: Vector2, index: int) -> void:
+	_send_members([BOSS_FLOOR, index, kind, impact])
+
+
+func _apply_floor(m: Array) -> void:
+	if m.size() != 4 or not (m[1] is int and m[2] is int and m[3] is Vector2):
+		return
+	var index: int = m[1]
+	var impact: Vector2 = m[3]
+	if index >= 0 and index < objs.fafni_floors.size() and impact.is_finite():
+		objs.fafni_floors[index].message(m[2], impact)
+
+
 func _on_packet(from: int, m: Array) -> void:
 	match int(m[0]):
+		BOSS_COMPLETE, BOSS_FLOOR:
+			if from != 1 or is_host() or objs == null or not objs.use_host_completion:
+				return
+			if int(m[0]) == BOSS_FLOOR:
+				_apply_floor(m)
+			elif m.size() == 1:
+				objs.boss_flag = true
 		HELLO:
 			if not is_host():
 				return

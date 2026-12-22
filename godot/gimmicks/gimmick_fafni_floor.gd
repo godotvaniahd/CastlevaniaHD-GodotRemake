@@ -12,6 +12,9 @@
 # Piece motion read 2026-11-16 (docs/gimmicks/fafniFloor.md "Piece motion RE"): cracked = delay |P - I| x 0.002 + rand(0, 0.25), vy0 rand(60, 90), vy += t x 9.8 per tick, spin decay;
 # stomp = a static tilted pose; layer 3, depth 20000 - h6 x 0.001 x i; each piece turns about its own part centre. Only the message method exists here: Gergoth (roadmap 29) is not in Godot yet.
 class_name GimmickFafniFloor extends StageMover
+## A state number alone cannot rebuild the tiles or the two impact-dependent quads.
+signal floor_changed(kind: int, impact: Vector2)
+const NET_VARS: Array[String] = []
 const DIR := "res://assets/gimmicks/gyuka0"
 const PARTS := [[0, 64], [32, 64], [96, 64], [80, 32], [144, 64], [232, 48], [264, 64], [304, 80], [176, 80], [352, 48], [384, 64]]   # p_hd_gyuka.opd frame 0: part ox, w (h 16)
 const SCAN_FROM := 448
@@ -105,6 +108,7 @@ func message(byte: int, impact: Vector2) -> void:
 		if byte != 0:
 			return   # a second stomp finds the notch, not the floor (not reachable: Gergoth's stomp search skips broken floors)
 		_crack_stomped(impact)
+		floor_changed.emit(byte, impact)
 		return
 	state = CRACKED if byte == 0 else STOMPED
 	enabled = false
@@ -118,6 +122,7 @@ func message(byte: int, impact: Vector2) -> void:
 		_make_quads(impact)
 	else:
 		SePlayer.play(SE_BREAK, impact)
+	floor_changed.emit(byte, impact)
 
 func _make_quads(impact: Vector2) -> void:
 	var l := position + Vector2(-1.0, 0.0)
