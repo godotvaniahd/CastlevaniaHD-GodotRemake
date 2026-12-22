@@ -3,7 +3,7 @@
 # Damage = CvDamage.enemy_hits_player(enemy ATK, flags 0x40000009, Soma DEF, MND, max HP, resist 0). HP from player_default (Soma 300).
 # Invincibility (exe 0x82447eb4, host byte +0x9a0): no fixed timer; it lasts while the hurt state runs (flinch 0x1a, hop 0x1c
 # until landing) and ends once the DLL hit type obj+0x2b4 is 0 (COMBAT.md "Hurt states").
-# Hit type (host resolver 0x8244c6f8, COMBAT.md "Hit type resolution"): see resolve_hit_type(). Enemy +0x208 is NOT knockback (rumble).
+## Hit type determines flinch or knockback. The enemy re-hit interval is separate.
 # GAPS: why an axe-knight projectile throws Soma (knock_strong is V-OBSERVED data), side rule INFERRED, state 0x1b/0x1f anims,
 # death sequence/respawn, HP/MP regen. Hit sound + spark: SePlayer/HitSpark in take_hit.
 class_name PlayerDamage extends Node2D
@@ -14,6 +14,7 @@ const FLINCH := 0.2       # state 0x1a (light flinch) duration: 0.2 s x (1 + 0.0
 const HELD_HIT_T := 0.2   # state 0x20 Update: anim 0x32 time after a hit while held (DAT_831b22e4 in dllCharlotte, shared core)
 const POST_INV := 1.5     # MEASURED 2026-10-19: player flag clears after 12-13 frames, hits 1.3-2.4 s apart (gap source not traced, FACTS); V-OBSERVED (Xenia 2026-10-18): ~1-2 s without damage after a contact hit; value INFERRED (exe source not found)
 const FURY_TIME := 10.0   # Fury Plate DEF timer set on a hit (host +0xb68 = DAT_82103b00 = 10, counted down by dt: 0x82451aa8, CONFIRMED)
+const LANDING_INV: float = 0.50050056
 const HIT_WINDOW := 1.6   # host +0x9a8 window (0x821ca718): the 4th hit inside it forces a knockback type
 var player: Player
 var stage: StageObjects
@@ -23,7 +24,8 @@ var hit_win := 0.0        # host +0x9a8
 var fury_t := 0.0         # host +0xb68
 var roll_override := -1   # tests: fixed value for the RNG % 10000 block roll
 var spike_cd := 0.0       # rumble-list entry 0x80000000 timer (0x8224aea0): blocks the spike check, counts down only while +0x9a0 is clear
-var post_inv := 0.0       # contact post-hit invincibility (INFERRED, see POST_INV)
+var post_inv: float = 0.0  # Shared protection from contact, knockback recovery or respawn.
+var _landing_frame: int = -1
 var rehit_list := {}      # victim re-hit list (filter 0x8224e4e8, COMBAT.md): attacker key -> seconds; only shots with player_rehit > 0 use it; counts down only while not invincible
 
 const Rumble := preload("res://input/rumble.gd")
@@ -36,12 +38,22 @@ func setup(p: Player, st: StageObjects) -> void:
 func _local() -> bool:
 	return stage == null or stage.local_player() == null or stage.local_player() == player
 
+## All three hit channels get the same protection on knockback recovery.
+## A longer active window takes precedence.
+func protect_landing() -> void:
+	_landing_frame = Engine.get_physics_frames()
+	post_inv = maxf(post_inv, LANDING_INV)
+
+
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)   # measured frame time clamped to 2/59.94 (exe 0x82222c08, roadmap M1/08)
 	if player.dead:
 		return
 	player.hurt_t = maxf(player.hurt_t - dt, 0.0)
 	post_inv = maxf(post_inv - dt, 0.0)
+	# Movement runs first. Age the old window, then keep the full landing grant.
+	if _landing_frame == Engine.get_physics_frames():
+		post_inv = maxf(post_inv, LANDING_INV)
 	fury_t = maxf(fury_t - dt, 0.0)
 	if player.hurt_t <= 0.0 and not player.knock:   # 0x824473e4: rumble update 0x8224ae48 is skipped while the invincible flag is set
 		spike_cd = maxf(spike_cd - dt, 0.0)
@@ -450,7 +462,7 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 		# Guard updates 0x831325f8 / 0x83132848 clear the hit type each frame. Resolver 0x8244bf10
 		# keeps only the attacker's re-hit entry next update. Contact already set its own gap above.
 	elif hit_type >= 5 and hit_type <= 10:
-		player.knockback(hit_type)   # state 0x1c (ground strong) / 0x1f (air)
+		player.knockback(hit_type)   # Ground and airborne knockback share the same recovery.
 	else:
 		# state 0x1a (anim 0x32 for type 1, else 0x36); types 3 / 4 = state 0x1b (anim 0x37, low posture, ends crouched)
 		player.hurt_low = hit_type == 3 or hit_type == 4

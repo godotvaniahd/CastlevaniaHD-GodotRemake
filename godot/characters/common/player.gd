@@ -1682,6 +1682,8 @@ func _player_update(delta: float) -> void:
 	if knock and on_ground:   # Update 0x830a8cc8: landed -> velocities 0, hit type 0, state 0x12/0x13
 		knock = false
 		knock_vx = 0.0
+		if damage != null:
+			damage.protect_landing()
 	# animation
 	_ground_posture_anims(crouching and slide_t < 0.0 and on_ground, dir != 0 and (exe_state == 2 or exe_state == 3 or exe_state == 0x15),
 		not (stone or dead or knock or hurt_t > 0.0 or slide_t >= 0.0 or dash_t >= 0.0 or land != 0 or _swinging() or (attack != null and attack.attacking)), dir)

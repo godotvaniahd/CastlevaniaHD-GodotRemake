@@ -17,12 +17,16 @@ func _init() -> void:
 	p.use_script = true
 	p.fx = 480.0; p.fy = FLOOR; p.on_ground = true
 	root.add_child(p)
-	dmg = PlayerDamage.new()   # not in the tree: only invincible() is used
+	dmg = PlayerDamage.new()
 	dmg.player = p
+	p.damage = dmg
+	dmg.stage = StageObjects.new()
+	dmg.stage.hit = h
+	root.add_child(dmg.stage)
 	await physics_frame
 	await physics_frame
 	# hop distance = |vx| * airtime; airtime 2*|vy|/580 (Euler adds up to a frame)
-	for c in [[5, 1, -1.0, 128.0, 128.0], [6, 1, 1.0, 128.0, 128.0], [7, 1, -1.0, 96.0, 64.0], [8, -1, -1.0, 96.0, 64.0]]:
+	for c: Array in [[5, 1, -1.0, 128.0, 128.0], [6, 1, 1.0, 128.0, 128.0], [7, 1, -1.0, 96.0, 64.0], [8, -1, -1.0, 96.0, 64.0], [9, 1, -1.0, 96.0, 64.0], [10, 1, 1.0, 96.0, 64.0]]:
 		p.facing = c[1]
 		var x0 := p.position.x
 		p.knockback(c[0])
@@ -34,8 +38,10 @@ func _init() -> void:
 		var t: float = 2.0 * c[4] / Player.GRAVITY
 		th.check_near("type %d airtime" % c[0], frames / 60.0, t, 2.5 / 60.0)
 		th.check_near("type %d distance" % c[0], (p.position.x - x0) * c[2], c[3] * t, 4.0)
-		th.check_near("type %d invincible until landing" % c[0], 1.0 if inv_air and not dmg.invincible() else 0.0, 1.0, 0.0)
+		th.check("type %d protected through landing" % c[0], inv_air and p.on_ground and dmg.invincible())
+		dmg.post_inv = 0.0
 		await physics_frame
+	await _check_landing()
 	# other types: no hop (state 0x1a / 0x1b / ...)
 	p.knockback(1)
 	th.check_near("type 1 no hop", 1.0 if p.knock else 0.0, 0.0, 0.0)
@@ -77,5 +83,37 @@ func _init() -> void:
 		await physics_frame
 		if p.spr.modulate.a < 1.0: break
 	th.check_near("no alpha blink while invincible", p.spr.modulate.a, 1.0, 0.0)
+	dmg.free()
 	th.finish()
+
+
+## Match StageLoader's parent and child order so landing cannot consume a tick.
+func _check_landing() -> void:
+	p.add_child(dmg)
+	for longer: bool in [false, true]:
+		dmg.hit_count = 0
+		th.check("strong hit starts hop", dmg.take_hit(5.0, p.position.x + 10.0, true) and p.knock)
+		var remaining: float = 1.0 if longer else 0.0
+		dmg.post_inv = remaining
+		for tick: int in 120:
+			if not p.knock:
+				break
+			await physics_frame
+			remaining -= 1.0 / 60.0
+		var hp: float = p.hp
+		th.check("landed", p.on_ground and not p.knock)
+		th.check("fresh hit blocked on landing", not dmg.take_hit(5.0) and p.hp == hp)
+		th.check_near("landing window", dmg.post_inv, remaining if longer else 0.50050056, 0.000001)
+		for tick: int in 30:
+			await physics_frame
+		th.check("still protected at half a second", not dmg.take_hit(5.0) and p.hp == hp)
+		await physics_frame
+		if longer:
+			th.check("longer window survives", not dmg.take_hit(5.0) and p.hp == hp)
+		else:
+			th.check("fresh hit after window", dmg.take_hit(5.0) and p.hp == hp - 5.0)
+		dmg.post_inv = 0.0
+		p.hurt_t = 0.0
+	p.remove_child(dmg)
+	dmg.hit_count = 0
 
