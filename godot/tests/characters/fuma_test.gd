@@ -11,6 +11,17 @@ var atk: FumaAttack
 var throws: FumaSubweapons
 var world: Node2D
 
+class SpinTarget extends EnemyBase:
+	var hit_from := Vector2.ZERO
+	var hit_vec := Vector2.ZERO
+	var hit_knock := -1.0
+	var received_flags := 0
+	func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+		received_flags = flags
+		return super(power, flags, dragon_helm, berserker)
+	func boxes() -> Array:
+		return [Rect2(0, 0, 960, 480)]
+
 func _init() -> void:
 	GameInput.setup()
 	MenuInput.setup()
@@ -181,6 +192,37 @@ func _init() -> void:
 	# --- the double-jump spin hurts (dllFuma filter: anim 0x20 = OPD 7 jump 2, box 1 = 32x32)
 	th.check_eq("Fuma def: spin jump attack on, anim 0x20 = OPD 7, spin re-hit 0.1668", [p.def.spin_jump_attack, p.def.opd_of(0x20), Player.SPIN_REHIT], [true, 7, 0.1668])
 	th.check_eq("spin power = int(STR) + 1 (STR 7 -> 8; the kick would give 3)", [p.spin_power(), p.kick_power()], [float(int(p.attack.strength)) + 1.0, float(int(p.attack.strength * 0.25 + 1.0))])
+	await _settle()
+	var target := SpinTarget.new()
+	target.setup("res://assets/enemies/zombi", JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/zombi/enemy.json")))
+	target.max_hp = 200
+	target.hp = 200
+	target.def = 0
+	target.resist.fill(0)
+	target.resist[0] = 50   # halve slash only
+	world.add_child(target)
+	atk.enemies = [target]
+	for jump in 2:
+		p.script_in = Vector3(0, 1, 0)
+		await physics_frame
+		p.script_in = Vector3.ZERO
+		for tick in 8:
+			await physics_frame
+	th.check_eq("spin delivers slash and horizontal blow", [target.received_flags, target.hit_knock, target.hit_vec, target.hp], [0x80020024, 50.0, Vector2(p.facing, 0), 200.0 - 0.5 * p.spin_power()])
+	for tick in 6:
+		await physics_frame
+	p.script_in = Vector3(-1, 1, 1)
+	await physics_frame
+	p.script_in = Vector3.ZERO
+	for tick in 4:
+		await physics_frame
+	th.check_eq("Fuma angled kick keeps slash and points down-left", [target.received_flags, target.hit_knock, target.hit_vec, p.kick_hits], [0x80020024, 50.0, Vector2(-1, 1), 1])
+	atk.enemies = []
+	target.queue_free()
+	for tick in 90:
+		if p.on_ground:
+			break
+		await physics_frame
 	# --- without MP nothing is thrown
 	await _settle()
 	p.mp = 5.0

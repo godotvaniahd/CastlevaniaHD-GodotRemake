@@ -655,7 +655,7 @@ func _mail_contact() -> void:
 		var shapes := [p.armor_contact_shape()]
 		var was := skip_pvp
 		skip_pvp = AttackReplay.record_region(p, AttackReplay.Region.MAIL, shapes, int(stat), MAIL_FLAGS, MAIL_TIME)
-		hit_targets(shapes, {}, int(stat), MAIL_FLAGS, rehit_body, MAIL_TIME, true, p, p.position, true)
+		hit_targets(shapes, {}, int(stat), MAIL_FLAGS, rehit_body, MAIL_TIME, true, p, p.position, 0.0)
 		skip_pvp = was
 
 func _physics_process(dt: float) -> void:
@@ -712,15 +712,15 @@ func _apply_boxes(bs: Array, done: Dictionary, snap := {}, source: Node = null, 
 # all carry 0x8 in 0x40000009) and reports the contact to the attacker (the dive kick bounces on it, vt+0x1d4(1)). Damage goes to what has HP
 # (candle take_hit, shot take_player_hit, enemy receive_hit under the re-hit list `lst`). Returns true when any such region was touched, damaged or not.
 # `timed`: candles and shots too hit again after the re-hit time (the kick / spin box stays on them), else once per `done`.
-func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionary, rehit_t: float, timed := false, source: Node = null, region_pt := Vector2.INF, stationary := false) -> bool:
+func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionary, rehit_t: float, timed := false, source: Node = null, region_pt := Vector2.INF, contact_speed := -1.0, contact_vec := Vector2.ZERO) -> bool:
 	var touched := false
 	if bs.is_empty():
 		return false
 	if stage != null and stage.player_attacks != null:
 		stage.player_attacks.register(source if source != null else self, bs)
-	var qpt: Vector2 = bs[0].get_center() if bs[0] is Rect2 or stationary else _cast_point()
-	var speed := 0.0 if stationary else knock_speed
-	var direction := Vector2.ZERO if stationary else knock_vec()
+	var qpt: Vector2 = bs[0].get_center() if bs[0] is Rect2 or contact_speed >= 0.0 else _cast_point()
+	var speed := contact_speed if contact_speed >= 0.0 else knock_speed
+	var direction := contact_vec if contact_speed >= 0.0 else knock_vec()
 	var reg: Vector2 = region_pt if region_pt.is_finite() else qpt   # where the attack region is registered (STAGES.md "Stage values settled"): the player for frame boxes, else the shot
 	if stage != null:
 		for c in stage.candles:   # any player attack box breaks a candle (ATTACK_AND_CANDLES.md)

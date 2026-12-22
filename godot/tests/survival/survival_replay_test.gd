@@ -213,6 +213,8 @@ func _weapon_side(ld: Array, net_a: NetSession) -> void:
 		th.check("only one record per run of the animation", _bodies(b).size() == 1, str(_bodies(b).size()))
 		if not _bodies(b).is_empty():
 			var body: ReplayBody = _bodies(b)[0]
+			var victim := body.get_child(0) as ReplayVictim
+			th.check_eq("remote kick preserves the entire attack mask", victim.flags, 0x80020044)
 			th.check("the copy shows the same box", await th.wait_for(func(): return not body.rects().is_empty(), 60))
 			if not body.rects().is_empty():
 				_on(bp, body.rects()[0])

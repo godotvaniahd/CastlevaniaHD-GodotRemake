@@ -3,6 +3,13 @@
 extends SceneTree
 var th := TestHarness.new(self)
 class Dummy extends EnemyBase:   # fixed hurt box
+	var hit_from := Vector2.ZERO
+	var hit_vec := Vector2.ZERO
+	var hit_knock := -1.0
+	var received_flags := 0
+	func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
+		received_flags = flags
+		return super(power, flags, dragon_helm, berserker)
 	var rect := Rect2()
 	func boxes() -> Array:
 		return [rect]
@@ -72,11 +79,13 @@ func _init() -> void:
 	# put a target on the kick box
 	ar = p.attack_rect()
 	z.rect = Rect2(ar.position.x, ar.position.y + 8.0, ar.size.x, ar.size.y)
+	a.knock_speed = 211.0
 	var hp0 := z.hp
 	await physics_frame
 	await physics_frame
 	th.check("hit -> bounce, rise state", p.air == Player.Air.RISE and p.vel.y < -200.0, str(p.air) + " " + str(p.vel.y))
 	th.check("kick hit counted", p.kick_hits == 1, str(p.kick_hits))
+	th.check_eq("straight kick ignores weapon blow", [z.received_flags, z.hit_knock, z.hit_vec, p.knock_field], [0x80020044, 50.0, Vector2.DOWN, 50.0])
 	var lost := hp0 - z.hp
 	th.check("kick damages the enemy", lost > 0.0, str(lost) + " power " + str(p.kick_power()))
 	for i in 3: await physics_frame

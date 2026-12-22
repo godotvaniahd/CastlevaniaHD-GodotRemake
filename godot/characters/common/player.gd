@@ -194,7 +194,7 @@ var forced_jump := 0            # forced Jump bit (0x824495e8 bit 0x10): 0 none,
 # --- hurt: state 0x1c knockback hop (Enter 0x830a8c08, velocity 0x830ab498, Update 0x830a8cc8; launch dllSoma) ---
 var knock := false       # in state 0x1c: no control until landing
 var knock_vx := 0.0
-var knock_field := 0.0   # object +0x18 (0x825bd588 = 0; written only by the body box-1 weapon attack 0x8244a450): read by the guard reactions that rescale a velocity (AL-P2-4, shield.md "Own handlers")
+var knock_field := 0.0   # object +0x18 (0x825bd588 = 0; written by box-1 weapon and animation attacks 0x8244a450): read by the guard reactions that rescale a velocity (AL-P2-4, shield.md "Own handlers")
 
 func knockback(hit_type: int) -> void:   # hit types 5..10 only; others do nothing (FUN_830ab498 returns)
 	if hit_type < 5 or hit_type > 10:
@@ -830,7 +830,9 @@ func attack_rect() -> Variant:   # OPD box 1 (slide / dive kick frames); null wi
 # Dive kick hit (exe 0x8244b258: attack box vs target, sets obj+0x27c): the kick's attack box (OPD box 1 of anim 40 / 39) overlaps an enemy
 # hurt box or a candle. Which target classes count (hit-flag 0x18 test) is INFERRED: enemies and candles. Damage: kick_power(), flags KICK_FLAGS,
 # re-hit 0.1 s per target (attack info 0x830a63d0, CHARACTER_PHYSICS.md "Dive kick"); every overlapped target is hit, the first hit bounces.
-const KICK_FLAGS := 0x40 | 0x20000   # attack-info element bit 1 -> table 0x821ca1e4[1] = 0x40; out[5] = 0x32 != 0 adds 0x20000 (like a weapon's rec+0x0c)
+const BODY_BLOW := 50.0   # GetAnimeAtkParam +0x14, 0x830a63d0
+const FUMA_BODY_FLAGS := 0x80020024   # 0x83641238: slash for spin and both kicks outside skeleton form
+const KICK_FLAGS := 0x80020044   # attack-info element bit 1 -> table 0x821ca1e4[1] = 0x40; out[5] = 0x32 != 0 adds 0x20000 (like a weapon's rec+0x0c)
 ## Fuma's double-jump spin (dllFuma vt+0x3e4 filter 0x83641238: anim id 0x20 = OPD 7 "jump 2", frames with a 32x32 box 1): attack info power = int(STR) + 1
 ## (CONFIRMED: f1 is the host's STR, 0x82452658 = vt+0x30c + vt+0x2c4, host call 0x8244a450 line `Function_82452658; vt+0x3e4`; NOT the kick power), re-hit 0.1668 s
 ## (CONFIRMED constant). V 2026-10-28: Fuma's jump does damage.
@@ -843,13 +845,17 @@ func kick_power() -> float:   # 0x830a63d0: int((1 + 0.01 k) x (0.25 STR + 1)), 
 func spin_power() -> float:   # 0x83641238: (int) f1 + 1, f1 = STR
 	return float(int(attack.strength)) + 1.0
 
-func _kick_touches(power := -1.0, rehit := KICK_REHIT) -> bool:   # the shared target walk (CharacterAttack.hit_targets): the contact is the bounce (0x8244b258)
+func _kick_touches(spin := false) -> bool:   # the shared target walk (CharacterAttack.hit_targets): the contact is the bounce (0x8244b258)
 	var a = attack_rect()
 	if a == null or attack == null:
 		return false
-	var pw := kick_power() if power < 0.0 else power
-	attack.skip_pvp = AttackReplay.record_body(self, pw, KICK_FLAGS, rehit)   # Survival online: the other consoles replay the kick / spin box and judge it on the victim's console
-	var touched := attack.hit_targets([a], {}, pw, KICK_FLAGS | 0x80000004, attack.rehit_body, rehit, true, null, position)
+	var pw := spin_power() if spin else kick_power()
+	var rehit := SPIN_REHIT if spin else KICK_REHIT
+	var fl := FUMA_BODY_FLAGS if def != null and def.key == "Fuma" and not SkeletonForm.is_skeleton(self) else KICK_FLAGS
+	var direction := Vector2(facing, 0) if spin else Vector2(0 if kick_vx == 0.0 else facing, 1)
+	knock_field = BODY_BLOW
+	attack.skip_pvp = AttackReplay.record_body(self, pw, fl, rehit)   # Survival online: the other consoles replay the kick / spin box and judge it on the victim's console
+	var touched := attack.hit_targets([a], {}, pw, fl, attack.rehit_body, rehit, true, null, position, BODY_BLOW, direction)
 	attack.skip_pvp = false
 	return touched
 
@@ -1561,8 +1567,8 @@ func _player_update(delta: float) -> void:
 		_air(Air.DOUBLE)
 	elif not on_ground:
 		air_t += dt
-		if def != null and def.spin_jump_attack and spr != null and String(spr.animation) == "a%03d" % maxi(def.opd_of(0x20), 0):
-			_kick_touches(spin_power(), SPIN_REHIT)   # Fuma: the double-jump spin (anim 0x20) hurts (see SPIN_REHIT)
+		if def != null and def.spin_jump_attack and not SkeletonForm.is_skeleton(self) and spr != null and String(spr.animation) == "a%03d" % maxi(def.opd_of(0x20), 0):
+			_kick_touches(true)   # Fuma: the double-jump spin (anim 0x20) hurts (see SPIN_REHIT)
 		match air:
 			Air.RISE:   # state 0xb update 0x830ad8d8
 				if vel.y >= FALL_VY:
