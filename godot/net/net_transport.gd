@@ -18,6 +18,9 @@ const PING_S := 1.0               # WebRTC has no ENet round-trip statistic: eve
 ## budget for ordered state updates on both transports.
 const UNRELIABLE_BUDGET := 1200
 
+const THROTTLE_INTERVAL_MS := 5000   # ENet's defaults; only the deceleration changes (_keep_streams)
+const THROTTLE_ACCELERATION := 2
+
 ## Largest serialized unreliable payload per tag for opt-in network tests.
 var measure_packets := false
 var unreliable_peak: Dictionary = {}
@@ -36,7 +39,9 @@ var quiet := false                # true while try_join() runs: a failed attempt
 func _init(p_mp: SceneMultiplayer) -> void:
 	mp = p_mp
 	mp.peer_packet.connect(_on_packet)
-	mp.peer_connected.connect(func(id: int) -> void: peer_joined.emit(id))
+	mp.peer_connected.connect(func(id: int) -> void:
+		_keep_streams(id)
+		peer_joined.emit(id))
 	mp.peer_disconnected.connect(func(id: int) -> void:
 		_conns.erase(id)
 		_rtt.erase(id)
@@ -53,6 +58,15 @@ func host(port := PORT) -> Error:
 	if e == OK:
 		mp.multiplayer_peer = p
 	return e
+
+## ENet drops unreliable packets at the sender when the round trip time rises (down to 1 in 32 sent), so a load hitch froze players and enemies on
+## the other consoles for seconds. The state streams have a fixed rate and a bounded size: deceleration 0 keeps every packet going out.
+func _keep_streams(id: int) -> void:
+	if not (mp.multiplayer_peer is ENetMultiplayerPeer):
+		return   # WebRTC has no such throttle
+	var peer := (mp.multiplayer_peer as ENetMultiplayerPeer).get_peer(id) if mp.get_peers().has(id) else null
+	if peer != null:
+		peer.throttle_configure(THROTTLE_INTERVAL_MS, THROTTLE_ACCELERATION, 0)
 
 func join(ip: String, port := PORT, local_port := 0) -> Error:   # local_port > 0: internet play binds the port the probe used (same NAT mapping)
 	var p := ENetMultiplayerPeer.new()
