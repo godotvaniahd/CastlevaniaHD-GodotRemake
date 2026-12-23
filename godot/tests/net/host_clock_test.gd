@@ -61,6 +61,11 @@ func _init() -> void:
 	h.add_penalty(180.0)
 	th.check("penalty reaches the clients at once", await th.wait_for(func(): return lv[1].hud.penalty_true == 180.0 and lv[2].hud.penalty_true == 180.0, 15))
 	th.check("remaining time agrees (penalty counted)", absf(lv[1].hud.remaining(true) - h.remaining(true)) < 0.7)
+	# the 2 Hz values are unreliable, events reliable: an older value may arrive after a newer event
+	for c: int in [1, 2]:
+		t[0].net.send(t[c].net.my_id(), [NetSession.CLOCK, maxf(h.elapsed - 1.0, 0.0), 0.0, false], false)
+	var undone := await th.wait_for(func(): return lv[1].hud.penalty_true != 180.0 or not lv[1].hud.timer_started or lv[2].hud.penalty_true != 180.0, 12)
+	th.check("an older clock value does not take the penalty back or stop the clock", not undone, str([lv[1].hud.penalty_true, lv[1].hud.timer_started]))
 	# scores are per player (V 2026-11-08): a client counts its own pickup; the host's counters do not overwrite it
 	var gold_id: int = Pickup.GOLD.keys()[0]
 	var c1: StageSession = lv[1].session

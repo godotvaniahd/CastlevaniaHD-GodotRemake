@@ -300,6 +300,12 @@ func _unmark(p) -> void:
 		m.queue_free()
 	_marks.erase(p)
 
+func let_go(p: Node) -> void:
+	for i in range(held.size() - 1, -1, -1):
+		if held[i].p == p:
+			held.remove_at(i)
+			_release(p)
+
 func release_all() -> void:   # 0x82263490
 	for h in held:
 		_release(h.p)

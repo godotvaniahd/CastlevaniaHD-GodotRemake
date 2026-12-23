@@ -492,12 +492,22 @@ func _drain() -> void:
 	if held == null or not is_instance_valid(held):
 		return
 	SePlayer.play(SE_KISS, position)
-	var dmg_node = held.get("damage")
-	if dmg_node != null and dmg_node.has_method("drain"):
-		var d := CvDamage.enemy_hits_player(atk, 0x40000009, held.defense(), held.magic_defense(), held.max_hp, [])
-		dmg_node.drain(d)
+	if held is Player and (held as Player).net_drain.is_valid():
+		(held as Player).net_drain.call(self)
+	else:
+		drain_player(held)
 	if held.get("dead") != true:   # DLL vt+0xa8 false (alive): the blood emitter 0x822287d8 at her mouth (x + 7 dir, y - 40)
 		_kiss_blood()
+
+## One kiss's damage to `p`. Online it runs on the console of the held player.
+func drain_player(p: Node) -> void:
+	var dmg_node = p.get("damage")
+	if dmg_node != null and dmg_node.has_method("drain"):
+		dmg_node.drain(CvDamage.enemy_hits_player(atk, 0x40000009, p.defense(), p.magic_defense(), p.max_hp, []))
+
+func let_go(p: Node) -> void:
+	if held == p:
+		_release()
 
 # Blood emitter params (0x82347aa8): radius 6 (0x821bd5bc), 0.1 s (0x821037d8), 100 drops, speed 100 (0x821c4464), centre angle -2.356 (facing right,
 # 0x821df740) / -0.785 (left, 0x821df73c), spread 0.314 (0x821df950), accel 200 (0x821d7aa4), colour 0xff0000ff (ctor); layer 5 (vt+0x38).

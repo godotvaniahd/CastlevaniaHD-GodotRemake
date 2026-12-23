@@ -590,6 +590,9 @@ func _land(vy: float) -> void:   # touch-down: state 0xf Update 0x830ad220 picks
 
 const Rumble := preload("res://input/rumble.gd")
 
+## A remote copy on the host: () of the enemy that drains it (NetSession): its own console takes the damage. Not set on any other player.
+var net_drain := Callable()
+
 func _is_local() -> bool:   # host +0x930 == 1: same test as PlayerDamage._local()
 	return damage == null or damage._local()
 

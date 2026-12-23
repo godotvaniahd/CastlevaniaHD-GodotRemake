@@ -470,7 +470,7 @@ func _possess(dt: float) -> void:
 				stuck_t = 0.0
 			last_held_pos = held.position
 			held.forced_dir = force_side
-			if _escape_edge():   # 0x8224fc58(+0xf408) true -> +0xf40c += 1; at 10 +0xf44c = 1 (vt+0x6c -> 0x8232a738)
+			if not (held is Player and not (held as Player)._is_local()) and _escape_edge():   # a guest's presses count on its own console (net_escape_step)   # 0x8224fc58(+0xf408) true -> +0xf40c += 1; at 10 +0xf44c = 1 (vt+0x6c -> 0x8232a738)
 				esc_n += 1
 				if esc_n >= ESCAPE_PRESSES:
 					_abort_possession()
@@ -487,6 +487,23 @@ func _possess(dt: float) -> void:
 # 0x8224fc58: the local pad's mask (13 button ids from the table 0x821e186c: 3, 4, 1, 2, 13, 15, 16, 14, 8, 7, 10, 9, 5 -> bits 0..12; with none of the four
 # direction buttons 3, 4, 1, 2 down the left stick adds bits 0 (x < -0.5), 1 (x > 0.5), 2 (y > 0.5), 3 (y < -0.5)); true when a bit is newly set against the
 # stored mask ((old ^ new) & new != 0). Godot: the gameplay actions read raw (GameInput is replaced by the possession); which table id is which button INFERRED.
+## Online, on the console of the possessed guest (this Imp is a puppet there): counts the presses, true at the one that frees it. NetSession then tells the
+## host, which runs _abort_possession (exe: the console of the abort sends the stop, 0x8232a738).
+func net_escape_step() -> bool:
+	if not _escape_edge():
+		return false
+	esc_n += 1
+	return esc_n >= ESCAPE_PRESSES
+
+func net_hold_start() -> void:
+	esc_mask = 0
+	esc_n = 0
+	_escape_edge()   # a button already down is no fresh press
+
+func let_go(p: Node) -> void:
+	if held == p:
+		_abort_possession()
+
 func _escape_edge() -> bool:
 	var m := 0
 	for i in ESCAPE_ACTIONS.size():

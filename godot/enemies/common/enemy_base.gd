@@ -528,6 +528,10 @@ func net_snapshot() -> Array:
 
 # What the player sees of this enemy, for the puppet audit (tests/tools/puppet_audit.gd compares host and client): the body animation, the
 # visibility switches and the skeleton's anim / flip / visibility. Frames are left out (a snapshot is up to 33 ms old).
+## The player `p` left the session: an enemy that holds it lets go. Overridden by the holders (Imp, Succubus, Asyu).
+func let_go(_p: Node) -> void:
+	pass
+
 func visual_state() -> Dictionary:
 	var d := {"anim": String(spr.animation), "spr_visible": spr.visible, "visible": visible, "facing": facing, "alpha": snappedf(modulate.a, 0.01)}
 	var jp = get("jp")

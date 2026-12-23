@@ -19,7 +19,7 @@ const SEND_HZ := 30.0             # player and enemy state streams
 const SNAP_DIST := 96.0           # a jump this far is a respawn / teleport: no interpolation
 enum { HELLO = 1, START, PLAYER, ENEMIES, HIT, HIT_DONE, CHEST_REQ, CHEST, VIS,
 	WELCOME, REFUSE, ROSTER, SETTINGS, CHAR, READY, REQUEST, LEAVE, DISBAND, KICKED, NOTICE,   # the second row = lobby messages (events, reliable)
-	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL, BOSS_COMPLETE, BOSS_FLOOR, MIMIC_OPEN, UNION }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
+	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL, BOSS_COMPLETE, BOSS_FLOOR, MIMIC_OPEN, UNION, HOLD, DRAIN, HOLD_STOP }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
 const CLOCK_HZ := 2.0
 enum State { WAITING, FINALIZED, STARTED }     # WAITING: joins allowed; FINALIZED: closed (host may reopen); STARTED: in the stage
 # roster entry = [peer id, character id, name, colour, ready, requested chapter, requested hard, ping ms, unlocked-chapter mask]
@@ -138,6 +138,8 @@ func is_host() -> bool:
 func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_chests: Array) -> void:
 	own_loot.clear()
 	_enemy_last.clear()
+	_clock_seen = [0.0, 0.0, false]
+	_holds.clear()
 	_shot_last.clear()
 	_enemy_refresh_t = 0.0
 	players = p_players
@@ -163,6 +165,8 @@ func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_c
 			continue
 		var p: Player = players[i]   # remote copy: no input, physics or damage here; its console sends the state
 		p.set_physics_process(false)
+		if is_host():
+			p.net_drain = _drain_send.bind(i)
 		if p.damage != null:
 			p.damage.set_physics_process(false)
 	if not is_host():
@@ -677,9 +681,15 @@ func _stage_end_msg(from: int, m: Array) -> void:
 	if slot != local_slot and slot >= 0 and slot < roster.size():
 		end_wait.receive(slot, int(m[2]), int(m[3]))
 
+var _clock_seen := [0.0, 0.0, false]   # client: the newest CLOCK of this stage
+
 func _apply_clock(m: Array) -> void:
 	if is_host() or session == null or session.result != 0:
 		return
+	# The host's values only grow. A smaller one is a 2 Hz value that a reliable event overtook.
+	if float(m[1]) < _clock_seen[0] or float(m[2]) < _clock_seen[1] or (_clock_seen[2] and not bool(m[3])):
+		return
+	_clock_seen = [float(m[1]), float(m[2]), bool(m[3])]
 	if session.hud != null:
 		session.hud.apply_clock(float(m[1]), float(m[2]), bool(m[3]))
 
@@ -747,6 +757,7 @@ func _physics_process(dt: float) -> void:
 		return
 	_clock_tick(dt)
 	_gim_tick(dt)
+	_hold_tick()
 	for n in _interp.keys():
 		if not is_instance_valid(n):
 			_interp.erase(n)
@@ -1020,6 +1031,12 @@ func _on_packet(from: int, m: Array) -> void:
 			_dual_msg(from, m)
 		UNION:
 			_union_msg(from, m)
+		HOLD:
+			_hold_msg(from, m)
+		DRAIN:
+			_drain_msg(from, m)
+		HOLD_STOP:
+			_hold_stop_msg(from, m)
 		PHRASE:
 			_phrase_msg(from, m)
 		SOUND:
@@ -1274,6 +1291,73 @@ func _apply_chest(m: Array) -> void:   # same steps as GimmickChest.try_open aft
 	if not c.opened:
 		_open_here(c, players[slot], id)
 
+# ---- an enemy holds a guest (docs/NETCODE.md "Holds"). The host runs the enemy and sets held_by / possessed_by on its copy of the guest; the guest's console has to
+# lock or drive the real player. HOLD [slot, enemy index or -1, possessed, forced side] (host -> that guest, on every change), DRAIN [slot, enemy index] (one kiss:
+# the guest's console works out the damage with its own equipment), HOLD_STOP [enemy index] (guest -> host: the tenth press against the Imp). The exe sends the
+# Imp's latch and stop the same way (0x8232a738, 0x8232aee8). Gimmicks hold on every console by themselves and are left out.
+const NO_HOLD := [-1, false, 0]
+var _holds := {}                   # host: slot -> the [enemy index, possessed, forced side] last sent
+
+func _hold_of(p: Player) -> Array:
+	for possessed: bool in [true, false]:
+		var by: Variant = p.possessed_by if possessed else p.held_by
+		if is_instance_valid(by) and by is EnemyBase:
+			return [objs.all_enemies().find(by), possessed, p.forced_dir if possessed else 0]
+	return NO_HOLD
+
+func _hold_tick() -> void:
+	if objs == null or local_slot < 0 or local_slot >= players.size():
+		return
+	if not is_host():
+		var me: Player = players[local_slot]
+		if me.possessed_by is EnemyImp and me.possessed_by.puppet and me.possessed_by.net_escape_step():
+			net.send(1, [HOLD_STOP, objs.all_enemies().find(me.possessed_by)])
+			me.possessed_by.net_hold_start()
+		return
+	for i in players.size():
+		if i == local_slot or slot_gone(i) or not is_instance_valid(players[i]):
+			continue
+		var h := _hold_of(players[i])
+		if h != _holds.get(i, NO_HOLD):
+			_holds[i] = h
+			_pvp_route([HOLD, i] + h, i)
+
+func _hold_msg(from: int, m: Array) -> void:
+	if from != 1 or is_host() or objs == null or not packet_ok(m, 5, [1, 2, 3, 4]) or int(m[1]) != local_slot or local_slot >= players.size():
+		return
+	var me: Player = players[local_slot]
+	var es := objs.all_enemies()
+	var e: EnemyBase = es[int(m[2])] if int(m[2]) >= 0 and int(m[2]) < es.size() else null
+	if e != null and (me.dead or SkeletonForm.is_skeleton(me)):
+		return   # it died here before the hold arrived
+	var possessed := e != null and bool(m[3])
+	if possessed and me.possessed_by != e and e.has_method("net_hold_start"):
+		e.net_hold_start()
+	if possessed or me.possessed_by is EnemyBase:
+		me.possessed_by = e if possessed else null
+		me.forced_dir = clampi(int(m[4]), -1, 1) if possessed else 0
+	var locked := e != null and not possessed
+	if locked or me.held_by is EnemyBase:
+		me.held_by = e if locked else null
+
+func _drain_send(e: EnemyBase, slot: int) -> void:
+	_pvp_route([DRAIN, slot, objs.all_enemies().find(e)], slot)
+
+func _drain_msg(from: int, m: Array) -> void:
+	if from != 1 or is_host() or objs == null or not packet_ok(m, 3, [1, 2]) or int(m[1]) != local_slot or local_slot >= players.size():
+		return
+	var es := objs.all_enemies()
+	if int(m[2]) >= 0 and int(m[2]) < es.size() and es[int(m[2])].has_method("drain_player"):
+		es[int(m[2])].drain_player(players[local_slot])
+
+func _hold_stop_msg(from: int, m: Array) -> void:
+	if not is_host() or objs == null or not packet_ok(m, 2, [1]):
+		return
+	var es := objs.all_enemies()
+	var slot := slot_of(from)
+	if int(m[1]) >= 0 and int(m[1]) < es.size() and slot > 0 and slot < players.size():
+		es[int(m[1])].let_go(players[slot])
+
 func _on_peer_left(id: int) -> void:
 	if lobby and not started:
 		if is_host():
@@ -1318,6 +1402,9 @@ func _member_gone(id: int) -> void:
 	if slot >= players.size() or not is_instance_valid(players[slot]):
 		return
 	var copy: Player = players[slot]
+	for by: Variant in [copy.held_by, copy.possessed_by]:
+		if is_instance_valid(by) and by is EnemyBase:
+			by.let_go(copy)
 	copy.on_ground = false   # it stands on no floor, switch or box any more
 	if not copy.is_inside_tree():
 		_hide_leaver(copy)
