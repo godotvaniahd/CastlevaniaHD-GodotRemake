@@ -3,6 +3,20 @@ extends SceneTree
 var th := TestHarness.new(self)
 
 
+## 0x82372ef0 on the picture's diagonals: within 0.2 steps past an end and 0.8 steps to the side (GimmickBreakWall.puff_line).
+func _on_diagonal(puff: Node2D, w: GimmickBreakWall) -> bool:
+	var o := w.picture_box().position
+	var sz := w.picture_box().size
+	for ends: Array in [[Vector2(0.2, 0.2), Vector2(0.8, 0.8)], [Vector2(0.2, 0.8), Vector2(0.8, 0.2)]]:
+		var a: Vector2 = o + sz * ends[0]
+		var b: Vector2 = o + sz * ends[1]
+		var s := a.distance_to(b) / 3.0
+		var d := (b - a).normalized()
+		var along := (puff.position - a).dot(d)
+		if along > -0.2 * s - 0.01 and along < 3.2 * s + 0.01 and absf((puff.position - a).cross(d)) < 0.8 * s + 0.01:
+			return true
+	return false
+
 func _init() -> void:
 	var hit := StageHit.load_bin("res://assets/stage00/stage00_00_hit.bin")
 	var so := StageObjects.new()
@@ -33,7 +47,7 @@ func _init() -> void:
 	var puffs0 := so.get_children().filter(func(n): return n is AnimatedSprite2D).size()
 	th.check("hit again with no re-hit time: 0.5 s", w.take_hit(5.0) and w.hits == 2 and absf(w.cool - 0.5) < 0.001)
 	var puffs := so.get_children().filter(func(n): return n is AnimatedSprite2D)
-	th.check("a hit raises 8 dust puffs (0x8237cc78) over the wall", puffs.size() - puffs0 == 8 and puffs[-1].sprite_frames != null and puffs[-1].animation == "a033" and w.rect().grow(1).has_point(puffs[-1].position), str(puffs.size() - puffs0))
+	th.check("a hit raises 8 dust puffs (0x8237cc78) over the wall", puffs.size() - puffs0 == 8 and puffs[-1].sprite_frames != null and puffs[-1].animation == "a033" and puffs.slice(puffs0).all(_on_diagonal.bind(w)), str(puffs.size() - puffs0))
 	th.check("hit sound SE_GM_KUZUREYUKA_START", SePlayer.played.has(SePlayer.cue(0xfd)), SePlayer.cue(0xfd))
 	th.check("cool-down blocks a second hit at once", not w.take_hit(5.0) and w.hits == 2)
 	for i in 32: await physics_frame
