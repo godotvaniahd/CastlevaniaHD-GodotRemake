@@ -275,6 +275,49 @@ static func stream(cue_name: String) -> AudioStream:
 	var p := "res://assets/audio/se/%s" % files[randi() % files.size()]
 	return load(p) as AudioStream if ResourceLoader.exists(p) else null
 
+# ---- enemy sounds online (docs/NETCODE.md "Enemy sounds"): the host runs every enemy, its NetSession passes on what they play (`relay`).
+# enemy_scope > 0: an enemy thinks or takes a hit. A shot runs on its own and calls enemy_play / enemy_loop with itself.
+static var relay := Callable()        # host: (cue, position or null, null or the owner of a loop, the loop's player) -> void
+static var enemy_scope := 0
+static var recent: Array = []         # [cue, position, msec, relayed] of the last SAME_MS: a guest builds shots and replays deaths itself, those must not sound twice
+const SAME_MS := 200
+const SAME_PX := 96.0
+
+static func enemy_play(node: Node, id: int, pos = null) -> void:
+	enemy_play_cue(node, cue(id), pos)
+
+static func enemy_play_cue(node: Node, cue_name: String, pos = null) -> void:
+	var mine := _of_enemy(node)
+	enemy_scope += 1 if mine else 0
+	play_cue(cue_name, pos)
+	enemy_scope -= 1 if mine else 0
+
+static func enemy_loop(node: Node, id: int, pos = null) -> AudioStreamPlayer2D:
+	return enemy_loop_cue(node, cue(id), pos)
+
+static func enemy_loop_cue(node: Node, cue_name: String, pos = null) -> AudioStreamPlayer2D:
+	var h := play_loop_cue(cue_name, pos)
+	if relay.is_valid() and _of_enemy(node):
+		relay.call(cue_name, pos, node, h)
+	return h
+
+static func _of_enemy(node: Node) -> bool:   # not an attack or a union that every console runs itself
+	return relay.is_valid() and not AttackReplay.in_replay(node) and not node.has_meta(NetVisuals.LOCAL) and not ("boss" in node and node.boss is Player)
+
+## A guest plays a cue the host sent, unless it has just played it itself. Returns whether it was played.
+static func play_relayed(cue_name: String, pos: Variant) -> bool:
+	if _same_recent(cue_name, pos, false):
+		return false
+	recent.append([cue_name, pos, Time.get_ticks_msec(), true])
+	_start(cue_name, pos)
+	return true
+
+static func _same_recent(cue_name: String, pos: Variant, relayed: bool) -> bool:
+	var now := Time.get_ticks_msec()
+	recent = recent.filter(func(e: Array) -> bool: return now - int(e[2]) <= SAME_MS)
+	return recent.any(func(e: Array) -> bool:
+		return e[0] == cue_name and e[3] == relayed and (not e[1] is Vector2 or not pos is Vector2 or (e[1] as Vector2).distance_to(pos) <= SAME_PX))
+
 static func play(id: int, pos = null) -> void:
 	play_cue(cue(id), pos)
 
@@ -282,6 +325,15 @@ static func play(id: int, pos = null) -> void:
 static func play_cue(cue_name: String, pos = null) -> void:
 	if cue_name == "":
 		return
+	if enemy_scope > 0 and relay.is_valid():
+		relay.call(cue_name, pos, null, null)
+	else:
+		if _same_recent(cue_name, pos, true):
+			return
+		recent.append([cue_name, pos, Time.get_ticks_msec(), false])
+	_start(cue_name, pos)
+
+static func _start(cue_name: String, pos: Variant) -> void:
 	played.append(cue_name)
 	played_pos.append(pos)
 	if played.size() > 64:

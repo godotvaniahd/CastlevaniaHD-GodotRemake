@@ -56,7 +56,7 @@ func launch() -> void:   # driver +0xf420 -> state 0x824ce5b0
 		return
 	launched = true
 	t = 0.0
-	SePlayer.play(SE_RUN, position)
+	SePlayer.enemy_play(self, SE_RUN, position)
 	ball.spr.visible = false
 	spark.spr.visible = true
 	head = Vector2.ZERO

@@ -235,7 +235,7 @@ func _se(id: int, at: Vector2) -> void:
 	if on_sound.is_valid():
 		on_sound.call(id, at)
 	else:
-		SePlayer.play(id, at)
+		SePlayer.enemy_play(self, id, at)
 
 func bullet_pos() -> Vector2:
 	return _dot.position if _dot != null else (path[0] if not path.is_empty() else position)

@@ -89,7 +89,7 @@ func _physics_process(dt: float) -> void:
 	var f := dt * 60.0   # per-frame steps of the exe (60 Hz)
 	match sub:
 		0:
-			SePlayer.play(0x141, position)
+			SePlayer.enemy_play(self, 0x141, position)
 			_heads_colour(0.0)
 			sub = 1
 		1:
@@ -112,7 +112,7 @@ func _physics_process(dt: float) -> void:
 				tick -= 0.01
 				_sparkle()
 				if int(60.0 * t) % 8 == 0:
-					SePlayer.play(0x138, position)
+					SePlayer.enemy_play(self, 0x138, position)
 			var d := _dist()
 			h2 += dir * speed * (0.85 if d < 120.0 else 1.0) * dt
 			h3 += dir * speed * (0.85 if d < 200.0 else 1.0) * dt

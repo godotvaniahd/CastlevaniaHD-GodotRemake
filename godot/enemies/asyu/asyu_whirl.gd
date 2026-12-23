@@ -68,8 +68,8 @@ func step(dt: float) -> void:
 	if t >= LIFE:
 		fade_t = 0.0
 		scale_v *= 0.5   # 0x82501780 first update: 0x44 * 0.5 (0x821f88c0)
-		SePlayer.play(SE_END_A, position)
-		SePlayer.play(SE_END_B, position)
+		SePlayer.enemy_play(self, SE_END_A, position)
+		SePlayer.enemy_play(self, SE_END_B, position)
 		return
 	var k := minf(t / GROW, 1.0)
 	scale_v = (1.0 - k) * 0.5 + k * 2.0   # 0x82501500: lerp 0.5 -> 2.0 over 0.6 s

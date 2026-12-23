@@ -67,7 +67,7 @@ static func make_soul(facing: int, type: int, dmg: float, cast_point: Vector2) -
 	return r
 
 func play_se(id: int, p: Vector2) -> void:
-	SePlayer.play(id, p)
+	SePlayer.enemy_play(self, id, p)
 
 ## What a replayed copy rebuilds (net/replay_shots.gd: the material, the sound hook and the nearest filter do not cross the net; the hand texture does).
 func build_replay_look() -> void:

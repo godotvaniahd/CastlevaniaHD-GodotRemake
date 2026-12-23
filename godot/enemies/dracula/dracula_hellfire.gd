@@ -53,7 +53,7 @@ func _place() -> void:
 	SpriteFlip.place(spr, o, kind == 2)
 
 func fire() -> void:   # 0x824c2fa8
-	SePlayer.play(SE_FIRE, position)
+	SePlayer.enemy_play(self, SE_FIRE, position)
 	for i in count:
 		var f := DraculaFireball.new()
 		f.boss = boss

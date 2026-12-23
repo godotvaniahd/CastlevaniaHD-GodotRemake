@@ -108,7 +108,7 @@ func _physics_process(delta: float) -> void:
 	harmful = false
 	if first:
 		first = false
-		SePlayer.play(SE_SPAWN, position)
+		SePlayer.enemy_play(self, SE_SPAWN, position)
 		flash_a = 0
 		queue_redraw()
 		return

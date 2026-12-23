@@ -832,7 +832,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		var c := (vc + hit_from) * 0.5 if hit_from != Vector2.INF else vc   # 0x823c70a8 weights by the two regions' half diagonals: midpoint here (the attacker's size is not handed over)
 		GuardText.spawn(get_parent(), c)
 		FxSprite.spawn(get_parent(), 0x3e, c)
-		SePlayer.play(0x31, c)
+		SePlayer.enemy_play(self, 0x31, c)
 		hit_from = Vector2.INF
 		hit_vec = Vector2.ZERO
 		return 0.0

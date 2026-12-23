@@ -102,7 +102,7 @@ func _physics_process(dt: float) -> void:
 			angle = atan2(heading.x, heading.y)   # 0x825c0d50(heading, (0, 1)) = heading.angle_to(DOWN): 0 = down, + toward +x (listing 2026-11-10)
 			side = 1 if angle > 0.0 else 0
 			part.rotation = -angle
-			SePlayer.play(SE_APPEAR, position)
+			SePlayer.enemy_play(self, SE_APPEAR, position)
 			state = 1
 		1:
 			if not part.busy:

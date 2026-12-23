@@ -131,7 +131,7 @@ func _cap_step() -> void:
 		visible = false   # t > 20 (always true here): vt+0x20(0)
 		if t > 15.0:      # 0x821c4528
 			var o = owner_ref.get_ref() if owner_ref != null else null
-			SePlayer.play(SE_OUT, o.position if o != null else position)
+			SePlayer.enemy_play(self, SE_OUT, o.position if o != null else position)
 			phase = 2
 			queue_free()
 			return

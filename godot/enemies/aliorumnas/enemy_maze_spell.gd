@@ -117,7 +117,7 @@ func _physics_process(dt: float) -> void:
 					_se_start()
 				if _flight(dt):
 					_se_stop()
-					SePlayer.play(SE_GET, goal)
+					SePlayer.enemy_play(self, SE_GET, goal)
 					if is_instance_valid(tri):
 						tri.set_mode(1)
 						MazeSpellRing.spawn(get_parent(), goal, z_index + 1)

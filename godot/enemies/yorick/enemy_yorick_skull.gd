@@ -187,7 +187,7 @@ func _owner_kick(from: Vector2, kick: bool) -> float:
 func destroy() -> void:   # vt+0x88 0x824f8c78 (enemy-owned skull)
 	if dead:
 		return
-	SePlayer.play(SE_BREAK, position)   # 0x82250ad8(0xab, x, y)
+	SePlayer.enemy_play(self, SE_BREAK, position)   # 0x82250ad8(0xab, x, y)
 	dead = true
 	harmful = false
 	var par := get_parent()
@@ -253,7 +253,7 @@ func _think(dt: float) -> void:   # 0x824f7eb8
 		state = 1
 		if player_owner:
 			launch(Vector2(PLAYER_LAUNCH.x * launch_dir, PLAYER_LAUNCH.y))
-			SePlayer.play(SE_LAUNCH, position)
+			SePlayer.enemy_play(self, SE_LAUNCH, position)
 		return
 	if bounces != 0:
 		spin = vel.x * SPIN_K
@@ -299,7 +299,7 @@ func _hit_floor(t: int, dt: float) -> void:   # vt+0x6c 0x824f9100
 		return
 	bounces += 1
 	if bounces < QUIET_AFTER:
-		SePlayer.play(SE_BOUNCE, position)
+		SePlayer.enemy_play(self, SE_BOUNCE, position)
 		vel.x *= BOUNCE_X
 		vel.y *= BOUNCE_Y
 	else:

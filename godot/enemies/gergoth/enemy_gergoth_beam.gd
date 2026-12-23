@@ -212,7 +212,7 @@ func _physics_process(dt: float) -> void:
 			v = 3.0
 			_trace(position + dir * 32.0, HW_START)
 			state = S_GROW
-			_snd = SePlayer.play_loop_cue(SE_FIRE, position)
+			_snd = SePlayer.enemy_loop_cue(self, SE_FIRE, position)
 		S_GROW:
 			v = maxf(v - 2.0 * dt, 2.0)
 			_trace(position + dir * 32.0, 24.0 * v - 1.0)

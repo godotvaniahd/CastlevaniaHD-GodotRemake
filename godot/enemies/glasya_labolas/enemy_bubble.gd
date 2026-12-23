@@ -41,7 +41,7 @@ func step(dt: float) -> void:
 	if dt > 0.0:
 		cue_n += dt * 60.0   # UpdateSerial (0x824ab270) runs before UpdateParallel's test: it sees the post-increment value
 		if int(cue_n) % 80 == 0:
-			SePlayer.play(SE_EMIT, position)
+			SePlayer.enemy_play(self, SE_EMIT, position)
 	timer += dt
 	if timer >= INTERVAL:
 		timer -= INTERVAL

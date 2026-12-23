@@ -191,7 +191,7 @@ func explode() -> void:
 		return
 	dead = true
 	harmful = false
-	SePlayer.play_cue(SE_EXPLODE, position)   # 0x82599310(0x1a)
+	SePlayer.enemy_play_cue(self, SE_EXPLODE, position)   # 0x82599310(0x1a)
 	if get_parent() != null:
 		PuppetFx.doll_fire(get_parent(), position)   # 0x824bad00
 	visible = false

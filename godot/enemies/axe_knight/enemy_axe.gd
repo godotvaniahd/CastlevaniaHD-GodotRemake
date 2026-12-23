@@ -61,7 +61,7 @@ func _se(id: int) -> void:
 	if on_se.is_valid():
 		on_se.call(id, position)
 	else:
-		SePlayer.play(id, position)
+		SePlayer.enemy_play(self, id, position)
 
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)   # measured frame time clamped to 2/59.94 (exe 0x82222c08, roadmap M1/08)

@@ -72,7 +72,7 @@ func _physics_process(dt: float) -> void:
 	var k := dt * 60.0          # the update steps per frame, not per second
 	match sub:
 		0:
-			SePlayer.play(SE_STRETCH, position)
+			SePlayer.enemy_play(self, SE_STRETCH, position)
 			step = max_len * 0.1
 			harmful = true
 			sub = 1

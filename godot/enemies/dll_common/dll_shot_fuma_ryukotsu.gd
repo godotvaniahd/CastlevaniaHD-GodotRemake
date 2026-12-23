@@ -150,7 +150,7 @@ func _build() -> void:
 	if form == 0:
 		_companion()
 	if snd != 0:
-		SePlayer.play(SE_START_2 if form == 2 else SE_START, position)
+		SePlayer.enemy_play(self, SE_START_2 if form == 2 else SE_START, position)
 
 func _set_anim(anim: int, loop: bool) -> void:   # vt+0x280: part anim in the current list
 	_anim = anim
@@ -281,7 +281,7 @@ func _mover() -> bool:   # 0x85412370: true when the pop is over
 	return false
 
 func _end_pop() -> void:
-	SePlayer.play(SE_POP, position)
+	SePlayer.enemy_play(self, SE_POP, position)
 	_remove()
 
 func _probe_contacts() -> void:   # centre + four edge probes (vt+0xfc .. 0x114)

@@ -129,7 +129,7 @@ func _se(id: int) -> void:
 	if on_se.is_valid():
 		on_se.call(id, position)
 	else:
-		SePlayer.play(id, position)
+		SePlayer.enemy_play(self, id, position)
 
 # ---- terrain probes (0x823c31d8, 0x823c2d80, 0x823c29c8, 0x823c2720, 0x823c2468)
 func _tile(x: int, y: int) -> int:

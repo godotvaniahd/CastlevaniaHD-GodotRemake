@@ -122,7 +122,7 @@ func _fire() -> void:   # slot +0x64: point list = the targets' body points; the
 	elif get_parent() != null:
 		get_parent().add_child(c)
 	copies += 1
-	SePlayer.play_cue(SE_FIRE, position)
+	SePlayer.enemy_play_cue(self, SE_FIRE, position)
 
 func _physics_process(delta: float) -> void:
 	var dt := minf(delta, Player.DT_MAX)

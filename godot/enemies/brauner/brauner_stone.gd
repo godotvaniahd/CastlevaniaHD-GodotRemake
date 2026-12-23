@@ -145,7 +145,7 @@ func _physics_process(dt: float) -> void:
 	part.tick()
 	match state:
 		0:
-			SePlayer.play(SE_SPAWN, position)
+			SePlayer.enemy_play(self, SE_SPAWN, position)
 			part.scale = Vector2.ZERO
 			part.set_flip(side)
 			part.visible = true
@@ -170,7 +170,7 @@ func _physics_process(dt: float) -> void:
 				state = 2
 		2:
 			if int(t * 60.0) % 60 == 0:
-				SePlayer.play(SE_HUM, position)
+				SePlayer.enemy_play(self, SE_HUM, position)
 			if part.anim == 0 and part.done:
 				part.set_anim(1, false)
 				trail.set_anim(1)

@@ -391,7 +391,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 	if hp <= 0.0:
 		kill()
 	else:
-		_on_hit_alive()
+		_hit_alive_scoped()
 	return d
 
 # The hit feedback of 0x82246df0 for a damaging hit: damage number, Grimoire damage record, element hit sound, blood or hit spark.
@@ -628,12 +628,18 @@ func _think_scoped(dt: float) -> void:
 		_think(dt)
 		return
 	tr.set_meta(THINK, int(tr.get_meta(THINK, 0)) + 1)
+	SePlayer.enemy_scope += 1
 	_think(dt)
+	SePlayer.enemy_scope -= 1
 	tr.set_meta(THINK, int(tr.get_meta(THINK)) - 1)
 ## Puppet only: the cosmetic clocks the host's think advances (a plant's sway, a death timer) run here too; state, facing and anim come from the snapshot.
 ## Nothing made here may be a node the host also streams (NetVisuals world source): no effects, no shots.
 func _puppet_step(_dt: float) -> void: pass
 func _on_hit_alive() -> void: pass
+func _hit_alive_scoped() -> void:   # its sounds are the enemy's (SePlayer.enemy_scope)
+	SePlayer.enemy_scope += 1
+	_on_hit_alive()
+	SePlayer.enemy_scope -= 1
 func _on_death() -> void: pass
 func _reset() -> void: pass
 

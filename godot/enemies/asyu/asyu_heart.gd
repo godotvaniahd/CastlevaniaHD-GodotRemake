@@ -69,7 +69,7 @@ func release() -> void:
 		vel = fly_dir * BURST_V
 		scale = Vector2.ZERO
 		part.spr.visible = true
-		SePlayer.play(SE_START, position)
+		SePlayer.enemy_play(self, SE_START, position)
 
 func _owner_gone() -> bool:
 	return owner_boss == null or not is_instance_valid(owner_boss) or owner_boss.get("removed") == true
@@ -121,7 +121,7 @@ func step(dt: float) -> void:
 				t = 0.0
 				var d := target_pt - position
 				fly_dir = d.normalized() if d.length() > 0.0001 else Vector2.ZERO
-				SePlayer.play(SE_FLY, position)
+				SePlayer.enemy_play(self, SE_FLY, position)
 		FLY:
 			if _owner_gone() or (start.x - position.x) * vel.x < 0.0:
 				_end()
@@ -155,5 +155,5 @@ func _end() -> void:
 		s.life = SPARK_LIFE
 		s.fade_out = true
 		s.z_index = DrawOrder.layer_depth(5, 25000.0 + i * 0.001)
-	SePlayer.play(SE_END, position)
+	SePlayer.enemy_play(self, SE_END, position)
 	dead = true

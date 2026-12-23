@@ -240,7 +240,7 @@ func _blocked_fx(dt: float, o) -> void:
 		se_t -= dt
 		if se_t <= 0.0:
 			se_t = 0.2
-			SePlayer.play(0xab, origin)
+			SePlayer.enemy_play(self, 0xab, origin)
 		for i in 5:
 			var e := FxSprite.spawn(get_parent(), 7, _ray_pt + Vector2(randf_range(-24.0, 24.0), randf_range(-24.0, 24.0)))
 			if e != null and e.material is ShaderMaterial:

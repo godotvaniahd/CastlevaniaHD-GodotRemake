@@ -87,7 +87,7 @@ func _physics_process(delta: float) -> void:
 		0:
 			for i in HEARTS:
 				hearts.append(_make_heart(i))
-			SePlayer.play_cue(SE_START, position)
+			SePlayer.enemy_play_cue(self, SE_START, position)
 			state = 1
 		1:
 			t += dt

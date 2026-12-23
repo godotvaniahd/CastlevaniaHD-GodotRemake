@@ -161,7 +161,7 @@ func _land(step: Vector2) -> void:   # tile probe hit: snap to the surface, stop
 	_part.rotation = splash_rotation(position.y, vel.x)   # 0x824a2638: the pre-snap y against the room-max-Y line, not the velocity
 	position = p
 	vel = Vector2.ZERO
-	SePlayer.play(0x139, position)
+	SePlayer.enemy_play(self, 0x139, position)
 	state = 3
 
 func _remove() -> void:

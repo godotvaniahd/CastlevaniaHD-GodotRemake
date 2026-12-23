@@ -85,7 +85,7 @@ func _bounce(guard := false) -> void:
 	var n := bounces
 	# AL-P3-3 (0x8249e228 bounce step, 0x8249f028 guard step): SE only for a normal bounce with n < 3
 	if not guard and n < 3:
-		SePlayer.play_cue("SE_EN_SOCCERBOY_BOUND", position)   # bone bounce 0x8249e474
+		SePlayer.enemy_play_cue(self, "SE_EN_SOCCERBOY_BOUND", position)   # bone bounce 0x8249e474
 	spin /= n
 	var wall: bool = (not guard) and wall_hit.is_valid() and wall_hit.call(position)
 	var nv := Vector2.ZERO

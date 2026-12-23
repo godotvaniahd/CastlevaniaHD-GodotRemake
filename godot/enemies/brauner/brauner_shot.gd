@@ -328,7 +328,7 @@ func _curse(dt: float) -> void:
 			vel.x *= pow(0.8, f)
 			position += vel * dt
 			if (_spin >= 0.0 and _ang >= PI) or (_spin < 0.0 and _ang <= 0.0):
-				SePlayer.play(0x13a, position)
+				SePlayer.enemy_play(self, 0x13a, position)
 				_blob.rotation = 0.0
 				_t2 = 0.0
 				_land = position
@@ -351,7 +351,7 @@ func _curse(dt: float) -> void:
 				var u := _t2 - 0.35
 				if not _se13b:
 					_se13b = true
-					SePlayer.play(0x13b, position)
+					SePlayer.enemy_play(self, 0x13b, position)
 				var sc := 1.0 + minf(1.5 * u, 5.0)
 				_p0.scale = Vector2(sc, sc)
 				_p1.scale = Vector2(sc, sc)
@@ -379,7 +379,7 @@ func _curse(dt: float) -> void:
 			if _t2 > (0.15 if hard else 0.7):
 				if not _se13b2:
 					_se13b2 = true
-					SePlayer.play(0x13b, position)
+					SePlayer.enemy_play(self, 0x13b, position)
 				_sp_a = minf(_sp_a + 340.0 * h * dt, 150.0 * h)
 				_pa += Vector2(s * _sp_a * dt, 0.0)
 			var r0 := _room_of(Vector2(_x0, _y0))
@@ -496,7 +496,7 @@ func _poison(dt: float) -> void:
 			if _t2 > 0.25:
 				vel *= 0.85
 				if _t2 > 0.5:
-					SePlayer.play(0x13c, position)
+					SePlayer.enemy_play(self, 0x13c, position)
 					vel = Vector2.ZERO
 					_t2 = 0.0
 					sub = 4
@@ -507,7 +507,7 @@ func _poison(dt: float) -> void:
 			_se_t += dt
 			if sub == 5 and _se_t >= 20.0 / 60.0:
 				_se_t = 0.0
-				SePlayer.play(0x13d, position)
+				SePlayer.enemy_play(self, 0x13d, position)
 			if sub == 4:
 				var bs := 1.0 + minf(_t2 * 3.0, 5.0)
 				_blob.scale = Vector2(bs, bs)

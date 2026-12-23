@@ -61,7 +61,7 @@ func _physics_process(dt: float) -> void:
 	if _first:   # state 0 -> 2, sound 0x57 SE_EN_AMALA_ARROW; +0x44 still zero this frame
 		_first = false
 		if on_sound.is_valid(): on_sound.call(0x57, position)
-		else: SePlayer.play(0x57, position)
+		else: SePlayer.enemy_play(self, 0x57, position)
 	else:
 		position += dir * SPEED * dt
 		moved_frames += 1

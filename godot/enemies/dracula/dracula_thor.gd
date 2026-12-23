@@ -91,7 +91,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if first:
 		first = false
-		SePlayer.play_cue(SE_HAMMER, position)
+		SePlayer.enemy_play_cue(self, SE_HAMMER, position)
 		var h := DraculaThorHammer.new()   # the hammer object 0x82568508 at the point + (0, 24) + (5 x dir, 0)
 		h.boss = boss
 		h.position = position + Vector2(0.0, 24.0) + Vector2(5.0 * sgn, 0.0)
@@ -107,8 +107,8 @@ func _physics_process(delta: float) -> void:
 		fired = true
 		for i in 4:
 			bolts.append(_make_bolt(i))
-		SePlayer.play_cue(SE_BOLT_A, position)
-		SePlayer.play_cue(SE_BOLT_B, position)
+		SePlayer.enemy_play_cue(self, SE_BOLT_A, position)
+		SePlayer.enemy_play_cue(self, SE_BOLT_B, position)
 
 # ---- one lightning bolt (class 0x8254c578; RE pass 8 2026-11-14, docs/enemies/DRA3.md "Thor bolt (RE pass 8)")
 # ctor 0x8254c578 (f1 facing sign, f2 angle +0x1b4, f3 spin +0x1b8, r6 the union point -> +0x1c8, r7 the start -> +0x1c0 / position, r10 the fixed flag +0x1e8):

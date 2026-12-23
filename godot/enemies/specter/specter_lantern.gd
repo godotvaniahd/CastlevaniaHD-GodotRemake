@@ -189,7 +189,7 @@ func _burst() -> void:
 	var par := get_parent()
 	if par == null:
 		return
-	SePlayer.play(SE_BREAK, position)
+	SePlayer.enemy_play(self, SE_BREAK, position)
 	var n := (randi() % 3 + 3) + 2
 	for i in n:
 		par.add_child(SpecterShard.make(position))

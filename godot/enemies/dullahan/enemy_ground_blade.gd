@@ -87,7 +87,7 @@ func step(dt: float) -> void:
 		1:
 			if not spawned and t >= NEXT_T:
 				spawned = true
-				SePlayer.play(SE_BLADE, position)
+				SePlayer.enemy_play(self, SE_BLADE, position)
 				if _next_ok():
 					_spawn_next()
 			if _anim_done(p0):

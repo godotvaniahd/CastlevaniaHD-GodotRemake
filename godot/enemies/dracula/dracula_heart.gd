@@ -70,7 +70,7 @@ func burst() -> void:   # state 5 (0x824c6240 end): five p_com00 anim-1 sparks +
 		s.vel = v
 		s.accel = -v
 		s.z_index = DrawOrder.layer_depth(5, 25000.0 + float(i) * 0.001)
-	SePlayer.play(SE_BURST, position)
+	SePlayer.enemy_play(self, SE_BURST, position)
 	queue_free()
 
 func _try_grab() -> void:   # 0x824c5770 -> 0x824c6240: the first player this box touches that DRA3 can charm

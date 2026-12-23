@@ -243,7 +243,7 @@ class DraculaPillar extends Node2D:
 			2:   # flame 0 on, the warning sound
 				if not flames.is_empty():
 					flames[0].on = true
-				SePlayer.play(DraculaPillarCtl.SE_WARN, base_pt)
+				SePlayer.enemy_play(self, DraculaPillarCtl.SE_WARN, base_pt)
 				state = 3
 			3:   # flames: off ones count their delay down and switch on, on ones grow 0 -> 1 at 2 / s; flame 2 full -> extra delay -> the fire
 				for f in flames:
@@ -258,7 +258,7 @@ class DraculaPillar extends Node2D:
 					if extra_delay <= 0.0:
 						state = 4
 						harmful = true
-						fire_loop = SePlayer.play_loop(DraculaPillarCtl.SE_FIRE, base_pt)
+						fire_loop = SePlayer.enemy_loop(self, DraculaPillarCtl.SE_FIRE, base_pt)
 			4:
 				w = minf(w + 2.0 * dt, 1.0)
 				al = minf(al + 2.0 * dt, 1.0)

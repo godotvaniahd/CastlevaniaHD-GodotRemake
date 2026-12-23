@@ -128,7 +128,7 @@ func _physics_process(dt: float) -> void:
 		return
 	if not _cued:
 		_cued = true
-		SePlayer.play_cue("SE_EN_HONEBASHIRA_KAENDAN", position)
+		SePlayer.enemy_play_cue(self, "SE_EN_HONEBASHIRA_KAENDAN", position)
 	age += dt
 	if not broken:
 		position.x += clampf(SPEED * dt, 0.0, 8.0) * facing

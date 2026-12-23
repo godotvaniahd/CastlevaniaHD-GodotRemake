@@ -84,7 +84,7 @@ func _burst() -> void:
 		return
 	dead = true
 	harmful = false
-	SePlayer.play(SE_BURST, position)
+	SePlayer.enemy_play(self, SE_BURST, position)
 	FxSprite.spark(get_parent(), 0, position)   # burst 0x824fad08: p_com00 effect ctor 0x8222d4d0 type 0 (anim 0) at the ball position + SE 0x69, then removed
 	queue_free()
 
@@ -108,7 +108,7 @@ func _physics_process(dt: float) -> void:
 	if inside and not _was_in:   # one contact per entry into a tile
 		hits += 1
 		if hits <= BOUNCES:
-			SePlayer.play(SE_BOUNCE, position)
+			SePlayer.enemy_play(self, SE_BOUNCE, position)
 			vel = Vector2(vel.x * BOUNCE.x, vel.y * BOUNCE.y)
 			spin *= 0.6
 			position.y -= 1.0

@@ -156,7 +156,7 @@ func step(dt: float) -> void:
 		if on_se.is_valid():
 			on_se.call(SE_START, position)
 		else:
-			SePlayer.play(SE_START, position)
+			SePlayer.enemy_play(self, SE_START, position)
 	t += dt
 	var gone := false
 	if t < GROW:

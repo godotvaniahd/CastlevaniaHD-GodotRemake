@@ -60,7 +60,7 @@ func blast() -> void:   # 0x824cce18
 	blasting = true
 	t = 0.0
 	part.spr.visible = false
-	SePlayer.play(SE_BLAST, position)
+	SePlayer.enemy_play(self, SE_BLAST, position)
 	_contact_bursts()   # 0x824ccf18: three particle bursts (sparks, smoke, flame)
 
 # 0x824ccf18 + 0x824cd1d0 / 0x824cd398 / 0x824cd538: three burst emitters on the contact (layer 5, each a different p_com00 object):

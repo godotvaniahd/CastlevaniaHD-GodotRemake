@@ -102,7 +102,7 @@ func _pop() -> void:   # 0x824f0a80
 	dead = true
 	harmful = false
 	state = 4
-	SePlayer.play(SE_BREAK, position)
+	SePlayer.enemy_play(self, SE_BREAK, position)
 	if get_parent() != null:
 		FxSprite.spark(get_parent(), 0, position - Vector2(8, 8))
 	queue_free()

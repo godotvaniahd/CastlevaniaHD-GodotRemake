@@ -48,7 +48,7 @@ func _physics_process(dt: float) -> void:
 	if int(frames) % 100 == 0 and dt > 0.0 and int(frames) != _last_se:
 		_last_se = int(frames)
 		if kind == 0:
-			SePlayer.play(SE_FIRE_BLAST, global_position)
+			SePlayer.enemy_play(self, SE_FIRE_BLAST, global_position)
 		elif kind == 1:
 			_smoke_puff()
 	frames += dt * 60.0

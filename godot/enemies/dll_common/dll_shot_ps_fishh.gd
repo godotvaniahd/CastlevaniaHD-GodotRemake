@@ -127,7 +127,7 @@ func _burst() -> void:   # Update state 1: 1 type 1 record at the point + 3 type
 			var p := position + Vector2(rng.randf_range(-JITTER, JITTER), rng.randf_range(-JITTER, JITTER))
 			FxSprite.spawn(par, 5, p)
 	puffs = 4
-	SePlayer.play(SE_BURST, position)
+	SePlayer.enemy_play(self, SE_BURST, position)
 	dead = true
 	queue_free()
 

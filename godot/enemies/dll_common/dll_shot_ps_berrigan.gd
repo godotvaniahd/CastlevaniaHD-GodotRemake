@@ -135,7 +135,7 @@ func _burst() -> void:   # Update state 1 (0x84b91d08): one type 1 record at the
 	if par != null:
 		FxSprite.spawn(par, 6 + rng.randi_range(0, 3), position)
 	puffs = 1
-	SePlayer.play(SE_BURST, position)
+	SePlayer.enemy_play(self, SE_BURST, position)
 	_remove()
 
 

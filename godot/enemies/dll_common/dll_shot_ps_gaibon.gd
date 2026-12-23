@@ -184,7 +184,7 @@ func _burst() -> void:   # Update state 1: one type 1 record (if alpha > 0.1) + 
 		if par != null:
 			FxSprite.spawn(par, PUFF_ANIM, position)
 		puffs = 1
-		SePlayer.play(SE_BURST, position)
+		SePlayer.enemy_play(self, SE_BURST, position)
 	dead = true
 	queue_free()
 

@@ -19,7 +19,7 @@ const SEND_HZ := 30.0             # player and enemy state streams
 const SNAP_DIST := 96.0           # a jump this far is a respawn / teleport: no interpolation
 enum { HELLO = 1, START, PLAYER, ENEMIES, HIT, HIT_DONE, CHEST_REQ, CHEST, VIS,
 	WELCOME, REFUSE, ROSTER, SETTINGS, CHAR, READY, REQUEST, LEAVE, DISBAND, KICKED, NOTICE,   # the second row = lobby messages (events, reliable)
-	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL, BOSS_COMPLETE, BOSS_FLOOR, MIMIC_OPEN, UNION, HOLD, DRAIN, HOLD_STOP }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
+	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL, BOSS_COMPLETE, BOSS_FLOOR, MIMIC_OPEN, UNION, HOLD, DRAIN, HOLD_STOP, ENEMY_SE, ENEMY_LOOP }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
 const CLOCK_HZ := 2.0
 enum State { WAITING, FINALIZED, STARTED }     # WAITING: joins allowed; FINALIZED: closed (host may reopen); STARTED: in the stage
 # roster entry = [peer id, character id, name, colour, ready, requested chapter, requested hard, ping ms, unlocked-chapter mask]
@@ -137,6 +137,9 @@ func is_host() -> bool:
 # After the level is built (same level on every console, players in roster slot order).
 func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_chests: Array) -> void:
 	own_loot.clear()
+	_enemy_sounds_end()
+	if is_host():
+		SePlayer.relay = _enemy_sound
 	_enemy_last.clear()
 	_clock_seen = [0.0, 0.0, false]
 	_holds.clear()
@@ -796,6 +799,7 @@ func _physics_process(dt: float) -> void:
 		vis_bytes_total += var_to_bytes(vm).size()
 	if is_host():
 		_send_enemies(dt_since_send, _send_shots())
+		_send_enemy_sounds()
 
 # ENEMIES carries two lists (indexed enemy snapshots and shots) in one or more batches per peer. A client gets at 30 Hz only the enemies near its own player (INTEREST px, the
 # camera's full-map view included generously) whose snapshot changed since the last send to that client; every enemy, near or far, goes out
@@ -1033,6 +1037,10 @@ func _on_packet(from: int, m: Array) -> void:
 			_union_msg(from, m)
 		HOLD:
 			_hold_msg(from, m)
+		ENEMY_SE:
+			_enemy_se_msg(from, m)
+		ENEMY_LOOP:
+			_enemy_loop_msg(from, m)
 		DRAIN:
 			_drain_msg(from, m)
 		HOLD_STOP:
@@ -1291,6 +1299,67 @@ func _apply_chest(m: Array) -> void:   # same steps as GimmickChest.try_open aft
 	if not c.opened:
 		_open_here(c, players[slot], id)
 
+# ---- enemy sounds (docs/NETCODE.md "Enemy sounds"). The host's SePlayer hands over what its enemies and their shots play. ENEMY_SE [[cue, position or null], ...]
+# goes out with the state tick, after the shots it may belong to, to each guest within reach; ENEMY_LOOP [id, start, cue, position] starts and stops a loop.
+var _se_queue: Array = []          # host: [cue, position or null] since the last tick
+var _se_loops := {}                # host: id -> [owner node, its player (null without audio)]
+var _se_next := 0
+var enemy_heard: Array = []        # guest: the newest [cue, position] played from the host (tests)
+var enemy_loops := {}              # guest: id -> loop player (null without audio)
+
+func _enemy_sound(cue: String, pos: Variant, loop_owner: Variant, handle: Variant) -> void:
+	if loop_owner == null:
+		_se_queue.append([cue, pos])
+		return
+	_se_loops[_se_next] = [weakref(loop_owner), weakref(handle) if handle != null else null]
+	_send_members([ENEMY_LOOP, _se_next, true, cue, pos if pos is Vector2 else Vector2.ZERO])
+	_se_next += 1
+
+func _send_enemy_sounds() -> void:
+	for id: int in _se_loops.keys():
+		var l: Array = _se_loops[id]
+		if l[0].get_ref() == null or (l[1] != null and (l[1].get_ref() == null or l[1].get_ref().is_queued_for_deletion())):
+			_se_loops.erase(id)
+			_send_members([ENEMY_LOOP, id, false, "", Vector2.ZERO])
+	if _se_queue.is_empty():
+		return
+	for i in range(1, mini(roster.size(), players.size())):
+		if slot_gone(i) or not is_instance_valid(players[i]):
+			continue
+		var at: Vector2 = players[i].position
+		var near := _se_queue.filter(func(e: Array) -> bool: return not e[1] is Vector2 or _in_interest(at, e[1]))
+		if not near.is_empty():
+			net.send(int(roster[i][R_PEER]), [ENEMY_SE, near])
+	_se_queue.clear()
+
+func _enemy_se_msg(from: int, m: Array) -> void:
+	if from != 1 or is_host() or players.is_empty() or m.size() < 2 or not m[1] is Array:
+		return
+	for e: Variant in m[1]:
+		if e is Array and e.size() == 2 and e[0] is String and (e[1] == null or e[1] is Vector2) and SePlayer.play_relayed(e[0], e[1]):
+			enemy_heard.append(e)
+			if enemy_heard.size() > 64:
+				enemy_heard.pop_front()
+
+func _enemy_loop_msg(from: int, m: Array) -> void:
+	if from != 1 or is_host() or players.is_empty() or not packet_ok(m, 5, [1, 2]) or not m[3] is String or not m[4] is Vector2:
+		return
+	var id := int(m[1])
+	if bool(m[2]):
+		enemy_loops[id] = SePlayer.play_loop_cue(m[3], m[4])
+	elif enemy_loops.has(id):
+		SePlayer.stop(enemy_loops[id])
+		enemy_loops.erase(id)
+
+func _enemy_sounds_end() -> void:
+	if SePlayer.relay.get_object() == self:
+		SePlayer.relay = Callable()
+	_se_queue.clear()
+	_se_loops.clear()
+	for id: int in enemy_loops:
+		SePlayer.stop(enemy_loops[id])
+	enemy_loops.clear()
+
 # ---- an enemy holds a guest (docs/NETCODE.md "Holds"). The host runs the enemy and sets held_by / possessed_by on its copy of the guest; the guest's console has to
 # lock or drive the real player. HOLD [slot, enemy index or -1, possessed, forced side] (host -> that guest, on every change), DRAIN [slot, enemy index] (one kiss:
 # the guest's console works out the damage with its own equipment), HOLD_STOP [enemy index] (guest -> host: the tenth press against the Imp). The exe sends the
@@ -1418,6 +1487,7 @@ func _member_gone(id: int) -> void:
 			_hide_leaver(p))
 
 func _on_lost() -> void:
+	_enemy_sounds_end()
 	_loops_stop()
 	_barrier_release()   # the loss screen runs in the stage
 	if _closed:
@@ -1843,6 +1913,7 @@ func request_chapter(chapter: int, hard: bool) -> void:   # client: Request a Ch
 
 # After the stage: the team is back in the lobby (V 2026-11-07): FINALIZED, nobody ready, members that left during the stage are gone.
 func return_to_lobby() -> void:
+	_enemy_sounds_end()
 	_barrier_release()
 	players = []
 	objs = null
@@ -1866,6 +1937,7 @@ func return_to_lobby() -> void:
 
 func shutdown() -> void:   # drop the connection now (the screens call it when they leave the online flow)
 	_loops_stop()
+	_enemy_sounds_end()
 	_barrier_release()
 	_closed = true
 	_join_cancelled = true
