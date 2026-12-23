@@ -18,6 +18,18 @@ var alpha := ALPHA               # start alpha = colour byte +0xbb (update 0x824
 var wob_phase := 0.0             # +0xc0 = rand(0, 360) deg (ctor 0x824970a0, x 0x821df6a4 = pi / 180)
 var wob_rate := 0.0              # +0xc4 = frand(-5, 5) (0x821d8f54 / 0x821d8700)
 var subs: Array = []             # [offset, velocity (px per tick)]
+const NET_RUNS := true           # online: sent when it starts, then every console runs its own (NetVisuals)
+const NET_SKIP := ["subs", "_rng"]
+var net_subs: PackedFloat32Array:   # subs for NetVisuals
+	get:
+		var out := PackedFloat32Array()
+		for s in subs:
+			out.append_array([s[0].x, s[0].y, s[1].x, s[1].y])
+		return out
+	set(v):
+		subs.clear()
+		for i in v.size() / 4:
+			subs.append([Vector2(v[i * 4], v[i * 4 + 1]), Vector2(v[i * 4 + 2], v[i * 4 + 3])])
 var _rng := RandomNumberGenerator.new()
 
 static func spawn(parent: Node, at: Vector2, drift: Vector2, damping: Vector2, col: Color, fade_start: float, start_alpha := ALPHA, rises := true) -> FxBlob:

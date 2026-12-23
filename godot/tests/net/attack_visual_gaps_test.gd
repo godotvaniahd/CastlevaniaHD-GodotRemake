@@ -165,6 +165,26 @@ func _init() -> void:
 	fire._physics_process(0.02)
 	th.check("Fireball: its fire trail shows on the host", await th.wait_for(func(): return _replica(0, 1, FxBlob) != null and _replica(0, 1, FxBlob).visible, 60))
 	fire.free()
+	var blob := AttackFx.blob(level, own.position, Vector2(1, 0), Vector2(0.9, 0.9), FxBlob.COLOR, 0.6)
+	var blob_id := blob.get_instance_id()
+	var blobs := {"sent": 0, "bytes": 0}
+	var watch := func(_f: int, m: Array) -> void:
+		if int(m[0]) == NetSession.VIS and int(m[1]) == 1:
+			for e: Array in m[2][2]:
+				if int(e[0]) == blob_id:
+					blobs.sent += 1
+					blobs.bytes = var_to_bytes(e).size()
+	t[0].net.packet.connect(watch)
+	var twin := func() -> FxBlob:
+		return t[0].vis._reps[1].get(blob_id) if is_instance_valid(t[0].vis._reps[1].get(blob_id)) else null
+	th.check("a flame blob starts on the host", await th.wait_for(func(): return twin.call() != null, 60))
+	if twin.call() != null:
+		await th.step(20)
+		var a: FxBlob = twin.call()
+		th.check("... runs there by itself, close to the original", a != null and a.t > 0.2 and absf(a.t - blob.t) < 0.15 and a.position.distance_to(blob.position) < 6.0 and a.subs.size() == 5, str([a.t, blob.t, a.position, blob.position] if a != null else null))
+		th.check("... and ends by itself", await th.wait_for(func(): return twin.call() == null, 300))
+	th.check("... sent %d times, %d bytes" % [blobs.sent, blobs.bytes], blobs.sent == NetVisuals.RUN_SENDS and blobs.bytes < 600)
+	t[0].net.packet.disconnect(watch)
 
 	# Luminatio's disc
 	var lum: ShanoaLuminatio = ShanoaDlcShot.make_cast(ShanoaDlcShot.LUMINATIO, 1, 10.0, own.position, 0)[0]

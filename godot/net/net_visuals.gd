@@ -23,9 +23,12 @@ const ENEMY_NODES := "res://enemies/"   # world source: nodes of enemy scripts (
 const TILE_HIT := "res://stage/shot_tile_hit.gd"   # its inner classes are effects of a player's shot
 const WORLD := 255                # VIS slot of the host's world source (no player has it)
 const INNER := "net_inner"       # meta on an inner-class node an enemy adds to the level: the res:// path of the script that holds the class (NetVisuals.tag_inner)
+const LOCAL := "net_local"       # meta on a node every console makes for itself (Dual Crush unions): neither it nor what is below it is streamed
 const REPLICA := "net_replica"    # meta on the holders and replicas: never collected again (two consoles in one test process)
 const KEYFRAME := 20              # messages between full variable sets of one node
 const EXPIRE_MS := 2000
+const RUN_SENDS := 2              # messages that carry a self-running effect (the second covers a lost first one)
+const RUN_META := "net_runs"      # on such an effect: messages sent; on its replica: it ends by itself
 
 var level: Node2D
 var players: Array = []
@@ -71,7 +74,7 @@ func _on_node_added(n: Node) -> void:
 	if not (n is CanvasItem) or n is Player or level == null or not is_instance_valid(level) or not level.is_ancestor_of(n) or n.has_meta(REPLICA) or AttackFx.muted() > 0:
 		return   # muted: made by a recorded attack object or its replayed copy (AttackFx.muted)
 	var s: Script = n.get_script()
-	if s == null:
+	if s == null or _made_everywhere(n):
 		return
 	if world_source and _world_made(n, s):
 		_add_world_root(n)
@@ -105,6 +108,15 @@ func _outer_path(s: Script) -> String:
 				break
 		_outer[s] = found
 	return _outer[s]
+
+## A union, a node below one, or an enemy's effect class that a union runs (its `boss` is the player).
+func _made_everywhere(n: Node) -> bool:
+	var a := n
+	while a != null and a != level:
+		if a.has_meta(LOCAL) or ("boss" in a and a.boss is Player):
+			return true
+		a = a.get_parent()
+	return false
 
 ## Host: does this new node belong to the world source? An enemy-script node or one of the effects (hit sparks, blood, FxSprite / FxBlob) added in an enemy's
 ## think (not the puppets' death scatter, nor a hit's feedback, which run outside it), or an inner-class node an enemy tagged (tag_inner).
@@ -223,7 +235,13 @@ func _walk(n: Node, origin: Transform2D, mats: Array, out: Array, me: Player, wo
 	var drivers := []
 	if _replicable(n, me, drivers) and not out[2].has(n):
 		out[2][n] = true
-		out[1].append(_node_entry(n, mats, drivers))
+		if _runs(n):
+			var sent := int(n.get_meta(RUN_META, 0))
+			if sent < RUN_SENDS:
+				n.set_meta(RUN_META, sent + 1)
+				out[1].append(_node_entry(n, mats, drivers, true))
+		else:
+			out[1].append(_node_entry(n, mats, drivers))
 	for c in n.get_children():
 		_walk(c, origin, mats, out, me, world)
 
@@ -311,7 +329,11 @@ func _draws(s: Script) -> bool:   # defines _draw somewhere in its chain and eve
 	_repl_ok[s] = draws and ok and s.can_instantiate()
 	return _repl_ok[s]
 
-func _node_entry(n: Node2D, mats: Array, drivers: Array) -> Array:
+## A cosmetic effect whose script moves and frees it without its owner (const NET_RUNS): sent when it starts, its replica runs by itself.
+static func _runs(n: Node) -> bool:
+	return (n.get_script() as Script).get_script_constant_map().get("NET_RUNS", false)
+
+func _node_entry(n: Node2D, mats: Array, drivers: Array, whole := false) -> Array:
 	var id := n.get_instance_id()
 	_incomplete = false
 	var driven := []   # [path below the replica, its parent's path, inner class name in the root's script ("" = built by _ready)]
@@ -331,7 +353,7 @@ func _node_entry(n: Node2D, mats: Array, drivers: Array) -> Array:
 	st["|@incomplete"] = _incomplete
 	var last: Dictionary = _sent.get(id, {})
 	var k: int = _sent_n.get(id, KEYFRAME)
-	var full := k >= KEYFRAME
+	var full := whole or k >= KEYFRAME
 	var vars := {}
 	for name in st:
 		if full or not last.has(name) or last[name] != st[name]:
@@ -577,12 +599,14 @@ func _apply_nodes(slot: int, nodes: Array, mats: Array) -> void:
 		_apply_node(slot, reps, e, mats)
 	_listed[slot] = live
 	for id in reps.keys():
-		if not live.has(id):
+		if not live.has(id) and not (is_instance_valid(reps[id]) and reps[id].has_meta(RUN_META)):
 			_free_replica(reps, id)
 
 func _apply_node(slot: int, reps: Dictionary, e: Array, mats: Array) -> void:
 	var id := int(e[0])
 	var n: Node2D = reps.get(id)
+	if n != null and is_instance_valid(n) and n.has_meta(RUN_META):
+		return
 	if n == null or not is_instance_valid(n):
 		if not bool(e[2]):
 			return   # a lost first message: wait for the next keyframe
@@ -626,7 +650,10 @@ func _make_replica(slot: int, e: Array, mats: Array) -> Node2D:
 			n.free()
 		return null
 	n.set_meta(REPLICA, true)
-	n.process_mode = Node.PROCESS_MODE_DISABLED
+	if _runs(n):
+		n.set_meta(RUN_META, true)
+	else:
+		n.process_mode = Node.PROCESS_MODE_DISABLED
 	n.z_as_relative = false
 	_set_vars(n, e[7], mats)
 	_holder(slot).get_node("replicas").add_child(n)

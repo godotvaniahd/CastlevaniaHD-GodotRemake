@@ -17,6 +17,7 @@ const PLACEHOLDER_COLOUR := [Color(1.0, 0.95, 0.6), Color(0.9, 0.2, 0.25), Color
 	Color(0.7, 0.8, 1.0), Color(0.6, 0.9, 1.0), Color(1.0, 0.5, 0.15), Color(1.0, 1.0, 1.0)]   # by index, placeholder draw only
 
 var owner_player: Node2D = null   # the pushing player (its console runs this object)
+var push_point := Vector2.ZERO    # where it was pushed: some moves shift themselves when they start
 var partner: Node2D = null        # +0xa8: the owner's +0xa70 at creation (null = none)
 var index := 0
 var param := 0                    # the push's param: 1 for the joiner (Thousand Blades: own id != 3); what it changes per move is unread (M5/14 "Left open")

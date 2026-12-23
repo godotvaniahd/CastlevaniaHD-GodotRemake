@@ -19,7 +19,7 @@ const SEND_HZ := 30.0             # player and enemy state streams
 const SNAP_DIST := 96.0           # a jump this far is a respawn / teleport: no interpolation
 enum { HELLO = 1, START, PLAYER, ENEMIES, HIT, HIT_DONE, CHEST_REQ, CHEST, VIS,
 	WELCOME, REFUSE, ROSTER, SETTINGS, CHAR, READY, REQUEST, LEAVE, DISBAND, KICKED, NOTICE,   # the second row = lobby messages (events, reliable)
-	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL, BOSS_COMPLETE, BOSS_FLOOR, MIMIC_OPEN }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
+	CLOCK, END, WORLD_REQ, WORLD, GIM, GIM_REQ, GIM_VARS, SHOT_NEW, SHOTS, SHOT_DEL, PVP_HIT, PVP_REPORT, GONE, WATER, SOUND, SOUND_LOOP, GLYPH, ATK, STAGE_END, PHRASE, STAGE_READY, GO, DUAL, BOSS_COMPLETE, BOSS_FLOOR, MIMIC_OPEN, UNION }   # PHRASE = [slot, index] reliable (the exe's ch 0x11), relayed by the host; STAGE_END = [slot, score, bits] (stage_end_wait.gd); ATK =[slot, [attack record, ...]] reliable, Survival attack replay (attack_replay.gd); GIM = host digest of the gimmick states (every 2 s), GIM_REQ / GIM_VARS = a client asks for / gets the vars of the nodes that differ; host -> clients: stage clock (2 Hz unreliable, reliable on events), the result (M5/25)
 const CLOCK_HZ := 2.0
 enum State { WAITING, FINALIZED, STARTED }     # WAITING: joins allowed; FINALIZED: closed (host may reopen); STARTED: in the stage
 # roster entry = [peer id, character id, name, colour, ready, requested chapter, requested hard, ping ms, unlocked-chapter mask]
@@ -203,6 +203,7 @@ func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_c
 			session.coop_death.water_used.connect(_water_send)
 		if session.dual_crush != null and not session.dual_crush.changed.is_connected(_dual_send):
 			session.dual_crush.changed.connect(_dual_send)
+			session.dual_crush.union_spawned.connect(_union_send)
 
 # ---- Water of Life use (COOP.md "Revive"; message layout ours, M5/34): the user's console sends WATER [user slot, target slot] (reliable, a client's
 # through the host, which relays it); the target's own console revives it (0x82462834: only the console that controls the target), every other console plays
@@ -234,6 +235,21 @@ func _water_msg(from: int, m: Array) -> void:
 func _dual_send(slot: int) -> void:
 	if net != null and slot == local_slot and session != null and session.dual_crush != null:
 		net.send(0 if is_host() else 1, [DUAL] + session.dual_crush.pack(slot))
+
+## UNION [slot, index, param, partner slot, position] (reliable, a client's through the host): the local player pushed its union object.
+func _union_send(slot: int, obj: UnionObject) -> void:
+	if net != null and slot == local_slot:
+		net.send(0 if is_host() else 1, [UNION, slot, obj.index, obj.param, players.find(obj.partner), obj.push_point])
+
+func _union_msg(from: int, m: Array) -> void:
+	if not packet_ok(m, 6, [1, 2, 3, 4]) or not m[5] is Vector2 or int(m[2]) < 0 or int(m[2]) >= UnionTable.COUNT:
+		return
+	if is_host():
+		for r in roster:
+			if int(r[R_PEER]) != 1 and int(r[R_PEER]) != from:
+				net.send(int(r[R_PEER]), m)
+	if is_instance_valid(session) and session.dual_crush != null:
+		session.dual_crush.spawn_copy(int(m[1]), int(m[2]), int(m[3]), int(m[4]), m[5])
 
 func _dual_msg(from: int, m: Array) -> void:
 	if not packet_ok(m, 7, [1, 2, 3, 4, 5, 6]):
@@ -1002,6 +1018,8 @@ func _on_packet(from: int, m: Array) -> void:
 			_water_msg(from, m)
 		DUAL:
 			_dual_msg(from, m)
+		UNION:
+			_union_msg(from, m)
 		PHRASE:
 			_phrase_msg(from, m)
 		SOUND:

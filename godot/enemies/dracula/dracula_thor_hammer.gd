@@ -46,6 +46,8 @@ func _owner_gone() -> bool:
 	return boss == null or not is_instance_valid(boss) or boss.get("removed") == true
 
 func _spawn(n: Node) -> void:
+	if boss is Player:
+		n.set_meta(NetVisuals.LOCAL, true)
 	if spawn_shot.is_valid():
 		spawn_shot.call(n)
 	elif get_parent() != null:

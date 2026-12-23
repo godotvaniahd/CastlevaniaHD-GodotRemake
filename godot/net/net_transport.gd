@@ -62,8 +62,8 @@ func host(port := PORT) -> Error:
 ## ENet drops unreliable packets at the sender when the round trip time rises (down to 1 in 32 sent), so a load hitch froze players and enemies on
 ## the other consoles for seconds. The state streams have a fixed rate and a bounded size: deceleration 0 keeps every packet going out.
 func _keep_streams(id: int) -> void:
-	if not (mp.multiplayer_peer is ENetMultiplayerPeer):
-		return   # WebRTC has no such throttle
+	if not (mp.multiplayer_peer is ENetMultiplayerPeer) or not (mp.is_server() or id == 1):
+		return   # WebRTC has no such throttle; a client has a connection to the host only
 	var peer := (mp.multiplayer_peer as ENetMultiplayerPeer).get_peer(id) if mp.get_peers().has(id) else null
 	if peer != null:
 		peer.throttle_configure(THROTTLE_INTERVAL_MS, THROTTLE_ACCELERATION, 0)

@@ -57,6 +57,7 @@ var local_slots: Array = []
 var world: Node = null       # parent of the union objects
 var survival := false
 var hard := false            # save +0xfc4 (power x 2)
+var copies: Array = []       # [slot, UnionObject] of the other players' unions
 var gone := {}               # slots of members that left: no partner (member_left)
 var recs := {}               # slot -> record (below)
 var prompt: ActionPrompt = null
@@ -227,6 +228,9 @@ static func facing_of_side(side: int) -> int:   # facing = side, exe facing 1 = 
 ## A member left (ours): no message will change its record again, so a partner waiting for it would stay in READY for good.
 func member_left(slot: int) -> void:
 	gone[slot] = true
+	for e: Array in copies:
+		if e[0] == slot and is_instance_valid(e[1]):
+			e[1].finish()
 	recs.erase(slot)
 
 # ---- start check 0x8244f9a0 (in standby, local)
@@ -452,10 +456,30 @@ func _push(slot: int, p: Player) -> UnionObject:
 	var partner := player(int(r.partner))
 	var obj := UnionObject.make(i)
 	obj.setup(p, partner, i, param, hard)
+	_add_union(p, obj)
+	union_spawned.emit(slot, obj)
+	return obj
+
+func _add_union(p: Player, obj: UnionObject) -> void:
+	obj.set_meta(NetVisuals.LOCAL, true)
+	obj.push_point = obj.position
 	var parent: Node = world if world != null and is_instance_valid(world) else p.get_parent()
 	if parent != null:
 		parent.add_child(obj)
-	union_spawned.emit(slot, obj)
+
+## Another player's union on this console. As in the original every console runs the pushed object itself (PASH, NETCODE.md 3); here it hits nothing, the
+## owner's console sends its hits.
+func spawn_copy(slot: int, index: int, param: int, partner: int, at: Vector2) -> UnionObject:
+	var p := player(slot)
+	if p == null or slot in local_slots or gone.has(slot):
+		return null
+	var obj := UnionObject.make(index)
+	obj.setup(p, player(partner), index, param, hard)
+	obj.walker = null
+	obj.position = at
+	_add_union(p, obj)
+	copies = copies.filter(func(e: Array) -> bool: return is_instance_valid(e[1]))
+	copies.append([slot, obj])
 	return obj
 
 ## The take_hit rule (INFERRED, header): true while the running state never enters the hurt states (0x23; 0x24 except Thousand Blades).
