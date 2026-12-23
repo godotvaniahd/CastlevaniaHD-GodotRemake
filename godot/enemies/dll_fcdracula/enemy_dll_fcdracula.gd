@@ -461,3 +461,23 @@ func _reset() -> void:
 	for k in ["demon", "cape", "head"]:
 		_set_vis(k, false)
 	spr.visible = false
+
+## Blink visibility and hit registration differ. Restore both machine gates
+## before the guest tests the detached head or demon body.
+func net_extra() -> Array:
+	return [form, phase, facing_f, head_off, contact_scale, origin_shift,
+		mach.head.changed, mach.demon.changed, net_part(headspr), net_part(cape)]
+
+func net_apply_extra(a: Array) -> void:
+	form = int(a[0])
+	phase = int(a[1])
+	facing_f = float(a[2])
+	head_off = a[3]
+	contact_scale = float(a[4])
+	origin_shift = a[5]
+	mach.head.changed = bool(a[6])
+	mach.demon.changed = bool(a[7])
+	net_apply_part(headspr, a[8])
+	net_apply_part(cape, a[9])
+	_place_parts()
+	_place_sprite()

@@ -1109,3 +1109,20 @@ func aim_point() -> Vector2:
 		_aim_keep = _root() + rec + Vector2(cos(th), sin(th)) * float(r[3])
 		break
 	return _aim_keep
+
+## Skeleton playback alone does not identify the enabled contact records,
+## boosted joints or broken weak points. Keep the three weak indices stable.
+func net_extra() -> Array:
+	return [standing, window, weak_broken.duplicate(), burn_t.duplicate(), tilt, overlays_off]
+
+func net_apply_extra(a: Array) -> void:
+	standing = bool(a[0])
+	window = int(a[1])
+	weak_broken = a[2]
+	burn_t = a[3]
+	tilt = float(a[4])
+	if bool(a[5]) and not overlays_off:
+		_overlays_release()
+
+func _puppet_step(_dt: float) -> void:
+	_overlays(0.0)

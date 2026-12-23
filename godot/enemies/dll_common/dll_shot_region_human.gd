@@ -84,6 +84,10 @@ func _place() -> void:
 		return
 	SpriteFlip.place(spr, _sf.get_meta("offsets")[spr.animation][spr.frame], dir > 0.0, 0.0)   # the art faces left
 
+## The death fade leaves the sprite present after contact has ended.
+func net_contact_vars() -> Dictionary:
+	return {"harmful": harmful, "state": state, "dir": dir}
+
 func box_local() -> Rect2:
 	_build()
 	var bs := HitCheck.frame_boxes(_sf, "a000", spr.frame)

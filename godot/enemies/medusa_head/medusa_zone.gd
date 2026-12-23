@@ -53,6 +53,10 @@ func _any_inside() -> bool:   # co-op: 0x822c7ac0 (not read): any player inside,
 	return false
 
 func _physics_process(dt: float) -> void:
+	# All heads of a zone have the same authority. Activation itself rolls
+	# positions, so skip it too when this is the guest's pool.
+	if not heads.is_empty() and is_instance_valid(heads[0]) and heads[0].puppet:
+		return
 	dt = minf(dt, Player.DT_MAX)
 	if not active:
 		var inside := _any_inside() if coop else _inside(_player_pos())

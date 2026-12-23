@@ -772,3 +772,36 @@ func _reset() -> void:
 	_decor.clear()
 	_build_pieces()
 	spr.visible = false
+
+## Keep shell registration separate from drawing. A region can lose its
+## box before the break routine removes the corresponding piece.
+func net_extra() -> Array:
+	var pieces: Array = []
+	for p: Sprite2D in p_mass + p_base + p_tip + p_fill.values():
+		pieces.append(p.visible)
+	return [phase, room_lock, regions_dead, regions_broken, p_core.visible, p_mass_core.visible,
+		pieces, spin, wob.duplicate(), tip_frame.duplicate(), chain_f.duplicate(), pal_idx]
+
+func net_apply_extra(a: Array) -> void:
+	phase = int(a[0])
+	room_lock = bool(a[1])
+	regions_dead = int(a[2])
+	regions_broken = int(a[3])
+	p_core.visible = bool(a[4])
+	p_mass_core.visible = bool(a[5])
+	var pieces: Array = p_mass + p_base + p_tip + p_fill.values()
+	for i in pieces.size():
+		pieces[i].visible = bool(a[6][i])
+	spin = float(a[7])
+	wob = a[8]
+	for k in N_SAT:
+		if tip_frame[k] != a[9][k]:
+			_set_frame(p_tip[k], int(a[9][k]))
+		if chain_f[k] != a[10][k]:
+			_set_frame(p_base[k], int(a[10][k]))
+	tip_frame = a[9]
+	chain_f = a[10]
+	if pal_idx != int(a[11]):
+		pal_idx = int(a[11])
+		_apply_pal()
+	_place_sats()

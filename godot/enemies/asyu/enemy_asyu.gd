@@ -629,3 +629,15 @@ func _reset() -> void:
 # EnemyAimPoint (AIM-2, aux 0x82260368 via 0x821f8d20): own aim point P + (0, -32) every update.
 func aim_point() -> Vector2:
 	return position + Vector2(0.0, -32.0)
+
+## The extra sweep rectangle and strong hit flag share one host latch.
+func net_extra() -> Array:
+	return [_sweep, net_part(spr2), origin_shift]
+
+func net_apply_extra(a: Array) -> void:
+	_sweep = bool(a[0])
+	net_apply_part(spr2, a[1])
+	origin_shift = a[2]
+	_place_sprite()
+	_place_cape()
+	_cape_layers()

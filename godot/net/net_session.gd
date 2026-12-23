@@ -538,7 +538,7 @@ func _send_shots() -> Array:   # announces / retires shots (reliable); returns t
 				sh["look_t"] = 0.0
 			else:
 				lk = []
-			live.append([sh.id, n.position.x, n.position.y, n.rotation, n.visible, ("dead" in n) and n.dead, lk, vis.shot_vars(n, sh.id, heal)])   # [7] script variables of a shot that draws in _draw()
+			live.append([sh.id, n.position.x, n.position.y, n.rotation, n.visible, ("dead" in n) and n.dead, lk, vis.shot_vars(n, sh.id, heal)])   # [7] changed drawing or contact variables
 	if not gone.is_empty():
 		for positions: Dictionary in _shot_last.values():
 			for id: int in gone:

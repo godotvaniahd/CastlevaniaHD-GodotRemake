@@ -796,3 +796,21 @@ func _s_death(dt: float) -> void:
 			t += dt
 		2:   # the remains stay on anim 0x29's last frame; the exe never removes the boss in 0x82270168 (the stage does at unload)
 			t2 += dt
+
+## Death substate two closes the target even when the picture is still fading.
+func net_extra() -> Array:
+	return [sub, net_part(spr2), _spr2_off, variant, pic.visible, pic_alpha, origin_shift]
+
+func net_apply_extra(a: Array) -> void:
+	sub = int(a[0])
+	net_apply_part(spr2, a[1])
+	_spr2_off = a[2]
+	origin_shift = a[6]
+	_place_sprite()
+	_place2()
+	if bool(a[4]) and (not pic.visible or variant != int(a[3]) or pic.flip_h != (facing != art_dir)):
+		variant = int(a[3])
+		_show_pic()
+	pic.visible = bool(a[4])
+	pic_alpha = float(a[5])
+	pic.modulate.a = pic_alpha / 255.0

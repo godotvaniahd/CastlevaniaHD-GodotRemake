@@ -775,3 +775,31 @@ func _reset() -> void:
 	modulate = Color(1, 1, 1, 1)
 	position = home_pt
 	_anim(0, true, true)
+
+## The slam circle is independent of the body and can outlive body contact.
+func net_extra() -> Array:
+	var effects: Array = []
+	for p: DeathPart in parts + [f_scythe, f_die, f_die2]:
+		effects.append([net_part(p), p.extra, p.rot, p.alpha] if p.visible else [])
+	return [phase, bounded, home_room, contact_on, slam_on, slam_pt, effects, target_ui_offset]
+
+func net_apply_extra(a: Array) -> void:
+	phase = int(a[0])
+	bounded = bool(a[1])
+	home_room = int(a[2])
+	contact_on = bool(a[3])
+	slam_on = bool(a[4])
+	slam_pt = a[5]
+	target_ui_offset = a[7]
+	_all_parts()
+	var nodes: Array = parts + [f_scythe, f_die, f_die2]
+	for i in nodes.size():
+		var p: DeathPart = nodes[i]
+		var pose: Array = a[6][i]
+		p.visible = not pose.is_empty()
+		if p.visible:
+			net_apply_part(p, pose[0])
+			p.extra = pose[1]
+			p.rot = float(pose[2])
+			p.alpha = float(pose[3])
+			p.place()

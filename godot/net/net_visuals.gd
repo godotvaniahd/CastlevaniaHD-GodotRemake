@@ -316,12 +316,16 @@ func _node_entry(n: Node2D, mats: Array, drivers: Array) -> Array:
 	var lk := _look(n)
 	return [id, script_ref(n), full, level.global_transform.affine_inverse() * n.global_transform, lk[0], lk[1], _mat_index(n.material, mats), vars]
 
-## Enemy shots that draw in _draw() from script state (the 13 of M5/34): their changed script variables ride with the shot look (NetSession._send_shots), all of
-## them when `full` (new shot / heal). {} = nothing changed or the script does not draw.
+## Script-drawn shots send drawing state. Sprite-based summons can opt in
+## with only the fields needed to reconstruct their changing contact boxes.
 func shot_vars(n: Node2D, id: int, full: bool) -> Dictionary:
-	if not _draws(n.get_script()):
+	var st: Dictionary
+	if n.has_method("net_contact_vars"):
+		st = n.net_contact_vars()
+	elif _draws(n.get_script()):
+		st = _state(n, n, "")
+	else:
 		return {}
-	var st := _state(n, n, "")
 	var last: Dictionary = _shot_sent.get(id, {})
 	var out := {}
 	for k in st:
@@ -349,6 +353,8 @@ func replay_load(n: Node2D, vars: Dictionary) -> void:
 func apply_shot_vars(s: Node2D, vars: Dictionary) -> void:   # client: the host's shot variables, then a redraw (visibility stays the stream's)
 	var shown := s.visible
 	_set_vars(s, vars, [])
+	if s.has_method("net_contact_vars"):
+		s._place()
 	s.visible = shown
 	s.queue_redraw()
 

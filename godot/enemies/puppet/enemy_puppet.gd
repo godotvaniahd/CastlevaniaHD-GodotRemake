@@ -642,3 +642,28 @@ func _sealed(i: int) -> bool:   # +0xf5 of the maiden: a PushBox on top
 	if m.has("node") and is_instance_valid(m.node):
 		return m.node.sealed
 	return m.get("sealed", false)
+
+## The switch doll is a rotated hand-frame box. Reuse the limb renderer
+## so drawing and hit detection use exactly the same hand transform.
+func net_extra() -> Array:
+	var poses: Array = []
+	for i in arms.size():
+		poses.append([limbs[i].pos.duplicate(), hand_ang[i], net_part(arms[i][2]), arms[i][3].visible])
+	return [sub, sw_limb, decision, rotation, parts_hidden, dying, poses, doll_spr.visible, doll_spr.position]
+
+func net_apply_extra(a: Array) -> void:
+	sub = int(a[0])
+	sw_limb = int(a[1])
+	decision = int(a[2])
+	rotation = float(a[3])
+	parts_hidden = bool(a[4])
+	dying = bool(a[5])
+	for i in arms.size():
+		var pose: Array = a[6][i]
+		limbs[i].pos = pose[0]
+		hand_ang[i] = float(pose[1])
+		net_apply_part(arms[i][2], pose[2])
+		arms[i][3].visible = bool(pose[3])
+	doll_spr.visible = bool(a[7])
+	doll_spr.position = a[8]
+	_draw_limbs()

@@ -936,3 +936,13 @@ func _reset() -> void:
 	_set_dir(1.0 if facing >= 0 else -1.0)
 	_anim(14, 1.0)
 	_state(S_NEW)
+
+## These contact-only regions belong to the pre-update animation. The
+## current animation can already have changed by the time the host sends.
+func net_extra() -> Array:
+	return [regions.duplicate(true), origin_shift]
+
+func net_apply_extra(a: Array) -> void:
+	regions = a[0]
+	origin_shift = a[1]
+	_place_sprite()

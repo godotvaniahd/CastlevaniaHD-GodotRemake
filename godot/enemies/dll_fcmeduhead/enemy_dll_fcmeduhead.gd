@@ -144,3 +144,12 @@ func _reset() -> void:   # Reset 0x88811fb0: done off, timer 0, dir from the fac
 	flags = FLAGS_BODY
 	spr.visible = false
 	vel = Vector2.ZERO
+
+## The pool weaves by moving the part origin, not the enemy position.
+func net_extra() -> Array:
+	return [off_y, flags]
+
+func net_apply_extra(a: Array) -> void:
+	flags = int(a[1])
+	_set_off(float(a[0]))
+	fx_off = origin_shift

@@ -312,3 +312,14 @@ func boxes() -> Array:
 
 func contact_flags() -> int:
 	return FLAGS_STONE if stone else FLAGS_PLAIN
+
+## The body box opens halfway through the fade. A reused slot may also
+## change between a plain and a petrifying head without changing its frame.
+func net_extra() -> Array:
+	return [alpha_v, stone]
+
+func net_apply_extra(a: Array) -> void:
+	alpha_v = float(a[0])
+	stone = bool(a[1])
+	_set_alpha(alpha_v)
+	_set_palette(PALETTE_STONE if stone else 0)

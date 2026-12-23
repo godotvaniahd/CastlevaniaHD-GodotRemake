@@ -556,6 +556,19 @@ func _net_apply_skeleton(a: Array) -> void:
 
 # Class state that decides the boxes or the drawing beyond the body frame (a neck chain, parts, a phase): a subclass returns it here and takes
 # it back in net_apply_extra() on the puppet. Empty = the generic body is enough. (COOP.md "What a full enemy port must replicate" 4.)
+## Secondary animated parts have their own clocks. Freeze them at the host
+## frame, including hidden parts whose frame still selects a hit region.
+static func net_part(p: AnimatedSprite2D) -> Array:
+	return [String(p.animation), p.frame, p.visible, p.modulate]
+
+static func net_apply_part(p: AnimatedSprite2D, a: Array) -> void:
+	p.visible = bool(a[2])
+	p.modulate = a[3]
+	if p.sprite_frames.has_animation(a[0]):
+		p.animation = a[0]
+		p.pause()
+		p.frame = int(a[1])
+
 func net_extra() -> Array:
 	return []
 

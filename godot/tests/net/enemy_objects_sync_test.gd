@@ -52,6 +52,13 @@ func _init() -> void:
 	await _stage_01()
 	await _stage_02()
 	await _stage_08()
+	await _boss_regions("00_03", EnemyDllRegion)
+	await _boss_regions("00_04", EnemyAsyu)
+	await _boss_regions("00_05", EnemyBrauner)
+	await _boss_regions("00_07", EnemyDeath)
+	await _boss_regions("00_09", EnemyDllPsBeel)
+	await _boss_regions("00_10", EnemyDllFcDracula)
+	await _boss_regions("00_11", EnemyDllRyukotsu)
 	await _stage_glyph()
 	await _stage_parts()
 	await _stage_dll_puff()
@@ -149,6 +156,21 @@ func _stage_01() -> void:
 	var o0: StageObjects = ld[0].objs
 	var o1: StageObjects = ld[1].objs
 	# the plant: parts exist on the copy, draw clocks run, the open flag arrives, the death plays
+	var master: EnemyPuppet = _first(o0, EnemyPuppet)
+	var guest_master: EnemyPuppet = _first(o1, EnemyPuppet)
+	master.set_physics_process(false)
+	master.position = ld[0].players[1].position + Vector2(130, -75)
+	master.state = EnemyPuppet.S_SWITCH
+	master.sub = 1
+	master.sw_limb = 2
+	master.decision = -1
+	master.arms[2][2].play("a007")
+	master._draw_limbs()
+	th.check("00_01 switch hand has guest weak box", await th.wait_for(func() -> bool:
+		return guest_master.weak_active() and guest_master._weak_rect().has_area(), 180))
+	master.decision = 1
+	th.check("00_01 switch decision closes weak box", await th.wait_for(func() -> bool:
+		return not guest_master.weak_active(), 180))
 	var hp: EnemyManEatingPlant = _first(o0, EnemyManEatingPlant)
 	var cp: EnemyManEatingPlant = _first(o1, EnemyManEatingPlant)
 	th.check("00_01 has a Man-eating Plant on both consoles", hp != null and cp != null)
@@ -267,6 +289,17 @@ func _stage_02() -> void:
 	var ld: Array = b[1]
 	var h_es: Array = ld[0].objs.all_enemies()
 	var c_es: Array = ld[1].objs.all_enemies()
+	var menace: EnemyMenace = _first(ld[0].objs, EnemyMenace)
+	var guest_menace: EnemyMenace = _first(ld[1].objs, EnemyMenace)
+	menace.set_physics_process(false)
+	menace.position = ld[0].players[1].position + Vector2(150, -80)
+	menace.standing = true
+	menace.window = EnemyMenace.J_FOOT_A
+	th.check("00_02 standing foot window", await th.wait_for(func() -> bool:
+		return guest_menace.standing and guest_menace.window == menace.window, 180))
+	menace.weak_broken[1] = true
+	th.check("00_02 face break alone updates guest", await th.wait_for(func() -> bool:
+		return guest_menace.weak_broken[1], 180))
 	var bi := []
 	for i in h_es.size():
 		if h_es[i] is EnemyLastBomb:
@@ -328,6 +361,101 @@ func _stage_08() -> void:
 	th.check("claw movement alone updates the guest", await th.wait_for(func() -> bool:
 		return copy.forms[2].claws[0].extra == last.claws[0].extra and copy.hurt_boxes() == host.hurt_boxes(), 180))
 	await _down(b[0])
+
+## Exercise real chapter indices and the delta cache. Move only the boss
+## registration state after the first packet, keeping its body stationary.
+func _boss_regions(stage: String, kind: Script) -> void:
+	var b: Array = await _boot(stage)
+	var ld: Array = b[1]
+	var h: EnemyBase = _first(ld[0].objs, kind)
+	var c: EnemyBase = _first(ld[1].objs, kind)
+	if h == null or c == null:
+		th.check(stage + " boss on both peers", false)
+		await _down(b[0])
+		return
+	h.set_physics_process(false)
+	h.position = ld[0].players[1].position + Vector2(150, -80)
+	var check: Callable
+	if h is EnemyDllRegion:
+		h.regions_dead = 1
+		h.p_mass[0].visible = false
+		check = func() -> bool: return not c.p_mass[0].visible and c.boxes() == h.boxes()
+	elif h is EnemyAsyu:
+		h._sweep = true
+		check = func() -> bool: return c._sweep and c.contact_boxes() == h.contact_boxes()
+	elif h is EnemyBrauner:
+		h._show_pic()
+		check = func() -> bool: return c.pic.visible and c.pic.texture == h.pic.texture
+	elif h is EnemyDeath:
+		h.contact_on = false
+		h.slam_on = true
+		h.slam_pt = h.position + Vector2.DOWN * 60
+		check = func() -> bool: return not c.contact_on and c.slam_on and c.slam_pt == h.slam_pt
+	elif h is EnemyDllPsBeel:
+		h.L[2].rec_dead = true
+		check = func() -> bool: return c.L[2].rec_dead and c.boxes() == h.boxes()
+	elif h is EnemyDllFcDracula:
+		h.form = 1
+		h._mode("head", 2)
+		h._apply_vis()
+		check = func() -> bool: return not c.boxes().is_empty() and c.boxes() == h.boxes()
+	elif h is EnemyDllRyukotsu:
+		h.play(4, true)
+		h._push_regions()
+		check = func() -> bool: return not c.regions.is_empty() and c.regions == h.regions
+	th.check(stage + " boss registration reaches guest", await th.wait_for(check, 180))
+	if h is EnemyDllPsBeel:
+		await _fly_reuse(h, ld[0].objs, ld[1].objs)
+	if h is EnemyDeath:
+		var head: EnemyMedusaHead = _first(ld[0].objs, EnemyMedusaHead)
+		var copy: EnemyMedusaHead = _first(ld[1].objs, EnemyMedusaHead)
+		head.set_physics_process(false)
+		head.position = h.position
+		head.state = EnemyMedusaHead.S_FLY
+		head.visible = true
+		head.spr.visible = true
+		head.play(1, true)
+		head.alpha_v = 255.0
+		head.stone = true
+		th.check("00_07 stone head has matching guest contact", await th.wait_for(func() -> bool:
+			return copy.stone and not copy.boxes().is_empty() and copy.boxes() == head.boxes(), 180))
+		head.alpha_v = 0.0
+		head.stone = false
+		th.check("same slot clears stone and boxes without moving", await th.wait_for(func() -> bool:
+			return not copy.stone and copy.boxes().is_empty(), 180))
+	await _down(b[0])
+
+## Two generations share the logical pool slot while the old fly fades.
+func _fly_reuse(boss: EnemyDllPsBeel, host: StageObjects, guest: StageObjects) -> void:
+	boss._spawn_fly(0)
+	var first: DllShotPsBeelFly = boss.shot_nodes.back()
+	first.set_physics_process(false)
+	var old_id: int = host.shots.back().id
+	var spawned: bool = await th.wait_for(func() -> bool: return guest.net_shots.has(old_id), 180)
+	th.check("fly spawn reaches guest", spawned)
+	if not spawned:
+		return
+	var old: DllShotPsBeelFly = guest.net_shots[old_id]
+	first.box_on = true
+	first.scale_f = 1.0
+	first.dir = -1.0
+	first._place()
+	th.check("same fly gains contact after growth", await th.wait_for(func() -> bool:
+		return old.hit_rects() == first.hit_rects() and not old.hit_rects().is_empty(), 180))
+	first._pop(false)
+	boss._spawn_fly(0)
+	var second: DllShotPsBeelFly = boss.shot_nodes.back()
+	second.set_physics_process(false)
+	var new_id: int = host.shots.back().id
+	second.box_on = true
+	second.scale_f = 1.0
+	second._place()
+	th.check("reused fly slot has one damaging generation", await th.wait_for(func() -> bool:
+		var fresh: DllShotPsBeelFly = guest.net_shots.get(new_id)
+		return fresh != null and old_id != new_id and old.slot == fresh.slot and old.hit_rects().is_empty() and not fresh.hit_rects().is_empty(), 180))
+	first.queue_free()
+	th.check("old fly retirement preserves its replacement", await th.wait_for(func() -> bool:
+		return not guest.net_shots.has(old_id) and guest.net_shots.has(new_id), 180))
 
 func _down(t: Array) -> void:
 	for n in t:

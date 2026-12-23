@@ -131,6 +131,11 @@ func _place() -> void:
 	spr.scale = Vector2(scale_f, scale_f)
 	spr.position = (o if not spr.flip_h else Vector2(-(o.x + float(spr.sprite_frames.get_frame_texture(spr.animation, spr.frame).get_width())), o.y)) * scale_f
 
+## The sprite starts large and harmless. A fly slot can be reused while
+## the previous shot id is still fading.
+func net_contact_vars() -> Dictionary:
+	return {"harmful": harmful, "box_on": box_on, "dir": dir, "scale_f": scale_f, "state": state}
+
 func box_local() -> Rect2:
 	var b := Rect2(12.0, 13.0, 40.0, 31.0)
 	b.position -= PIVOT

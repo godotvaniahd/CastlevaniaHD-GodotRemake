@@ -675,3 +675,36 @@ func _reset() -> void:
 		pools[l] = pool_max
 	_anim_body()
 	_first = true
+
+## A falling descendant can still have a live hit record. Rebuild boxes
+## from each limb's own flags and offset in the original registration order.
+func net_extra() -> Array:
+	var poses: Array = []
+	for l: Dictionary in L:
+		poses.append([l.off, l.ang, l.rec_dead, l.gone, l.node.visible, l.node.modulate.a])
+	var links := PackedVector3Array()
+	for chain: Dictionary in chains:
+		var n: Sprite2D = chain.node
+		links.append(Vector3(n.position.x, n.position.y, n.rotation))
+	return [phase, room_lock, detached, lost, net_part(head), poses, links]
+
+func net_apply_extra(a: Array) -> void:
+	phase = int(a[0])
+	room_lock = bool(a[1])
+	detached = int(a[2])
+	lost = int(a[3])
+	net_apply_part(head, a[4])
+	for i in chains.size():
+		var link: Vector3 = a[6][i]
+		chains[i].node.position = Vector2(link.x, link.y)
+		chains[i].node.rotation = link.z
+	for i in L.size():
+		var pose: Array = a[5][i]
+		var l: Dictionary = L[i]
+		l.off = pose[0]
+		l.ang = float(pose[1])
+		l.rec_dead = bool(pose[2])
+		l.gone = bool(pose[3])
+		l.node.visible = bool(pose[4])
+		_alpha(i, float(pose[5]))
+		_apply(i)

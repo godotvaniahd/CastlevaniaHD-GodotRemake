@@ -1189,6 +1189,10 @@ func _physics_process(dt: float) -> void:
 			continue
 		var limit := int(zone.z.spawnLimit)
 		for e in zone.members:
+			# Some pooled classes start the timer at kill, even before removal.
+			# Their guest death presentation must never start a second spawn.
+			if e.puppet:
+				continue
 			if not (e.removed or (e.get("zone_wait_from_kill") == true and e.get("killed") == true)):
 				continue
 			if not zone.waits.has(e):
