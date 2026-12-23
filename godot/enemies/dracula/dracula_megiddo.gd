@@ -291,20 +291,34 @@ func _draw_dome(ci: CanvasItem, pass_no: int) -> void:
 	var al := alpha()
 	var cu: float = scroll[0]
 	var cv: float = scroll[2]
-	for k in RINGS:
-		for j in SEGS:
-			var pts := PackedVector2Array([_dome_pt(j, k, sn, origin), _dome_pt(j + 1, k, sn, origin), _dome_pt(j + 1, k + 1, sn, origin), _dome_pt(j, k + 1, sn, origin)])
-			var cols := PackedColorArray()
-			for q in [[j, k], [j + 1, k], [j + 1, k + 1], [j, k + 1]]:
-				if pass_no == 1:   # 0xRRGGBBAA: R = c0, G = c1, B = c2, A = 255 x +0x190
-					cols.append(Color(vert_byte(q[1], q[0], 0) / 255.0, vert_byte(q[1], q[0], 1) / 255.0, vert_byte(q[1], q[0], 2) / 255.0, al))
-				else:              # dchd_notex: black, alpha = ring c3 x (1 + osc3) x +0x190
-					cols.append(Color(0, 0, 0, vert_byte(q[1], q[0], 3) / 255.0 * al))
-			if pass_no == 1:
-				var b := dome_uv(j, k, cu, cv)
-				ci.draw_primitive(pts, cols, PackedVector2Array([b, b + Vector2(0.25, 0.0), b + Vector2(0.25, 0.125), b + Vector2(0.0, 0.125)]), _tex_dome)
-			else:
-				ci.draw_primitive(pts, cols, PackedVector2Array([Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]))
+	# One vertex per grid point and one call per pass: 2048 quads that each worked out four shared points took 10 ms a frame. The texture repeats, so the uv of
+	# dome_uv may run on instead of starting again every 4 segments / 8 rings.
+	var pts := PackedVector2Array()
+	var cols := PackedColorArray()
+	var uvs := PackedVector2Array()
+	for k in RINGS + 1:
+		var rad := ring_rad[k] * sn
+		var rise := ring_h[k] * sn
+		for j in SEGS + 1:
+			pts.append(origin + _proj(seg_cos[j] * rad, rise, seg_sin[j] * rad))
+			if pass_no == 1:   # 0xRRGGBBAA: R = c0, G = c1, B = c2, A = 255 x +0x190
+				cols.append(Color(vert_byte(k, j, 0) / 255.0, vert_byte(k, j, 1) / 255.0, vert_byte(k, j, 2) / 255.0, al))
+				uvs.append(Vector2(float(j) * 0.25 + cu, float(k) * 0.125 + cv))
+			else:              # dchd_notex: black, alpha = ring c3 x (1 + osc3) x +0x190
+				cols.append(Color(0, 0, 0, vert_byte(k, j, 3) / 255.0 * al))
+	RenderingServer.canvas_item_add_triangle_array(ci.get_canvas_item(), _dome_indices(), pts, cols, uvs, PackedInt32Array(), PackedFloat32Array(),
+		_tex_dome.get_rid() if pass_no == 1 else RID())
+
+static var _dome_idx := PackedInt32Array()
+
+static func _dome_indices() -> PackedInt32Array:   # two triangles per quad: (j, k) (j + 1, k) (j + 1, k + 1) and (j, k) (j + 1, k + 1) (j, k + 1)
+	if _dome_idx.is_empty():
+		var w := SEGS + 1
+		for k in RINGS:
+			for j in SEGS:
+				var a := k * w + j
+				_dome_idx.append_array([a, a + 1, a + w + 1, a, a + w + 1, a + w])
+	return _dome_idx
 
 func _draw() -> void:
 	var sn := sin(u)
