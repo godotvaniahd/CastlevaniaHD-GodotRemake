@@ -6,6 +6,7 @@ var th := TestHarness.new(self)
 var port := 24990
 func _init() -> void:
 	await th.setup()
+	_check_packets()
 	port += 1
 	var t := [th.net_node("H"), th.net_node("C")]
 	t[0].char_id = 1
@@ -30,6 +31,8 @@ func _init() -> void:
 		l.build(n.get_parent(), "00_01", specs, n.local_slot)
 		n.attach(l.players, l.objs, l.session, l.chests())
 		ld.append(l)
+	for peer: NetSession in t:
+		peer.net.measure_packets = true
 	var o0: StageObjects = ld[0].objs
 	var o1: StageObjects = ld[1].objs
 	# a host enemy with the shot wiring
@@ -83,9 +86,42 @@ func _init() -> void:
 		return not o1.net_shots.has(sid) and not o1.bones.any(func(n: Variant) -> bool:
 			return is_instance_valid(n) and n.get_instance_id() == copy_id), 120))
 	for n in t:
+		var peaks: Dictionary = n.net.unreliable_peak
+		th.check("all unreliable stage messages fit the payload budget", not peaks.is_empty() and peaks.values().max() <= NetTransport.UNRELIABLE_BUDGET, str(peaks))
+		if n.is_host():
+			th.check("enemy refresh stays unreliable", peaks.has(NetSession.ENEMIES) and not n.net.reliable_fallbacks.has(NetSession.ENEMIES))
 		n.shutdown()
 	th.finish()
 
+
+## Exact boundary, both lists, and a single record too large to split.
+func _check_packets() -> void:
+	var budget := NetTransport.UNRELIABLE_BUDGET
+	var blob := PackedByteArray()
+	var entry := [42, blob, 1]
+	var header := var_to_bytes([NetSession.ENEMIES, [entry], []]).size()
+	blob.resize(budget - header)
+	entry[1] = blob
+	var enemies := [entry, [43, [1, 2]], [44, [3, 4], 0]]
+	var shots := []
+	for i in 80:
+		shots.append([i, 1.0, 2.0, 0.0, true, false, [], {}])
+	var packets := NetSession._enemy_packets(enemies, shots)
+	var got_enemies := []
+	var got_shots := []
+	var peak := 0
+	for packet: Array in packets:
+		var encoded := var_to_bytes(packet)
+		peak = maxi(peak, encoded.size())
+		var decoded: Array = bytes_to_var(encoded)
+		got_enemies.append_array(decoded[1])
+		got_shots.append_array(decoded[2])
+	th.check("exact budget and independent shot batches", peak == budget and packets.size() > 2 and got_enemies == enemies and got_shots == shots)
+	blob.resize(budget + 4)
+	entry[1] = blob
+	packets = NetSession._enemy_packets([[1], entry, [2]], [])
+	th.check("oversize entry isolated from ordinary updates", packets.size() == 3 and packets[1][1] == [entry])
+	th.check("empty update sends nothing", NetSession._enemy_packets([], []).is_empty())
 
 ## A teleport can leave a harmful puppet at its last nearby location until refresh.
 func _check_interest_exit(host: NetSession, client: StageObjects, enemy: EnemyBase,

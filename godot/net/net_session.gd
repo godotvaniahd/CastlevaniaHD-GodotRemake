@@ -768,9 +768,9 @@ func _physics_process(dt: float) -> void:
 		player_bytes_total += var_to_bytes(ps).size()
 		vis_bytes_total += var_to_bytes(vm).size()
 	if is_host():
-		_send_enemies(dt_since_send, _send_shots())   # the shot stream rides in the ENEMIES packet: a second unreliable packet right behind the big fragmented one would drop it
+		_send_enemies(dt_since_send, _send_shots())
 
-# ENEMIES = [[index, snapshot], ...], one message per client. A client gets at 30 Hz only the enemies near its own player (INTEREST px, the
+# ENEMIES carries two lists (indexed enemy snapshots and shots) in one or more batches per peer. A client gets at 30 Hz only the enemies near its own player (INTEREST px, the
 # camera's full-map view included generously) whose snapshot changed since the last send to that client; every enemy, near or far, goes out
 # once per ENEMY_REFRESH seconds (a lost unreliable packet heals, far enemies still creep along, a puppet that missed a change catches up).
 # A sleeping enemy costs nothing, a far one costs 1/60 of a near one.
@@ -838,13 +838,35 @@ func _send_enemies(dt: float, live_shots: Array = []) -> void:
 				near_shots.append(shot)
 		if out.is_empty() and near_shots.is_empty():
 			continue
-		var msg := [ENEMIES, out, near_shots]
 		if measure:
 			enemy_bytes_by_class["(shots)"] = int(enemy_bytes_by_class.get("(shots)", 0)) + var_to_bytes(near_shots).size()
-		var nb := var_to_bytes(msg).size()
-		enemy_bytes_sent = maxi(enemy_bytes_sent, nb)
-		enemy_bytes_total += nb
-		net.send(peer, msg, false)
+		for packet: Array in _enemy_packets(out, near_shots):
+			var nb := net.send(peer, packet, false)
+			enemy_bytes_sent = maxi(enemy_bytes_sent, nb)
+			enemy_bytes_total += nb
+
+## Each packet is an ordinary independently applicable ENEMIES message.
+## Array entries serialize inline, so account for both list headers once
+## and each complete entry once. Only an oversized singleton needs reliable
+## delivery. A dropped batch heals on the existing periodic refresh.
+static func _enemy_packets(enemies: Array, shots: Array) -> Array:
+	var packets: Array = []
+	var msg := [ENEMIES, [], []]
+	var header := var_to_bytes(msg).size()
+	var used := header
+	for group in [1, 2]:
+		var entries: Array = enemies if group == 1 else shots
+		for entry: Array in entries:
+			var size := var_to_bytes(entry).size()
+			if used > header and used + size > NetTransport.UNRELIABLE_BUDGET:
+				packets.append(msg)
+				msg = [ENEMIES, [], []]
+				used = header
+			msg[group].append(entry)
+			used += size
+	if used > header:
+		packets.append(msg)
+	return packets
 
 func _set_interp(n: Node2D, from: Vector2, to: Vector2) -> void:
 	if from.distance_to(to) > SNAP_DIST:
@@ -1782,9 +1804,8 @@ func _lobby_client_msg(m: Array) -> void:
 
 # A VIS message above one packet (a new node's full variable set, a keyframe) goes reliable: unreliable fragments are dropped often enough that a new
 # replica came late (attack_visual_sync_test). Small diffs stay unreliable (the next one replaces a lost one).
-const VIS_MTU := 1200
 func _send_vis(to: int, msg: Array) -> void:
-	net.send(to, msg, var_to_bytes(msg).size() > VIS_MTU)
+	net.send(to, msg, false)   # NetTransport promotes large keyframes after serialization.
 
 func _relay(from: int, m: Array) -> void:   # host: a PLAYER / VIS message on to the other clients (a client only talks to the host)
 	for r in roster:

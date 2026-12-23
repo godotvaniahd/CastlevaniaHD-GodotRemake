@@ -50,6 +50,7 @@ func _init() -> void:
 	var t: Array = r[0]
 	var ld: Array = r[1]
 	th.check("Hard flag reaches StageObjects on every console", ld.all(func(l): return l.objs.hard))
+	t[0].net.measure_packets = true
 	var o0: StageObjects = ld[0].objs
 	var o1: StageObjects = ld[1].objs
 	th.check("same address list on every console", o0.gimmick_addresses() == o1.gimmick_addresses() and o0.gimmick_addresses() == ld[2].objs.gimmick_addresses())
@@ -83,6 +84,8 @@ func _init() -> void:
 	th.check("the host digest resyncs the lever", lv.current == lever_host)
 	th.check("the host digest resyncs the candle", not cd.broken and cd.visible and cd.is_in_group("breakables"))
 	th.check("the host replaced the diverged nodes only (at most those two), the digests are equal again", t[1].gim_resynced > n0 and t[1].gim_resynced <= n0 + 2 and o0.gimmick_digest() == o1.gimmick_digest(), str(t[1].gim_resynced - n0))
+	var peak: int = t[0].net.unreliable_peak.get(NetSession.GIM, 0)
+	th.check("host digest fits the unreliable payload budget", peak > 0 and peak <= NetTransport.UNRELIABLE_BUDGET, str(peak))
 	# ---- Exit: a client leaves, the others carry on
 	var stays: bool = t[2].exit_stage()
 	th.check("client Exit leaves the stage flow", not stays)

@@ -14,6 +14,15 @@ const PING := -1                  # transport-level ping / pong ([tag, ms], neve
 const PONG := -2
 const PING_S := 1.0               # WebRTC has no ENet round-trip statistic: every peer pings its peers each second
 
+## Leave room for ENet, SceneMultiplayer and network headers. Use the same
+## budget for ordered state updates on both transports.
+const UNRELIABLE_BUDGET := 1200
+
+## Largest serialized unreliable payload per tag for opt-in network tests.
+var measure_packets := false
+var unreliable_peak: Dictionary = {}
+var reliable_fallbacks: Dictionary = {}
+
 var mp: SceneMultiplayer
 var rtc := false                  # the peer is a WebRTCMultiplayerPeer (internet play)
 var _ice: Array = []              # ICE servers from hdnet ([{urls, username, credential}])
@@ -221,12 +230,23 @@ func kick(id: int) -> void:
 		(mp.multiplayer_peer as ENetMultiplayerPeer).disconnect_peer(id)
 
 # `to` = peer id (1 = host), 0 = everyone. Unreliable = the 30 Hz state streams (a lost one is replaced by the next); reliable = events.
-func send(to: int, msg: Array, reliable := true) -> void:
+## Return the actual serialized payload size for stream accounting.
+func send(to: int, msg: Array, reliable := true) -> int:
 	if mp.multiplayer_peer == null or mp.multiplayer_peer.get_connection_status() != MultiplayerPeer.CONNECTION_CONNECTED:
-		return
+		return 0
 	if to > 0 and not mp.get_peers().has(to):
-		return   # that peer is gone (left a stage, kicked): not an error
-	mp.send_bytes(var_to_bytes(msg), to, MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED)
+		return 0   # that peer is gone (left a stage, kicked): not an error
+	var payload := var_to_bytes(msg)
+	# An indivisible record (e.g. a visual keyframe) must arrive whole.
+	# Normal enemy refreshes are already batched by NetSession.
+	if not reliable and payload.size() > UNRELIABLE_BUDGET:
+		reliable = true
+		if measure_packets:
+			reliable_fallbacks[msg[0]] = int(reliable_fallbacks.get(msg[0], 0)) + 1
+	if measure_packets and not reliable:
+		unreliable_peak[msg[0]] = maxi(int(unreliable_peak.get(msg[0], 0)), payload.size())
+	mp.send_bytes(payload, to, MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE_ORDERED)
+	return payload.size()
 
 func _on_packet(from: int, bytes: PackedByteArray) -> void:
 	var v = bytes_to_var(bytes)   # objects are not decoded (allow_objects = false)

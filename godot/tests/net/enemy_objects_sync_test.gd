@@ -31,6 +31,7 @@ func _boot(stage: String, client_char := 2) -> Array:   # [sessions, loaders]
 		l.build(n.get_parent(), stage, specs, n.local_slot)
 		n.attach(l.players, l.objs, l.session, l.chests())
 		ld.append(l)
+	t[0].net.measure_packets = true
 	return [t, ld]
 
 func _first(objs: StageObjects, script: Script) -> EnemyBase:
@@ -233,6 +234,9 @@ func _stage_01() -> void:
 	spark.set_process_internal(false)
 	spark.set_physics_process(false)
 	var blood := BloodEffect.emitter(o0, at, 12.0, 250.0, -PI / 2.0, 0.3, 200.0)
+	# Keep both sources alive while ENet delivers their first visual state.
+	blood._physics_process(1.0 / 60.0)
+	blood.set_physics_process(false)
 	_think_off()
 	th.check("a hit spark made in a think is a sprite on the client", await th.wait_for(func(): return _world_sprite_at(t[1], at), 120))
 	await th.wait_seconds(0.3)
@@ -458,6 +462,11 @@ func _fly_reuse(boss: EnemyDllPsBeel, host: StageObjects, guest: StageObjects) -
 		return not guest.net_shots.has(old_id) and guest.net_shots.has(new_id), 180))
 
 func _down(t: Array) -> void:
+	var transport: NetTransport = t[0].net
+	# A reliable glyph event can finish before the first 30 Hz update.
+	await th.wait_for(func() -> bool: return transport.unreliable_peak.has(NetSession.ENEMIES), 180)
+	var peak: int = transport.unreliable_peak.get(NetSession.ENEMIES, 0)
+	th.check("enemy packets fit without reliable fallback", peak > 0 and peak <= NetTransport.UNRELIABLE_BUDGET and not transport.reliable_fallbacks.has(NetSession.ENEMIES), "%s %s" % [peak, transport.reliable_fallbacks])
 	for n in t:
 		n.shutdown()
 		n.get_parent().queue_free()
