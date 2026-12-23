@@ -396,10 +396,10 @@ func set_variant(n: int) -> void:
 		variant = 0
 	_apply_colour()
 
-func _apply_colour() -> void:   # 0x82449c30: sprite +0x54 = host +0x58 when vt+0x3a0(anim), else 0
+func _apply_colour() -> void:   # 0x82449c30: sprite +0x54 = host +0x58 when vt+0x3a0(anim), else 0; a skeleton always takes row 0
 	var m := spr.material as ShaderMaterial
 	if m != null:
-		m.set_shader_parameter("palette_offset", variant if _colour_shown else 0)
+		m.set_shader_parameter("palette_offset", variant if _colour_shown and not SkeletonForm.is_skeleton(self) else 0)
 
 func _set_colour_shown(on: bool) -> void:
 	if on != _colour_shown:

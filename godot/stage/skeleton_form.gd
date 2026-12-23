@@ -69,6 +69,9 @@ static func fold_of(p: Node2D) -> Dictionary:   # the equipment fold the player 
 static func become(p: Node2D, world: Node2D = null, objects: StageObjects = null) -> void:
 	if is_skeleton(p):
 		return
+	# 0x82452f48 has cleared the Cape fade by now. A copy can miss those packets, so put the plain body material back before it is saved.
+	p.invis_fade = 0.0
+	p._look._invis_look()
 	var saved := {"max_hp": p.max_hp, "fold": fold_of(p), "attack": p.attack, "soul": p.soul, "frames": p.spr.sprite_frames, "material": p.spr.material,
 		"remap": p._remap, "colour_off": p._colour_off, "water": holds_water(p)}
 	p.set_meta("skel_saved", saved)

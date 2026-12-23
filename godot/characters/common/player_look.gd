@@ -8,6 +8,10 @@ func _init(o: Player) -> void:
 	own = o
 
 func _invis_step(dt: float) -> void:
+	if own.dead or SkeletonForm.is_skeleton(own):   # 0x82452f48: vt+0x9c (dead) or vt+0xa8 (skeleton) sets +0x6c to 0 at once
+		own.invis_fade = 0.0
+		_invis_look()
+		return
 	own.invis_fade = move_toward(own.invis_fade, 1.0 if int(own.equip_stat.get(0x23, 0)) > 0 else 0.0, Player.INVIS_RATE * dt)
 	_invis_look()
 ## CI-1 (EQUIPMENT_EFFECTS.md "Cape of Invisibility"): while the fade is above 0 the body is drawn with the optcam shader (amount = fade, power 0.5, normal blend); at 0 the plain material returns.
@@ -45,7 +49,7 @@ func _body_trail_step() -> void:
 		own.body_trail.material = own._plain_body_mat if own._plain_body_mat != null else own.spr.material   # CI-1: never the optcam body material (its quad is set per frame for the body only)
 		own.add_child(own.body_trail)
 		own.body_trail.start(0.4, 1.0, 0.1)
-	if own.dead:
+	if own.dead or SkeletonForm.is_skeleton(own):   # gate 0x82464e20: vt+0xa8 (skeleton) ends the trail
 		if own.body_trail.shown:
 			own.body_trail.stop()
 		return

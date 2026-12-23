@@ -416,7 +416,7 @@ func _draw_panel(c: Node2D, i: int, slot: int) -> void:
 	_region(c, _t("membergauge00"), Vector2(X, Y), Rect2(0, 0, 176, 64))
 	_bar(c, X + 59, Y + 40, Y + 48, 112, p.max_hp, g.hp, g.hp_lag, HP_TOP, HP_BOT, HP_LAG)
 	_bar(c, X + 59, Y + 50, Y + 58, 112, p.max_mp, g.mp, g.mp_lag, MP_TOP, MP_BOT, MP_LAG)
-	if p.dead or (p.get("skeleton") == true):   # flag 0x50: ring above the portrait (0x825aacd8)
+	if p.dead or SkeletonForm.is_skeleton(p):   # flag 0x50: ring above the portrait (0x825aacd8)
 		_region(c, _t("membergauge03"), Vector2(X + 13, Y - 20), Rect2(0, 0, 32, 16))
 	if SkeletonForm.holds_water(p) and not p.dead:   # comrade held-item icon (0x825a9f38 -> 0x825aa848 second call): 16x16 at (21, -22), not while dead
 		_draw_held_icon(c, Vector2(X + 21, Y - 22), 16.0)

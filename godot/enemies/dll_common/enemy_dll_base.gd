@@ -101,7 +101,7 @@ func _fill_players() -> void:
 		var pt: Vector2 = p.target_point() if p.has_method("target_point") else p.position
 		var body: Rect2 = p.body_rect() if p.has_method("body_rect") else Rect2(pt, Vector2.ZERO)
 		player_recs.append({"id": p.get_instance_id(), "pos": pt, "room": _room(pt), "dead": bool(p.get("dead")) if "dead" in p else false,
-			"skel": bool(p.get("skeleton")) if "skeleton" in p else false, "body": body})
+			"skel": SkeletonForm.is_skeleton(p), "body": body})
 
 func _rec(id: int) -> Dictionary:   # 0x88a95148: the record with this handle, {} when absent (or id -1)
 	if id == -1:
