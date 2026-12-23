@@ -54,6 +54,11 @@ func _init() -> void:
 	var o1: StageObjects = ld[1].objs
 	th.check("same address list on every console", o0.gimmick_addresses() == o1.gimmick_addresses() and o0.gimmick_addresses() == ld[2].objs.gimmick_addresses())
 	th.check("equal consoles have an equal digest", o0.gimmick_digest() == o1.gimmick_digest())
+	# Only reliable chest events can assign an opener and enqueue local rewards.
+	# A generic repair of the opened flag would bypass both steps.
+	var guest_chests: Array = t[1].chests
+	th.check("chests stay outside generic resync", not guest_chests.is_empty() and guest_chests.all(
+		func(c: GimmickChest) -> bool: return o1.world_id(c).is_empty()))
 	var lever_idx := -1
 	for k in o0.nodes_by_index:
 		if o0.nodes_by_index[k] is LeverSwitch:

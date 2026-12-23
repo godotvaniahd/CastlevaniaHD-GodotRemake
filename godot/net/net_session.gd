@@ -136,6 +136,7 @@ func is_host() -> bool:
 
 # After the level is built (same level on every console, players in roster slot order).
 func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_chests: Array) -> void:
+	own_loot.clear()
 	_enemy_last.clear()
 	_shot_last.clear()
 	_enemy_refresh_t = 0.0
@@ -869,7 +870,7 @@ func _apply_floor(m: Array) -> void:
 func _on_packet(from: int, m: Array) -> void:
 	match int(m[0]):
 		BOSS_COMPLETE, BOSS_FLOOR:
-			if from != 1 or is_host() or objs == null or not objs.use_host_completion:
+			if from != 1 or is_host() or _closed or players.is_empty() or objs == null or not objs.use_host_completion:
 				return
 			if int(m[0]) == BOSS_FLOOR:
 				_apply_floor(m)
@@ -949,10 +950,10 @@ func _on_packet(from: int, m: Array) -> void:
 		HIT_DONE:
 			_hit_feedback(int(m[1]), float(m[2]), int(m[3]))
 		CHEST_REQ:
-			if is_host():
+			if is_host() and not _gone.has(from) and packet_ok(m, 9, [1, 2, 3, 4, 5, 6, 7, 8]) and slot_of(from) == m[2]:
 				_host_open(m)
 		CHEST:
-			if not is_host():
+			if not is_host() and from == 1 and packet_ok(m, 4, [1, 2, 3]):
 				_apply_chest(m)
 		MIMIC_OPEN:
 			if from == 1 and not is_host() and m.size() == 3 and m[1] is int and m[2] is int:
@@ -1180,8 +1181,8 @@ func _host_open(m: Array) -> void:
 		return
 	var p: Player = players[slot]
 	var c: GimmickChest = chests[i]
-	p.position = Vector2(float(m[3]), float(m[4]))   # the opener's console owns its position: check the area where it stood
-	if c.opened or c.state != GimmickChest.S_CLOSED or not c.reaches(p):
+	var at_press: Vector2 = Vector2(float(m[3]), float(m[4]))
+	if c.opened or c.state != GimmickChest.S_CLOSED or not c.reaches(p, at_press - p.position):
 		return   # GimmickChest.try_open's checks; first opener wins (0x823a9c20)
 	if c.open_mimic(p):
 		return
@@ -1701,6 +1702,7 @@ func return_to_lobby() -> void:
 	objs = null
 	session = null
 	chests = []
+	own_loot.clear()
 	_interp.clear()
 	started = false
 	state = State.FINALIZED

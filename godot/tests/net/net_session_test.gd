@@ -160,6 +160,7 @@ func _init() -> void:
 	th.check("client open is forwarded, not rolled locally", not cg.try_open(cp) and not cg.opened)
 	var t7: float = await _wait(func(): return hl.gold_chest.opened and cg.opened, 2.0)
 	th.check("chest opened on both", t7 >= 0.0)
+	_check_duplicate_open(hn, cn, hl.gold_chest, cg)
 	await _wait(func(): return hl.gold_chest.state >= GimmickChest.S_OPEN_END and cg.state >= GimmickChest.S_OPEN_END, 4.0)   # the item is delivered when the open anim has ended
 	th.check("chest result is the same on both", hl.gold_chest.item == 5 and cg.item == 5, "%d / %d" % [hl.gold_chest.item, cg.item])
 	th.check("host records the client as the opener", hl.gold_chest.opener == hl.players[1])
@@ -219,3 +220,19 @@ func _init() -> void:
 	var t9: float = await _wait(func(): return cl.session.net_lost, 3.0)
 	th.check("client: host lost -> no result, no splash", t9 >= 0.0 and cl.session.result == 0 and cl.session.splash == null, str(cl.session.result))
 	th.finish()
+
+
+## Replay the opener's press after a newer movement snapshot and before either
+## opening animation finishes. Neither copy should move or queue another reward.
+func _check_duplicate_open(host: NetSession, client: NetSession, chest: GimmickChest, copy: GimmickChest) -> void:
+	var index: int = host.chests.find(chest)
+	var peer: int = host.roster[1][NetSession.R_PEER]
+	var player: Player = host.players[1]
+	var at_press: Vector2 = chest.position + Vector2.UP
+	var latest: Vector2 = at_press + Vector2(80, 0)
+	player.position = latest
+	var count: int = copy._pending.size()
+	host._on_packet(peer, [NetSession.CHEST_REQ, index, 1, at_press.x, at_press.y, 0, 0, 0, 2])
+	client._on_packet(1, [NetSession.CHEST, index, 1, chest.item])
+	th.check("duplicate request preserves newer player position", player.position == latest)
+	th.check("duplicate response queues no second reward", count == 1 and copy._pending.size() == count)
