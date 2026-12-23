@@ -28,6 +28,7 @@ class Spark:
 	var life := 0.0
 	var size := SIZE_START
 
+const NET_SKIP := ["spirit"]   # online replica (NetVisuals): not read by _draw
 var spirit: Node2D = null   # AlucardSpirit; emits while it lives
 var sparks: Array[Spark] = []
 var tex: Texture2D = null

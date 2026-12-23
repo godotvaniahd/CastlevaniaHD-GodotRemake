@@ -16,6 +16,7 @@ const SE_CAST := 0x1c9              # SE_WAZA_TCROSS1
 const SE_CRACKLE := 0x1ca           # SE_WAZA_TCROSS2
 const FLASH_TICK := 0.04            # 0x8254fc00/0x8254fec8 central reseed (0.02 / 0.04); the visible flash flicker
 
+const NET_SKIP := ["bolts"]   # online replica (NetVisuals): not read by _draw
 var bolts: Array = []
 var spawned := false
 var crackle_t := 0.0

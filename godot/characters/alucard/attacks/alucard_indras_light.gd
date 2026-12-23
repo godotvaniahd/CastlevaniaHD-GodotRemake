@@ -55,7 +55,7 @@ func _update(dt: float) -> void:
 		start = position + Vector2(randf_range(-3.0, 3.0), randf_range(-3.0, 3.0))
 		end = tip + Vector2(randf_range(-3.0, 3.0), randf_range(-3.0, 3.0))
 		if get_parent() != null:
-			get_parent().add_child(make_arc(start, end))
+			get_parent().add_child(AttackFx.tag(make_arc(start, end)))
 	sweep_t += dt
 	if sweep_t > SWEEP:
 		sweep_t = 0.0

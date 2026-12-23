@@ -218,6 +218,8 @@ func _add_shot(s: Node2D, key := 2, rt := 0.0) -> void:
 	if stage != null and stage.hit != null:
 		wire_stage(s, stage.hit)
 	AttackReplay.record_shot(player, s, key, rt)   # Survival online: the other consoles replay this shot and judge it on the victim's console (before _ready: the state `setup` made)
+	if (s.get_script() as Script).resource_path.begins_with(NetVisuals.ENEMY_NODES):   # a soul that casts an enemy's shot: this player's, for the visual stream
+		AttackFx.tag(s)
 	world.add_child(s)
 	shots.append(s)
 

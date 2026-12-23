@@ -61,7 +61,7 @@ func hit_rects() -> Array:
 
 func _ready() -> void:
 	z_index = DrawOrder.FRONT
-	trail = LineTrail.new()
+	trail = AttackFx.tag(LineTrail.new()) as LineTrail
 	trail.setup(TRAIL_KEEP, TRAIL_FULL, Color8(0xff, 0xff, 0x30, 0xff), Color8(0xff, 0xff, 0xff, 0), DrawOrder.FRONT)
 	trail.owner_ref = weakref(self)
 	if get_parent() != null:

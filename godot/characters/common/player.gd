@@ -1289,6 +1289,17 @@ func _dll_ground_state() -> int:   # the DLL state of the dust users (else -1)
 		return land
 	return -1
 
+## A copy has no states of its own: its dust follows the state its owner sends (NetSession._apply_player).
+func copy_dust(state: int) -> void:
+	if state == _dust_state:
+		return
+	if DUST_KIND.has(state):
+		_dust_start(state)
+		return
+	_dust_state = -1
+	if _dust != null and is_instance_valid(_dust):
+		_dust.stop()
+
 func _dust_watch() -> void:
 	if _dust != null and is_instance_valid(_dust) and not _dust.stopped and _dll_ground_state() != _dust_state:
 		_dust.stop()

@@ -30,6 +30,7 @@ var dir := 1
 var state := 0
 var dead := false
 var done: Dictionary = {}
+const NET_SKIP := ["atk", "owner_node"]   # online replica (NetVisuals): not read by _draw
 var atk: Node = null                     # the owner's CharacterAttack (swing end, stage, targets)
 var owner_node: Node2D = null
 var offset := Vector2.ZERO               # +0x178: position - owner body point

@@ -19,6 +19,19 @@ var clock := 0.0                # +0x0c
 var start := -1.0               # +0x4c
 var segs: Array = []            # [a, b, t]
 
+const NET_SKIP := ["segs", "clock", "start"]   # NetVisuals sends net_segs for these: a, b, age of every segment
+var net_segs: PackedFloat32Array:
+	get:
+		var out := PackedFloat32Array()
+		for s in segs:
+			out.append_array([s[0].x, s[0].y, s[1].x, s[1].y, clock - start - float(s[2])])
+		return out
+	set(v):
+		start = 0.0
+		segs.clear()
+		for i in v.size() / 5:
+			segs.append([Vector2(v[i * 5], v[i * 5 + 1]), Vector2(v[i * 5 + 2], v[i * 5 + 3]), clock - v[i * 5 + 4]])
+
 static func rgba(w: int) -> Color:   # RGBA bytes, 0x8223507x / 255
 	return Color8((w >> 24) & 0xff, (w >> 16) & 0xff, (w >> 8) & 0xff, w & 0xff)
 

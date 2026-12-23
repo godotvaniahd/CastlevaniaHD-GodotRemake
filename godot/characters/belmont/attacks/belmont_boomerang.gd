@@ -93,7 +93,7 @@ var ribbon: EdgeRibbon = null
 ## BO-T1: the blade-swept ribbon (class 0x82234d08): made on the first update, fed with position +- (cos t, sin t) x 10 x k (t = sprite angle, k = 1.5 at level 9).
 func _feed_ribbon() -> void:
 	if ribbon == null:
-		ribbon = EdgeRibbon.make(get_parent(), 0.9, [0x4488cc88, 0x2266aa00, 0x4488cc88, 0x2266aa00], 0.1, 0.3)
+		ribbon = AttackFx.tag(EdgeRibbon.make(get_parent(), 0.9, [0x4488cc88, 0x2266aa00, 0x4488cc88, 0x2266aa00], 0.1, 0.3)) as EdgeRibbon
 	elif not is_instance_valid(ribbon) or ribbon.is_queued_for_deletion():
 		return
 	var e := Vector2(cos(rotation), sin(rotation)) * 10.0 * (1.5 if b == 8 else 1.0)

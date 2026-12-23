@@ -18,6 +18,8 @@ const CENTRE_COLOR := Color(0x88 / 255.0, 0x88 / 255.0, 0.0, 1.0)   # 0x888800FF
 const RIM_COLOR := Color(0x88 / 255.0, 0x88 / 255.0, 0.0, 0.0)      # 0x88880000
 const BOX := Rect2(-7.0, -7.0, 14.0, 14.0)
 
+const NET_SKIP := ["sf", "mat", "part", "disc"]   # online replica (NetVisuals): not read by the disc's _draw
+
 var part: AnimatedSprite2D
 var centre := Vector2.ZERO
 var a0 := 0.0
@@ -32,6 +34,8 @@ func start_offset() -> Vector2:
 	return START
 
 func _ready() -> void:
+	if has_meta(NetVisuals.REPLICA):   # the disc comes with the owner's state, the sprite as a mirror sprite
+		return
 	a0 = -PI if index == 0 else 0.0
 	centre = position
 	disc = _Disc.new()

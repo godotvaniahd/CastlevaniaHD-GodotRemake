@@ -13,6 +13,7 @@
 # with angle +0x28 and flip +0x6c, e.g. the Final Guard's mace / halberd): `set_frame_source` + `record_frame`.
 class_name AfterimageTrail extends Node2D
 
+const NET_SKIP := ["sf"]   # online replica (NetVisuals): not read by _draw
 var sf: SpriteFrames
 var anim := ""
 var life := 0.3

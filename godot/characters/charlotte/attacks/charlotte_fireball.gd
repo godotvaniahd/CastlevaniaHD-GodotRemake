@@ -91,7 +91,7 @@ func _physics_process(dt: float) -> void:
 		trail_t += dt
 		if trail_t > TRAIL_EVERY and get_parent() != null:
 			trail_t = 0.0
-			FxBlob.fire_trail(get_parent(), position - Vector2(TRAIL_BEHIND * dir, 0.0))   # 0x824d9eb0: 2 flame blobs (combat/fx_blob.gd)
+			AttackFx.fire_trail(get_parent(), position - Vector2(TRAIL_BEHIND * dir, 0.0))   # 0x824d9eb0: 2 flame blobs (combat/fx_blob.gd)
 		if age >= LIFETIME:
 			_stop()
 	else:

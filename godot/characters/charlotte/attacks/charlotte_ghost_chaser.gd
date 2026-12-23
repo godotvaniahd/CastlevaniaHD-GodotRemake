@@ -34,6 +34,7 @@ var start := Vector2.ZERO
 var keys: Array = []
 var vel := Vector2.ZERO
 var alpha := 1.0
+const NET_SKIP := ["target", "part"]   # online replica (NetVisuals): it draws from the part its own _ready makes
 var target: Node2D = null
 var frozen := false
 var targets := Callable()

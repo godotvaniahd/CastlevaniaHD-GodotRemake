@@ -45,11 +45,13 @@ static func spawn(parent: Node, at: Vector2, drift: Vector2, damping: Vector2, c
 # 0x824d9eb0(shot - (20 x dir, 0)) every 0.1 s; that starts a burst emitter 0x82228780 at (x, y + 2) (0x821f8940), radius 10 (0x82103b00), 0.1 s
 # (0x821037d8), 2 objects, factory 0x824d9db8 = flame blob: drift (rand(-0.2, 0.2), rand(-1, -0.5)) px per tick, damping rand(0.85, 0.95) per axis,
 # colour 0xFFCC7F99 (0x828ffc84), fade after 1.2 s (0x821c0710). `at` = the point 20 px behind the shot.
-static func fire_trail(parent: Node, at: Vector2) -> FxBurst:
+static func fire_trail(parent: Node, at: Vector2, attack := false) -> FxBurst:   # attack: a player's (AttackFx.fire_trail)
 	if parent == null:
 		return null
 	return FxBurst.start(parent, at + Vector2(0.0, 2.0), 10.0, 0.1, 2, func(p: Vector2) -> void:
-		FxBlob.spawn(parent, p, Vector2(randf_range(-0.2, 0.2), randf_range(-1.0, -0.5)), Vector2(randf_range(0.85, 0.95), randf_range(0.85, 0.95)), COLOR, 1.2))
+		var b := FxBlob.spawn(parent, p, Vector2(randf_range(-0.2, 0.2), randf_range(-1.0, -0.5)), Vector2(randf_range(0.85, 0.95), randf_range(0.85, 0.95)), COLOR, 1.2)
+		if attack:
+			AttackFx.tag(b))
 
 func _physics_process(dt: float) -> void:
 	var k := dt * 60.0

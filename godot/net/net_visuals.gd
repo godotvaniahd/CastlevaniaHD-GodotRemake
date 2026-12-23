@@ -18,8 +18,9 @@ class_name NetVisuals extends RefCounted
 const SCRIPTS := "res://characters/"
 const COMBAT := "res://combat/"
 const SKIP := ["res://characters/common/player_status_look.gd", "res://combat/stone_dust.gd",   # the copies run these themselves (NetSession._copy_looks)
-	"res://combat/player_dust.gd", "res://characters/shanoa/attacks/shanoa_luminatio.gd"]   # gaps: need the owner's loaded frames / setup in _ready
+	"res://combat/player_dust.gd"]   # Belmont arts' own dust is a gap
 const ENEMY_NODES := "res://enemies/"   # world source: nodes of enemy scripts (M5/34 "enemy objects")
+const TILE_HIT := "res://stage/shot_tile_hit.gd"   # its inner classes are effects of a player's shot
 const WORLD := 255                # VIS slot of the host's world source (no player has it)
 const INNER := "net_inner"       # meta on an inner-class node an enemy adds to the level: the res:// path of the script that holds the class (NetVisuals.tag_inner)
 const REPLICA := "net_replica"    # meta on the holders and replicas: never collected again (two consoles in one test process)
@@ -47,6 +48,7 @@ var _sent_n := {}                 # owner: node id -> messages since its keyfram
 var _sent_ids := {false: {}, true: {}}   # owner: world source? -> {node id: true} it listed last time
 var _mats := {}                   # material definition (var_to_str) -> Material
 var _tex := {}                    # [path, region] (var_to_str) -> Texture2D
+var _outer := {}                  # inner class script -> path of the script that holds it (_outer_path)
 var _repl_ok := {}                # script -> bool (draws with _draw and can be built without arguments)
 var _bad := false                 # _enc met a value that cannot cross
 var _incomplete := false          # _enc dropped an object reference: the replica is kept hidden (a _draw that reads it would fail)
@@ -74,18 +76,35 @@ func _on_node_added(n: Node) -> void:
 	if world_source and _world_made(n, s):
 		_add_world_root(n)
 		return
-	var combat := s.resource_path.begins_with(COMBAT)
-	if not combat and not s.resource_path.begins_with(SCRIPTS):
+	var attack := s.resource_path.begins_with(SCRIPTS)
+	if s.resource_path == "" and not n.has_meta(INNER) and int(level.get_tree().get_meta(EnemyBase.THINK, 0)) == 0:
+		var outer := _outer_path(s)
+		if outer != "":
+			n.set_meta(INNER, outer)
+			attack = true
+	if not attack and not s.resource_path.begins_with(COMBAT) and not s.resource_path.begins_with(ENEMY_NODES):
 		return
 	var a := n.get_parent()   # nodes inside a Player are collected through the player walk; replicas never
 	while a != null and a != level:
 		if a is Player or a.has_meta(REPLICA):
 			return
 		a = a.get_parent()
-	if combat:
-		_cands.append(n)   # AttackFx tags it right after the add
-	else:
+	if attack:
 		_roots.append(n)
+	else:
+		_cands.append(n)   # a shared class: AttackFx tags it (at the latest right after the add) when an attack made it
+
+## The characters/ script (or TILE_HIT) that holds the inner class `s`, "" when it is none of theirs. An instance exists, so its outer script is loaded.
+func _outer_path(s: Script) -> String:
+	if not _outer.has(s):
+		var found := ""
+		for c: Dictionary in ProjectSettings.get_global_class_list():
+			var path := String(c.path)
+			if (path.begins_with(SCRIPTS) or path == TILE_HIT) and ResourceLoader.has_cached(path) and _inner_name(load(path) as Script, s) != "":
+				found = path
+				break
+		_outer[s] = found
+	return _outer[s]
 
 ## Host: does this new node belong to the world source? An enemy-script node or one of the effects (hit sparks, blood, FxSprite / FxBlob) added in an enemy's
 ## think (not the puppets' death scatter, nor a hit's feedback, which run outside it), or an inner-class node an enemy tagged (tag_inner).
@@ -378,8 +397,11 @@ func _forget_sent(nodes: Array, world: bool) -> void:
 func _state(n: Node, root: Node, prefix: String) -> Dictionary:   # script variables the copy can take (keys prefixed for a driven descendant)
 	var out := {}
 	_ctx = root
-	var consts: Dictionary = n.get_script().get_script_constant_map()
-	var skip: Array = consts["NET_SKIP"] if consts.has("NET_SKIP") else []   # variables the copy's _draw does not read (object references)
+	var skip := []   # variables the copy's _draw does not read (object references)
+	var c: Script = n.get_script()
+	while c != null:
+		skip.append_array(c.get_script_constant_map().get("NET_SKIP", []))
+		c = c.get_base_script()
 	for p in n.get_property_list():
 		if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE and not skip.has(p.name):
 			_bad = false
@@ -403,7 +425,7 @@ func _enc(v: Variant) -> Variant:
 				return ["@p", players.find(v)]
 			if _ctx != null and v is Node and (v == _ctx or _ctx.is_ancestor_of(v)):
 				return ["@n", str(_ctx.get_path_to(v))]
-			if v != null:
+			if v != null and not (v is RandomNumberGenerator or v is StageHit or v is StageObjects or v is CharacterAttack or v is Material):   # no _draw reads these
 				_incomplete = true   # an object the copy cannot have: what _draw reads of it is missing
 		TYPE_ARRAY:
 			return _enc_array(v)
@@ -621,12 +643,15 @@ func _set_vars(n: Node, vars: Dictionary, mats: Array) -> void:
 	_dec_root = n
 	_dec_bad = false
 	for key in vars:
-		var v: Variant = _dec(vars[key])
+		var raw: Variant = vars[key]
+		if raw is Array and raw.size() == 2 and raw[0] is String and raw[0] == "@n" and _part(n, String(raw[1])) == null:
+			continue   # a part the replica's own _ready builds (or will build): it keeps its own
+		var v: Variant = _dec(raw)
 		var target: Node = n
 		var name: String = key
 		if "|" in key:
 			var parts: PackedStringArray = (key as String).split("|", true, 1)
-			target = n.get_node_or_null(parts[0]) if parts[0] != "" else n
+			target = _part(n, parts[0])
 			name = parts[1]
 		if target == null:
 			continue
@@ -634,9 +659,7 @@ func _set_vars(n: Node, vars: Dictionary, mats: Array) -> void:
 			n.set_meta("inc", bool(v))
 		elif name == "@driven":
 			_ensure_drivers(n, v)
-			var rels: Array = v.map(func(d: Array) -> String: return d[0])
-			n.set_meta("driven", rels)
-			_hide_undriven(n, rels)
+			_hide_undriven(n, v.map(func(d: Array) -> Node: return _part(n, String(d[0]))))
 		elif name.begins_with("@"):
 			_set_pose(target, name, v, mats)
 		else:
@@ -663,8 +686,7 @@ func _set_pose(t: Node, what: String, v: Variant, mats: Array) -> void:   # a dr
 # What the replica's own _ready built draws through the sprite items (or its own entry), not here: only the driven nodes and their parents stay shown.
 func _hide_undriven(n: Node, driven: Array) -> void:
 	for c in n.get_children():
-		var rel := str(_dec_root.get_path_to(c))
-		var keep := driven.has(rel) or driven.any(func(d: Variant) -> bool: return String(d).begins_with(rel + "/"))
+		var keep := driven.any(func(d: Node) -> bool: return d != null and (d == c or c.is_ancestor_of(d)))
 		if c is CanvasItem and not keep:
 			c.visible = false
 		if keep:
@@ -678,7 +700,7 @@ func _dec(v: Variant) -> Variant:   # back from the net form: ["@t", path, regio
 			var i := int(v[1])
 			return players[i] if i >= 0 and i < players.size() else null
 		if v.size() == 2 and v[0] is String and v[0] == "@n":
-			var found: Node = _dec_root.get_node_or_null(String(v[1])) if _dec_root != null else null
+			var found: Node = _part(_dec_root, String(v[1])) if _dec_root != null else null
 			_dec_bad = _dec_bad or found == null
 			return found
 		return v.map(func(e: Variant) -> Variant: return _dec(e))
@@ -763,13 +785,23 @@ static func _inner_script(root: Script, nm: String) -> Script:
 		c = c.get_base_script()
 	return null
 
+## The node of replica `n` that stands for the owner's node at `path`. Parts made here are listed by the owner's path: a generated name ("@Node2D@12") cannot be given
+## to another node.
+func _part(n: Node, path: String) -> Node:
+	if path == "" or path == ".":
+		return n
+	var made: Variant = (n.get_meta("parts", {}) as Dictionary).get(path)
+	return made if is_instance_valid(made) else n.get_node_or_null(path)
+
 func _ensure_drivers(n: Node, driven: Array) -> void:   # build the inner-class children the copy lacks
 	for d in driven:
-		if n.get_node_or_null(String(d[0])) != null:
+		if _part(n, String(d[0])) != null:
 			continue
 		var s := _inner_script(n.get_script(), String(d[2]))
-		var parent := n.get_node_or_null(String(d[1]))
+		var parent := _part(n, String(d[1]))
 		if s != null and parent != null and _draws(s):
 			var c: Node = s.new()
-			c.name = String(d[0]).get_file()
 			parent.add_child(c)
+			var parts: Dictionary = n.get_meta("parts", {})
+			parts[String(d[0])] = c
+			n.set_meta("parts", parts)

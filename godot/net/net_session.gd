@@ -1129,6 +1129,7 @@ func _apply_player(m: Array) -> void:
 		p.exe_state = mo & 0xff
 		p.exe_prev_state = (mo >> 8) & 0xff
 		p.walk_dir = ((mo >> 16) & 3) - 1
+		p.copy_dust(p.exe_state)
 		p.crouching = (st & STATUS_LOW) != 0
 		if int(p.equip_stat.get(0x23, 0)) > 0 != ((st & STATUS_CAPE) != 0):
 			p.equip_stat = p.equip_stat.duplicate()

@@ -33,6 +33,7 @@ var harmful := false
 var age := 0.0
 var healer: Callable = Callable()   # (amount) -> void, set by CharlotteShot.make
 var heal_point: Callable = Callable()   # () -> Vector2 of the healed body (the caster); invalid = always inside
+const NET_SKIP := ["heal_target"]   # online replica (NetVisuals): not read by _draw
 var heal_target: Node = null   # the healed caster (number follows it)
 var player_owner := true
 var partners: Callable = Callable()   # HE-P1: () -> Array of the co-op partner Players (not the caster)

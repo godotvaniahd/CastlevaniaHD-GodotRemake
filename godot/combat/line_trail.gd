@@ -12,6 +12,18 @@ var owner_ref: WeakRef = null
 var clock := 0.0
 var pts: Array = []   # {pos, t}
 
+const NET_SKIP := ["pts", "clock", "owner_ref"]   # NetVisuals sends net_points for these: x, y, age of every point
+var net_points: PackedFloat32Array:
+	get:
+		var out := PackedFloat32Array()
+		for p in pts:
+			out.append_array([p.pos.x, p.pos.y, clock - p.t])
+		return out
+	set(v):
+		pts.clear()
+		for i in v.size() / 3:
+			pts.append({"pos": Vector2(v[i * 3], v[i * 3 + 1]), "t": clock - v[i * 3 + 2]})
+
 func setup(p_keep: float, p_full: float, c_new: Color, c_old: Color, z: int) -> void:
 	keep = p_keep
 	full = p_full

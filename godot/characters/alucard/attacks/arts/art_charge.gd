@@ -107,7 +107,7 @@ func _make_arcs() -> void:
 			arc.seg = 16.0
 			arc.life = 0.5
 			arc.z_index = DrawOrder.EFFECT
-			get_parent().add_child(arc)
+			get_parent().add_child(AttackFx.tag(arc))
 
 ## Indra's own box: 48 x 16 in front of the charge point for 0.5 s.
 func hit_rects() -> Array:

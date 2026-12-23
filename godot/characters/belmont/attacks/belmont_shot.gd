@@ -239,7 +239,7 @@ var trail: LineTrail = null
 var trail_on := true
 
 func add_trail(keep: float, full: float, c_new: Color, c_old: Color, z: int) -> void:
-	trail = LineTrail.new()
+	trail = AttackFx.tag(LineTrail.new()) as LineTrail
 	trail.setup(keep, full, c_new, c_old, z)
 	trail.owner_ref = weakref(self)
 	trail.feed(position)

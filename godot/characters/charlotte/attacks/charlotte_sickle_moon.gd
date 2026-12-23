@@ -116,7 +116,7 @@ func _contact_spark() -> void:
 	if host == null:
 		return
 	FxBurst.start(host, position + Vector2(SPARK_OFFSET, 0.0), SPARK_RADIUS, SPARK_RADIUS, SPARK_COUNT, func(p: Vector2) -> void:
-		FxBlob.spawn(host, p, Vector2(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0)), Vector2(SPARK_DAMP, SPARK_DAMP), Color.WHITE, SPARK_FADE_AFTER, SPARK_ALPHA, false))
+		AttackFx.blob(host, p, Vector2(randf_range(-2.0, 2.0), randf_range(-2.0, 2.0)), Vector2(SPARK_DAMP, SPARK_DAMP), Color.WHITE, SPARK_FADE_AFTER, SPARK_ALPHA, false))
 
 func _draw_state() -> void:
 	if spr == null:

@@ -30,5 +30,8 @@ static func spark(parent: Node, type: int, at: Vector2) -> FxSprite:   # the 0x8
 static func fx_sprite_from(parent: Node, frames: SpriteFrames, mat: Material, anim: int, at: Vector2, loop := false, start_s := 0.0) -> FxSprite:
 	return tag(FxSprite.spawn_from(parent, frames, mat, anim, at, loop, start_s)) as FxSprite
 
-static func blob(parent: Node, at: Vector2, drift: Vector2, damping: Vector2, col: Color, fade_start: float, start_alpha := FxBlob.ALPHA) -> FxBlob:
-	return tag(FxBlob.spawn(parent, at, drift, damping, col, fade_start, start_alpha)) as FxBlob
+static func blob(parent: Node, at: Vector2, drift: Vector2, damping: Vector2, col: Color, fade_start: float, start_alpha := FxBlob.ALPHA, rises := true) -> FxBlob:
+	return tag(FxBlob.spawn(parent, at, drift, damping, col, fade_start, start_alpha, rises)) as FxBlob
+
+static func fire_trail(parent: Node, at: Vector2) -> FxBurst:   # FxBlob.fire_trail with tagged blobs
+	return FxBlob.fire_trail(parent, at, true)

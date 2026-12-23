@@ -199,7 +199,7 @@ func _ghost() -> void:
 	if _ghost_mat == null:
 		_ghost_mat = OpdLoader.make_material(WeaponArtPart.AR + "arsw08", OpdLoader.BLEND_ADD)
 	var g := BraunerGhost.make(part.sprite.texture, part.pivot.position + part.sprite.position, part.sprite.flip_h, _ghost_mat, position, z_index - 1)
-	_world().add_child(g)
+	_world().add_child(AttackFx.tag(g))
 
 ## Streak class 0x82250340: a head thrown up from the blade point that lands on the spot exactly at 0.5 s (a = (spot - blade - 0.5 v0) x 8), drawing a 1 px line trail
 ## (0x82235320: new 0xff0000ff, old 0xff000000, keep 0.5 s, colour lerped by age over 0.5 s), layer 3.
@@ -230,7 +230,7 @@ class DaybreakStreak extends Node2D:
 	var trail: LineTrail = null
 
 	func _ready() -> void:
-		trail = LineTrail.new()
+		trail = AttackFx.tag(LineTrail.new()) as LineTrail
 		trail.setup(0.5, 0.0, Color(1, 0, 0, 1), Color(1, 0, 0, 0), DrawOrder.EFFECT_ORTHO)
 		trail.owner_ref = weakref(self)
 		get_parent().add_child.call_deferred(trail)

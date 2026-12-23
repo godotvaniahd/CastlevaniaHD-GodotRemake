@@ -14,6 +14,7 @@ static var _frames: Array = []
 static var _tex: Dictionary = {}
 static var _mat: ShaderMaterial = null
 
+const NET_SKIP := ["skill"]   # online replica (NetVisuals): not read by _draw
 var skill: CharlotteBound
 var player: Player
 var phase := 1
@@ -142,6 +143,7 @@ class Letter extends Node2D:
 	const RING := 50.0
 	const PULL := 300.0
 	var player: Player
+	const NET_SKIP := ["skill"]
 	var skill: CharlotteBound
 	var origin := Vector2.ZERO
 	var side := 1.0

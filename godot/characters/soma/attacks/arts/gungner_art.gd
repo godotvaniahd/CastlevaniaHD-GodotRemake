@@ -18,6 +18,12 @@ var length := 0.0
 var _len_prev := INF
 var _se1 := false
 var _se2 := false
+const NET_SKIP := ["part", "spark"]   # online replica (NetVisuals): it needs only the step of its own part
+var net_step: int:
+	get:
+		return part.step
+	set(v):
+		part.step = v
 var part := WeaponArtPart.new()
 var spark := WeaponArtPart.new()
 var beam_on := false

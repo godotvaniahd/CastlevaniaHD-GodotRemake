@@ -188,7 +188,7 @@ func trail_on(host: Node2D, life: float, scale0: float, interval: float, colour 
 		trail.colour = colour
 		if sprite != null:
 			trail.material = sprite.material
-		host.add_child(trail)
+		host.add_child(AttackFx.tag(trail))
 	trail.start(life, scale0, interval)
 
 ## One sample per update at the part's world point and angle.
