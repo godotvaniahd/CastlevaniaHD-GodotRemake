@@ -141,6 +141,67 @@ func _on_form_done() -> void:
 	removed = true
 	boss_music_stop.emit()
 
+## Only the controller has a stage index. Each update stands alone so a guest
+## can miss a handover or enter interest during a zero-HP morph.
+func net_extra() -> Array:
+	if forms.is_empty():
+		return []
+	var f: EnemyBase = _current()
+	var pose: Array = []
+	if f is DraculaForm1:
+		pose = [f.alpha, f.morph_on, f.m_new.visible, f.morph_k, f.glow_alpha]
+	elif f is DraculaForm2:
+		pose = [f.morph_on, f.part0.visible, f.part1.visible, f.part1.frame, f.m_new.visible, f.morph_k, f.glow_base]
+	elif f is DraculaForm3:
+		pose = f.net_pose()
+	return [phase, started, finished, tui_base, target_ui_offset, f.position, f.facing,
+		f.hp, f.state, f.active, f.visible, f.modulate, f.spr.visible, String(f.spr.animation), f.spr.frame, pose]
+
+func net_apply_extra(a: Array) -> void:
+	if a.size() != 16 or int(a[0]) < 0 or int(a[0]) >= forms.size():
+		return
+	phase = int(a[0])
+	started = bool(a[1])
+	finished = bool(a[2])
+	tui_base = a[3]
+	target_ui_offset = a[4]
+	var f: EnemyBase = _current()
+	for sibling: EnemyBase in forms:
+		sibling.puppet = true
+		sibling.active = false
+		sibling.visible = false
+	f.position = a[5]
+	f.facing = int(a[6])
+	f.hp = float(a[7])
+	f.state = int(a[8])
+	f.active = bool(a[9]) and not finished
+	f.visible = bool(a[10]) and not finished
+	f.modulate = a[11]
+	f.spr.visible = bool(a[12])
+	if f.sf.has_animation(a[13]):
+		f.spr.animation = a[13]
+		f.spr.pause()
+		f.spr.frame = int(a[14])
+	var pose: Array = a[15]
+	if f is DraculaForm1:
+		f._set_alpha(float(pose[0]))
+		f.net_morph(bool(pose[2]), bool(pose[1]), float(pose[3]), float(pose[4]))
+	elif f is DraculaForm2:
+		f.net_morph(bool(pose[4]), bool(pose[0]), float(pose[5]), float(pose[6]))
+		f.part0.visible = bool(pose[1])
+		f.part1.visible = bool(pose[2])
+		f.part0.mirror = f.facing == f.art_dir
+		f.part1.mirror = f.facing != f.art_dir
+		f.part0.place()
+		if f.part1.visible:
+			f.part1.animation = &"a012"
+			f.part1.pause()
+			f.part1.frame = int(pose[3])
+			f.part1.place()
+	elif f is DraculaForm3:
+		f.net_apply_pose(pose)
+	f._place_sprite()
+
 # ---- delegation to the current form
 func hurt_boxes() -> Array:
 	var c := _current()

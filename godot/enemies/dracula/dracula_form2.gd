@@ -559,16 +559,7 @@ func _s_death(dt: float) -> void:
 			if aclock > 0.3:
 				spr.pause()
 				spr.visible = false
-				if m_grid != null:
-					m_grid.queue_free()
-				m_grid = DraculaMorphGrid.new()
-				add_child(m_grid)
-				m_grid.setup(sf, 13, DraculaFx.frames3(), 53, facing != art_dir, true, DraculaFx.mat2_add())
-				m_new.visible = true
-				m_new.mirror = facing != art_dir
-				m_new.alpha = 0.0
-				m_new.material = DraculaFx.mat3_add()
-				m_glow.visible = false
+				_prepare_morph()
 				glow_base = 0.0
 				handover = false
 				sub = 3
@@ -594,6 +585,35 @@ func _on_death() -> void:   # 0x8227b8b0
 	trail.stop()
 
 # morph 0x8227e6c8: the Bezier vertex grid of part [1] + snapshots (DraculaMorphGrid form-2 rules), part [2] additive, constcolor glow (offset + 5), compounding handover fade (RE pass 5)
+func _prepare_morph() -> void:
+	if m_grid != null:
+		m_grid.queue_free()
+	m_grid = DraculaMorphGrid.new()
+	add_child(m_grid)
+	m_grid.setup(sf, 13, DraculaFx.frames3(), 53, facing != art_dir, true, DraculaFx.mat2_add())
+	m_new.visible = true
+	m_new.mirror = facing != art_dir
+	m_new.alpha = 0.0
+	m_new.material = DraculaFx.mat3_add()
+	m_glow.visible = false
+
+## Rebuild even on a late first packet. Only the host advances the glow clock.
+func net_morph(shown: bool, on: bool, k: float, glow: float) -> void:
+	morph_on = on
+	if not shown:
+		if m_grid != null and m_grid.active:
+			m_grid.clear()
+		m_new.visible = false
+		m_glow.visible = false
+		return
+	if not m_new.visible or m_grid == null:
+		_prepare_morph()
+	morph_k = k
+	glow_base = glow
+	handover = false
+	m_glow.visible = k > 0.75 and glow > 0.0
+	_morph_update(0.0)
+
 func _morph_update(dt: float) -> void:
 	if not morph_on or handover:
 		return
@@ -617,8 +637,9 @@ func _morph_update(dt: float) -> void:
 		m_new.alpha = 1.0
 		m_new.scale = Vector2.ONE
 		m_new.extra = Vector2(0.0, 5.0)
-		glow_clock += dt
-		glow_base = float(int((2.0 - glow_clock) * 0.5 * glow_base))   # compounding, truncated (~23 updates from 40)
+		if not puppet:
+			glow_clock += dt
+			glow_base = float(int((2.0 - glow_clock) * 0.5 * glow_base))   # compounding, truncated (~23 updates from 40)
 		m_glow.scale = Vector2.ONE
 		m_glow.extra = Vector2(0.0, 5.0)
 		m_glow.alpha = maxf(glow_base, 0.0) / 255.0

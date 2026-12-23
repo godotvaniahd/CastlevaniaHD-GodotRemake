@@ -51,6 +51,7 @@ func _init() -> void:
 	await th.setup()
 	await _stage_01()
 	await _stage_02()
+	await _stage_08()
 	await _stage_glyph()
 	await _stage_parts()
 	await _stage_dll_puff()
@@ -284,10 +285,49 @@ func _stage_02() -> void:
 		hb.power = 7
 		hb.tint = Color(1, 1, 1, 0.5)
 		th.check("a launched bomb shows, hits and looks the same on the copy", await th.wait_for(func(): return cb.visible and cb.state == EnemyLastBomb.S_CHASE and cb.power == 7 and cb.flip == 2 and absf(cb.scale.x - 1.0) < 0.01 and absf(cb.spr.modulate.a - 0.5) < 0.01 and not cb.boxes().is_empty(), 180), "%s %s %s %s %s %s" % [cb.visible, cb.state, cb.power, cb.flip, cb.scale, cb.spr.modulate])
+		hb.kill()
 		hb.state = EnemyLastBomb.S_FADE   # the host's fade: the copy plays the fade SE on its own schedule
 		var okse: bool = await th.wait_for(func(): return cb.se_log.has(EnemyLastBomb.SE_FIRE_OUT), 180)
 		th.check("the copy plays the fade SE (0xab)", okse)
+		hb.t = 255.0
+		hb._s12_fade(0.0)
+		hb._s0_init()
+		hb._s1_ready()
+		th.check("the same pool slot retires without contact", await th.wait_for(func() -> bool:
+			return cb.state == EnemyLastBomb.S_READY and not cb.spr.visible and cb.boxes().is_empty(), 180))
+		hb.launch(hb.position + Vector2(30, 0), ld[0].players[1])
+		hb.state = EnemyLastBomb.S_CHASE
+		hb.part_scale = 1.0
+		th.check("a second launch restores the same guest bomb", await th.wait_for(func() -> bool:
+			return cb.spr.visible and cb.hp == hb.max_hp and not cb.boxes().is_empty() and cb.boxes() == hb.boxes(), 180))
 	await _down(t)
+
+## Jump straight to the last form over ENet, without sending the morph.
+func _stage_08() -> void:
+	var b: Array = await _boot("00_08")
+	var ld: Array = b[1]
+	var host: EnemyDracula = _first(ld[0].objs, EnemyDracula)
+	var copy: EnemyDracula = _first(ld[1].objs, EnemyDracula)
+	if host == null or copy == null:
+		th.check("00_08 has both controllers", false)
+		await _down(b[0])
+		return
+	host.set_physics_process(false)
+	host.position = ld[0].players[1].position + Vector2(90, -40)
+	host.started = true
+	host.phase = 2
+	var last: DraculaForm3 = host.forms[2]
+	last.set_physics_process(false)
+	last.activate()
+	last.position = host.position
+	last.claws[0].extra = Vector2(150, 25)
+	var synced: bool = await th.wait_for(func() -> bool:
+		return copy.phase == 2 and copy.forms[2].visible and copy.contact_boxes() == host.contact_boxes() and not copy.contact_boxes().is_empty(), 180)
+	th.check("00_08 guest uses the live third form for contact", synced)
+	last.claws[0].extra += Vector2(40, 0)
+	th.check("claw movement alone updates the guest", await th.wait_for(func() -> bool:
+		return copy.forms[2].claws[0].extra == last.claws[0].extra and copy.hurt_boxes() == host.hurt_boxes(), 180))
+	await _down(b[0])
 
 func _down(t: Array) -> void:
 	for n in t:

@@ -336,7 +336,9 @@ func _on_death() -> void:   # vt+0x88 0x822d8018 (after the base 0x82247990): st
 
 func kill() -> void:   # vt+0x5c Kill 0x822d6be8 (Menace's destructor) and the hit path's death (vt+0x98 -> OnDeath): state 10; no drops / died signal (no EnemyParam record)
 	hp = 0.0
-	state = S_DYING
+	# A copy may first learn of the death during fade or reset. Keep the received state.
+	if not puppet:
+		state = S_DYING
 
 # vt+0x9c 0x822d81b8: one 20 x 20 box (flags 0x40020009) centred on the bomb, in states 4..9 only and never while +0x1d2 is set
 func boxes() -> Array:

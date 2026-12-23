@@ -555,6 +555,44 @@ func _tick_charm(dt: float) -> void:
 	_st._tick_charm(dt)
 
 # ---- hits: hand regions and immunity nullify the damage (vt+0x30 0x82285038)
+## Snapshot the animated parts used by _regions and reconstruct the thirty
+## arm beads locally. Copy mutable arrays for the session's delta cache.
+func net_pose() -> Array:
+	# These parts all use numbered aNNN animations. Pack the three integers
+	# per part together to keep the 30 Hz update below a single datagram.
+	var frames := PackedInt32Array()
+	var offsets := PackedVector2Array()
+	for p: DeathPart in parts + [wing_l, wing_r, hand_l, hand_r] + claws:
+		frames.append(String(p.animation).substr(1).to_int())
+		frames.append(p.frame)
+		frames.append(int(p.visible))
+		offsets.append(p.extra)
+	return [[frames, offsets], claw_home.duplicate(), claw_front.duplicate(), markers_on,
+		tip_marker.duplicate(), sway_val.duplicate(), sub]
+
+func net_apply_pose(a: Array) -> void:
+	var nodes: Array = parts + [wing_l, wing_r, hand_l, hand_r] + claws
+	var frames: PackedInt32Array = a[0][0]
+	var offsets: PackedVector2Array = a[0][1]
+	for i in nodes.size():
+		var p: DeathPart = nodes[i]
+		p.animation = "a%03d" % frames[3 * i]
+		p.pause()
+		p.frame = frames[3 * i + 1]
+		p.extra = offsets[i]
+		p.visible = bool(frames[3 * i + 2])
+		p.place()
+	claw_home = a[1]
+	claw_front = a[2]
+	markers_on = bool(a[3])
+	tip_marker = a[4]
+	sway_val = a[5]
+	sub = int(a[6])
+	for k in 3:
+		claw_tip[k] = position + claws[k].extra
+	_update_links()
+	_update_mesh()
+
 func _regions() -> Array:   # [{rect, kind}] kind 0 = 0x40000009, 1 = part 1 (0x40000008, no contact), 2 = hand (0x40000019)
 	var out := []
 	var m := false
