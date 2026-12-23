@@ -577,7 +577,7 @@ func _step_markers(dt: float) -> void:
 		var p = players[i]
 		var mk := _marker(i)
 		# update 0x825ada70
-		mk.enabled = en
+		mk.enabled = en and (not p is CanvasItem or (p as CanvasItem).visible)   # the hidden copy of a member that left
 		mk.s = s
 		if mk.t_show >= 0.0:
 			mk.t_show = minf(mk.t_show + dt, MK_OPEN_T)

@@ -1104,6 +1104,8 @@ func _apply_player(m: Array) -> void:
 	var slot := int(m[1])
 	if slot == local_slot or slot < 0 or slot >= players.size():
 		return
+	if slot_gone(slot):
+		return   # a late packet of a member that left
 	var p: Player = players[slot]
 	_set_interp(p, p.position, Vector2(float(m[2]), float(m[3])))
 	p.on_ground = m.size() > 12 and (int(m[12]) & STATUS_GROUND) != 0
@@ -1270,6 +1272,18 @@ func _on_peer_left(id: int) -> void:
 
 # A member left the stage, on this console: out of the team, its sounds and visuals end, the bubble "%s has left the team." (message 0x116, text 16/372)
 # over its copy; the copy is hidden when the bubble's line is over (ours: the exe keeps the object, INFERRED).
+const PARKED := Vector2(-100000, -100000)   # where the hidden copy of a member that left stands: out of reach of every gimmick, enemy and player
+
+func slot_gone(slot: int) -> bool:
+	return slot >= 0 and slot < roster.size() and _gone.has(int(roster[slot][R_PEER]))
+
+func _hide_leaver(copy: Player) -> void:
+	_interp.erase(copy)
+	copy.visible = false
+	copy.position = PARKED
+	copy.fx = PARKED.x
+	copy.fy = PARKED.y
+
 func _member_gone(id: int) -> void:
 	_gone[id] = true
 	var slot := slot_of(id)
@@ -1277,13 +1291,17 @@ func _member_gone(id: int) -> void:
 		return
 	_announced[id] = true
 	vis.drop(slot)
+	replay.drop(slot)
+	if is_instance_valid(session) and session.dual_crush != null:
+		session.dual_crush.member_left(slot)
 	_loops_stop(slot)
 	print("net: peer %d (slot %d) left" % [id, slot])
 	if slot >= players.size() or not is_instance_valid(players[slot]):
 		return
 	var copy: Player = players[slot]
+	copy.on_ground = false   # it stands on no floor, switch or box any more
 	if not copy.is_inside_tree():
-		copy.visible = false
+		_hide_leaver(copy)
 		return
 	var nm := str(roster[slot][R_NAME]) if roster[slot].size() > R_NAME else "Player"
 	PhraseBubble.show_for(copy, "%s has left the team." % nm)
@@ -1291,7 +1309,7 @@ func _member_gone(id: int) -> void:
 	copy.get_tree().create_timer(PhraseBubble.LIFE).timeout.connect(func() -> void:
 		var p: Variant = instance_from_id(id_of_copy)
 		if p != null:
-			p.visible = false)
+			_hide_leaver(p))
 
 func _on_lost() -> void:
 	_loops_stop()

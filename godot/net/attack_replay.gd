@@ -201,8 +201,16 @@ func take() -> Array:
 	return out
 
 # ---- receiver side
+## A member left: its attacks end here. Its console sends no RELEASE, a held one would go on for good.
+func drop(slot: int) -> void:
+	if net == null or not is_instance_valid(net.objs) or not is_instance_valid(_world()):
+		return
+	for v: ReplayVictim in _world().find_children("*", "ReplayVictim", true, false):
+		if v.attacker == slot:
+			v.get_parent().queue_free()
+
 func apply(slot: int, recs: Array) -> void:
-	if net == null or net.objs == null or slot == net.local_slot or slot < 0 or slot >= net.players.size():
+	if net == null or net.objs == null or slot == net.local_slot or slot < 0 or slot >= net.players.size() or net.slot_gone(slot):
 		return
 	var copy: Player = net.players[slot]
 	max_batch = maxi(max_batch, recs.size())

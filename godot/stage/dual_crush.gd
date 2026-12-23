@@ -57,6 +57,7 @@ var local_slots: Array = []
 var world: Node = null       # parent of the union objects
 var survival := false
 var hard := false            # save +0xfc4 (power x 2)
+var gone := {}               # slots of members that left: no partner (member_left)
 var recs := {}               # slot -> record (below)
 var prompt: ActionPrompt = null
 var prompt_target := -1
@@ -163,7 +164,7 @@ func trigger(slot: int, dt: float) -> int:
 	var flag := true
 	for i in players.size():
 		var o := player(i)
-		if i == slot or o == null or not can_act(o) or not in_range(p, o):
+		if i == slot or gone.has(i) or o == null or not can_act(o) or not in_range(p, o):
 			continue
 		found = i
 		var orc := rec(i)
@@ -222,6 +223,11 @@ func side_of(slot: int, partner: int, initiator: bool) -> int:
 
 static func facing_of_side(side: int) -> int:   # facing = side, exe facing 1 = left (FACTS: facing flag 0 = right)
 	return -1 if side == 1 else 1
+
+## A member left (ours): no message will change its record again, so a partner waiting for it would stay in READY for good.
+func member_left(slot: int) -> void:
+	gone[slot] = true
+	recs.erase(slot)
 
 # ---- start check 0x8244f9a0 (in standby, local)
 func start_check(slot: int) -> void:
@@ -462,7 +468,7 @@ func holds_hit(p: Player) -> bool:
 
 # ---- remote copy (NetSession DUAL): its owner's console runs the states; this console mirrors the fields the dispatcher reads.
 func apply_remote(slot: int, state: int, partner: int, initiator: bool, side: int, index: int) -> void:
-	if slot in local_slots:
+	if slot in local_slots or gone.has(slot):
 		return
 	var r := rec(slot)
 	if state == READY or (int(r.state) == READY and state == MOVE):

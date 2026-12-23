@@ -189,7 +189,7 @@ func water_target(slot: int) -> int:
 	var found := -1
 	for i in session.players.size():
 		var o = player(i)
-		if i == slot or o == null or o.dead or not SkeletonForm.is_skeleton(o):
+		if i == slot or not session.is_present(i) or o == null or o.dead or not SkeletonForm.is_skeleton(o):
 			continue
 		var d: Vector2 = (o.position - p.position).abs()
 		if d.x <= RANGE_X and d.y <= RANGE_Y:
