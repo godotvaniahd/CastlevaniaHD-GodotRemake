@@ -388,14 +388,22 @@ func hit_candle(c: Node, power: float, by: Node2D) -> void:   # every player att
 	else:
 		c.take_hit(power, by)
 
+static func _message_bare(node: Node) -> bool:   # its message() needs no argument (a pressed lever, not an arena floor's impact)
+	for d in node.get_method_list():
+		if d.name == "message":
+			return d.args.size() <= d.default_args.size()
+	return false
+
 func apply_world(node: Node, kind: String, arg: float, slot: int) -> void:
 	if not is_instance_valid(node):
 		return
 	match kind:
 		"hit":
-			node.take_hit(arg, players[slot] if slot >= 0 and slot < players.size() else null)
+			if node.has_method("take_hit"):
+				node.take_hit(arg, players[slot] if slot >= 0 and slot < players.size() else null)
 		"press":
-			node.message()
+			if _message_bare(node):
+				node.message()
 		"trigger":   # searchSwitch online relay (p3 != 0): every console's copy fires (vt+0x74 0x823a4e80)
 			if node.has_method("net_trigger"):
 				node.net_trigger()
@@ -403,7 +411,8 @@ func apply_world(node: Node, kind: String, arg: float, slot: int) -> void:
 			if node.has_method("boss_request") and int(arg) >= 0 and int(arg) < players.size():
 				node.boss_request(players[int(arg)])
 		"net":   # generic gimmick packet (net_send): the class decodes the word
-			node.net_recv(int(arg), slot)
+			if node.has_method("net_recv"):
+				node.net_recv(int(arg), slot)
 		"take":   # survivalItem: the console that took the food tells the others (gimmick message 0x20f, net type 6, vt+0x74 0x823a7920): they remove their copy
 			if node.has_method("net_take"):
 				node.net_take()
@@ -419,7 +428,7 @@ func world_id(node: Node) -> Array:
 	return []
 
 func world_node(id: Array) -> Node:
-	if id.size() != 2:
+	if id.size() != 2 or not id[0] is String or not (id[1] is int or (id[1] is float and is_finite(id[1]))):
 		return null
 	if id[0] == "c":
 		return candles[int(id[1])] if int(id[1]) >= 0 and int(id[1]) < candles.size() else null

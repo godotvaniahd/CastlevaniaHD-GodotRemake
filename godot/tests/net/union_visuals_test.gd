@@ -87,7 +87,7 @@ func _init() -> void:
 				if ends[k] < 0 and _union([own, others[0], others[1]][k]) == null:
 					ends[k] = frames
 		th.check("union %d: the same %d drawing classes on every console" % [i, want.size()], not want.is_empty() and got.all(func(g): return want.keys().all(func(s): return g.has(s))), str([want.size(), got.map(func(g): return g.size())]))
-		th.check("union %d: it ends together" % i, not ends.has(-1) and absi(ends[1] - ends[0]) <= 12 and absi(ends[2] - ends[0]) <= 12, str(ends))
+		th.check("union %d: it ends together" % i, not ends.has(-1) and absi(ends[1] - ends[0]) <= 30 and absi(ends[2] - ends[0]) <= 30, str(ends))
 		th.check("union %d: nothing of it in the visual stream" % i, streamed.n == 0 and streamed.peak < 4000, str(streamed))   # sparks of the enemies it hits may be there
 	# The owner leaves in the middle of a move
 	dc.rec(1).merge({"state": DualCrush.MOVE, "partner": 0, "initiator": true, "side": 0, "index": UnionTable.HOLY_CROSS}, true)

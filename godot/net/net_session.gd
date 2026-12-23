@@ -496,8 +496,8 @@ func _gim_answer(from: int, m: Array) -> void:
 		return
 	var ids := objs.gimmick_addresses()
 	var out := []
-	for i in m[1]:
-		if int(i) >= 0 and int(i) < ids.size():
+	for i: Variant in m[1]:
+		if (i is int or i is float) and int(i) >= 0 and int(i) < ids.size():
 			var n := objs.world_node(ids[int(i)])
 			if n != null:
 				out.append([int(i), objs.gimmick_vars(n)])
@@ -920,7 +920,50 @@ func _apply_floor(m: Array) -> void:
 		objs.fafni_floors[index].message(m[2], impact)
 
 
+# ---- the gate (docs/NETCODE.md "What a guest may send"). Everything a guest can send, by shape: n = finite number or bool, s = text, a = list, v = finite Vector2,
+# r = Rect2; after "|" optional. Any other message type from a guest is dropped. OWN lists where a message names a slot: it must be the sender's.
+const SHAPES := {HELLO: "n|snnn", CHAR: "nn", READY: "n", REQUEST: "nn", LEAVE: "", PLAYER: "nnnsnnnnnnn|nnanr", VIS: "na|n", ATK: "na", HIT: "nnn|a",
+	CHEST_REQ: "nnnnnnnn", WORLD_REQ: "asnn", GIM_REQ: "a", WATER: "nn", DUAL: "nnnnnn", UNION: "nnnnv", PHRASE: "nn", SOUND: "ns|nn", SOUND_LOOP: "nnnsnn",
+	STAGE_END: "nnn", STAGE_READY: "", PVP_HIT: "nnnnn|nnn", PVP_REPORT: "nnnn|nnnn", HOLD_STOP: "n"}
+const OWN := {PLAYER: 1, VIS: 1, ATK: 1, WATER: 1, DUAL: 1, UNION: 1, PHRASE: 1, SOUND: 1, SOUND_LOOP: 1, STAGE_END: 1, PVP_HIT: 1, PVP_REPORT: 2, CHEST_REQ: 2, WORLD_REQ: 4}
+
+static func shape_ok(m: Array, shape: String) -> bool:
+	var need := shape.find("|")
+	var kinds := shape.replace("|", "")
+	if m.size() - 1 < (need if need >= 0 else kinds.length()):
+		return false
+	for i in mini(m.size() - 1, kinds.length()):
+		var v: Variant = m[i + 1]
+		var ok := false
+		match kinds[i]:
+			"n":
+				ok = v is bool or v is int or (v is float and is_finite(v))
+			"s":
+				ok = v is String
+			"a":
+				ok = v is Array
+			"v":
+				ok = v is Vector2 and (v as Vector2).is_finite()
+			"r":
+				ok = v is Rect2 and (v as Rect2).is_finite()
+		if not ok:
+			return false
+	return true
+
+func _may_pass(from: int, m: Array) -> bool:
+	if m.is_empty() or not m[0] is int:
+		return false
+	if from == 0:
+		return true   # this console to itself (_pvp_route)
+	if not is_host():
+		return from == 1
+	if not SHAPES.has(m[0]) or not shape_ok(m, SHAPES[m[0]]):
+		return false
+	return not OWN.has(m[0]) or int(m[OWN[m[0]]]) == slot_of(from)
+
 func _on_packet(from: int, m: Array) -> void:
+	if not _may_pass(from, m):
+		return
 	match int(m[0]):
 		BOSS_COMPLETE, BOSS_FLOOR:
 			if from != 1 or is_host() or _closed or players.is_empty() or objs == null or not objs.use_host_completion:
@@ -930,8 +973,8 @@ func _on_packet(from: int, m: Array) -> void:
 			elif m.size() == 1:
 				objs.boss_flag = true
 		HELLO:
-			if not is_host():
-				return
+			if not is_host() or slot_of(from) >= 0:
+				return   # a member that greets again is not a new one to refuse
 			if lobby:
 				_lobby_hello(from, m)
 				return
@@ -1120,7 +1163,7 @@ static func look_of(p: Player) -> Array:
 const LOOK_DEFAULT := [0xffffffff, 0.0, 0.0, 0.0, 0.0, true, true]
 
 func _apply_look(p: Player, look: Array) -> void:
-	var l: Array = look if look.size() == LOOK_DEFAULT.size() else LOOK_DEFAULT
+	var l: Array = look if look.size() == LOOK_DEFAULT.size() and packet_ok(look, 7, [0, 1, 2, 3, 4, 5, 6]) else LOOK_DEFAULT
 	p.spr.modulate = Color.hex(int(l[0]))
 	p.spr.rotation = float(l[1])
 	p.draw_offset = Vector2(float(l[2]), float(l[3]))
@@ -1743,7 +1786,8 @@ func _lobby_hello(from: int, m: Array) -> void:
 		net.send(from, [REFUSE, why])
 		_kick_later(from)   # lets the REFUSE out first
 		return
-	roster.append([from, int(m[1]), str(m[2]), int(m[3]), false, 0, false, 0, int(m[5])])
+	var chosen := int(m[1]) if CharacterRegistry.has(int(m[1])) else CharacterRegistry.SOMA
+	roster.append([from, chosen, str(m[2]), posmod(int(m[3]), CharacterDef.COLOURS), false, 0, false, 0, int(m[5])])
 	print("net: peer %d joined lobby slot %d" % [from, roster.size() - 1])
 	net.send(from, [WELCOME, roster.size() - 1, settings])
 	_broadcast_roster()
@@ -1758,8 +1802,10 @@ func _lobby_host_msg(from: int, m: Array) -> void:
 		CHAR:
 			if started or bool(roster[i][R_READY]):
 				return   # Preparations is exclusive with Ready
+			if not CharacterRegistry.has(int(m[1])):
+				return
 			roster[i][R_CHAR] = int(m[1])
-			roster[i][R_COLOR] = int(m[2])
+			roster[i][R_COLOR] = posmod(int(m[2]), CharacterDef.COLOURS)
 			_broadcast_roster()
 		READY:
 			if state != State.FINALIZED:

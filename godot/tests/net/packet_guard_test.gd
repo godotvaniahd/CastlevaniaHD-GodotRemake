@@ -44,17 +44,17 @@ func _atk_and_stage_end() -> void:
 	var A := NetSession.ATK
 	var cut := AttackReplay.CUT
 	for m: Array in [[A], [A, 1], [A, "1", []], [A, 1, "x"], [A, 1, null], [A, [], []]]:
-		n._on_packet(2, m)
-	n._on_packet(2, [A, 1, [[0, cut], "x", 5, null, [0, "a", 0, 1, []], [0, cut, 0, 1, "args"], [0, cut, [], 1, []]]])
+		n._on_packet(1, m)
+	n._on_packet(1, [A, 1, [[0, cut], "x", 5, null, [0, "a", 0, 1, []], [0, cut, 0, 1, "args"], [0, cut, [], 1, []]]])
 	th.check_eq("ATK: short / garbage packets and records dropped, no script error", [n.replay.received, errs.n], [0, 0])
-	n._on_packet(2, [A, 1, [[0, cut], [0, cut, 99, 1, []]]])
+	n._on_packet(1, [A, 1, [[0, cut], [0, cut, 99, 1, []]]])
 	th.check_eq("ATK: a well-formed record of a mixed batch still applies", [n.replay.received, errs.n], [1, 0])
 
 	var E := NetSession.STAGE_END
 	for m: Array in [[E], [E, 1, 70], [E, "x", 70, 1], [E, 1, [], 1], [E, null, null, null], [E, 1, 70, {}]]:
-		n._on_packet(2, m)
+		n._on_packet(1, m)
 	th.check_eq("STAGE_END: short / garbage packets dropped, no script error", [n.end_wait.reports.has(1), errs.n], [false, 0])
-	n._on_packet(2, [E, 1, 70, 1])
+	n._on_packet(1, [E, 1, 70, 1])
 	th.check_eq("STAGE_END: a well-formed report is kept", [n.end_wait.reports.get(1), errs.n], [[70, 1], 0])
 
 	n._host = true   # host of 3: a bad packet is dropped before the relay (no transport here, so a relay attempt would script-error)

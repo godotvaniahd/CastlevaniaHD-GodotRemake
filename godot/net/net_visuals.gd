@@ -495,6 +495,8 @@ func _mat_index(m: Material, mats: Array) -> int:
 ## A large keyframe goes out reliable, the small updates unreliable, and the two overtake each other. An update older than the last one applied must not
 ## free what a newer keyframe built. A keyframe that comes late still builds the replicas the newest message lists and this console is missing.
 func receive(slot: int, data: Array, number: int) -> void:
+	if not _sane(data):
+		return
 	if number < 0 or number > int(_applied.get(slot, -1)):
 		if number >= 0:
 			_applied[slot] = number
@@ -508,6 +510,25 @@ func receive(slot: int, data: Array, number: int) -> void:
 	for e: Array in data[2]:
 		if bool(e[2]) and listed.has(int(e[0])) and not is_instance_valid(reps.get(int(e[0]))):
 			_apply_node(slot, reps, e, data[0])
+
+const ITEM := [TYPE_STRING, -1, TYPE_TRANSFORM2D, TYPE_VECTOR2, TYPE_BOOL, TYPE_BOOL, TYPE_BOOL, TYPE_INT, TYPE_COLOR, TYPE_INT, TYPE_BOOL]
+const ENTRY := [TYPE_INT, TYPE_STRING, TYPE_BOOL, TYPE_TRANSFORM2D, TYPE_INT, TYPE_COLOR, TYPE_INT, TYPE_DICTIONARY]
+
+## [materials, sprite items, node entries] with every field of the type _fill and _apply_nodes read. A message from a modified client is dropped whole.
+static func _sane(data: Array) -> bool:
+	if data.size() < 2 or data.size() > 3 or not data.all(func(l: Variant) -> bool: return l is Array):
+		return false
+	for d: Variant in data[0]:
+		if not d is Array or d.is_empty() or not ((d[0] is String and d[0] == "s" and d.size() == 3 and d[1] is String and d[2] is Dictionary) or (d[0] is String and d[0] == "c" and d.size() == 2 and d[1] is int)):
+			return false
+	for l: Array in [[data[1], ITEM], [data[2] if data.size() > 2 else [], ENTRY]]:
+		for e: Variant in l[0]:
+			if not e is Array or e.size() < l[1].size():
+				return false
+			for i: int in l[1].size():
+				if l[1][i] >= 0 and typeof(e[i]) != l[1][i]:
+					return false
+	return data[1].all(func(e: Array) -> bool: return e[1] == null or e[1] is Rect2)
 
 func apply(slot: int, data: Array) -> void:
 	if level == null or slot == local_slot or slot < 0 or (slot >= players.size() and slot != WORLD) or data.size() < 2:
@@ -641,7 +662,9 @@ static func _script_of(ref: String) -> Script:
 	return s if parts.size() == 1 else _inner_script(s, parts[1])
 
 func _make_replica(slot: int, e: Array, mats: Array) -> Node2D:
-	var sc := _script_of(String(e[1]))
+	var from := String(e[1])
+	var known := [SCRIPTS, COMBAT, ENEMY_NODES, TILE_HIT].any(func(d: String) -> bool: return from.begins_with(d)) and not from.contains("..")
+	var sc := _script_of(from) if known else null   # only effect scripts: the name comes from another console
 	if sc == null:
 		return null
 	var n: Object = sc.new()
