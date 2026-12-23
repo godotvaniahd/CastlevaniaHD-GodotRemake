@@ -757,13 +757,13 @@ func _physics_process(dt: float) -> void:
 	var recs := replay.take()
 	if not recs.is_empty():   # RP-1: at most 32 attack records per PLAYER tick, reliable and ordered
 		net.send(0 if is_host() else 1, [ATK, local_slot, recs])
-	var vm := [VIS, local_slot, vis.collect()]
+	var vm := _next_vis(local_slot, vis.collect())
 	net.send(0 if is_host() else 1, ps, false)
 	_send_vis(0 if is_host() else 1, vm)
 	if is_host():
 		var wd := vis.collect_world()   # what the host's enemies made this tick (scythe, glyph, mold threads): every client draws it
 		if not wd.is_empty():
-			_send_vis(0, [VIS, NetVisuals.WORLD, wd])
+			_send_vis(0, _next_vis(NetVisuals.WORLD, wd))
 	if measure:
 		player_bytes_total += var_to_bytes(ps).size()
 		vis_bytes_total += var_to_bytes(vm).size()
@@ -933,7 +933,7 @@ func _on_packet(from: int, m: Array) -> void:
 			if int(m[0]) == PLAYER:
 				_apply_player(m)
 			else:
-				vis.apply(int(m[1]), m[2])
+				vis.receive(int(m[1]), m[2], int(m[3]) if m.size() > 3 and m[3] is int else -1)
 		ATK:
 			_atk_msg(from, m)
 		STAGE_END:
@@ -1804,6 +1804,13 @@ func _lobby_client_msg(m: Array) -> void:
 
 # A VIS message above one packet (a new node's full variable set, a keyframe) goes reliable: unreliable fragments are dropped often enough that a new
 # replica came late (attack_visual_sync_test). Small diffs stay unreliable (the next one replaces a lost one).
+## VIS = [VIS, slot, data, number]. Every slot has one sender, so its numbers only rise; a relayed message keeps its own.
+func _next_vis(slot: int, data: Array) -> Array:
+	_vis_seq += 1
+	return [VIS, slot, data, _vis_seq]
+
+var _vis_seq := 0
+
 func _send_vis(to: int, msg: Array) -> void:
 	net.send(to, msg, false)   # NetTransport promotes large keyframes after serialization.
 

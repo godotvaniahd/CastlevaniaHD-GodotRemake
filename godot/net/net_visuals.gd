@@ -38,9 +38,13 @@ var _pools := {}                  # copy slot -> Node2D holding the mirror sprit
 var _holders := {}                # copy slot -> Node2D (world anchored): "sprites" (tagged effects) and "replicas"
 var _reps := {}                   # copy slot -> {owner node id -> replica node}
 var _seen := {}                   # copy slot -> msec of its last VIS
+var _applied := {}                # copy slot -> number of the newest VIS applied
+var _listed := {}                 # copy slot -> {node id: true} of the newest VIS
+var stale_count := 0              # messages that arrived after a newer one (tests)
 var _shot_sent := {}              # host: shot id -> variables sent last time
 var _sent := {}                   # owner: node id -> variables sent last time
 var _sent_n := {}                 # owner: node id -> messages since its keyframe
+var _sent_ids := {false: {}, true: {}}   # owner: world source? -> {node id: true} it listed last time
 var _mats := {}                   # material definition (var_to_str) -> Material
 var _tex := {}                    # [path, region] (var_to_str) -> Texture2D
 var _repl_ok := {}                # script -> bool (draws with _draw and can be built without arguments)
@@ -54,6 +58,8 @@ func setup(p_level: Node2D, p_players: Array, p_local: int) -> void:
 	level = p_level
 	players = p_players
 	local_slot = p_local
+	_applied.clear()
+	_listed.clear()
 	_roots.clear()
 	var t := level.get_tree()
 	if not t.node_added.is_connected(_on_node_added):
@@ -155,7 +161,7 @@ func collect_world() -> Array:
 		if _late_part(r) and not _near_remote_player(r):   # an enemy's part that stands on all the time: only when someone else can see it (bandwidth)
 			continue
 		_walk(r, Transform2D(), mats, [items, nodes, seen], null, true)
-	_forget_sent(nodes)
+	_forget_sent(nodes, true)
 	_world_sent = not _wroots.is_empty()
 	return [mats, items, nodes]
 
@@ -182,7 +188,7 @@ func collect() -> Array:
 			_walk(c, origin, mats, [items, nodes, seen], me, false)
 	for r in _roots:
 		_walk(r, origin, mats, [items, nodes, seen], me, false)
-	_forget_sent(nodes)
+	_forget_sent(nodes, false)
 	return [mats, items, nodes]
 
 func _walk(n: Node, origin: Transform2D, mats: Array, out: Array, me: Player, world: bool) -> void:   # out = [items, nodes, seen]; world: no player, everything world anchored
@@ -358,14 +364,16 @@ func apply_shot_vars(s: Node2D, vars: Dictionary) -> void:   # client: the host'
 	s.visible = shown
 	s.queue_redraw()
 
-func _forget_sent(nodes: Array) -> void:   # drop the bookkeeping of nodes that are no longer listed
+## Drop the bookkeeping of nodes a source no longer lists. The host has two sources (its player, its enemies), each forgets only its own nodes.
+func _forget_sent(nodes: Array, world: bool) -> void:
 	var live := {}
 	for e in nodes:
 		live[e[0]] = true
-	for id in _sent.keys():
+	for id: int in _sent_ids[world]:
 		if not live.has(id):
 			_sent.erase(id)
 			_sent_n.erase(id)
+	_sent_ids[world] = live
 
 func _state(n: Node, root: Node, prefix: String) -> Dictionary:   # script variables the copy can take (keys prefixed for a driven descendant)
 	var out := {}
@@ -440,6 +448,23 @@ func _mat_index(m: Material, mats: Array) -> int:
 
 # ---- copy side
 # ---- copy side
+## A large keyframe goes out reliable, the small updates unreliable, and the two overtake each other. An update older than the last one applied must not
+## free what a newer keyframe built. A keyframe that comes late still builds the replicas the newest message lists and this console is missing.
+func receive(slot: int, data: Array, number: int) -> void:
+	if number < 0 or number > int(_applied.get(slot, -1)):
+		if number >= 0:
+			_applied[slot] = number
+		apply(slot, data)
+		return
+	stale_count += 1
+	if level == null or slot == local_slot or data.size() < 3:
+		return
+	var reps: Dictionary = _reps.get_or_add(slot, {})
+	var listed: Dictionary = _listed.get(slot, {})
+	for e: Array in data[2]:
+		if bool(e[2]) and listed.has(int(e[0])) and not is_instance_valid(reps.get(int(e[0]))):
+			_apply_node(slot, reps, e, data[0])
+
 func apply(slot: int, data: Array) -> void:
 	if level == null or slot == local_slot or slot < 0 or (slot >= players.size() and slot != WORLD) or data.size() < 2:
 		return
@@ -527,24 +552,29 @@ func _apply_nodes(slot: int, nodes: Array, mats: Array) -> void:
 	for e in nodes:
 		var id := int(e[0])
 		live[id] = true
-		var n: Node2D = reps.get(id)
-		if n == null or not is_instance_valid(n):
-			if not bool(e[2]):
-				continue   # a lost first message: wait for the next keyframe
-			n = _make_replica(slot, e, mats)
-			if n == null:
-				continue
-			reps[id] = n
-		else:
-			_set_vars(n, e[7], mats)
-		n.transform = e[3]
-		n.z_index = int(e[4])
-		n.modulate = e[5]
-		n.material = _material(mats[int(e[6])]) if int(e[6]) >= 0 and int(e[6]) < mats.size() else null
-		n.queue_redraw()
+		_apply_node(slot, reps, e, mats)
+	_listed[slot] = live
 	for id in reps.keys():
 		if not live.has(id):
 			_free_replica(reps, id)
+
+func _apply_node(slot: int, reps: Dictionary, e: Array, mats: Array) -> void:
+	var id := int(e[0])
+	var n: Node2D = reps.get(id)
+	if n == null or not is_instance_valid(n):
+		if not bool(e[2]):
+			return   # a lost first message: wait for the next keyframe
+		n = _make_replica(slot, e, mats)
+		if n == null:
+			return
+		reps[id] = n
+	else:
+		_set_vars(n, e[7], mats)
+	n.transform = e[3]
+	n.z_index = int(e[4])
+	n.modulate = e[5]
+	n.material = _material(mats[int(e[6])]) if int(e[6]) >= 0 and int(e[6]) < mats.size() else null
+	n.queue_redraw()
 
 ## The class a ref names (a res:// path, or "outer path#class"), null when it cannot be loaded: used by the shot stream for tagged inner-class shots.
 static func script_of_ref(ref: String) -> Script:
@@ -671,6 +701,7 @@ func follow() -> void:   # every frame: the mirror rides on the copy's interpola
 
 func drop(slot: int) -> void:   # the owner left / went silent: nothing of its attacks stays
 	_seen.erase(slot)
+	_listed.erase(slot)
 	_hide_sprites(_pools.get(slot))
 	_hide_sprites(_holders.get(slot))
 	var reps: Dictionary = _reps.get(slot, {})

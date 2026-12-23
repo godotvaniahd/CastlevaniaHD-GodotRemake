@@ -54,9 +54,46 @@ func _init() -> void:
 	th.check("the replica does not process (no hit, no free) and is shown", rb != null and rb.process_mode == Node.PROCESS_MODE_DISABLED and rb.visible)
 	bk.discs.append({"off": Vector2(1, 1), "age": 0.0})
 	th.check("a changed variable follows", await th.wait_for(func(): return rb.discs.size() == 3, 120))
+	# The host's own effects and its enemies' effects are two messages with one delta table: neither may make the other send everything again
+	var ghost := AfterimageTrail.new()
+	level.add_child(ghost)
+	t[0].vis._add_world_root(ghost)
+	var sent := {"n": 0, "full": 0, "world": 0}
+	var count := func(_f: int, m: Array) -> void:
+		if int(m[0]) == NetSession.VIS and int(m[1]) == 0:
+			for e: Array in m[2][2]:
+				if int(e[0]) == bk.get_instance_id():
+					sent.n += 1
+					sent.full += 1 if e[2] else 0
+		elif int(m[0]) == NetSession.VIS and int(m[1]) == NetVisuals.WORLD:
+			sent.world += 1
+	t[1].net.packet.connect(count)
+	await th.wait_until(func(): return sent.n >= 42, 240, "42 effect messages")
+	t[1].net.packet.disconnect(count)
+	ghost.queue_free()
+	th.check("full state once per keyframe interval while enemy effects are streamed too", sent.world > 0 and sent.full >= 1 and sent.full <= 3, str(sent))
+	# A small update that left before the last keyframe but arrives after it (reliable and unreliable packets overtake each other)
+	var kept: int = rb.get_instance_id()
+	t[0].net.send(t[1].net.my_id(), [NetSession.VIS, 0, [[], [], []], 0], false)
+	await th.wait_seconds(0.2)
+	th.check("an older message does not free the replica", is_instance_id_valid(kept) and vis.replicas(0).any(func(r): return r.get_instance_id() == kept))
+	for r in vis.replicas(0):
+		if r is AlucardBlueKnuckles:
+			rb = r
 	th.check("the replica sits where the owner's node is (world anchor)", rb.global_position.distance_to(bk.global_position) < 0.01)
 	th.check("the echo is not collected again (the other console lists no replica)", await th.wait_seconds(0.2) == null and t[0].vis.replicas(1).is_empty())
 	# an AfterimageTrail child of the owner (textures cross as path + region)
+	# A keyframe that arrives late: its replica is still wanted, one the newest message no longer lists is not
+	t[0].vis._sent_n.clear()
+	var late: Array = t[0].vis.collect()
+	var reps: Dictionary = vis._reps[0]
+	vis._free_replica(reps, bk.get_instance_id())
+	vis.receive(0, late, 0)
+	th.check("a late keyframe builds a missing replica", is_instance_valid(reps.get(bk.get_instance_id())))
+	vis._free_replica(reps, bk.get_instance_id())
+	(vis._listed[0] as Dictionary).erase(bk.get_instance_id())
+	vis.receive(0, late, 0)
+	th.check("a late keyframe does not bring back an ended one", not reps.has(bk.get_instance_id()))
 	var tr := AfterimageTrail.new()
 	own.add_child(tr)
 	var fr: Texture2D = own.spr.sprite_frames.get_frame_texture(own.spr.animation, own.spr.frame)
