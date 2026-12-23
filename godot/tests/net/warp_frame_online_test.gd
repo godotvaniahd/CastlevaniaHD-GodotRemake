@@ -4,7 +4,7 @@
 # touch a sequence in progress. Script errors are counted through an engine Logger.
 extends SceneTree
 var th := TestHarness.new(self)
-var port := 25160
+var port := 25470
 const FRAME_X := 320
 const DEST := Vector2(1300, TestLevel.FLOOR_Y)
 const INDEX := 900   # a set.dat object index nothing else uses: the frame is addressable, so it is part of the gimmick digest as on a real stage

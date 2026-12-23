@@ -4,7 +4,7 @@
 # two that stay can still reach "all dead" (-2) on every console.
 extends SceneTree
 var th := TestHarness.new(self)
-var port := 25170
+var port := 25480
 
 func _level(n: NetSession) -> TestLevel:
 	var ps: Array = []

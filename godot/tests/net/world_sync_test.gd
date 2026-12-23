@@ -4,7 +4,7 @@
 # every console drops the candle's item for its OWN player.
 extends SceneTree
 var th := TestHarness.new(self)
-var port := 24870
+var port := 25430
 
 func _free_all(t: Array) -> void:
 	for n in t:

@@ -2,7 +2,7 @@
 # A client's skeleton death costs the team 3:00 on the host's clock (docs/roadmap/M5/35 MA-1, NETCODE.md 4 "Stage clock").
 extends SceneTree
 var th := TestHarness.new(self)
-var port := 25110
+var port := 25450
 
 func _level(n: NetSession) -> TestLevel:
 	var ps: Array = []

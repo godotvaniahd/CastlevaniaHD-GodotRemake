@@ -4,7 +4,7 @@
 # Item Score o12 x 10 of a touched food, nothing from inventory use, no No-Damage / Time Bonus, no loss for dying.
 extends SceneTree
 var th := TestHarness.new(self)
-var port := 24890
+var port := 25530
 
 func _init() -> void:
 	await th.setup()

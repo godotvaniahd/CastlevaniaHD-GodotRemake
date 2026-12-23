@@ -3,7 +3,7 @@
 # and a death replayed on another console rolls there exactly once.
 extends SceneTree
 var th := TestHarness.new(self)
-var port := 25150
+var port := 25460
 
 func _level(n: NetSession) -> TestLevel:
 	var ps: Array = []

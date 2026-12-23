@@ -3,7 +3,7 @@
 # `StageSession.survival()`, the Online Play Survival row, Create a Team without the Chapter row, Finalize Team / Start the Game needing 2+ members.
 extends SceneTree
 var th := TestHarness.new(self)
-var port := 24870
+var port := 25440
 
 func _init() -> void:
 	SaveData.debug_open_all = false

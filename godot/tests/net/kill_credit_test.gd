@@ -4,7 +4,7 @@
 # Results screen lists them.
 extends SceneTree
 var th := TestHarness.new(self)
-var port := 24850
+var port := 25420
 
 func _level(n: NetSession) -> TestLevel:
 	var ps: Array = []

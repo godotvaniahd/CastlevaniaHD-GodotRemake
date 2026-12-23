@@ -5,7 +5,7 @@
 # the run ends (-2) only when all 6 are dead. Ends with the per-link send rate at 6 players (bandwidth numbers for COOP.md).
 extends SceneTree
 var th := TestHarness.new(self)
-var port := 24830
+var port := 25410
 
 func _level(n: NetSession) -> TestLevel:
 	var ps: Array = []
