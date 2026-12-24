@@ -17,11 +17,40 @@ func _init() -> void:
 	process_physics_priority = 1000
 	_walk = PlayerBodyAnim.new(self)
 
+# The current frame's duration and the anim's rate, looked up once per frame shown. Duration 0 = no short cut: the last frame (the native clock ends one tick
+# before the total, inside it) or a last frame shorter than that tick.
+var _cs: SpriteFrames = null
+var _ca := &""
+var _cf := -1
+var _cd := 0.0
+var _cr := 0.0
+func _look_up(f: int) -> void:
+	_cs = sprite_frames
+	_ca = animation
+	_cf = f
+	_cd = 0.0
+	if not _cs.has_animation(_ca):
+		return
+	var last := _cs.get_frame_count(_ca) - 1
+	if f < last and _cs.get_frame_duration(_ca, last) >= 1.0:
+		_cd = _cs.get_frame_duration(_ca, f)
+		_cr = _cs.get_animation_speed(_ca)
+
 func _physics_process(dt: float) -> void:
-	set_process_internal(false)   # a `play` since the last step switched the engine advance back on
+	if is_processing_internal():
+		set_process_internal(false)   # a `play` since the last step switched the engine advance back on
 	if not is_playing() or sprite_frames == null:
 		return
 	var f0 := frame
+	# The step stays inside the current frame (nearly always): the same arithmetic as the walk, without walking the frame list (M6/01: ~200 of these per stage).
+	if f0 != _cf or animation != _ca or sprite_frames != _cs:
+		_look_up(f0)
+	if _cd > 0.0 and speed_scale > 0.0 and not backwards:
+		var c := _cd * frame_progress + minf(dt, Player.DT_MAX) * _cr * speed_scale
+		if c < _cd:
+			frame_progress = c / _cd
+			_walk.completed = false
+			return
 	var p0 := frame_progress
 	_walk.playing = true
 	_walk.step(minf(dt, Player.DT_MAX))

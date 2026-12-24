@@ -215,6 +215,8 @@ func _fx_process(dt: float) -> void:
 				kira_timer = 0.0
 				kira_flag = true
 				_play_kira()
+	if fx_state == 2 and not _in_view() and rings.all(func(rg: Ring) -> bool: return rg.fade == 1):   # faded in and nobody sees it: rings and sparkles rest (M6/01)
+		return
 	for rg in rings:
 		_ring_step(rg, dt, k)
 	var draw_n := 5 if fx_state >= 3 and fx_state <= 6 else 3     # +0x12c
@@ -228,6 +230,13 @@ func _fx_process(dt: float) -> void:
 	if ring_node != null:
 		ring_node.visible = not menu_open
 		ring_node.queue_redraw()
+
+func _in_view() -> bool:
+	var cam := get_viewport().get_camera_2d() if is_inside_tree() else null
+	if cam == null:
+		return true
+	var size := get_viewport_rect().size / cam.zoom
+	return Rect2(cam.get_screen_center_position() - size * 0.5, size).grow(96.0).has_point(global_position)
 
 func _ring_step(rg: Ring, dt: float, k: float) -> void:   # group 0x8239b650 + children 0x8239abf8
 	if fx_state == 2 or fx_state == 7:

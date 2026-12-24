@@ -13,8 +13,12 @@ func _key(k: Key, alt := false, echo := false) -> InputEventKey:
 	e.echo = echo
 	return e
 
+var engine := DisplayServer.WINDOW_MODE_WINDOWED   # what the engine believes: it skips a mode it already has
 func _apply(m: int) -> void:
-	asked += 1
+	if m == engine:
+		return
+	engine = m
+	asked += int(m == DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if not refuse:
 		mode = m
 
@@ -35,6 +39,7 @@ func _init() -> void:
 	# a browser that refuses (pad press): the next click repeats the request
 	f.web = true
 	mode = DisplayServer.WINDOW_MODE_WINDOWED
+	engine = mode
 	refuse = true
 	f.toggle()
 	f._process(0.3)

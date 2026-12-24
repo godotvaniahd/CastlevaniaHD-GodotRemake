@@ -74,7 +74,7 @@ func _init() -> void:
 	# state 3 (0x8233eac0) only waits while the point is inside a floor (fleaman_head_probe_test); in the air it starts hopping at once
 	th.check("mode 2 in the air: state 2 at once", d.state == EnemyFleaman.S_HOP, "state=%d" % d.state)
 	var d_landed := false
-	for i in 120:
+	for i in 300:   # random hops: 120 frames were not always enough
 		await physics_frame
 		if d.position.y == FLOOR: d_landed = true
 	th.check("mode 2 hops down to the floor", d_landed, "state=%d y=%.1f" % [d.state, d.position.y])

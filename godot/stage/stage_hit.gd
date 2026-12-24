@@ -162,7 +162,7 @@ func box_at(x: int, y: int, mask: int, skip_oneway := false) -> Object:
 	if movers.is_empty():
 		return null
 	_ensure_cands()
-	var near: Variant = _cand_cells.get(Vector2i(x >> 7, y >> 7))
+	var near: Variant = _cand_cells.get(Vector2i(x >> 6, y >> 6))
 	if near == null:
 		return null
 	var p := Vector2(x, y)
@@ -179,15 +179,12 @@ func box_at(x: int, y: int, mask: int, skip_oneway := false) -> Object:
 			return m
 	return null
 
-# Is an object near this area at all? One cheap test for a caller that is about to run many probes.
-func boxes_near(area: Rect2) -> bool:
+# Is an object within a walker's probe reach of this point at all? One lookup for a caller that is about to run many probes (every walker, every frame).
+func boxes_near(p: Vector2) -> bool:
 	if movers.is_empty():
 		return false
 	_ensure_cands()
-	for r in _cand_rects:
-		if r.intersects(area, true):
-			return true
-	return false
+	return _near_cells.has(Vector2i(int(p.x) >> 6, int(p.y) >> 6))
 
 static func _box_holds(m: Object, p: Vector2) -> bool:
 	if m.has_method("probe_contains"):   # the exact shape where the player collision uses a stand-in rect (a stomped fafniFloor)
@@ -227,7 +224,7 @@ func _box_ray(a: Vector2, b: Vector2, bits: int) -> Vector2:
 	var seg := Rect2(a, Vector2.ZERO).expand(b)
 	var best := Vector2.INF
 	var best_d := INF
-	for i in _cand_rects.size():
+	for i: int in _cands_in(seg):
 		if not _cand_rects[i].intersects(seg, true):
 			continue
 		var m = movers[i]
@@ -498,7 +495,7 @@ func _beam_row_tiles(x0: float, y: float, dir: int) -> float:
 func _movers_cross(a: Vector2, b: Vector2, bits: int) -> bool:
 	_ensure_cands()
 	var seg := Rect2(a, Vector2.ZERO).expand(b)   # M6/01: only movers whose padded cached rect meets the segment's box get the exact test (unchanged)
-	for i in _cand_rects.size():
+	for i: int in _cands_in(seg):
 		if not _cand_rects[i].intersects(seg, true):
 			continue
 		var m = movers[i]
@@ -528,35 +525,76 @@ var movers: Array = []
 # movers whose rect holds the point get the exact test, which is unchanged (state is never cached).
 const MOVER_PAD := 24.0   # covers the per-frame motion of a mover that updates after the cache was built
 var _cand_rects: Array = []
-var _cand_cells: Dictionary = {}   # CELL px cell -> indices of the cached rects that meet it (box_at: particles probe many times a frame)
-const CELL := 128.0
+var _cand_cells: Dictionary = {}   # 64 px cell -> indices of the cached rects that meet it (box_at: particles probe many times a frame)
+const NEAR_X := 64.0    # farther than any registered probe of a walker: |x| <= 57, y -109 .. +80 from its point
+const NEAR_Y := 112.0
+var _near_cells: Dictionary = {}   # 64 px cells within that reach of an object
+var _cand_sig := PackedInt64Array()
 var _cand_frame := -1
 var _cand_count := -1
 func invalidate_movers() -> void:
 	_cand_frame = -1
 
 func _ensure_cands() -> void:
-	if _cand_frame != Engine.get_physics_frames() or _cand_count != movers.size():
-		_cand_frame = Engine.get_physics_frames()
-		_cand_count = movers.size()
-		_cand_rects.clear()
-		_cand_cells.clear()
-		for m in movers:
-			var r: Rect2 = m.rect().grow(MOVER_PAD) if is_instance_valid(m) else Rect2()
-			_cand_rects.append(r)
-			if not r.has_area():
-				continue
-			for cy in range(floori(r.position.y / CELL), floori(r.end.y / CELL) + 1):
-				for cx in range(floori(r.position.x / CELL), floori(r.end.x / CELL) + 1):
-					var c := Vector2i(cx, cy)
-					if not _cand_cells.has(c):
-						_cand_cells[c] = PackedInt32Array()
-					_cand_cells[c].append(_cand_rects.size() - 1)
+	if _cand_frame == Engine.get_physics_frames() and _cand_count == movers.size():
+		return
+	_cand_frame = Engine.get_physics_frames()
+	_cand_count = movers.size()
+	_cand_rects.clear()
+	var sig := PackedInt64Array()   # which object covers which cells: the two grids are rebuilt only when this changes (most objects stand still)
+	for m in movers:
+		var ok := is_instance_valid(m)
+		var r: Rect2 = m.rect().grow(MOVER_PAD) if ok else Rect2()
+		_cand_rects.append(r)
+		sig.append(m.get_instance_id() if ok and r.has_area() else 0)
+		sig.append((int(r.position.x) >> 6) << 48 | ((int(r.position.y) >> 6) & 0xffff) << 32 | ((int(r.end.x) >> 6) & 0xffff) << 16 | ((int(r.end.y) >> 6) & 0xffff))
+		sig.append(((int(r.position.x - NEAR_X) >> 6) & 0xffff) << 48 | ((int(r.position.y - NEAR_Y) >> 6) & 0xffff) << 32 | ((int(r.end.x + NEAR_X) >> 6) & 0xffff) << 16 | ((int(r.end.y + NEAR_Y) >> 6) & 0xffff))
+	if sig == _cand_sig:
+		return
+	_cand_sig = sig
+	_cand_cells.clear()
+	_near_cells.clear()
+	for i in _cand_rects.size():
+		var r: Rect2 = _cand_rects[i]
+		if not r.has_area():
+			continue
+		for cy in range(int(r.position.y) >> 6, (int(r.end.y) >> 6) + 1):
+			for cx in range(int(r.position.x) >> 6, (int(r.end.x) >> 6) + 1):
+				var c := Vector2i(cx, cy)
+				if not _cand_cells.has(c):
+					_cand_cells[c] = PackedInt32Array()
+				_cand_cells[c].append(i)
+		for cy in range(int(r.position.y - NEAR_Y) >> 6, (int(r.end.y + NEAR_Y) >> 6) + 1):
+			for cx in range(int(r.position.x - NEAR_X) >> 6, (int(r.end.x + NEAR_X) >> 6) + 1):
+				_near_cells[Vector2i(cx, cy)] = true
+
+# Indices of the objects whose cached rect can meet the box, in registration order: from the cells it covers when it is short, else all of them.
+func _cands_in(box: Rect2) -> Variant:
+	var x0 := int(box.position.x) >> 6
+	var y0 := int(box.position.y) >> 6
+	var x1 := int(box.end.x) >> 6
+	var y1 := int(box.end.y) >> 6
+	if x0 == x1 and y0 == y1:
+		return _cand_cells.get(Vector2i(x0, y0), _NONE)
+	if (x1 - x0 + 1) * (y1 - y0 + 1) > 6:
+		return _cand_rects.size()
+	var out := PackedInt32Array()
+	for cy in range(y0, y1 + 1):
+		for cx in range(x0, x1 + 1):
+			for i: int in _cand_cells.get(Vector2i(cx, cy), _NONE):
+				if not out.has(i):
+					out.append(i)
+	out.sort()
+	return out
+static var _NONE := PackedInt32Array()
 
 func mover_solid(px: int, py: int) -> bool:
 	_ensure_cands()
+	var on: Variant = _cand_cells.get(Vector2i(px >> 6, py >> 6))
+	if on == null:
+		return false
 	var p := Vector2(px, py)
-	for i in _cand_rects.size():
+	for i: int in on:
 		if _cand_rects[i].has_point(p):
 			var m = movers[i]
 			if m.active() and m.solid_kind() and (m.contains(p) if m.has_method("contains") else m.rect().has_point(p)):

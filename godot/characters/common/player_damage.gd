@@ -45,6 +45,10 @@ func protect_landing() -> void:
 	post_inv = maxf(post_inv, LANDING_INV)
 
 
+# Godot only (M6/01): no contact region of an enemy that is not a boss reaches this far from its point (the longest, the White Dragon's strike, 190 px), so the
+# ~100 enemies elsewhere on the stage are not asked for their boxes every frame.
+const FAR := 800.0
+
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)   # measured frame time clamped to 2/59.94 (exe 0x82222c08, roadmap M1/08)
 	if player.dead:
@@ -84,18 +88,22 @@ func _physics_process(dt: float) -> void:
 	var hit_by: Node = null
 	var slash_box: bool = false
 	var def := player.defense()
+	var mnd := player.magic_defense()
 	var resist: Array = player.elem_resist()
+	var at := player.position
 	for e in stage.all_enemies():
-		var native_regions: bool = e.has_method("native_contact_region")
-		if not native_regions and not _enemy_in_scope(e):
+		if not e.boss and (absf(e.position.x - at.x) > FAR or absf(e.position.y - at.y) > FAR):
 			continue
+		var native_regions: bool = e.has_method("native_contact_region")
 		var region: Dictionary = e.native_contact_region(rect, player.position, stage.hit) if native_regions else {}
 		if native_regions and region.is_empty(): continue
 		var cf: int = e.contact_flags() if e.has_method("contact_flags") else 0x40000009   # an enemy whose contact box carries an ailment bit (Ectoplasm 0x2000)
 		if native_regions:
-			d = CvDamage.enemy_hits_player(e.atk, int(region.flags), def, player.magic_defense(), player.max_hp, resist)
+			d = CvDamage.enemy_hits_player(e.atk, int(region.flags), def, mnd, player.max_hp, resist)
 		else:
-			d = e.contact_damage(rect, def, player.magic_defense(), player.max_hp, resist, cf)
+			d = e.contact_damage(rect, def, mnd, player.max_hp, resist, cf)
+			if d > 0.0 and not _enemy_in_scope(e):   # the room test after the touch: the same answer, and the boxes of ~100 enemies are built once a frame, not twice (M6/01)
+				d = 0.0
 		if d > 0.0:
 			src_x = e.position.x
 			if e.has_method("contact_flags"):   # re-read: an enemy with several boxes (Death 0x40001009 / 0x40000021, slam circle) reports the box that hit this frame
@@ -105,8 +113,10 @@ func _physics_process(dt: float) -> void:
 			strong = (cf & 0x20000) != 0 and (cf & 0x80000000) == 0   # resolver 0x8244c6f8: flag 0x20000 without bit 31 = strong (knocked back), e.g. the Puppet Master's body 0x40020009
 			break
 	if d <= 0.0:
+		var h: StageHit = stage.hit
+		var rooms: Variant = null if h == null or h.hit2.is_empty() else h.scope_set(h.room_px(player.position.floor()))   # = _in_scope per object, the query side once
 		for b in stage.bones:
-			if is_instance_valid(b) and b.harmful and not b.dead and _in_scope(b.position) and not b.has_meta(AttackReplay.COPY) and not ("owner_player" in b and b.owner_player == player):   # a replayed attack is judged by its ReplayVictim (Pvp.victim_hit); a player's own listed object (Soma's Yorick skull) never hurts its owner
+			if is_instance_valid(b) and b.harmful and not b.dead and (rooms == null or rooms.has(h.room_px(b.position.floor()))) and not b.has_meta(AttackReplay.COPY) and not ("owner_player" in b and b.owner_player == player):   # a replayed attack is judged by its ReplayVictim (Pvp.victim_hit); a player's own listed object (Soma's Yorick skull) never hurts its owner
 				if player.skill != null and b is Node and player.skill.absorbs(b):   # Charlotte's Bound Spells eat a spell shot and learn it
 					continue
 				var r = HitCheck.first(b.hit_rects(), rect)

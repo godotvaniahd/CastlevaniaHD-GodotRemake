@@ -24,6 +24,7 @@ var free_when_done := false                  # the owner stopped the trail (stop
 var shown := false                           # +0x54
 var clock := 0.0
 var anim_t := 0.0
+var _drawn := false                          # the last redraw had samples
 var samples: Array = []                      # {t, pos (global), tex, off, m, pv, rot, fh, fv}
 var frame_tex: Texture2D = null              # frame source: +0x70 frame drawn with its offset (flip applied)
 var frame_off := Vector2.ZERO
@@ -91,7 +92,9 @@ func _process(dt: float) -> void:
 	var tmin := clock - life
 	while not samples.is_empty() and samples[0].t < tmin:
 		samples.pop_front()
-	queue_redraw()
+	if not samples.is_empty() or _drawn:   # an idle trail is not redrawn every frame
+		_drawn = not samples.is_empty()
+		queue_redraw()
 	if free_when_done and not shown and samples.is_empty():
 		queue_free()
 

@@ -7,11 +7,17 @@ class_name Fullscreen extends Node
 const CHECK_T := 0.6   # s until a request counts as refused
 static var current: Fullscreen = null
 var web := OS.has_feature("web")
-var get_mode: Callable = func() -> int: return DisplayServer.window_get_mode()        # test hooks
+var get_mode: Callable = _mode        # test hooks
 var set_mode: Callable = func(m: int) -> void: DisplayServer.window_set_mode(m)
 var armed := false     # a refused request: the next click or key repeats it
 var _wait := -1.0
 var _before := DisplayServer.WINDOW_MODE_WINDOWED
+
+# The engine's own mode says full screen as soon as it has asked the browser, also when the browser then refuses: on the web the page is asked instead.
+func _mode() -> int:
+	if web:
+		return DisplayServer.WINDOW_MODE_FULLSCREEN if JavaScriptBridge.eval("!!document.fullscreenElement", true) else DisplayServer.WINDOW_MODE_WINDOWED
+	return DisplayServer.window_get_mode()
 
 func _init() -> void:
 	name = "Fullscreen"
@@ -36,6 +42,8 @@ func toggle() -> void:
 	_request()
 
 func _request() -> void:
+	if web:
+		set_mode.call(DisplayServer.WINDOW_MODE_WINDOWED)   # else the engine takes a repeated request for done
 	set_mode.call(DisplayServer.WINDOW_MODE_FULLSCREEN)
 	if web:
 		_wait = CHECK_T

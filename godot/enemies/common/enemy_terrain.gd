@@ -16,7 +16,6 @@ const STEP_CAP := 8.0        # 0x821c0328: px per 1/60 s
 const GRAV_LIN := 600.0      # 0x821c6d4c
 const GRAV_SQ := 0.8         # 0x821c497c (x 0.5 at 0x82103838)
 const HEAD_DOWN := 14.0      # 0x821f8aa8: the ground branch tests the head probe 14 px higher
-const BOX_REACH := 300.0     # Godot only: no object within this distance = grid probes only (covers every registered probe)
 const AHEAD := 48.0          # 0x821f89e8: slope look-ahead along the move
 
 var pos := Vector2.ZERO      # +0x58 / +0x5c (the exe object point)
@@ -129,20 +128,40 @@ func move(dt: float) -> void:
 	elif l > 0.0:
 		pos += vel / l * cap
 
-static func _sf(t: int) -> bool:   # floor-slope tile (t == 0x45 or 0x82245998)
-	return [0x45, 0x41, 0x85, 0xa5, 0x81, 0xa1, 0xf5, 0xe5, 0xd5, 0xc5, 0xf1, 0xe1, 0xd1, 0xc1, 0x49, 0x4d, 0x89, 0xa9, 0xad, 0x8d,
-		0xc9, 0xd9, 0xe9, 0xf9, 0xcd, 0xdd, 0xed, 0xfd].has(t & 0xff)
+# Slope kinds per tile type, one table for all walkers (these are asked up to ten times per walker and frame): 1 = floor slope (t == 0x45 or 0x82245998),
+# 2 = ceiling slope (t == 0x47 or 0x82245a80).
+const FLOOR_SLOPES := [0x45, 0x41, 0x85, 0xa5, 0x81, 0xa1, 0xf5, 0xe5, 0xd5, 0xc5, 0xf1, 0xe1, 0xd1, 0xc1, 0x49, 0x4d, 0x89, 0xa9, 0xad, 0x8d,
+	0xc9, 0xd9, 0xe9, 0xf9, 0xcd, 0xdd, 0xed, 0xfd]
+const CEIL_SLOPES := [0x47, 0x43, 0x87, 0xa7, 0x83, 0xa3, 0xf7, 0xe7, 0xd7, 0xc7, 0xf3, 0xe3, 0xd3, 0xc3]
+static var _slopes := _make_slopes()
 
-static func _sc(t: int) -> bool:   # ceiling-slope tile (t == 0x47 or 0x82245a80)
-	return [0x47, 0x43, 0x87, 0xa7, 0x83, 0xa3, 0xf7, 0xe7, 0xd7, 0xc7, 0xf3, 0xe3, 0xd3, 0xc3].has(t & 0xff)
+static func _make_slopes() -> PackedByteArray:
+	var k := PackedByteArray()
+	k.resize(256)
+	for t: int in FLOOR_SLOPES:
+		k[t] = 1
+	for t: int in CEIL_SLOPES:
+		k[t] = 2
+	return k
+
+static func _sf(t: int) -> bool:
+	return _slopes[t & 0xff] == 1
+
+static func _sc(t: int) -> bool:
+	return _slopes[t & 0xff] == 2
+
+const UPHILL_LEFT := [0x41, 0x81, 0xa1, 0xf1, 0xe1, 0xd1, 0xc1]
+const UPHILL_RIGHT := [0x45, 0x85, 0xa5, 0xf5, 0xe5, 0xd5, 0xc5]
+const HALF_SLOPES := [0x81, 0xa1, 0xa5, 0x85]
+const QUARTER_SLOPES := [0xc1, 0xd1, 0xe1, 0xf1, 0xc5, 0xd5, 0xe5, 0xf5]
 
 func _uphill(t: int) -> bool:   # 0x82245890: moving into the rising side of the slope
 	if absf(vel.x) < EPS:
 		return false
 	t &= 0xff
 	if vel.normalized().x <= 0.0:
-		return [0x41, 0x81, 0xa1, 0xf1, 0xe1, 0xd1, 0xc1].has(t)
-	return [0x45, 0x85, 0xa5, 0xf5, 0xe5, 0xd5, 0xc5].has(t)
+		return UPHILL_LEFT.has(t)
+	return UPHILL_RIGHT.has(t)
 
 func _rev() -> void:
 	pos = prev
@@ -150,7 +169,7 @@ func _rev() -> void:
 
 # 0x82243ea8 (dt in f1). Returns nothing; pos / vel / flags change.
 func resolve(hit: StageHit, dt: float) -> void:
-	var bx := hit.boxes_near(Rect2(pos, Vector2.ZERO).grow(BOX_REACH))   # room objects (Bone Pillar, shutter, moving floor ...) stop and carry like tiles
+	var bx := hit.boxes_near(pos)   # room objects (Bone Pillar, shutter, moving floor ...) stop and carry like tiles
 	reverted = false
 	slope = false
 	wall_hit = false
@@ -159,9 +178,10 @@ func resolve(hit: StageHit, dt: float) -> void:
 	var stuck_a := false
 	var stuck_b := false
 	var dx := 0.0
-	var ux := vel.normalized().x
+	var dirv := vel.normalized()
+	var ux := dirv.x
 	var s := 1.0 if ux > 0.0 else (-1.0 if ux < 0.0 else 0.0)
-	var uy := vel.normalized().y
+	var uy := dirv.y
 	var fy0 := 0
 	var ch := 0
 	if n_feet != 0:
@@ -210,11 +230,11 @@ func resolve(hit: StageHit, dt: float) -> void:
 			var ty := int(pos.y + w.y) + fy0
 			var prev_dx := dx
 			var t := hit.tile_px(tx, ty)
-			if _sf(t) or _sc(t):
+			if _slopes[t & 0xff] != 0:
 				continue
 			var t2 := hit.tile_px(int(tx - s * 16.0), ty)
 			dx = 0.0
-			if _sf(t2) or _sc(t2):
+			if _slopes[t2 & 0xff] != 0:
 				continue
 			if (t2 & 0xff) == 3:
 				var t3 := hit.tile_px(int(tx - s * 16.0), ty - 16)
@@ -331,9 +351,9 @@ func resolve(hit: StageHit, dt: float) -> void:
 			var k := 0.0
 			if tt == 0x41 or tt == 0x45:
 				k = 1.0
-			elif [0x81, 0xa1, 0xa5, 0x85].has(tt):
+			elif HALF_SLOPES.has(tt):
 				k = 0.5    # 0x821f88c0
-			elif [0xc1, 0xd1, 0xe1, 0xf1, 0xc5, 0xd5, 0xe5, 0xf5].has(tt):
+			elif QUARTER_SLOPES.has(tt):
 				k = 0.25   # 0x821f8bb0
 			if k > 0.0:
 				if not _uphill(t):
