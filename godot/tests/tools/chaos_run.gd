@@ -1,7 +1,8 @@
-# Tool: godot --headless --fixed-fps 60 --path godot --script res://tests/tools/chaos_run.gd -- 00_00 [seconds] [char id] [seed] [hard] [gear]
+# Tool: godot --headless --fixed-fps 60 --path godot --script res://tests/tools/chaos_run.gd -- 00_00 [seconds] [char id] [seed] [hard] [gear] [boss]
 # One stage, one character with random input, put to a random open spot near an enemy every 4 s, all levers pulled now and then. The run is judged by its log
 # (SCRIPT ERROR / ERROR lines) and by the checks printed as BAD: an enemy with a NaN / far away position, a walker inside solid ground for 2 s, too many nodes.
 # "gear": every 8 s each of the 15 equipment slots gets a random item the character may wear (weapons, armour, souls, spells, use items), put on as the Grimoire does it.
+# "boss": always put near a boss of the stage (woken by a hit after 3 s); from 60 % of the time on every boss has 1 HP left and is hit once a second, so the death, the chest and the time after it run too.
 extends SceneTree
 
 func _init() -> void:
@@ -35,6 +36,8 @@ func _init() -> void:
 		print("GEAR ", by_slot.values().map(func(v: Array) -> int: return v.size()))
 	for i in 200: await physics_frame
 	var acts := InputMap.get_actions().filter(func(n: StringName) -> bool: return not String(n).begins_with("ui_") and not String(n).begins_with("menu_"))
+	var boss_run := "boss" in a
+	var seen_states := []
 	var held := {}
 	var stuck := {}
 	var said := {}
@@ -50,8 +53,22 @@ func _init() -> void:
 					Input.action_release(n); held.erase(n)
 				else:
 					Input.action_press(n); held[n] = true
+		if boss_run:
+			for b in so.bosses:
+				if not is_instance_valid(b) or b.removed: continue
+				if b is EnemyDracula:   # the controller: his current form fights
+					if t == 600: print("DRAC started %s phase %d at %s, player %s, active %s" % [b.started, b.phase, b.position, p.position, b.get("active")])
+					b = b._current()
+				var st := "%s%s" % [b.get_script().resource_path.get_file().trim_suffix(".gd").right(5) if b.get_script().resource_path.contains("dracula_form") else "", b.get("state")]
+				if st not in seen_states: seen_states.append(st)
+				if t == 180:
+					b.set("aggro", true)
+					b.receive_hit(1.0)
+				if t > int(secs * 36.0) and t % 60 == 0:
+					b.hp = minf(b.hp, 1.0)
+					b.receive_hit(50.0)
 		if t % 240 == 0:
-			var es := so.all_enemies().filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.removed)
+			var es := so.all_enemies().filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.removed and (not boss_run or e in so.bosses))
 			if not es.is_empty() and is_instance_valid(p):
 				var e: Node2D = es[rng.randi() % es.size()]
 				for tries in 30:
@@ -88,5 +105,6 @@ func _init() -> void:
 					stuck[e] = stuck.get(e, 0) + 1 if hit.tile_px(int(pt.x), int(pt.y)) == 3 else 0
 					if stuck[e] == 4: print("BAD in the ground ", nm, " ", e.position, " state ", e.get("state"))
 	for n in held: Input.action_release(n)
+	if boss_run: print("BOSS %s left %d, stage done %s, states %s" % [so.bosses.map(func(b: Variant) -> String: return b.get_script().resource_path.get_file() if is_instance_valid(b) else "gone"), so.bosses.filter(func(b: Variant) -> bool: return is_instance_valid(b) and not b.removed).size(), so.boss_flag, seen_states])
 	print("DONE %s char %d: %d s, enemies left %d, nodes %d -> peak %d" % [id, ch, int(secs), so.all_enemies().filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.removed).size(), nodes0, peak])
 	quit()
