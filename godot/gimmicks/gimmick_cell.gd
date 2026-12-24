@@ -1,7 +1,7 @@
 # cell (00_02; never placed: spawned by cellController; create 0x82383918, vtable 0x821e5dd0, Init 0x82383c18, Load 0x82383e48, region slot 0x82383e90, Update 0x82383f60,
 # Draw 0x82384310, messages 0x82384380, hit check 0x823873c0, jelly mesh 0x823847f8 / physics 0x82384a80 / kick 0x823852f8, burst setup 0x82385748 / step 0x82385ce0 / draw 0x82386328;
 # docs/gimmicks/cell.md "RE", "pass 2a", "pass 2b"). A breakable flesh block: solid (tile 3 in the live grid) until one hit breaks it into 16 flying pieces.
-# - Type table 0x821d70c8: 0 / 1 / 2 = 32 / 64 / 128 px, cell0_01 / 00 / 02, broken by player-side attacks; 3 / 4 / 5 the same sizes (cell1_01 / 00 / 02 + _nrm), broken only by
+# - Type table 0x821d70c8: 0 / 1 / 2 = 32 / 64 / 128 px, cell0_01 / 00 / 02, broken by player-side attacks and by the regions below; 3 / 4 / 5 the same sizes (cell1_01 / 00 / 02 + _nrm), broken only by
 #   enemy-side regions whose owner has object flag 0x40 (Menace ctor 0x8229d490 and Brauner ctor 0x82268368: in 00_02 only Menace's attacks).
 # - States (+0x108): 0 request textures (type 7: wait forever) -> 1 mesh setup, start delay frand(0, 1) -> 2 timer to the delay (drawn, not breakable) -> 3 jelly physics (types 0..2) +
 #   hit check; a hit: broken, tiles cleared to 0, burst setup, SE 0x119 at the centre -> 4 burst step until every piece's life is 0 -> 5 dead.
@@ -10,7 +10,7 @@
 # Player attack direction (0x82227f00, read 2026-12-05): the attack region's knock vector (swings: held x / facing +-1, 0; shots: their velocity), centre difference only for a zero vector.
 # Types 3..5 shader = dchd_normalmap, decoded from the PS3 demo's RSX microcode (tools/rsx_fp_dis.py; docs/gimmicks/viscera.md "Shader").
 # Online (M4/09 relays, cellController.md fix 6): a hit goes 0x205 -> the controller (GimmickCellController.relay_hit) -> net_send of the quantized event word; every console's
-# copy breaks from the broadcast (the controller's net_recv -> message_impulse); only the attacker's console (types 0..2) / the host (types 3..5) runs the hit check.
+# copy breaks from the broadcast (the controller's net_recv -> message_impulse); the attacker's console (player attacks, types 0..2) / the host (enemy regions, every type) runs the hit check.
 class_name GimmickCell extends Node2D
 
 const SIZES := [32, 64, 128, 32, 64, 128]
@@ -305,7 +305,7 @@ func _net() -> StageObjects:   # the stage when an online session drives it, els
 static func player_impulse(d: Vector2) -> Vector2:
 	return d.normalized() * PLAYER_STRENGTH
 
-func take_enemy_region(region_centre: Vector2, knock := Vector2.ZERO) -> bool:   # a flagged enemy-side region (types 3..5): |knock| capped at 600
+func take_enemy_region(region_centre: Vector2, knock := Vector2.ZERO) -> bool:   # a flagged enemy-side region (every type): |knock| capped at 600
 	if state != 3 or broken:
 		return false
 	if _net() != null and controller is GimmickCellController:   # online only the host's enemies run: its region hit is relayed like a player's (flag 1 when |knock| > 205)
@@ -416,7 +416,7 @@ func step(dt: float) -> void:
 				if type < 3:
 					_dents(so.players if so != null and "players" in so else [])
 					_jelly(dt)
-				if type >= 3:
+				if not broken:
 					_enemy_check()
 			if broken:   # the next Update: its own SE 0x119, tiles cleared, burst setup (+ the type table SE), timer 0
 				SePlayer.play(SE_BREAK, position)
@@ -436,7 +436,7 @@ func step(dt: float) -> void:
 		redraw_pending = false
 		queue_redraw()
 
-# types 3..5: a region of an enemy whose owner carries object flag 0x40 (Menace, Brauner: the only owners in the exe; 0x823873c0 mask 0x40000040)
+# every type: a region of an enemy whose owner carries object flag 0x40 (Menace, Brauner: the only owners in the exe; 0x823873c0 mask bit 6: 0x40000041 for types 0..2, 0x40000040 for 3..5)
 func _flagged_boxes() -> Array:   # the contact boxes (Rect2) of the living Menace / Brauner enemies (object flag 0x40) of the stage; one scan of all enemies per physics frame (kept on the stage), not one per cell
 	var frame := Engine.get_physics_frames()
 	var cache: Array = so.get_meta("cell_flagged_boxes", [-1, []])

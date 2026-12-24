@@ -103,7 +103,10 @@ func _init() -> void:
 					var tr: EnemyTerrain = e.exe_terrain   # the middle of the body: between the head and foot probes (a flyer's point is its centre), else 12 px above the feet
 					var pt: Vector2 = e.position + e.exe_pt + ((tr.feet[0] + tr.heads[0]) * 0.5 if tr.n_feet > 0 and tr.n_heads > 0 else Vector2(0, -12))
 					stuck[e] = stuck.get(e, 0) + 1 if hit.tile_px(int(pt.x), int(pt.y)) == 3 else 0
-					if stuck[e] == 4: print("BAD in the ground ", nm, " ", e.position, " state ", e.get("state"))
+					if stuck[e] == 4:
+						print("BAD in the ground ", nm, " ", e.position, " state ", e.get("state"))
+						for c in so.get_children():   # a flesh block: does the enemy touch it at all?
+							if c is GimmickCell and c.hurt_rect().has_point(pt): print("CELL type %d state %s broken %s rect %s, touched by %d of %d boxes" % [c.type, c.state, c.broken, c.hurt_rect(), e.contact_boxes().filter(func(b: Variant) -> bool: return HitCheck.overlap(b, c.hurt_rect())).size(), e.contact_boxes().size()])
 	for n in held: Input.action_release(n)
 	if boss_run: print("BOSS %s left %d, stage done %s, states %s" % [so.bosses.map(func(b: Variant) -> String: return b.get_script().resource_path.get_file() if is_instance_valid(b) else "gone"), so.bosses.filter(func(b: Variant) -> bool: return is_instance_valid(b) and not b.removed).size(), so.boss_flag, seen_states])
 	print("DONE %s char %d: %d s, enemies left %d, nodes %d -> peak %d" % [id, ch, int(secs), so.all_enemies().filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.removed).size(), nodes0, peak])

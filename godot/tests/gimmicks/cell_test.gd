@@ -3,6 +3,19 @@ extends SceneTree
 var th := TestHarness.new(self)
 const DT := 1.0 / 60.0
 
+class FlaggedStage extends StageObjects:
+	var enemy: EnemyBase
+	func all_enemies() -> Array: return [enemy]
+
+class BoxMenace extends EnemyMenace:
+	var at := Rect2()
+	func contact_boxes() -> Array: return [at]
+
+class BoxEnemy extends EnemyBase:
+	var at := Rect2()
+	func contact_boxes() -> Array: return [at]
+
+
 
 func _init() -> void:
 	call_deferred("_run")
@@ -349,6 +362,31 @@ func _run() -> void:
 	cz.set_physics_process(false)
 	_to_state(cz, 3)
 	th.check("fix 16: zero knock = direction 0, strength 0", cz.take_enemy_region(Vector2(2000, 500), Vector2.ZERO) and cz.dir == Vector2.ZERO and cz.strength == 0.0)
+	# MENACE-1: 0x823873c0 queries types 0..2 with mask 0x40000041 (bit 0 player side AND bit 6 = an enemy whose owner has object flag 0x40), types 3..5 with 0x40000040:
+	# Menace's body breaks every type, through the cell's own Update; an unflagged enemy at the same spot breaks none.
+	for flagged in [true, false]:
+		var fso := FlaggedStage.new()
+		root.add_child(fso)
+		fso.hit = hit
+		fso.process_mode = Node.PROCESS_MODE_DISABLED
+		fso.enemy = BoxMenace.new() if flagged else BoxEnemy.new()
+		fso.enemy.hp = 10.0
+		var gone: Array = []
+		for t in 6:
+			var mb := GimmickCell.add_to(fso, Vector2(600 + 200 * t, 700), t)
+			mb.set_physics_process(false)
+			_to_state(mb, 3)
+			fso.enemy.at = Rect2(mb.position + Vector2(300, 0), Vector2(10, 10))   # beside it: no contact
+			await physics_frame
+			mb.step(DT)
+			var clear_before: bool = not mb.broken
+			fso.enemy.at = Rect2(mb.position, Vector2(10, 10))
+			await physics_frame
+			mb.step(DT)
+			gone.append([clear_before, mb.broken, mb.state, hit.type_at(int(mb.position.x) >> 4, int(mb.position.y) >> 4)])
+		th.check_eq("MENACE-1: %s body on types 0..5: whole beside it, then broken / state / tile" % ("Menace's" if flagged else "an ordinary enemy's"), gone, range(6).map(func(_i: int) -> Array: return [true, true, 4, 0] if flagged else [true, false, 3, 3]))
+		fso.enemy.free()
+		fso.queue_free()
 	# audit 2026-11-29 item 2: collapsed / crossed / sliver quads draw through draw_primitive (no triangulation error, no crash)
 	var cdeg := GimmickCell.add_to(so, Vector2(2200, 500), 0)
 	cdeg.set_physics_process(false)
