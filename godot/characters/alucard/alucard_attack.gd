@@ -201,6 +201,10 @@ func _on_swing_start() -> void:
 		lunge = true
 		lunge_t = 0.0
 		lunge_vx = ESTOC_VX * float(player.facing if "facing" in player else 1)
+		if air and "air_ax" in player:   # ES-A1 0x83012740: the air Enter sets the body's own vx; the brake is ax, and while it runs held directions do nothing (byte +0x20)
+			player.air_mvx = lunge_vx
+			player.air_ax = -ESTOC_BRAKE * signf(lunge_vx)
+			lunge_vx = 0.0
 		_wtick = 0.0
 	var p := pick()
 	if p.get("exit", false):   # air cast row: the overlay leaves at once (vt+0x10), no body anim, no weapon sprite

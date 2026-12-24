@@ -36,9 +36,49 @@ func _init() -> void:
 	if not FileAccess.file_exists(ProjectSettings.globalize_path("res://").path_join("../assets/json/soulset_named.json")):
 		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"
 	await _estoc()
+	await _estoc_air()
 	await _shield()
 	await _ripple()
 	th.finish()
+
+## ES-A1: the air Enter 0x83012740 SETS vx = 200 x facing and the byte +0x20 that switches air control off (fall core: no 0x8301c8e0 while it is up); the update 0x83012c50
+## brakes by 400 px/s^2 to 0 (0.5 s, 50 px) and clears the byte at 0.5088 s: held directions and the speed before the swing do not count.
+func _estoc_air() -> void:
+	var world := Node2D.new()
+	root.add_child(world)
+	var p := _player(world)
+	var atk := AlucardAttack.new()
+	p.add_child(atk)
+	atk.setup_alucard(p, null, p.def)
+	p.attack = atk
+	atk.set_hands(ItemDef.of(51 + 0x73), null)
+	var way: Array = []
+	var after: Array = []
+	for held: float in [0.0, 1.0, -1.0]:
+		atk.cancel()
+		atk.cooldowns = [0.0, 0.0]
+		p.on_ground = false
+		p.air = Player.Air.FALL
+		p.vel = Vector2.ZERO
+		p.fx = 320.0; p.fy = 60.0
+		p.position = Vector2(320, 60)
+		p.facing = 1
+		p.air_mvx = 90.0 * held
+		p.air_ax = 0.0
+		p.script_in = Vector3(held, 0.0, 0.0)
+		var x0 := p.fx
+		atk.request(0)
+		for i in 30: await physics_frame
+		way.append(snappedf(p.fx - x0, 0.1))
+		for i in 2: await physics_frame
+		var x1 := p.fx
+		for i in 6: await physics_frame
+		after.append([roundi((p.fx - x1) * 10.0), p.facing, p.on_ground])
+	p.script_in = Vector3.ZERO
+	th.check("ES-A1 air Estoc: about 50 px in 0.5 s with nothing, forward and back held", way.all(func(v: float) -> bool: return absf(v - 50.0) <= 3.5), str(way))
+	th.check_eq("ES-A1 then air control is back (px in 6 frames x 10), no turn while the swing runs", after, [[0, 1, false], [90, 1, false], [-90, 1, false]])
+	world.queue_free()
+	await physics_frame
 
 func _estoc() -> void:
 	var world := Node2D.new()
