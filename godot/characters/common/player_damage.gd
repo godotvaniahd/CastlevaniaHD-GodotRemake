@@ -366,6 +366,10 @@ func resolve_hit_type(src_x: float, strong := false, contact := false, flags := 
 
 # Direct damage 0x82452010(player, dmg, kind) (Succubus kiss): HP loss with the hit effect, no flinch, no invincibility test; Ancient Armor
 # (t 0x1d > 0) replaces it with max HP x stat %. Returns true when it killed. Look of the number / spark as take_hit (INFERRED).
+func _death_voice() -> void:   # 0x830a93b0: not in skeleton form (vt+0xa8)
+	if not SkeletonForm.is_skeleton(player):
+		SePlayer.voice(SePlayer.death_cue(player), player.position, player)
+
 func drain(d: float) -> bool:
 	if d <= 0.0 or player.dead:
 		return false
@@ -380,7 +384,7 @@ func drain(d: float) -> bool:
 	if player.hp <= 0.0:
 		player.held_by = null
 		player.die(0)
-		SePlayer.voice(SePlayer.death_cue(player), player.position, player)
+		_death_voice()
 		hurt.emit(d)
 		died.emit()
 		return true
@@ -438,7 +442,7 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 	DamageNumber.spawn_player(player, int(d), DamageNumber.ROW_PLAYER)   # red (V-OBSERVED); position INFERRED
 	if player.hp <= 0.0:   # 0x830ab1b0 tests P+0x134 (dead) before the hit type: state 0x1f, no flinch / knockback / hurt voice
 		player.die(hit_type)
-		SePlayer.voice(SePlayer.death_cue(player), player.position, player)   # 0x1f Enter: voice variant 0xb / 0xc (random bit) -> VX_SOM_OUT1/2 (cue map INFERRED)
+		_death_voice()   # 0x1f Enter: voice variant 0xb / 0xc (random bit) -> VX_SOM_OUT1/2 (cue map INFERRED)
 		hurt.emit(d)
 		died.emit()
 		return true

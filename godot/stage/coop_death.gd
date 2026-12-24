@@ -163,6 +163,8 @@ func respawn(slot: int, p: Node2D, at_grave: bool) -> void:
 	p.vel = Vector2.ZERO
 	p.dead = false
 	p.down = false
+	if SkeletonForm.is_skeleton(p):   # its body was not drawn while it lay in pieces
+		p.spr.visible = true
 	p.hp = p.max_hp
 	p.cur_anim = ""
 	if p.ailments != null:   # AIL-3: timers / accumulators / status / presses back to 0 (0x8244e488)

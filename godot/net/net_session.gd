@@ -1166,7 +1166,7 @@ static func status_of(p: Object) -> int:
 
 ## Motion word (index 13, ours): exe state (+0x23c) and previous state (+0x240) for diffusionFloor, walk_dir for the PushBox push sender.
 static func motion_of(p: Player) -> int:
-	return (p.exe_state & 0xff) | ((p.exe_prev_state & 0xff) << 8) | ((p.walk_dir + 1) & 3) << 16
+	return (p.exe_state & 0xff) | ((p.exe_prev_state & 0xff) << 8) | ((p.walk_dir + 1) & 3) << 16 | ((p.bones_side + 1) & 3) << 18
 
 ## Body look (index 14, ours): what the owner's code does to the body sprite that the copy cannot derive from the anim name: modulate (death fade,
 ## flashes), rotation, draw offset (weapon art hop), hidden body (Mist, art dash), Cape fade, colour row shown. [] when all default (bytes).
@@ -1228,6 +1228,7 @@ func _apply_player(m: Array) -> void:
 		p.exe_state = mo & 0xff
 		p.exe_prev_state = (mo >> 8) & 0xff
 		p.walk_dir = ((mo >> 16) & 3) - 1
+		p.bones_side = ((mo >> 18) & 3) - 1
 		p.copy_dust(p.exe_state)
 		p.crouching = (st & STATUS_LOW) != 0
 		if int(p.equip_stat.get(0x23, 0)) > 0 != ((st & STATUS_CAPE) != 0):
@@ -1261,6 +1262,8 @@ func _apply_player(m: Array) -> void:
 		_interp.erase(p)
 	if session != null and session.coop_death != null:
 		session.coop_death.remote_step(slot, p)   # the grave of a copy's first death (CoopDeath runs the flow for local slots only)
+	if p.dead and not was_dead and skel:
+		p.fall_apart()
 	if p.dead and not was_dead and session != null and is_host() and not StageSession.survival() and session.all_dead():
 		session.end(-2)   # run end when every player is dead (COOP.md "Run end"); the host owns the result
 

@@ -33,6 +33,14 @@ func _initialize() -> void:
 		p._place_sprite()
 		var g := _feet_gap(p)
 		th.check("%s skeleton rest frame bottom on the feet (|gap| <= 2)" % p.def.key, absf(g) <= 2.0, str(g))
+		# 0x82449f80: the skeleton sheet looks to the left, so its mirror byte is the other way round than the character's
+		var flips := []
+		for f in [1, -1]:
+			p.facing = f
+			p._place_sprite()
+			flips.append(p.spr.flip_h)
+		th.check_eq("%s skeleton looks where it goes: mirrored to the right, plain to the left" % p.def.key, flips, [true, false])
+		p.facing = 1
 		for pair in [[9, 0], [0x14, 8], [0x17, 7], [0x1c, 6], [0x20, 6], [0x22, 6], [0x49, 5], [0, 2]]:
 			p._play_dll(pair[0])
 			var expected := StringName("a%03d" % pair[1])

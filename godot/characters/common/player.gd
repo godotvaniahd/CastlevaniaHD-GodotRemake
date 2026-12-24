@@ -238,6 +238,13 @@ func die(hit_type: int) -> void:
 	death_vx = 0.0
 	if hit_type >= 1 and hit_type <= 12:   # obj+0x2b4 switch: odd 1..0xb away from facing (obj+0x250 == 0 is +x), even 2..0xc toward it
 		death_vx = DEATH_VX * (-facing if hit_type % 2 == 1 else facing)
+	if SkeletonForm.is_skeleton(self):   # 0x830a93b0, skeleton: no hop, down at once, event 7: it falls apart
+		bones_side = int(signf(death_vx))
+		death_vx = 0.0
+		vel = Vector2.ZERO
+		down = true
+		fall_apart()
+		return
 	if still:
 		death_vx = 0.0
 		vel = Vector2.ZERO
@@ -247,6 +254,12 @@ func die(hit_type: int) -> void:
 		on_ground = false
 		air = Air.FALL
 		air_t = 0.0
+
+var bones_side := 0   # sign of the hit speed a skeleton died with (sent to the other consoles)
+
+func fall_apart() -> void:   # also for a copy (NetSession._apply_player)
+	spr.visible = false      # 0x824476b8: the body is not drawn while down
+	SkeletonBones.spawn(self, bones_side)
 
 # State 0x1f Update 0x830a9668: no control; once vy >= 0 on the ground, 0x830a9708 zeroes the velocity and sets P+0x134 = 2 (down).
 func _dead_step(dt: float) -> void:
@@ -781,7 +794,7 @@ func _frame_boxes() -> Array:
 	return HitCheck.frame_boxes(spr.sprite_frames, spr.animation, spr.frame)
 
 func _world_box(b: Dictionary) -> Rect2:
-	return SpriteFlip.box(b, position, facing < 0)
+	return SpriteFlip.box(b, position, mirrored())
 
 func _air_swing() -> bool:   # while the air attack overlay 0x19 runs, double jump and dive kick are blocked (obj+0x260 != 6)
 	return (attack != null and attack.attacking and attack.air) or (_casting() and soul.cast_air)
@@ -961,7 +974,11 @@ func _place_sprite() -> void:
 	if spr.frame >= offs.size():   # a frame set swapped under a running anim (SkeletonForm.become during the death anim): the frame is clamped and placed again
 		return
 	var o: Vector2 = offs[spr.frame]
-	SpriteFlip.place(spr, o + draw_offset, facing < 0)
+	SpriteFlip.place(spr, o + draw_offset, mirrored())
+
+## The body's mirror byte 0x82449f80: facing left, the other way round for the skeleton form (vt+0xa8) and Axe Armor (id 0x10), whose sheets look to the left.
+func mirrored() -> bool:
+	return (facing < 0) != (SkeletonForm.is_skeleton(self) or (def != null and def.char_id == CharacterDef.AXE_ARMOR_ID))
 
 func _stand_box() -> Rect2:
 	return def.body_box if def != null else BODY_BOX

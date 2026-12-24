@@ -129,6 +129,8 @@ static func revive(p: Node2D) -> void:
 	p.max_hp = s.max_hp
 	p.apply_equip(s.fold)
 	p.hp = p.max_hp
+	if p.dead:   # revived while it lay in pieces (boss chest)
+		p.spr.visible = true
 	p.dead = false
 	p.down = false
 	if p.ailments != null:   # AIL-3

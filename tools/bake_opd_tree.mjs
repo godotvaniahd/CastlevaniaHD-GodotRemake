@@ -6,7 +6,7 @@ import fs from 'fs'; import path from 'path'; import { spawnSync } from 'child_p
 const [,, src, out, ...rest] = process.argv;
 const flat = rest.includes('--flat'), skip = new Set((rest.includes('--skip') ? rest[rest.indexOf('--skip') + 1] : '').split(',').filter(Boolean));
 const tool = path.join(path.dirname(fileURLToPath(import.meta.url)), 'opd2godot.mjs');
-const PART_PNGS = { ram03: '3', ram02: '1,17' };   // frames whose parts are also baked one by one (opd2godot --part-pngs): the Sea Demon's death debris (p_ram03 frame 3, each cell moves on its own; docs/enemies/sedm.md); Grando's shatter pieces (p_ram02 frame 1, six chunks; docs/attacks/glyph/grando.md GR-S2) and the tip glow's frame 17 (six chunks, GR-T1)
+const PART_PNGS = { ram03: '3', ram02: '1,17', skl_pl: '31' };   // frames whose parts are also baked one by one (opd2godot --part-pngs): the Sea Demon's death debris (p_ram03 frame 3, each cell moves on its own; docs/enemies/sedm.md); Grando's shatter pieces (p_ram02 frame 1, six chunks; docs/attacks/glyph/grando.md GR-S2) and the tip glow's frame 17 (six chunks, GR-T1); the co-op skeleton's bones (p_skl_pl frame 31; docs/COOP.md "Skeleton death")
 const assets = [], issues = [], seen = new Set();
 const walk = d => fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name)).flatMap(e => e.isDirectory() ? walk(path.join(d, e.name)) : /\.opd$/i.test(e.name) ? [path.join(d, e.name)] : []);
 for (const f of walk(src)) {
