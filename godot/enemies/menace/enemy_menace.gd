@@ -992,10 +992,11 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 			at = hb[part].get_center()
 		DamageNumber.spawn(get_parent(), at, int(d))
 		SaveData.record_damage(int(d))
-		SePlayer.enemy_play_cue(self, SePlayer.hit_cue(flags), at)
+		var look := CvDamage.hit_look(flags, resist)
+		SePlayer.enemy_play_cue(self, SePlayer.hit_cue(look), at)
 		var hdir := Vector2(1.0 if target == null or position.x >= target.position.x else -1.0, 0.0)
-		if BloodEffect.spawn(get_parent(), at, hdir, flags, int(param_record().get("o4a", -1))) == null:
-			HitSpark.spawn(get_parent(), at, flags)
+		if BloodEffect.spawn(get_parent(), at, hdir, look, int(param_record().get("o4a", -1))) == null:
+			HitSpark.spawn_hit(get_parent(), at, look)
 	if weak:
 		_weak_flags()
 	if hp > 0.0:

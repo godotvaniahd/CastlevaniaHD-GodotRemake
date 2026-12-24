@@ -44,5 +44,13 @@ static func spawn(parent: Node, pos: Vector2, flags := 0) -> HitSpark:
 	s._place()
 	return s
 
+## The hit effect 0x82228d38 of a damaging hit: `look` = the shown element flags (CvDamage.hit_look); without an element the generic spark takes palette row 0xd5.
+const NEUTRAL_ROW := 0xd5
+static func spawn_hit(parent: Node, pos: Vector2, look: int) -> HitSpark:
+	var s := spawn(parent, pos, look)
+	if s != null and look & 0x1fe0 == 0:
+		s.material = Dust.shift_material(NEUTRAL_ROW)
+	return s
+
 func _place() -> void:
 	offset = sprite_frames.get_meta("offsets")[animation][frame]

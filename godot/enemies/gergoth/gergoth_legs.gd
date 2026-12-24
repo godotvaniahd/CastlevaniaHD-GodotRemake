@@ -60,7 +60,7 @@ func _break_legs() -> void:   # 0x8229a6a8 + 0x8229a9f8: both leggings come off 
 func _leg_damage(d_full: float, flags: int, power: float, part: int, dragon_helm: Array, berserker: Array) -> float:
 	var d := d_full
 	if not (flags & CvDamage.FLAG_PERCENT):
-		d = CvDamage.player_hits_enemy(power * EnemyGergoth.LEG_HALF, flags, own.def, own.max_hp, own.resist, dragon_helm, berserker, own.petrified)
+		d = CvDamage.player_hits_enemy(power, flags, own.def, own.max_hp, own.resist, dragon_helm, berserker, own.petrified, EnemyGergoth.LEG_HALF)
 	var is_a := part == EnemyGergoth.LEG_A
 	if (is_a and own.leg_a_broken) or (not is_a and own.leg_b_broken):
 		d *= EnemyGergoth.LEG_BROKEN_MULT

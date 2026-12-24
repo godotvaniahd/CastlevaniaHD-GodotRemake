@@ -141,7 +141,7 @@ func _fx_parent() -> Node:
 
 # Hit effect 0x82228d38(pos, 0x20, 0, mode 1): generic spark (anim 0x3f) + SE_HIT_NL.
 func _spark(at: Vector2) -> void:
-	HitSpark.spawn(_fx_parent(), at, 0)
+	HitSpark.spawn_hit(_fx_parent(), at, 0)
 	_se(SE_SPARK, at)
 
 # --- probes --------------------------------------------------------------------------------------------------------------

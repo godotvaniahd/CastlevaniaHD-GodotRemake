@@ -49,7 +49,7 @@ var killed := false                   # +0x1d2 as the exe sets it: at the killin
 var zone_wait_from_kill := false      # opt-in (classes that never free themselves, e.g. mum): the zone wait starts at `killed`, not at `removed`
 var petrified := false                # +0x220
 var poison_t := 0.0                   # +0x20c flag / +0x210 30 s timer (ailment 0x4000)
-var poison_tick := 0.0                # +0x214 1 s period
+var poison_tick := 0.0                # +0x214 time to the next bite (1 s period)
 var curse_t := 0.0                    # +0x218 flag / +0x21c 30 s timer (ailment 0x2000): ATK/DEF halved
 var base_atk := 0.0                   # +0xac / +0xb4: ATK/DEF restored when the curse ends
 var base_def := 0.0
@@ -104,8 +104,8 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	hp = max_hp
 	atk = s.atk
 	def = s.def
-	base_atk = atk
-	base_def = def
+	base_atk = s.atk_full
+	base_def = s.def_full
 	var rec := param_record()
 	for i in 11:   # element resist rec+0x30..0x3e (8), ailment resist rec+0x40..0x44 (3), s16 (COMBAT.md EnemyParam)
 		resist[i] = int(rec.get("o%02x" % (0x30 + 2 * i), 0))
@@ -138,9 +138,9 @@ func _rescale() -> void:
 	n_players = members
 	if is_equal_approx(max_hp, old.max_hp):
 		max_hp = now.max_hp
-	if is_equal_approx(base_atk, old.atk):
+	if is_equal_approx(base_atk, old.atk_full):
 		atk = now.atk
-		base_atk = now.atk
+		base_atk = now.atk_full
 
 # EnemyParam s32 = (hi u16 << 16) | lo u16 (DATA_TABLES.md section 3).
 static func _s32(rec: Dictionary, hi: String, lo: String) -> int:
@@ -430,6 +430,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 
 # The hit feedback of 0x82246df0 for a damaging hit: damage number, Grimoire damage record, element hit sound, blood or hit spark.
 func _hit_feedback(d: float, flags: int) -> void:
+	flags = CvDamage.hit_look(flags, resist)   # a resisted hit looks and sounds neutral
 	var hb := hurt_boxes()
 	var at := position + Vector2(0, -40)
 	if not hb.is_empty():
@@ -446,7 +447,7 @@ func _hit_feedback(d: float, flags: int) -> void:
 	var hdir := Vector2(1.0 if target == null or position.x >= target.position.x else -1.0, 0.0)
 	# 0x82228938: slash / spear first and blood index o4a >= 0 -> blood instead of the spark (BloodEffect)
 	if BloodEffect.spawn(get_parent(), hp_at, hdir, flags, int(param_record().get("o4a", -1))) == null:
-		HitSpark.spawn(get_parent(), hp_at, flags)
+		HitSpark.spawn_hit(get_parent(), hp_at, flags)
 
 # Hit handler 0x82247194..0x822473d0 (CONFIRMED): each ailment bit that lands (resist rec+0x40/42/44 = resist[8..10], COMBAT.md:
 # 0x2000 -> [8], 0x8000 -> [9], 0x4000 -> [10]) and is not already active starts it. 0x4000 poison 30 s (0x821bfa84); 0x2000 curse 30 s,
@@ -455,7 +456,6 @@ func _hit_feedback(d: float, flags: int) -> void:
 func _apply_ailments(flags: int) -> void:
 	if flags & 0x4000 and poison_t <= 0.0 and CvDamage.ailment_lands(resist[10], rng):
 		poison_t = 30.0
-		poison_tick = 0.0
 	if flags & 0x2000 and curse_t <= 0.0 and CvDamage.ailment_lands(resist[8], rng):
 		curse_t = 30.0
 		atk *= 0.5
@@ -466,11 +466,11 @@ func _apply_ailments(flags: int) -> void:
 
 # Tick 0x822417e0 (CONFIRMED, ENEMY_AI.md): poison -1 HP each 1 s with a damage number, death via vt+0x5c; curse end restores ATK/DEF.
 func _tick_ailments(dt: float) -> void:
+	poison_tick -= dt   # runs down on every update, poisoned or not; only a bite sets it: the first point goes on the first update after the hit
 	if poison_t > 0.0:
 		poison_t -= dt
-		poison_tick += dt
-		if poison_tick >= 1.0:
-			poison_tick -= 1.0
+		if poison_t >= 0.0 and poison_tick < 0.0:
+			poison_tick = 1.0
 			hp = maxf(hp - 1.0, 0.0)
 			DamageNumber.spawn(get_parent(), position + Vector2(0, -40), 1)
 			if hp <= 0.0:
