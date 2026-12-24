@@ -143,7 +143,7 @@ static func roll(flags: int, heart_mode: bool, rings: int, brooches: int, rng: R
 	elif flags & 1:
 		v = rings + 4
 	else:
-		v = rings + (rng.randi() % 3) + 1
+		v = rings + ((rng.randi() >> 4) & 0xff) % 3 + 1
 	return clampi(v, 1, 7)
 
 # Collect effect on the player object.

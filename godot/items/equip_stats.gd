@@ -1,5 +1,5 @@
 # Equipped armour folded into the stat block, the way 0x8245e2b0 does it (docs/EQUIPMENT_EFFECTS.md sections 2-3; the fold rules are CONFIRMED from the decompile).
-# Input: ItemDef rows (guard rows give the effect and bonuses; guard and weapon rows give DEF, other rows are ignored). Output:
+# Input: ItemDef rows (guard and weapon rows give stat bonuses and DEF, guard rows the effect; other rows are ignored). Output:
 #   {"stat": {t: value}, "bonus": {"STR": n, ...}, "def": n}
 # "def" = 0x8245aa88: weapon rec+0x20 of both hands (a two-handed weapon fills both, so it counts twice) + guard rec+0x3c of the 6 armour slots (CONFIRMED).
 # stat keys are effect types t (GetStat n). Values are raw block sums: the per-second regen scales are in regen_per_second().
@@ -12,7 +12,10 @@ const NEG_T := [0x14, 0x15, 0x16, 0x1b, 0x1e]             # only v < 0 counts
 const MAX_T_LIST := [1, 2, 0x24]                          # keep the largest v
 const MIN_T := 0x1e                                       # keep the smallest v (Heavy Armor)
 const REGEN_T := [6, 7, 8, 9]                             # added to blocks 1, 0, 3, 2 (scaled later)
-const SKIP_T := [0x18, 0x19]                              # day / night (0x8245ece8, not traced)
+const DAY_T := 0x18                                       # Sunstone: v on the five stats when 6 <= local hour < 18 (0x8245ec14, 0x8245ece8, CONFIRMED)
+const NIGHT_T := 0x19                                     # Moonstone: the other hours
+const FIVE_STATS := ["STR", "INT", "CON", "MND", "LCK"]
+const WEAPON_BONUS := {"STR": "o0e", "INT": "o10", "CON": "o12", "MND": "o14", "LCK": "o16"}   # 0x8245df78; HP o18 / MP o1a are added by GrimoireStats.compute
 
 # Names for the effects the docs settle. Other t give "stat N (open)".
 const NAMES := {
@@ -30,8 +33,10 @@ static func stat_name(t: int) -> String:
 static func worn_slash_resist(folded: Dictionary) -> int:
 	return int(folded.slash_resist) if folded.has("slash_resist") else 0
 
-# Stat block of the given rows (only guard rows count).
-static func fold(defs: Array) -> Dictionary:
+# Stat block of the given rows. `hour` = local hour for the day / night stones (-1 = now); like the game's, it is read only when the stats are rebuilt.
+static func fold(defs: Array, hour := -1) -> Dictionary:
+	if hour < 0:
+		hour = int(Time.get_time_dict_from_system().hour)
 	var stat := {}
 	var bonus := {}
 	var def_sum := 0
@@ -42,6 +47,8 @@ static func fold(defs: Array) -> Dictionary:
 	for d in defs:
 		if d != null and d.kind == ItemDef.KIND_WEAPON:
 			def_sum += int(d.row.get("o20", 0)) * (2 if int(d.row.get("o0a", 0)) & 0x2000 else 1)
+			for name in WEAPON_BONUS:   # once per listed def: a two-hander is listed once, two one-handers twice
+				bonus[name] += int(d.row.get(WEAPON_BONUS[name], 0))
 		if d == null or d.kind != ItemDef.KIND_GUARD:
 			continue
 		def_sum += d.guard_def()
@@ -52,7 +59,12 @@ static func fold(defs: Array) -> Dictionary:
 			bonus[name] += d.row.get(ItemDef.GUARD_BONUS[name], 0)
 		var t: int = d.guard_effect_type()
 		var v: int = d.guard_effect_value()
-		if t < 1 or t > MAX_T or SKIP_T.has(t):
+		if t < 1 or t > MAX_T:
+			continue
+		if t == DAY_T or t == NIGHT_T:
+			if (hour >= 6 and hour < 18) == (t == DAY_T):
+				for name in FIVE_STATS:
+					bonus[name] += v
 			continue
 		if COUNT_T.has(t):
 			stat[t] = int(stat.get(t, 0)) + 1

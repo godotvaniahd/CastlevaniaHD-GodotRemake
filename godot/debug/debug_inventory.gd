@@ -75,6 +75,7 @@ func _sync_equip() -> void:
 			player.attack.strength = float(st.STR)
 		if player.soul != null:
 			player.soul.int_total = float(st.INT)
+		UseItem.add_stats(player, UseItem.timed_totals(player))   # running food keeps its share (0x830a80e8)
 		var full_hp: bool = player.hp >= player.max_hp
 		var full_mp: bool = player.mp >= player.max_mp
 		player.max_hp = float(st.HP)

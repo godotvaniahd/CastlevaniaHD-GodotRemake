@@ -1,14 +1,16 @@
 # Item slot use (LT, quick use 0x82448f08 -> core effect 0x8245b100, docs/USE_ITEM_EFFECTS.md). Slot 14 holds one use-item kind and
 # B+0x32b8 + (char-1) the carried count; each use removes one copy from the inventory and from the count; at 0 the slot is emptied.
 # Modelled (CONFIRMED order, USE_ITEM_EFFECTS.md): HP (type 0/2) and MP (type 1/2) amount, immediate when the period is 0 (the Blessed Ankh
-# scale x(1 + 0.01 x stat 0x25) on a positive amount is applied), negative HP stops at 1. A period > 0 entry ticks `amount` every `period`
-# for `duration` (units INFERRED: seconds). Ailments (o1c mask {0x400 poison, 0x200 curse, 0x800 stone}): type 3 cures the ones the player has, other types
-# apply the ones it lacks (PlayerAilments.item, 0x8245b100). Gaps (listed in the doc): the stat buffs o1e..o26 (stat ids open), the use animation/sound/popup. A cure item with nothing to cure is not consumed (nothing applied).
+# scale x(1 + 0.01 x stat 0x25) on a positive amount of type 0 / 2 is applied), negative HP stops at 1. A period > 0 entry ticks `amount` every `period`
+# for `duration` seconds. A duration > 0 also adds the five signed values o1e..o26 to STR / INT / CON / MND / LCK until it ends; entries stack (0x830a80e8..0x830a81b8). Ailments (o1c mask {0x400 poison, 0x200 curse, 0x800 stone}): type 3 cures the ones the player has, other types
+# apply the ones it lacks (PlayerAilments.item, 0x8245b100). Gaps (listed in the doc): the use animation/sound/popup. A cure item with nothing to cure is not consumed (nothing applied).
 class_name UseItem extends Node
 var player: Node2D
 var amount := 0
 var period := 0.0
-var left := 0.0
+var duration := 0.0
+var stats := [0, 0, 0, 0, 0]   # STR, INT, CON, MND, LCK while the entry lives
+var _elapsed := 0.0
 var _acc := 0.0
 var _hp := false
 var _mp := false
@@ -39,7 +41,7 @@ static func apply_effect(p: Node2D, d: ItemDef) -> bool:
 	var t := d.use_type()
 	var amt := d.use_amount()
 	var stat: Dictionary = p.get("equip_stat") if p.get("equip_stat") != null else {}
-	if amt > 0 and stat.get(0x25, 0) > 0:
+	if (t == 0 or t == 2) and amt > 0 and stat.get(0x25, 0) > 0:   # a pure MP item is not scaled (0x8245b100)
 		amt = int(float(amt) * (1.0 + 0.01 * float(stat[0x25])))
 	var applied := _apply_amount(p, d, amt, t == 0 or t == 2, t == 1 or t == 2)
 	var mask := d.use_ailment_bits()
@@ -56,18 +58,44 @@ static func _apply_amount(p: Node2D, d: ItemDef, amt: int, hp_on: bool, mp_on: b
 			apply_hp(p, amt)
 		if mp_on:
 			apply_mp(p, amt)
+	var ticks := d.use_period() > 0 and (hp_on or mp_on)
+	var values := d.use_stat_values()
+	var buffs := d.use_duration() > 0 and values.any(func(v: int) -> bool: return v != 0)
+	if not (ticks or buffs):
 		return hp_on or mp_on
-	if not (hp_on or mp_on):
-		return false
 	var u := UseItem.new()
 	u.player = p
 	u.amount = amt
 	u.period = float(d.use_period())
-	u.left = float(d.use_duration())
-	u._hp = hp_on
-	u._mp = mp_on
+	u.duration = float(d.use_duration())
+	u._hp = ticks and hp_on
+	u._mp = ticks and mp_on
 	p.add_child(u)
+	if buffs:
+		u.stats = values
+		add_stats(p, values)
 	return true
+
+## Sum of the running entries' stat values, for a rebuild that overwrites the player's totals (DebugInventory._sync_equip).
+static func timed_totals(p: Node) -> Array:
+	var out := [0, 0, 0, 0, 0]
+	for c in p.get_children():
+		if c is UseItem:
+			for i in 5:
+				out[i] += int(c.stats[i])
+	return out
+
+static func add_stats(p: Node, v: Array, sign := 1.0) -> void:
+	if not p is Player:
+		return
+	var pl := p as Player
+	if pl.attack != null:
+		pl.attack.strength += sign * float(v[0])
+	if pl.soul != null and v[1] != 0:
+		pl.soul.int_total = pl.soul.intel() + sign * float(v[1])
+	pl.con_bonus += sign * float(v[2])
+	pl.mnd_bonus += sign * float(v[3])
+	pl.lck_bonus += sign * float(v[4])
 
 ## GetUseVoiceID (player DLL vt+0x460; Soma 0x830a15a8): use-item row 0x3b Amanita -> 0x47 (VX_SOM_ETC2), 0x3c Beef Curry -> 0x46 (VX_SOM_ETC1), else 0.
 ## Other characters' maps are not read yet: silent.
@@ -87,14 +115,22 @@ static func apply_hp(p: Node2D, amt: int) -> void:
 static func apply_mp(p: Node2D, amt: int) -> void:
 	p.mp = clampf(p.mp + float(amt), 0.0, p.max_mp)
 
+# 0x830a7fb4..0x830a8050: the end is checked before the tick, and one update ticks at most once. HP below 1 clears every entry (0x830a8378).
 func _physics_process(dt: float) -> void:
+	_elapsed += dt
+	if _elapsed >= duration - 0.0001 or player.hp < 1.0:   # the margin absorbs the rounding of summed frame times
+		_end()
+		return
 	_acc += dt
-	left -= dt
-	while _acc >= period and period > 0.0:
+	if period > 0.0 and _acc >= period:
 		_acc -= period
 		if _hp:
 			apply_hp(player, amount)
 		if _mp:
 			apply_mp(player, amount)
-	if left <= 0.0:
-		queue_free()
+
+func _end() -> void:
+	set_physics_process(false)
+	add_stats(player, stats, -1.0)
+	stats = [0, 0, 0, 0, 0]
+	queue_free()

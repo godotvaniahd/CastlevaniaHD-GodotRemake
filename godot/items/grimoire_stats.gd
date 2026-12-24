@@ -15,6 +15,7 @@ const ORDER := ["ATK", "DEF", "STR", "CON", "INT", "MND", "LCK"]
 const ENCHANT_NAME := {0x1c: "STR", 0x20: "INT", 0x24: "CON", 0x28: "MND", 0x2c: "LCK", 0x08: "HP", 0x0c: "MP"}
 # The capture shows HP 303 with the Axe and the Axe text "HP up 3": weapon column o18 = 3 on the Axe (INFERRED HP bonus; other weapons are 0 in the sample read).
 const HP_FROM_WEAPON := "o18"
+const MP_FROM_WEAPON := "o1a"   # 0x8245df78, CONFIRMED (PLAYER_SYSTEMS.md 9)
 
 # words: slot -> item id overrides on top of the save's equip words (hands 0/1, armour 2..7, enchant 13).
 static func compute(save: SaveData, char_id: int, words := {}) -> Dictionary:
@@ -39,6 +40,7 @@ static func compute(save: SaveData, char_id: int, words := {}) -> Dictionary:
 	for d in defs:
 		if d.kind == ItemDef.KIND_WEAPON:
 			hp += int(d.row.get(HP_FROM_WEAPON, 0))
+			mp += int(d.row.get(MP_FROM_WEAPON, 0))
 	var ench: int = w.call(13)
 	if ench != 0:   # enchant soul: stat-up at its level (SomaSouls.enchant_stats rules)
 		var s := SomaSouls.new()
