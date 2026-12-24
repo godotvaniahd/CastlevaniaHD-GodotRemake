@@ -24,7 +24,7 @@ func _init() -> void:
 		unk_ok = unk_ok and not Cat.is_identified(k) and Cat.table(k).is_empty() and Cat.row(unknown[k]).is_empty()
 		unk_ok = unk_ok and Cat.kind(unknown[k]) == k
 	th.check("Yoko spirit rows (kind 10) and Maria beast rows (kind 11) have names, past the end empty", Cat.is_identified(10) and Cat.row(2161).get("name", "") == "Holy Flames" and Cat.row(2163).get("name", "") == "Holy Lightning" and Cat.row(2170).is_empty() and Cat.is_identified(11) and Cat.row(2211).get("name", "") == "Qing Long")
-	th.check("kinds 1,2,16 unidentified; 13 = use items, 14 = specialset (Lerajie 7323)", unk_ok and Cat.is_identified(13) and Cat.row(2321).get("name", "") == "High Potion" and Cat.is_identified(14) and Cat.row(7323).get("name", "") == "Lerajie")
+	th.check("kinds 1,2,16 unidentified; 13 = use items, 14 = specialset (Bell 7323)", unk_ok and Cat.is_identified(13) and Cat.row(2321).get("name", "") == "High Potion" and Cat.is_identified(14) and Cat.row(7323).get("name", "") == "Bell")
 	th.check("kind 13 use items 2321..7320", Cat.kind(2321) == 13 and Cat.kind(7320) == 13 and Cat.kind(7321) == 14)
 	th.check("id 0 (empty slot) has no row", Cat.kind(0) == 0 and Cat.row(0).is_empty())
 	# a sample row per identified kind (name from the named table; start-equipment ids cross-checked against DATA_TABLES.md)

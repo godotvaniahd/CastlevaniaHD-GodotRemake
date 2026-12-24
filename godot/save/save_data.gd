@@ -264,6 +264,11 @@ func item_byte(id: int) -> int:
 func count(id: int) -> int:   # high nibble: copies held, or the soul level
 	return item_byte(id) >> 4
 
+## Item Compendium bit 0x1 without a count: a hidden treasure is used on touch (0x82460f40 with kind 14), never stored.
+func mark_seen(id: int) -> void:
+	if id >= 0 and id < ITEM_COUNT:
+		block[O_ITEMS + id] |= 1
+
 func seen(id: int) -> bool:   # Item Compendium bit 0x1 persists once the old or new count is positive.
 	return item_byte(id) & 1 != 0
 

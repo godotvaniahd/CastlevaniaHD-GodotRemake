@@ -8,7 +8,7 @@ const S = (cat, i) => (i >= 0 && i < T.categories[cat].count) ? T.strings[T.cate
 // weaponset: rec+0x38 / +0x3c u32 = text refs cat<<16|index (o3a / o3e low halves); 6 text names have no record (roadmap M2/12)
 const MAP = { weaponset: [0, 1, 'o3a', 'o3e'], guardset: [2, 3, 'id'], useset: [4, 5, 'text_id'], subweaponset: [13, 14, 'o24'],
   soulset: [13, 14, 'id'], glyphset: [13, 14, 'id'], spiritset: [13, 14, 'id'], learningset: [13, 14, 'id'], martialartsset: [13, 14, 'id'],
-  unionset: [13, 14, 'id'], beast4set: [13, 14, 'id'], darkmagicset: [13, 14, 'id'], specialset: [13, 14, 'id'], weaponskillset: [13, 14, 'id'] };
+  unionset: [13, 14, 'id'], beast4set: [13, 14, 'id'], darkmagicset: [13, 14, 'id'], specialset: [4, 5, 'id'], weaponskillset: [13, 14, 'id'] };
 for (const [t, [nc, dc, key, dkey = key]] of Object.entries(MAP)) {
   const j = JSON.parse(fs.readFileSync(path.join(dir, t + '.json')));
   j.records.forEach((r, i) => { const k = key === 'index' ? i : r[key], d = dkey === 'index' ? i : r[dkey]; r.name = S(nc, k); r.desc = S(dc, d); });

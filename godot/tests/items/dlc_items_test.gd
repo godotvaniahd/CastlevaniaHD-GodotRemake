@@ -14,7 +14,7 @@ func _init() -> void:
 	var known := {
 		186: ["Alucard Sword +1", 3], 195: ["Pulse Blade", 3], 194: ["Vampire Killer", 3], 782: ["Simon's Cloak", 4], 800: ["Bishamon Raiment", 4],
 		1563: ["Javelin", 5], 1570: ["Throwing Star", 5], 1704: ["Fish Head", 6], 1740: ["Chimyriad", 6], 1884: ["R. Fireball", 8],
-		2066: ["Globus", 9], 2383: ["Philosopher's Stone", 13], 2384: ["R. Meat Strip", 13], 7330: ["R. Axe-Man", 14], 7332: ["Luminatio", 14],
+		2066: ["Globus", 9], 2383: ["Philosopher's Stone", 13], 2384: ["R. Meat Strip", 13], 7330: ["", 14], 7331: ["R. Moai", 14], 7332: ["Facade Card", 14],
 	}
 	for id in known:
 		var d := ItemDef.of(id)

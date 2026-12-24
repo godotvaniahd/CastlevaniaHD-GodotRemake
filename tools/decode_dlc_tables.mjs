@@ -66,7 +66,7 @@ const DOC = {
 // Name/desc join per table: [name cat, desc cat, key] where key 'index' = record index, else the stored field name.
 const JOIN = {
   weaponset: [0, 1, 'ref'], subweaponset: [13, 14, 'name_index'], guardset: [2, 3, 'stored_id'], useset: [4, 5, 'stored_text_id'],
-  soulset: [13, 14, 'stored_id'], glyphset: [13, 14, 'stored_id'], learningset: [13, 14, 'stored_id'], specialset: [13, 14, 'stored_id'],
+  soulset: [13, 14, 'stored_id'], glyphset: [13, 14, 'stored_id'], learningset: [13, 14, 'stored_id'], specialset: [4, 5, 'stored_id'],
   weaponskillset: [13, 14, 'stored_id'],
 };
 

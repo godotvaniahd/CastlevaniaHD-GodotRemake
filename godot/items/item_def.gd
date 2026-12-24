@@ -43,7 +43,7 @@ static func of(item_id: int) -> ItemDef:
 	d.id = item_id
 	d.kind = ItemCatalog.kind(item_id)
 	d.row = r
-	d.item_name = str(r.get("name", ""))
+	d.item_name = str(r.name) if r.get("name") != null else ""   # one DLC treasure (7330) has no text in its pack
 	d.desc = str(r.get("desc", ""))
 	return d
 

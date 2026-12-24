@@ -114,7 +114,7 @@ func _init() -> void:
 		th.check("searchSwitch gives special 7323 at (384, 1256)", sw.item == 7323 and sw.item_pos == Vector2(384, 1256), "%d %s" % [sw.item, sw.item_pos])
 		var sd := ItemDef.of(sw.item)
 		print("searchSwitch item ", sw.item, " = ", sd.item_name if sd else "?", " (kind ", sd.kind if sd else -1, ", ", sd.kind_name() if sd else "", ")")
-		th.check("special 7323 is Lerajie", sd != null and sd.item_name == "Lerajie")
+		th.check("special 7323 is Bell (LOOT-1)", sd != null and sd.item_name == "Bell")
 		th.check("special 7323 passes the item checks", _item_ok(7323, false))
 		var before := so.pickups.size()
 		p.position = sw.position + p.position - p.body_rect().get_center()   # body centre on the spot
@@ -132,7 +132,7 @@ func _init() -> void:
 			pk._physics_process(0.016)
 			if not pk.done and pk._state == 4:
 				p.position = pk.position
-		th.check("Soma can collect it (save count 1)", p.save.count(7323) == 1, str(p.save.count(7323)))
+		th.check("Soma can collect it: seen, not stored (LOOT-3)", p.save.seen(7323) and p.save.count(7323) == 0 and not p.save.owned_once(7323), str(p.save.item_byte(7323)))
 		st2.free()
 	var set_items := 0
 	var set_bad := 0

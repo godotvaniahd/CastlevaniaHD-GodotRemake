@@ -15,6 +15,12 @@ const HEART_SMALL := 0x29                                                 # item
 const WAVE_PERIOD := 2.0                                                  # sin(2 pi frac(t * 0.5)) * 16 (0x82103838, 0x828f7350, 0x821bdd38), descent 16 px/s
 const WAVE_AMP := 16.0
 const SE_MONEY := 0x124
+const SE_TREASURE := 0xb7      # use sound of a category 14 treasure (0x8245b100)
+# Konami Man and Vic Viper (update 0x82374bb8, set by the ctor 0x82373940): they cross the map at one height, through terrain, to the far edge.
+const FLYERS := [7321, 7325]
+const FLY_ACC := 300.0         # 0x821d9470
+const FLY_STEP := 8.0          # 0x821c0328: px per update at most
+const FLY_PAST := 32.0
 const COM := "res://assets/fx/common/com00"
 # Money rows (ids 1..7, table 0x821d7da4): [anim, palette shift, rect half width, y offset byte 6]; anim 39 = ani_coin, 38 = ani_dol (bag). Hearts (table 0x821d7d94): 0x29 anim 42, 0x2a anim 41.
 const MONEY_LOOK := [[39, 2, 8, 4], [39, 4, 8, 4], [39, 6, 8, 4], [39, 0, 8, 4], [38, 0, 10, -1], [38, 3, 10, -1], [38, 254, 10, -1]]
@@ -43,6 +49,8 @@ var _state := 0                       # 0 fall / wave, 4 rest, 5 fade (original 
 var _t := 0.0
 var _x0 := 0.0
 var _landed := false
+var _fly_dir := 0                     # FLYERS: +1 / -1, taken from the half of the map it starts in
+var _fly_v := 0.0
 signal collected(pickup, player)
 
 func _init() -> void:
@@ -156,6 +164,9 @@ static func apply(p: Object, pid: int) -> void:
 		p.gold = clampi(p.gold + GOLD[pid], 0, GOLD_MAX)
 	elif GimmickChest.category(pid) == 13 and p is Node2D and ItemDef.of(pid) != null:
 		UseItem.apply_effect(p, ItemDef.of(pid))   # message byte +0x18 = 1 for categories 2 / 13 / 14 (0x82374ed0): used at once, never stored (0x82460f40 -> 0x8245b100(inv, id, 0))
+	elif GimmickChest.category(pid) == 14 and p.get("save") is SaveData:   # +5000 score (on_collect) and nothing else: every effect field of the 12 records is 0
+		p.save.mark_seen(pid)
+		SePlayer.play(SE_TREASURE, p.position if p is Node2D else null)
 	elif not HEART_MP.has(pid) and p.get("save") is SaveData:
 		p.save.acquire(pid, 1)    # item pickup: save byte 0x1400 + id (0x82459050 -> 0x82224b48, docs/SAVE.md)
 	elif not HEART_MP.has(pid) and "inventory" in p:
@@ -172,7 +183,9 @@ func _physics_process(dt: float) -> void:
 		_step_display(dt)
 		return
 	if _state == 0:
-		if hit == null:
+		if id in FLYERS and hit != null:
+			_step_fly(dt)
+		elif hit == null:
 			_land()
 		elif id == HEART_SMALL:   # 0x82374440 state 1: sway x +-16 over 2 s, sink 16 px/s, rest on the first solid probe
 			if _t == 0.0:
@@ -242,6 +255,16 @@ func _step_display(dt: float) -> void:
 	if _t > DISPLAY_LIFE - 0.4:
 		a *= (DISPLAY_LIFE - _t) / 0.4
 	modulate.a = a
+
+func _step_fly(dt: float) -> void:
+	var w := float(hit.w * 16)
+	if _fly_dir == 0:
+		_fly_dir = 1 if position.x < w * 0.5 else -1
+	_fly_v += FLY_ACC * dt
+	position.x += minf(_fly_v * dt, FLY_STEP) * _fly_dir
+	if position.x > w + FLY_PAST if _fly_dir > 0 else position.x < -FLY_PAST:
+		_state = 5
+		_t = 0.0
 
 func _land() -> void:
 	vy = 0.0
