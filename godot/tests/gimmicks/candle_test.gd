@@ -94,7 +94,8 @@ func _run() -> void:
 			break
 	th.check("pieces end on their own after the candle is gone (<= 5 s)", rp.is_queued_for_deletion() and rp.clock <= 5.01, str(rp.clock))
 	var cw := _mk([0x00, 0x09, 0x00, 0x06, 0x00, 0x01, 0x14, 0x02], so)
-	cw.take_hit(100.0, null, Vector2(0, -1))
+	cw.set_meta("attack_speed", 100.0)   # the attacking object's knock value, noted by the attack walk (GIM-5)
+	cw.take_hit(7.0, null, Vector2(0, -1))
 	var rw: RockPieces = _find(so, "RockPieces", rp)
 	rw.hit = null
 	var parts_n := rw.pieces.size()
@@ -102,7 +103,7 @@ func _run() -> void:
 	for p in rw.pieces:
 		var spd2: float = (p.v as Vector2).length()
 		wok = wok and spd2 >= 50.0 - 0.01 and spd2 <= 120.0 + 0.01
-	th.check("power 100: speed power x 0.5 .. x 1.2", wok)
+	th.check("knock 100: speed knock x 0.5 .. x 1.2, whatever the damage", wok)
 	var tile_hits := []
 	rw.on_tile = func(pos): tile_hits.append(pos)
 	rw.hit = hit

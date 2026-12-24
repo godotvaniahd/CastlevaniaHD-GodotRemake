@@ -164,7 +164,7 @@ func take_hit(power: float, by: Node2D = null, burst := Vector2.ZERO) -> bool:
 	remove_from_group("breakables")
 	SePlayer.play(BREAK_SE[int(entry[7]) & 3], global_position)
 	broke.emit(self)
-	var pw := maxf(power, 0.0)   # power +0x168, floored at 0
+	var pw := maxf(float(get_meta("attack_speed", 0.0)), 0.0)   # +0x168 = the attacking object's knock value (its +0x18), not the damage; another console's hit = 0
 	var parent := get_parent()
 	if parent == null:
 		return true
@@ -172,7 +172,7 @@ func take_hit(power: float, by: Node2D = null, burst := Vector2.ZERO) -> bool:
 	if b3 < 0:
 		puff(parent, drop_point(), 0.2, 6.0, 3)
 		return true
-	var dir_v := burst
+	var dir_v := burst if burst != Vector2.ZERO else GimmickCell.noted_push(self, drop_point()).normalized()   # 0x82378fa0 normalizes it
 	if absf(dir_v.x) <= 0.001 and absf(dir_v.y) <= 0.001 and by != null:
 		dir_v = (drop_point() - by.global_position).normalized()
 	var lo := SPEED_LO if pw <= 0.0 else pw * POWER_LO

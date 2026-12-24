@@ -85,7 +85,7 @@ func advance(dt: float, n: int) -> void:
 		return
 	tick += dt * 60.0 * minf(n, 4) * SPEED_PER_CONTACT
 	var idx := int(tick / STEP_TICKS)
-	if idx >= steps:
+	if tick >= steps * STEP_TICKS - 1.0 - 1e-4:   # the shared clock 0x823d3330 reports the end one tick before the last step is over
 		_break_or_send()
 		return
 	if idx != shown:

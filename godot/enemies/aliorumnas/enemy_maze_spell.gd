@@ -20,7 +20,6 @@ const SE_GET := 0x180              # SE_PL_GRIFF_GET on arrival
 const ITEM_BASE := 0x80d           # learn item 2061 + kind (glyph category 9: Ignis, Grando, Fulgur)
 const RARITY := [1, 1, 2, 3]       # glyphset rows 0..3 record +0x38 (3 = Nitesco, the Nova Skeleton's kind-3 glyph)
 const NET_SKIP := ["target", "tri", "se_loop", "_mat"]   # online replica (NetVisuals): variables its _draw does not read
-const RARITY_BASE := [15, 1500, 1200, 800, 200, 50]   # 0x821d4924, x5 for glyphs
 
 var kind := 0
 var flip := false
@@ -241,7 +240,7 @@ func _learn() -> void:
 ## The roll and the save: returns the item learned, -1 when the roll fails.
 static func learn_for(player: Node, p_kind: int, p_seed: int) -> int:
 	var lck := (int(player.lck) if "lck" in player else 0) + (int(player.lck_bonus) if "lck_bonus" in player else 0)
-	if p_seed % 10000 >= RARITY_BASE[mini(RARITY[p_kind], 5)] * 5 + 10 * lck:
+	if p_seed % 10000 >= LearnRoll.BASE[mini(RARITY[p_kind], 5)] * 5 + 10 * lck:
 		return -1
 	var sv = player.get("save")
 	if sv != null and sv.has_method("acquire"):

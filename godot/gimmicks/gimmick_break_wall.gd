@@ -178,8 +178,8 @@ func take_hit(damage: float, by: Node2D = null) -> bool:   # state 2 (Update 0x8
 		return true
 	broken = true
 	SePlayer.play(SE_BREAK, c)     # SE_GM_KABE_KOWARERU 0x102
-	var push := DEFAULT_PUSH
-	if by != null and is_instance_valid(by) and by.global_position != Vector2.ZERO:
+	var push := GimmickCell.noted_push(self, c)   # +0x1a4: the attack's own vector, else wall centre - attack box centre
+	if push == Vector2.ZERO and by != null and is_instance_valid(by) and by.global_position != Vector2.ZERO:
 		var d := c - by.global_position
 		if d.length() > 0.001:
 			push = d.normalized()

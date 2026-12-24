@@ -42,6 +42,7 @@ var save: SaveData = null
 var absorbed: Array = []              # BS-P1: successful absorbs (tests)
 var learned: Array = []               # spell ids absorbed this stage (tests, HUD)
 var drained := 0.0                    # MP drained since the last start (tests)
+var roll_word := -1                   # tests: the random word of the learning roll (-1 = random)
 var script_press := false
 var script_held := false
 var field: CharlotteBoundField = null   # BS-F2: the field look (one per state run, frees itself after its fade)
@@ -79,7 +80,7 @@ static func spell_of(shot: Node) -> int:
 const FIELD_HALF := Vector2(12.0, 28.0)
 const RECENT_MAX := 32               # player +0xa94 list: 32 caster handles, the newest first, the oldest dropped
 const SE_LEARN := 0x182              # 0x82453918(p, 0x182) after a spell is learned
-const SE_FULL := 0x17f               # 0x82453918(p, 0x17f) when the item cap check 0x823ca1e8 refuses it
+const SE_FAIL := 0x17f               # 0x82453918(p, 0x17f) when the item cap check 0x823ca1e8 refuses it
 var recent: Array = []               # caster instance ids already absorbed from (+0xa98)
 var absorb_cool := {}                # TR-1: side class word -> seconds left (+0xaa4); cleared on revive / respawn (0x8244e5a8)
 
@@ -135,9 +136,9 @@ func _physics_process(dt: float) -> void:
 	tick_absorb_cool(minf(dt, Player.DT_MAX))
 
 ## PlayerDamage asks before an enemy shot hurts: a spell shot that touches the field while the state runs is eaten (it met a guard box) and, the first
-## time for its caster, learned. Exe 0x8244b838 (player hit callback 0x8244b258 for a guard-type own box): not in Survival (+0xfb8 = 2); DLL vt+0x424(0x10)
+## time for its caster, perhaps learned. Exe 0x8244b838 (player hit callback 0x8244b258 for a guard-type own box): not in Survival (+0xfb8 = 2); DLL vt+0x424(0x10)
 ## (the Bound Spells ability); the attacker flags & 0x18; its +0x118 is a learning id (kind 8 by 0x821d487c); 0x82452cd0; its owner handle not in the
-## recent list -> 0x823ca1e8 item cap check: refused -> cue 0x17f; else +1 copy (0x82459050), name popup, effect, owner pushed on the list, cue 0x182.
+## recent list -> learning roll 0x823ca1e8 (LearnRoll): failed -> cue 0x17f only; else +1 copy (0x82459050), name popup, effect, owner pushed on the list, cue 0x182.
 ## 0x82452cd0 = her own per-side absorb cooldown (TR-1, below). INFERRED: non-spell shots on the field (they still hurt here).
 func absorbs(shot: Node) -> bool:
 	if not active or StageSession.survival():   # 0x8244b838: no absorb in Survival, the shot hits as usual
@@ -156,18 +157,19 @@ func absorbs(shot: Node) -> bool:
 	if shot.has_method("queue_free"):
 		shot.queue_free()
 	var key := caster_of(shot).get_instance_id()
-	absorb_cool[side_class(fl)] = rt   # TR-1 (0x8244b998 -> 0x8224aea0): the re-hit time as is, no clamp
-	if key in recent:
+	if key in recent:   # eaten without any reaction, no cooldown either
 		return true
-	if save != null and save.count(id) >= SaveData.cap(id):   # 0x823ca1e8 (item cap by kind; Godot SaveData.cap)
-		Player.attack_se(self, SE_FULL, player.position)
+	absorb_cool[side_class(fl)] = rt   # TR-1 (0x8244b998 -> 0x8224aea0): the re-hit time as is, no clamp
+	if is_instance_valid(field):
+		field.absorb_pulse()   # +0x30 = 1 -> pulse 0.3 s, whatever the roll gives
+	var lck: float = (float(player.lck) if "lck" in player else 0.0) + (float(player.lck_bonus) if "lck_bonus" in player else 0.0)
+	if not LearnRoll.succeeds(id, roll_word if roll_word >= 0 else randi(), lck):   # RS-7 0x823ca1e8: 0.5 .. 15 % by the spell's rarity + 0.1 % per LCK
+		Player.attack_se(self, SE_FAIL, player.position)   # the caster stays off the recent list: its next shot rolls again
 		return true
 	learn(id)
 	absorbed.append(id)
-	SePlayer.voice(0x49 if randi() % 100 < 50 else 0x4a, player.position, player)   # BS-V1: VX_CHA_ETC4 / ETC5, 50 / 50 (DLL vt+0x464 0x831c15f8); none on the cap refusal
+	SePlayer.voice(0x49 if randi() % 100 < 50 else 0x4a, player.position, player)   # BS-V1: VX_CHA_ETC4 / ETC5, 50 / 50 (DLL vt+0x464 0x831c15f8); none on a failed roll
 	PhraseBubble.show_item(player, id)  # BS-P1: the item name in the HUD message line
-	if is_instance_valid(field):
-		field.absorb_pulse()   # +0x30 = 1 -> pulse 0.3 s
 	letters = CharlotteBoundField.spawn_letters(player, self, _contact(shot))   # BS-E1 absorb effect 0x824671b8 (contact point 0x823c70a8, BS-E2)
 	recent.push_front(key)
 	if recent.size() > RECENT_MAX:

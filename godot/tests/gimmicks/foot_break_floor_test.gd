@@ -53,4 +53,15 @@ func _init() -> void:
 	th.check("pieces free themselves (<= 5 s)", rp.is_queued_for_deletion() and t <= 5.1, "t=%.2f" % t)
 	th.check("landing smoke orange alpha 0xf0 (p_com00 0x8222dd18 via 0x82392350)", smokes > 0, str(smokes))
 	th.check("smoke: orange (1, 0.5, 0), scale 0.5 -> 1.5, life 0.5 s, rise 4, alpha 240 -> 0 fade, layer 5", smoke_ok and faded)
+	# GIM-3: the clock 0x823d3330 ends at total - 1 = 29 of 30 ticks: one player (x 0.25) breaks it on frame 116, two on 58, four on 29; a pause keeps the clock
+	var at: Array = []
+	for n in [1, 2, 4, 9]:
+		var g := GimmickFootBreakFloor.add_to(so, {"x": 64, "y": 64, "params": [0]})
+		var k := 0
+		while not g.broken and k < 200:
+			g.advance(1.0 / 60.0, n)
+			g.advance(1.0 / 60.0, 0)   # nobody on it: the clock stands
+			k += 1
+		at.append(k)
+	th.check_eq("GIM-3 breaks on frame 116 / 58 / 29 / 29 for 1 / 2 / 4 / 9 players", at, [116, 58, 29, 29])
 	th.finish()

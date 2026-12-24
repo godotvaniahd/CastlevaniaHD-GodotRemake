@@ -411,7 +411,7 @@ static func _shot_vel(s: Node2D) -> Vector2:
 func break_candles(s: Node2D, rects: Array, candles: Array) -> void:
 	for c in candles:
 		if is_instance_valid(c) and not ("broken" in c and c.broken) and _overlaps(rects, HitCheck.rects_of(c)):
-			GimmickCell.note_attack(c, rects, _shot_vel(s))
+			GimmickCell.note_attack(c, rects, _shot_vel(s), float(s.get_meta("knock_speed", 0.0)))
 			if stage != null and stage.has_method("hit_candle"):
 				stage.hit_candle(c, s.power, player)
 			else:

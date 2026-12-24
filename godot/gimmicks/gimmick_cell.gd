@@ -563,10 +563,14 @@ static func roll_corners(t: int, v: int, rnd := RandomNumberGenerator.new()) -> 
 	return PackedColorArray([w, top, br, bl])
 
 # The player attack that hit this cell (note_attack from the attack walks, before hit_candle): the box overlapping the cell's region; its centre is the attack region centre of 0x82227f00.
-static func note_attack(c: Object, boxes: Array, knock := Vector2.ZERO) -> void:
-	if not (c is GimmickCell):
-		return
-	var b = HitCheck.first(boxes, c.hurt_rect())
+## Break walls (+0x1a4) and candles (+0x16c) read the same vector; a candle also the attacking object's knock value (+0x18 -> +0x168) for the speed of its pieces.
+static func note_attack(c: Object, boxes: Array, knock := Vector2.ZERO, speed := 0.0) -> void:
+	c.set_meta("attack_speed", speed)
+	var b = null
+	for hb in HitCheck.rects_of(c):
+		b = HitCheck.first(boxes, hb)
+		if b != null:
+			break
 	if b == null:
 		return
 	var r: Rect2 = b if b is Rect2 else b.bounds()
@@ -575,3 +579,9 @@ static func note_attack(c: Object, boxes: Array, knock := Vector2.ZERO) -> void:
 		c.set_meta("attack_knock", knock)
 	elif c.has_meta("attack_knock"):
 		c.remove_meta("attack_knock")
+
+## The noted hit direction of `c` (its centre `at`): the attack's vector, else centre - attack box centre; ZERO when nothing was noted.
+static func noted_push(c: Object, at: Vector2) -> Vector2:
+	if c.has_meta("attack_knock"):
+		return c.get_meta("attack_knock")
+	return at - (c.get_meta("attack_centre") as Vector2) if c.has_meta("attack_centre") else Vector2.ZERO

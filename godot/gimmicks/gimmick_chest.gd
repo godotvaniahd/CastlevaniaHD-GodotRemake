@@ -585,7 +585,7 @@ func roll(kind: int, lck: float, thief: int, soul_eater: int) -> int:
 				w = (w + 20) * 12 / 10
 		ws.append(w)
 		total += w
-	var r := rng.randi_range(0, maxi(total, 10000) - 1)   # 0x825c08c8(0, max(sum, 10000)); range end INFERRED exclusive
+	var r := rng.randi_range(0, maxi(total, 10000) - 1)   # 0x825c08c8(0, max(sum, 10000)); value % n: the end is exclusive (CONFIRMED)
 	var cum := 0
 	for i in weighted:
 		cum += ws[i]

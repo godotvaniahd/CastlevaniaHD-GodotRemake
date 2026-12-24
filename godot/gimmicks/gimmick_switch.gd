@@ -68,7 +68,16 @@ func is_contact(players: Array) -> bool:
 			return true
 	return false
 
+var locks := 0                     # vt+0x64 / +0x68 (0x20b / 0x20c from a moving shutter)
+func lock() -> void:
+	locks += 1
+
+func unlock() -> void:
+	locks = maxi(locks - 1, 0)
+
 func step(dt: float, players: Array) -> void:
+	if locks > 0 and (state == 1 or state == 3):   # vt+0x58: states 1 and 3 are skipped while locked, a step on or off is only seen afterwards
+		return
 	var on := is_contact(players)
 	match state:
 		1:

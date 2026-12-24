@@ -255,6 +255,7 @@ func _init() -> void:
 	await _sickle_moon()
 	# --- Bound Spells
 	p.mp = 100.0
+	bound.roll_word = 0   # the learning roll always succeeds here (charlotte_learn_test covers the odds)
 	bound.script_press = true
 	bound.script_held = true
 	await physics_frame

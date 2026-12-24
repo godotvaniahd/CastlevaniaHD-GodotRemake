@@ -748,7 +748,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 					_mark(c, done, lst, rehit_t, timed)
 					if "next_rehit" in c:
 						c.next_rehit = rehit_t   # the break wall's cool-down = the hitting region's re-hit time (0x8237bc68 state 2)
-					GimmickCell.note_attack(c, bs, direction)   # the cell hit direction uses the attack box (0x82227f00)
+					GimmickCell.note_attack(c, bs, direction, speed)   # cell, break wall and candle take their hit direction from the attack (0x82227f00)
 					if stage.has_method("hit_candle"):
 						stage.hit_candle(c, pw, player)
 					else:

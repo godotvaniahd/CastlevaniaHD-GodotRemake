@@ -689,8 +689,14 @@ func _link_children() -> void:
 		if par is LeverSwitch and ch is GimmickLight:   # the lever's 0x20a(byte) reaches the lamp with the lever as the remembered sender (0x20b / 0x20c lock)
 			par.toggled.connect(func(on): ch.message(on, par))
 			continue
-		if par is FootSwitch and par.p0 and ch is BossDoor:
-			par.toggled.connect(ch.message)
+		if ch is GimmickShutter and (par is FootSwitch or par is LeverSwitch):   # 0x20b / 0x20c: the sender is locked while the shutter moves
+			ch.started.connect(par.lock)
+			ch.finished.connect(par.unlock)
+		if par is FootSwitch and ch.has_method("message"):   # 0x82392c40: p0 set = 0x20a(byte) to every child on every change, else 0x209 on the press
+			if par.p0:
+				par.toggled.connect(ch.message)
+			else:
+				par.pressed.connect(ch.message)
 		elif par is LeverSwitch and ch.has_method("message"):   # switch 0x823a82d0: 0x20a(byte) to every child
 			par.toggled.connect(ch.message)
 			if ch is GimmickShutterH:   # 0x20b / 0x20c to the parent lever (lock while it moves)
@@ -704,14 +710,8 @@ func _link_children() -> void:
 				ch.finished.connect(par.unlock)
 			if ch is GimmickHammer:
 				ch.lever = par   # the hammer flips the lever back with 0x20a byte 0 after a full reset
-		elif par is FootSwitch and par.p0 and ch is GimmickSearchLight:
-			par.toggled.connect(ch.message)   # 0x20a(byte) to the lamp (handler 0x823c15b0)
 		elif par is GimmickEnemySwitch:
 			par.children.append(ch)   # enemySwitch -> 0x209 / 0x20a to every child (0x8238f3c0)
-		elif par is FootSwitch and par.p0 and ch is GimmickCeiling:
-			par.toggled.connect(ch.message)   # 0x20a(byte) -> trigger (handler 0x8239d640; byte 0 ignored)
-		elif par is FootSwitch and par.p0 and ch is GimmickFirePillar:
-			par.toggled.connect(ch.message)   # 0x20a(byte) to the pillar
 		elif par is GimmickBreakWall and ch is GimmickEraseWall:   # break wall -> 0x209 to the erase wall
 			par.toggled.connect(ch.message)
 		elif par is GimmickHammer and ch is GimmickAttackSwitch:   # the gear: 0x209 per hit to the hammer
