@@ -180,10 +180,13 @@ func _init() -> void:
 	await _ready_idle()
 	atk.set_hands(ItemDef.of(WEAPON_BASE + 79), null)
 	var x0 := p.position.x
+	arts.dust = null
 	await _command(X)
 	th.check("Final Sword: row 3, 15 MP, invulnerable, mode 2", arts.running >= 0 and arts.art_row == 3 and arts.invulnerable() and atk.art_mode == 2)
 	th.check("WA-03b: greatsword (type 5) plays anim 0x85", ItemDef.of(WEAPON_BASE + 79).weapon_type() == 5 and p.spr.animation == "a%03d" % p.def.opd_of(0x85), p.spr.animation)
-	await _frames(25)
+	await _frames(2)
+	th.check("lunge: the dust (kind 1) starts with the lunge, on the state's 2nd update, not at its stop (0x830a3830: outside the vx test)", arts.dust != null and arts.dust.kind == 1 and arts.vx != 0.0, "vx %.0f" % arts.vx)
+	await _frames(23)
 	th.check("lunge about 17 px forward and braked", absf((p.position.x - x0) - 16.7) < 4.0 and arts.vx == 0.0, str(p.position.x - x0))
 	th.check("invulnerability over after 0.2 s", not arts.invulnerable())
 	await _frames(60)

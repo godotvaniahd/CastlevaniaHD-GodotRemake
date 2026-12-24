@@ -59,7 +59,9 @@ func _init() -> void:
 					if not hit.solid(int(q.x), int(q.y)) and not hit.solid(int(q.x), int(q.y) - 40):
 						p.fx = q.x; p.fy = q.y; p.position = q.floor()
 						break
-			if is_instance_valid(p): p.hp = p.max_hp
+			if is_instance_valid(p):
+				p.hp = p.max_hp
+				if gear: p.mp = p.max_mp   # spells and souls keep firing
 		if gear and t % 480 == 1:
 			var worn := []
 			for slot in 15:

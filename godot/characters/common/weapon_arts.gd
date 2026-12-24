@@ -207,12 +207,14 @@ func _enter(k: int) -> void:
 	if bool(spec.get("hide", false)):
 		p.body_hidden = true   # WA-AL06c: no draw and no damage until the state ends
 	_dust_done = false
+	_updates = 0
 	_froze = false
 	if bool(spec.get("dark_meta", false)):
 		_start_dark_meta()
 	_last_sides = _held_word() & (BelmontCommands.LEFT | BelmontCommands.RIGHT)
 
 var _dust_done := false
+var _updates := 0   # updates of the running state (param_1[5] of 0x830a3830: the 1st only counts, the row code runs from the 2nd)
 var _froze := false
 
 ## The art's weapon numbers for the hit walk (kind 2 = the art re-hit list).
@@ -232,6 +234,7 @@ func _hits() -> void:
 func _run(dt: float) -> bool:
 	var p := player
 	t += dt
+	_updates += 1
 	var done := false
 	# pushes
 	var pl: Array = spec.get("push", [])
@@ -254,9 +257,9 @@ func _run(dt: float) -> bool:
 		if spec.has("vx") and vx != 0.0:
 			vx = move_toward(vx, 0.0, decel * dt)
 			_step_x(dt)
-			if vx == 0.0 and art_row == 3 and not _dust_done:
-				_dust_done = true
-				_dust(1, 4, 0.04, 0.7)   # the stop: dust event 0xc kind 1 once
+		if art_row == 3 and _updates >= 2 and not _dust_done:   # lunge: dust event 0xc kind 1 once, at the start (0x830a3830, outside the vx test)
+			_dust_done = true
+			_dust(1, 4, 0.04, 0.7)
 		if spec.has("dust_at") and not _dust_done and t >= float(spec["dust_at"]):
 			_dust_done = true
 			_dust(1, 4, 0.04, 0.7)       # row 13: effect 0xc once at 0.5088 s
