@@ -703,17 +703,28 @@ func _sees_target() -> bool:
 		return false
 	return hit == null or not hit.ray_hit(aim_point(), tp, 3)
 
-func path_ok(side: float) -> bool:   # 0x8231acd8: 64 px ahead (side x facing) not solid, floor below it
+# 0x8231acd8 (the Gurkha Master's 0x82366fa8): point = position + (64 by side x facing, -10); its tile must not be type 3, the tile 12 px lower must be
+# type 3. One-way and slope cells are neither.
+func path_ok(side: float) -> bool:
+	var p := position + Vector2(side * _fsign() * PATH, -10.0)
+	if hit != null:
+		return (hit.tile_px(int(p.x), int(p.y)) & 0xff) != 3 and (hit.tile_px(int(p.x), int(p.y) + 12) & 0xff) == 3
 	if not is_solid.is_valid():
 		return true
-	var p := position + Vector2(side * _fsign() * PATH, -8.0)
-	return not _solid(p) and _solid(p + Vector2(0, 9))
+	return not _solid(p) and _solid(p + Vector2(0, 12))
 
-func grab_ok() -> bool:   # 0x8231ab28: 50 px ahead clear with floor (lanes INFERRED as the path test)
-	if not is_solid.is_valid():
-		return true
-	var p := position + Vector2(_fsign() * GRAB_PATH, -8.0)
-	return not _solid(p) and _solid(p + Vector2(0, 9))
+# 0x8231ab28: nine tiles at the body point + (50 by facing, -23), cells {-8, 0, 8} x {-24, 0, 24}; any floor or wall bit (type & 3) = no room for the grab.
+# No floor is asked for there.
+func grab_ok() -> bool:
+	var c := position + BODY_POINT + Vector2(_fsign() * GRAB_PATH, -23.0)   # 0x821c4524, 0x821f8c20
+	for dy in [-24, 0, 24]:
+		for dx in [-8, 0, 8]:
+			if hit != null:
+				if (hit.tile_px(int(c.x) + dx, int(c.y) + dy) & 3) != 0:
+					return false
+			elif is_solid.is_valid() and _solid(c + Vector2(dx, dy)):
+				return false
+	return true
 
 func _pick_alt(a: int, b: int) -> int:   # "not the same attack twice": a unless the last one was a
 	return b if last_attack == a else a

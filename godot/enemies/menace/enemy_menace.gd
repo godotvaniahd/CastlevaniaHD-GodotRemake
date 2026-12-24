@@ -234,7 +234,7 @@ func _to(s: int) -> void:   # 0x8229e548 (offline): never leaves the death state
 	_enter(s)
 
 func _play(anim: int, loop := false, start := 0, speed := 1.0) -> void:
-	jp.play(anim, loop, start)
+	jp.blend(anim, loop, start)
 	jp.speed = speed
 	_last_step = jp.step
 	_ev = -1

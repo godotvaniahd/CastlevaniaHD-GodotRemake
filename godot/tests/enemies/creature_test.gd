@@ -102,6 +102,25 @@ func _init() -> void:
 		if m.state == EnemyCreature.S_LAND: break
 	th.check("leap: rises, then lands near the spot", air and m.state == EnemyCreature.S_LAND and top < FLOOR - 40.0 and absf(m.position.x - m.land_at.x) < 30.0 and absf(m.position.y - FLOOR) < 3.0, "top %.0f x %.0f spot %.0f" % [FLOOR - top, m.position.x, m.land_at.x])
 	# death
+	# grab room 0x8231ab28: nine cells around the body point + (50, -23), no floor needed, a one-way cell counts too
+	var gk := _make(p, Vector2(1200, FLOOR))
+	gk.set_physics_process(false)
+	gk.facing = 1
+	var c := gk.position + EnemyCreature.BODY_POINT + Vector2(50.0, -23.0)
+	var tc := Vector2i(int(c.x) >> 4, int(c.y) >> 4)
+	th.check("grab: free air ahead is enough", gk.grab_ok())
+	for tx in range(tc.x - 2, tc.x + 3):
+		gk.hit.set_grid_type(tx, int(FLOOR) >> 4, 0)   # a pit under the spot
+	th.check("grab: a pit ahead does not matter", gk.grab_ok())
+	gk.hit.set_grid_type(tc.x, int(c.y - 24.0) >> 4, 1)
+	th.check("grab: a floor cell in the way does", not gk.grab_ok())
+	gk.hit.set_grid_type(tc.x, int(c.y - 24.0) >> 4, 0)
+	gk.facing = -1
+	th.check("grab: judged by the facing", gk.grab_ok())
+	th.check("path: solid floor 64 px behind is walkable, the pit ahead is not", gk.path_ok(1.0) and not gk.path_ok(-1.0))
+	gk.hit.set_grid_type(int(gk.position.x - 64.0) >> 4, int(FLOOR) >> 4, 1)
+	th.check("path: a one-way floor does not count", not gk.path_ok(1.0))
+	gk.queue_free()
 	m.kill()
 	th.check("death state", m.state == EnemyCreature.S_DEATH)
 	var gone := await _until(func(): return m.removed, 900)

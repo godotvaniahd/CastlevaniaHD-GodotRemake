@@ -45,5 +45,18 @@ func _init() -> void:
 		contained = contained and z > DrawOrder.ENEMY_LOW and z < DrawOrder.PLAYER and z < DrawOrder.SHOT
 	th.check("every Final Guard part stays in its enemy depth band", contained)
 	th.check("all byte-sized joint lists fit above lower enemy depth band", DrawOrder.ENEMY - 254 > DrawOrder.ENEMY_LOW)
+	# blend(): every request but a load's first anim eases over (+0x78 = 0); the very first one has no pose yet and snaps
+	var b := JntPlayer.new()
+	b.process_mode = Node.PROCESS_MODE_DISABLED
+	root.add_child(b)
+	b.load_dir("res://assets/enemies/troop")
+	b.blend(0, true)
+	var first: Array = b.sk.poses[b.from_pose].joints
+	th.check("first request ever: stands in the anim's first pose", range(first.size()).all(func(i: int) -> bool: return b.cur_a[i] == int(first[i].angle)))
+	for i in 7: b.tick()
+	var held := b.cur_a.duplicate()
+	b.blend(3, false)
+	th.check("a later request keeps the pose it is in", b.cur_a == held and b.anim == 3)
+	b.queue_free()
 	p.queue_free(); await process_frame
 	th.finish()

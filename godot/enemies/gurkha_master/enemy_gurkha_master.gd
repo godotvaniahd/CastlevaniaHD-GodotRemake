@@ -111,13 +111,13 @@ func _do_entry() -> void:
 	sub = 0
 	var fwd := Vector2(float(facing), 0.0)   # (+-1, 0): +1 when mirrored (facing right)
 	match state:
-		S_IDLE: jp.play(A_IDLE, true); vel = Vector2.ZERO
-		S_FWD: jp.play(A_FWD, true); vel = fwd
-		S_BACK: jp.play(A_BACK, true); vel = -fwd
-		S_SLASH: jp.play(A_SLASH, false); vel = fwd
-		S_THROW_UP: jp.play(A_THROW_UP, false); vel = fwd; hand_flight = 0.0
-		S_THROW: jp.play(A_THROW, false); vel = fwd; hand_flight = 0.0
-		S_DEATH: jp.play(A_DEATH, false); vel = Vector2.ZERO
+		S_IDLE: jp.blend(A_IDLE, true); vel = Vector2.ZERO
+		S_FWD: jp.blend(A_FWD, true); vel = fwd
+		S_BACK: jp.blend(A_BACK, true); vel = -fwd
+		S_SLASH: jp.blend(A_SLASH, false); vel = fwd
+		S_THROW_UP: jp.blend(A_THROW_UP, false); vel = fwd; hand_flight = 0.0
+		S_THROW: jp.blend(A_THROW, false); vel = fwd; hand_flight = 0.0
+		S_DEATH: jp.blend(A_DEATH, false); vel = Vector2.ZERO
 		S_PIECES: _start_pieces()
 	_prev_step = jp.step
 	_cycle = false
@@ -326,7 +326,7 @@ func _throw_up(dt: float) -> void:   # 0x823651a8
 				_fly_hand(dt, 1.0)
 			else:
 				_reattach()
-				jp.play(A_THROW_UP, false, 4)
+				jp.blend(A_THROW_UP, false, 4)
 				_prev_step = 4
 				sub = 2
 		2:
@@ -344,7 +344,7 @@ func _throw_out(dt: float) -> void:   # 0x82365880
 		1:
 			if (hand_pos.x - hand_start.x) * float(facing) < 0.0:   # came back past the start
 				_reattach()
-				jp.play(A_THROW, false, 8)
+				jp.blend(A_THROW, false, 8)
 				_prev_step = 8
 				sub = 2
 				return

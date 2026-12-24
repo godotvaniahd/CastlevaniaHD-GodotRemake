@@ -261,7 +261,7 @@ func _state(dt: float) -> void:
 			_state(dt)
 		S_IDLE:
 			if enter:
-				jp.play(0, true)
+				jp.blend(0, true)
 				jp.visible = true
 				spr.visible = true
 			lock = target   # +0xf3e0 = +0x2c
@@ -281,7 +281,7 @@ func _state(dt: float) -> void:
 				_flap()
 		S_APPEAR:
 			if enter:
-				jp.play(0, true)
+				jp.blend(0, true)
 				_se(SE_APPEAR)
 				jp.visible = true
 				spr.visible = true
@@ -296,7 +296,7 @@ func _state(dt: float) -> void:
 			_flap()
 		S_HOVER:
 			if enter:
-				jp.play(0, true)
+				jp.blend(0, true)
 				_wings(0, wing_t)
 				vmax = VMAX
 				_face()
@@ -314,7 +314,7 @@ func _state(dt: float) -> void:
 				if (rng.randi() & 8) == 0:   # 0x825c09a8 (per-object RNG) vt+0x10 bit 3 clear: no rise, straight to the brake
 					_go(S_BRAKE)
 					return
-				jp.play(1, true)
+				jp.blend(1, true)
 				vmax = VMAX
 				vel.y = -100.0   # 0x821d8780
 				var ox := rng.randf_range(55.0, 85.0)
@@ -333,7 +333,7 @@ func _state(dt: float) -> void:
 			_flap()
 		S_WINDUP:
 			if enter:
-				jp.play(3, false)
+				jp.blend(3, false)
 				vmax = VMAX_WINDUP
 				kick_at = _tp()
 				vel = (_tp() - body()).normalized() * -VMAX_WINDUP   # backs off (-0x828f7194 = -100)
@@ -344,7 +344,7 @@ func _state(dt: float) -> void:
 			_flap()
 		S_KICK:   # no wing bob, no timer
 			if enter:
-				jp.play(4, false)
+				jp.blend(4, false)
 				_wings(1, 0.0)
 				_se(SE_KICK)
 				vmax = VMAX_KICK
@@ -357,7 +357,7 @@ func _state(dt: float) -> void:
 				acc = rel.normalized() * KICK_ACC
 		S_APPROACH:
 			if enter:
-				jp.play(2, true)
+				jp.blend(2, true)
 				vmax = VMAX
 				var ox := rng.randf_range(40.0, 65.0)   # 0x821d8f34, 0x821c650c
 				off = Vector2(ox, rng.randf_range(-10.0, 10.0))   # 0x821c123c, 0x82103b00
@@ -371,7 +371,7 @@ func _state(dt: float) -> void:
 			_flap()
 		S_AIM:
 			if enter:
-				jp.play(7, false)
+				jp.blend(7, false)
 			t += dt
 			acc = vel * SHOT_K
 			if t > AIM_T:
@@ -379,7 +379,7 @@ func _state(dt: float) -> void:
 			_flap()
 		S_HOLD:
 			if enter:
-				jp.play(8, true)
+				jp.blend(8, true)
 			acc = vel * SHOT_K
 			if t >= HOLD_T:
 				_go(S_SHOOT)
@@ -388,7 +388,7 @@ func _state(dt: float) -> void:
 			_flap()
 		S_SHOOT:
 			if enter:
-				jp.play(9, false)
+				jp.blend(9, false)
 				_release()
 				vel.x = _dir() * -0.0   # 0x821c06a4 = -0.0: x velocity stopped (no recoil, unlike frdm)
 			t += dt
@@ -398,7 +398,7 @@ func _state(dt: float) -> void:
 			_flap()
 		S_RECOVER:
 			if enter:
-				jp.play(10, false)
+				jp.blend(10, false)
 			t += dt
 			acc = vel * SHOT_K
 			if t > RECOVER_T:
@@ -406,7 +406,7 @@ func _state(dt: float) -> void:
 			_flap()
 		S_DEATH:   # 0x823622a0: no wing bob
 			if enter:
-				jp.play(6, true)
+				jp.blend(6, true)
 				_wings(1, 0.0)
 				_se(SE_DEATH)
 				vel = Vector2.ZERO
@@ -417,7 +417,7 @@ func _state(dt: float) -> void:
 				_go(S_HUSK)
 		S_HUSK:   # 0x82362420
 			if enter:
-				jp.play(6, true)
+				jp.blend(6, true)
 				spr.visible = false
 				jp.visible = false   # husk mode +0xf464: the shared draw 0x8231d0e8 draws only the husk
 				husk.visible = true

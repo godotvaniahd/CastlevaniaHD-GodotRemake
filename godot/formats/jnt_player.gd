@@ -112,6 +112,11 @@ func use_canvas_rest() -> void:
 	cur_a = keep_a; cur_l = keep_l; prev_a = keep_p; prev_l = keep_pl; from_pose = keep_f
 	_solve()
 
+# Request byte +0x78: every request of every jnt enemy writes 0 (blend) except its load's first anim (Gergoth also 4 and 0x16). blend() = such a request;
+# the first one ever has no pose to start from and snaps, as the load does.
+func blend(i: int, do_loop := true, start_step := 0) -> void:
+	play(i, do_loop, start_step, anim < 0)
+
 func play(i: int, do_loop := true, start_step := 0, snap := true) -> void:
 	if i < 0 or i >= sk.anims.size():
 		return

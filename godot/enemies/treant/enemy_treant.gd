@@ -104,7 +104,7 @@ func _enter(s: int) -> void:
 
 # Sub 0 of a state: play request (anim, flags 0x62 loop / 0x60 once), timer 0, sub 1. The state body runs from the next update.
 func _request(anim: int, loop: bool) -> void:
-	jp.play(anim, loop)
+	jp.blend(anim, loop)
 	jp.take_root_dx()
 	_prev_step = 0
 	_cycle = false

@@ -213,7 +213,7 @@ func _goto(s: int) -> void:   # state pointer write: timer 0 and the entry flag 
 	enter = true
 
 func _anim(i: int, loop: bool, wings := A_SWIM) -> void:   # jnt +0x6c / +0x74 (2 = loop, 0 = once)
-	jp.play(i, loop)
+	jp.blend(i, loop)
 	play(wings, true)
 
 func _frand(r: Vector2) -> float:

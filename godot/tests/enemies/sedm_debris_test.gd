@@ -11,6 +11,7 @@ func _solid(p: Vector2) -> bool:
 func _init() -> void:
 	var d := SeaDemonDebris.make(Vector2(100, 100), 0.0, 0.3)
 	d.is_solid = _solid
+	d.life = 3.0   # random otherwise: a short one ends before the slowest cells reach the test floor
 	root.add_child(d)
 	th.check("frame 3 is split into 4 cells", d.cells.size() == 4, str(d.cells.size()))
 	var acc := d.cells.map(func(c): return snappedf(c.accel.y, 0.001))
