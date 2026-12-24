@@ -48,9 +48,9 @@ func _init() -> void:
 	await physics_frame
 	th.check("no armour: walk 90", absf(p.walk_speed() - 90.0) < 0.0001)
 	p.apply_equip(_fold(["Chain Mail", "Wingtips"]))
-	th.check_eq("slash resist adds worn guards", p.slash_resist(), 15)
+	th.check_eq("slash resist adds worn guards", p.elem_resist()[0], 15)
 	p.apply_equip(_fold(["Berserker Mail"]))
-	th.check_eq("slash vulnerability stays signed", p.slash_resist(), -50)
+	th.check_eq("slash vulnerability stays signed", p.elem_resist()[0], -50)
 	p.apply_equip(_fold(["Winged Boots"]))
 	th.check("Winged Boots: walk 135", absf(p.walk_speed() - 135.0) < 0.0001, str(p.walk_speed()))
 	var d := await _walk_1s(p)

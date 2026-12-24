@@ -1143,6 +1143,8 @@ class HurtPartner extends Node2D:
 		return 0.0
 	func magic_defense() -> float:
 		return 0.0
+	func elem_resist() -> Array:
+		return []
 
 class StubBreakable extends Node2D:
 	func take_player_hit(_p, _f, _w) -> void:

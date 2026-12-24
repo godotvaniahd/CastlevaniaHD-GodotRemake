@@ -19,7 +19,7 @@ static func victim_hit(victim: Player, local: bool, power: float, flags: int, sr
 		return {"result": NO_HIT, "damage": 0, "dead": false}
 	if flags & 1 != 0 and victim.ailments != null:   # AIL-6: Survival frees the stone of the victim too (0x8244bf10 flag bit 0), the hit goes on
 		victim.ailments.free_by_partner(power)
-	var d := CvDamage.enemy_hits_player(power, flags, victim.defense(), victim.magic_defense(), victim.max_hp, [])
+	var d := CvDamage.enemy_hits_player(power, flags, victim.defense(), victim.magic_defense(), victim.max_hp, victim.elem_resist())
 	var hp0 := victim.hp
 	if not dmg.take_hit(d, src_x, false, flags, false):
 		return {"result": NO_HIT, "damage": 0, "dead": false}

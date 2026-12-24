@@ -19,6 +19,7 @@ static func fire(atk: Node) -> void:
 		t.position = WeaponTomahawk.start_pos(cast, t.dir, "crouching" in pl and pl.crouching)
 		if atk.stage != null and atk.stage.hit != null:
 			t.terrain = atk.stage.hit
+		SePlayer.play(atk.weapon_se, t.position)   # Init 0x8258ebb0: rec+0x2e at the start position (0x82250ad8)
 		o = t
 	else:
 		var n := WeaponNunchaku.new()

@@ -115,6 +115,20 @@ static func mark_attack(e: Object, from_center: Vector2, knock_speed: float, kno
 	if "hit_vec" in e:
 		e.hit_vec = knock_vec
 
+## One player hit on an enemy with the Dragon Helm (t 0x29) and Berserker Mail (t 0x2b) of its attackers (0x8245f328): the player, a shot's owner, or both players of a
+## Dual Crush object. The lists are only passed when somebody wears one, so a target without the two arguments still works.
+static func strike(e: Object, power: float, flags: int, attackers: Array) -> float:
+	var helm := []
+	var mail := []
+	for a in attackers:
+		var stat: Variant = a.get("equip_stat") if is_instance_valid(a) else null
+		if stat is Dictionary:
+			if stat.get(0x29, 0) > 0:
+				helm.append(float(stat[0x29]))
+			if stat.get(0x2b, 0) > 0:
+				mail.append(float(stat[0x2b]))
+	return e.receive_hit(power, flags) if helm.is_empty() and mail.is_empty() else e.receive_hit(power, flags, helm, mail)
+
 static func first(boxes: Array, r) -> Variant:   # first box overlapping r, or null
 	for b in boxes:
 		if overlap(b, r):

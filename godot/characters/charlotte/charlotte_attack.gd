@@ -134,5 +134,4 @@ func hand_power(k: int) -> float:
 	return power()
 
 func _atk(lo: float, hi: float) -> float:
-	var w := lo + (hi - lo) * mastery()
-	return w + (w / 64.0 + 0.25) * strength
+	return weapon_power(lo + (hi - lo) * mastery())

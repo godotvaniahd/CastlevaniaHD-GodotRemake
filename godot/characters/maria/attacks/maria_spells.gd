@@ -39,6 +39,9 @@ func reload_slots() -> void:
 	for i in 4:
 		spells[i] = start.get(8 + i, 0) if fresh else save.equip(MARIA, 8 + i)
 
+func skill_list() -> Array:   # player_maria.def +0x90 (Xuan Wu 2214 is not in it)
+	return [2211, 2212, 2213, 2215]
+
 func _base_int() -> float:
 	return def.int_stat if def != null else BASE_INT
 

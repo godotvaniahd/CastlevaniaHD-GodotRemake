@@ -26,6 +26,8 @@ static func use(p: Node2D, save: SaveData, char_id: int) -> bool:
 	var d := ItemDef.of(id)
 	if d == null or d.kind != ItemDef.KIND_USE or save.count(id) <= 0:
 		return false
+	if d.local_index() == ItemDef.USE_LOCAL_RESTRICTED:
+		return _philosophers_stone(p, save.count(id))
 	var applied := apply_effect(p, d)
 	if not applied:
 		return false
@@ -34,6 +36,16 @@ static func use(p: Node2D, save: SaveData, char_id: int) -> bool:
 	if n - 1 <= 0 or save.count(id) <= 0:
 		save.set_equip(char_id, 14, 0)
 		save.set_use_count(char_id, 0)
+	return true
+
+const STONE_MP := 50.0   # 0x821c4524
+
+## Philosopher's Stone (0x82449240, before the ordinary effect): 50 MP (HP - 1 with the Astral Ring) for a Heal zone at level = Stones held. Nothing is consumed.
+static func _philosophers_stone(p: Node2D, held: int) -> bool:
+	if not (p is Player and p.soul is CharacterSpells) or p.mp_available() < STONE_MP:
+		return false
+	p.spend_mp(STONE_MP)
+	(p.soul as CharacterSpells).stone_heal(mini(held, 9))
 	return true
 
 # Core effect 0x8245b100 minus the consume step (param3 = 0 = collect path 0x82460f40, no consume). Returns true when an effect applied.

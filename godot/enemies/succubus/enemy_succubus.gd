@@ -503,7 +503,7 @@ func _drain() -> void:
 func drain_player(p: Node) -> void:
 	var dmg_node = p.get("damage")
 	if dmg_node != null and dmg_node.has_method("drain"):
-		dmg_node.drain(CvDamage.enemy_hits_player(atk, 0x40000009, p.defense(), p.magic_defense(), p.max_hp, []))
+		dmg_node.drain(CvDamage.enemy_hits_player(atk, 0x40000009, p.defense(), p.magic_defense(), p.max_hp, p.elem_resist()))
 
 func let_go(p: Node) -> void:
 	if held == p:

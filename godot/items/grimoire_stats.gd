@@ -1,10 +1,10 @@
 # Stat block shown on the Grimoire pages (MENU_REFERENCE.md #9): ATK, DEF, STR, CON, INT, MND, LCK and max HP / MP of a character for a
 # given set of equip words. Soma only (base values from player_default.def, COMBAT.md table).
-#   ATK = int(w + (w / 64 + 0.25) * STR)         w = weapon ATK of hand 1 (X), mastery 0 -> rec min (o1c)   (COMBAT.md, 0x8245d178 / 0x82452658)
+#   ATK = int(w + (w / 64 + 0.25) * STR + Miser Ring bonus)   w = weapon ATK of hand 1 (X), mastery 0 -> rec min (o1c)   (COMBAT.md, 0x8245d178 / 0x82452658)
 #   DEF = int(equip DEF + 0.5 * (CON + CON bonus))   equip DEF = both hands' rec+0x20 + the 6 armour slots' rec+0x3c   (EQUIPMENT_EFFECTS.md 4b)
 #   STR / INT / CON / MND / LCK = base 5 + armour bonus columns + the enchant soul's stat (CONFIRMED fold; names INFERRED)
 # Check against the Xenia capture (Axe + Tailcoat, MENU_REFERENCE #9): ATK 9, DEF 3, STR..LCK 5; HP 303 (see HP_FROM_WEAPON).
-# Gaps: the gold-scaled ATK bonus (0x8245f188, INFERRED) is not added; weapon mastery is 0; Status is GOOD (ailments are not shown).
+# Gaps: weapon mastery is 0; Status is GOOD (ailments are not shown).
 class_name GrimoireStats extends RefCounted
 
 const BASE := {"STR": 5, "CON": 5, "INT": 5, "MND": 5, "LCK": 5}
@@ -58,7 +58,7 @@ static func compute(save: SaveData, char_id: int, words := {}) -> Dictionary:
 	for k in BASE:
 		out[k] = BASE[k] + int(bonus.get(k, 0))
 	var wk: float = float(d0.weapon_attack()) if d0 != null else 0.0
-	out["ATK"] = int(wk + (wk / 64.0 + 0.25) * float(out["STR"])) if d0 != null else 0
+	out["ATK"] = int(wk + (wk / 64.0 + 0.25) * float(out["STR"]) + EquipStats.gold_atk(fold.stat, save.gold())) if d0 != null else 0
 	out["DEF"] = int(float(fold.def) + 0.5 * float(out["CON"]))
 	out["HP"] = hp
 	out["MP"] = mp

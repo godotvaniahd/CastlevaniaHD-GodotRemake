@@ -14,6 +14,7 @@ const MIN_T := 0x1e                                       # keep the smallest v 
 const REGEN_T := [6, 7, 8, 9]                             # added to blocks 1, 0, 3, 2 (scaled later)
 const DAY_T := 0x18                                       # Sunstone: v on the five stats when 6 <= local hour < 18 (0x8245ec14, 0x8245ece8, CONFIRMED)
 const NIGHT_T := 0x19                                     # Moonstone: the other hours
+const MISER_T := 0x0d                                     # Miser Ring count
 const FIVE_STATS := ["STR", "INT", "CON", "MND", "LCK"]
 const WEAPON_BONUS := {"STR": "o0e", "INT": "o10", "CON": "o12", "MND": "o14", "LCK": "o16"}   # 0x8245df78; HP o18 / MP o1a are added by GrimoireStats.compute
 
@@ -29,9 +30,9 @@ const NAMES := {
 static func stat_name(t: int) -> String:
 	return NAMES.get(t, "stat %d (open)" % t)
 
-## Keep armour separate from enchantments when saving a skeleton form.
-static func worn_slash_resist(folded: Dictionary) -> int:
-	return int(folded.slash_resist) if folded.has("slash_resist") else 0
+## The armour part of the element resistance (without the enchant soul), all zero for an empty fold.
+static func worn_elem_resist(folded: Dictionary) -> Array:
+	return folded.get("elem_resist", [0, 0, 0, 0, 0, 0, 0, 0])
 
 # Stat block of the given rows. `hour` = local hour for the day / night stones (-1 = now); like the game's, it is read only when the stats are rebuilt.
 static func fold(defs: Array, hour := -1) -> Dictionary:
@@ -40,7 +41,7 @@ static func fold(defs: Array, hour := -1) -> Dictionary:
 	var stat := {}
 	var bonus := {}
 	var def_sum := 0
-	var slash_resist: int = 0
+	var elem := [0, 0, 0, 0, 0, 0, 0, 0]   # element resist bonus, CvDamage.ELEM_BITS order (0x8245e2b0 -> 0x8245ad10)
 	var ail := [0, 0, 0]   # ailment resist bonus [poison, curse, stone] = guard columns o26 / o24 / o28 (PlayerAilments.RESIST_COL)
 	for name in ItemDef.GUARD_BONUS:
 		bonus[name] = 0
@@ -52,7 +53,9 @@ static func fold(defs: Array, hour := -1) -> Dictionary:
 		if d == null or d.kind != ItemDef.KIND_GUARD:
 			continue
 		def_sum += d.guard_def()
-		slash_resist += d.guard_slash_resist()
+		var er: Array = d.guard_elem_resist()
+		for i in 8:
+			elem[i] += int(er[i])
 		for i in 3:
 			ail[i] += int(d.row.get(PlayerAilments.RESIST_COL[i], 0))
 		for name in ItemDef.GUARD_BONUS:
@@ -78,7 +81,11 @@ static func fold(defs: Array, hour := -1) -> Dictionary:
 				stat[t] = v
 		else:
 			stat[t] = int(stat.get(t, 0)) + v
-	return {"stat": stat, "slash_resist": slash_resist, "bonus": bonus, "def": def_sum, "ailment_resist": ail}
+	return {"stat": stat, "elem_resist": elem, "bonus": bonus, "def": def_sum, "ailment_resist": ail}
+
+## Miser Ring bonus on the player ATK (0x8245f188): count x min(gold x 0.000001, 10), kept as a fraction.
+static func gold_atk(stat: Dictionary, gold: int) -> float:
+	return float(int(stat.get(MISER_T, 0))) * minf(float(gold) * 0.000001, 10.0)
 
 # Per-second rates from a folded stat block: block 0 (t 7) and 1 (t 6) x 0.2, block 2 (t 9) and 3 (t 8) x 1/3 (0x8245b008, CONFIRMED).
 static func regen_per_second(stat: Dictionary) -> Dictionary:

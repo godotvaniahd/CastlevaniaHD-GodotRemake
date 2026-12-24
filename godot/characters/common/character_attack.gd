@@ -272,10 +272,17 @@ func body_names() -> Array:
 			out.append("a%03d" % i)
 	return out
 
-## Weapon ATK (COMBAT.md 0x8245d178, mastery 0) and player ATK = w + (w/64 + 0.25) * STR.
+var hit_partner: Node2D = null   # second attacker of the running target walk (Dual Crush object +0xa8), else null
+
+## Weapon ATK (COMBAT.md 0x8245d178, mastery 0) and player ATK.
 func power() -> float:
-	var w := atk_min
-	return w + (w / 64.0 + 0.25) * strength
+	return weapon_power(atk_min)
+
+## Player ATK of a weapon ATK w, the same for every character (0x824519c8): w + (w/64 + 0.25) * STR + the Miser Ring bonus.
+func weapon_power(w: float) -> float:
+	var stat: Variant = player.get("equip_stat") if player != null else null
+	var bonus := EquipStats.gold_atk(stat, int(player.get("gold"))) if stat is Dictionary and stat.has(EquipStats.MISER_T) else 0.0
+	return w + (w / 64.0 + 0.25) * strength + bonus
 
 ## Ticks of the weapon anim (Axe 59).
 func weapon_ticks() -> float:
@@ -631,8 +638,7 @@ func hand_power(k: int) -> float:
 	var d: ItemDef = hand_defs[k]
 	if d == null:
 		return 0.0 if k == 1 else power()
-	var w := float(d.row.get("o1c", 0))
-	return w + (w / 64.0 + 0.25) * strength
+	return weapon_power(float(d.row.get("o1c", 0)))
 
 func _targets() -> Array:
 	var out := enemies.duplicate()
@@ -642,12 +648,22 @@ func _targets() -> Array:
 		out = out.filter(func(e): return not (e is PvpTarget))
 	return out
 
+var _body_done := false   # body_contacts() already ran for this frame
+
+## Re-hit timers and the Spiked Mail region of this frame. The dive kick (Player._kick_touches) runs it first: 0x8244a450 registers the mail with box 0, the kick with
+## box 1, and a query returns the first match. Returns true when the mail touched something.
+func body_contacts(dt: float) -> bool:
+	_body_done = true
+	tick_rehit(dt)
+	return _mail_contact()
+
 ## The body is registered a second time with stat 32, even when no weapon
 ## is active and the wearer took no damage (0x8244ae68 / 0x8244afe8).
-func _mail_contact() -> void:
+func _mail_contact() -> bool:
 	var p := player as Player
 	if p == null or p.attack != self or p.dead or not p.is_physics_processing():
-		return
+		return false
+	var touched := false
 	var stat := float(p.equip_stat.get(32, 0))
 	if stat > 0.0:
 		const MAIL_FLAGS := 0x80000084
@@ -655,13 +671,15 @@ func _mail_contact() -> void:
 		var shapes := [p.armor_contact_shape()]
 		var was := skip_pvp
 		skip_pvp = AttackReplay.record_region(p, AttackReplay.Region.MAIL, shapes, int(stat), MAIL_FLAGS, MAIL_TIME)
-		hit_targets(shapes, {}, int(stat), MAIL_FLAGS, rehit_body, MAIL_TIME, true, p, p.position, 0.0)
+		touched = hit_targets(shapes, {}, int(stat), MAIL_FLAGS, rehit_body, MAIL_TIME, true, p, p.position, 0.0)
 		skip_pvp = was
+	return touched
 
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
-	tick_rehit(dt)
-	_mail_contact()
+	if not _body_done:
+		body_contacts(dt)
+	_body_done = false
 	cooldowns = cooldowns.map(func(c): return maxf(0.0, c - dt))
 	# 0x82450860: bit 6 (Y) is read after bit 5 (X) and overrides it when its conditions hold.
 	if InputMap.has_action("attack2") and GameInput.just("attack2") and y_ready():
@@ -777,7 +795,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 			HitCheck.mark_contact(e, bs, bi)   # spark / number at the struck part
 			HitCheck.mark_attack(e, qpt, speed, direction, player)
 			lst[e] = _rehit_for(e, rehit_t)
-			var dealt: float = e.receive_hit(pw, fl)
+			var dealt := HitCheck.strike(e, pw, fl, [player, hit_partner])
 			HitCheck.mark_contact(e, bs, -1)   # a stale point never leaks into another source's hit
 			hit_enemy.emit(e, dealt)
 			if dealt > 0.0 and player.has_method("on_dealt_damage"):

@@ -827,7 +827,7 @@ func _hold_fx() -> void:
 func _hold_hit(strong: bool) -> void:
 	if grabbed == null or not ("damage" in grabbed) or grabbed.damage == null:
 		return
-	var d := CvDamage.enemy_hits_player(atk, 0x40000009, grabbed.defense(), grabbed.magic_defense(), grabbed.max_hp, [])
+	var d := CvDamage.enemy_hits_player(atk, 0x40000009, grabbed.defense(), grabbed.magic_defense(), grabbed.max_hp, grabbed.elem_resist())
 	grabbed.damage.take_hit(d, position.x, strong, 0x40000009, true)
 
 func _release_grab() -> void:

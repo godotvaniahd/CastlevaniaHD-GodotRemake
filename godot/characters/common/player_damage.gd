@@ -1,6 +1,6 @@
 # Soma takes damage from enemy contact and bone shots (docs/COMBAT.md "Enemy -> player", "Hit reaction on the player").
 # Child of Player; reads enemies from StageObjects (zone members, set.dat enemies, bones).
-# Damage = CvDamage.enemy_hits_player(enemy ATK, flags 0x40000009, Soma DEF, MND, max HP, resist 0). HP from player_default (Soma 300).
+# Damage = CvDamage.enemy_hits_player(enemy ATK, flags 0x40000009, DEF, MND, max HP, Player.elem_resist()). HP from player_default (Soma 300).
 # Invincibility (exe 0x82447eb4, host byte +0x9a0): no fixed timer; it lasts while the hurt state runs (flinch 0x1a, hop 0x1c
 # until landing) and ends once the DLL hit type obj+0x2b4 is 0 (COMBAT.md "Hurt states").
 ## Hit type determines flinch or knockback. The enemy re-hit interval is separate.
@@ -84,6 +84,7 @@ func _physics_process(dt: float) -> void:
 	var hit_by: Node = null
 	var slash_box: bool = false
 	var def := player.defense()
+	var resist: Array = player.elem_resist()
 	for e in stage.all_enemies():
 		var native_regions: bool = e.has_method("native_contact_region")
 		if not native_regions and not _enemy_in_scope(e):
@@ -92,9 +93,8 @@ func _physics_process(dt: float) -> void:
 		if native_regions and region.is_empty(): continue
 		var cf: int = e.contact_flags() if e.has_method("contact_flags") else 0x40000009   # an enemy whose contact box carries an ailment bit (Ectoplasm 0x2000)
 		if native_regions:
-			d = CvDamage.enemy_hits_player(e.atk, int(region.flags), def, player.magic_defense(), player.max_hp, [])
+			d = CvDamage.enemy_hits_player(e.atk, int(region.flags), def, player.magic_defense(), player.max_hp, resist)
 		else:
-			var resist: Array = [player.slash_resist()] if e is EnemySuccubus else []
 			d = e.contact_damage(rect, def, player.magic_defense(), player.max_hp, resist, cf)
 		if d > 0.0:
 			src_x = e.position.x
@@ -118,7 +118,7 @@ func _physics_process(dt: float) -> void:
 						continue
 					rehit_list[key] = minf(float(b.player_rehit), 2.0)
 				if r != null:
-					d = CvDamage.enemy_hits_player(b.atk, b.flags, def, player.magic_defense(), player.max_hp, [])
+					d = CvDamage.enemy_hits_player(b.atk, b.flags, def, player.magic_defense(), player.max_hp, resist)
 					src_x = r.get_center().x
 					strong = b.get("knock_strong") == true
 					fl = b.flags
@@ -330,7 +330,7 @@ func spike_check() -> bool:
 		return false
 	var sub0 := ((t >> 4) & 3) == 0
 	var fl := SPIKE_FLAGS | (SPIKE_FLAGS_SUB0 if sub0 else 0)
-	var d := CvDamage.enemy_hits_player(SPIKE_POWER, fl, player.defense(), player.magic_defense(), player.max_hp, [])
+	var d := CvDamage.enemy_hits_player(SPIKE_POWER, fl, player.defense(), player.magic_defense(), player.max_hp, player.elem_resist())
 	if take_hit(d, player.position.x - player.facing * 8.0, false, fl, false):
 		spike_cd = SPIKE_REHIT
 		if sub0:
@@ -429,12 +429,15 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 	# (0xb / 0xc -> state 0x1e) and so replaces the flinch. Applied only to a survivor (the exe applies first; a dead player's ailments do not matter).
 	var stoned: bool = player.ailments != null and player.hp - d > 0.0 and player.ailments.on_hit(flags, src_x - player.position.x)
 	player.hp = maxf(player.hp - d, 0.0)
+	if player.hp > 0.0:   # end of 0x8244bf10 (0x8244c698 -> 0x8244e3c8): Astral Brooch / Blood Cloak (t 0x11) turn a hit taken into MP; AddMP refuses a dead player
+		player.mp = minf(player.mp + maxf(float(player.equip_stat.get(0x11, 0)), 0.0), player.max_mp)
 	if player.hurt_coins > 0:
 		Pickup.spawn_hurt_coins(player.get_parent(), player, player.hurt_coins, player.body_rect().get_center())   # 0x82452df0 after every hurt (SO-P4 Mimic)
 	if contact:
 		post_inv = POST_INV
-	# 0x8244bf10 -> hit effect 0x82228d38(pos, attack flags, 0, 0): same element spark + SE_HIT_* as on enemies (ENEMY_AI.md)
-	var feedback: int = flags & ~0x20 if slash_box and player.slash_resist() > 0 else flags
+	# 0x8244c3b4 -> hit effect 0x82228d38(pos, attack flags, resisted elements, 0): same element spark + SE_HIT_* as on enemies (ENEMY_AI.md), a resisted element
+	# is left out. The percent branch of 0x82452198 reports no element.
+	var feedback: int = flags if flags & CvDamage.FLAG_PERCENT else flags & ~player.resisted_flags()
 	var centre: Vector2 = player.body_rect().get_center()
 	player.se_cue(SePlayer.hit_cue(feedback), centre)
 	if not slash_box or BloodEffect.spawn(player.get_parent(), centre, Vector2.ZERO, feedback, 0) == null:

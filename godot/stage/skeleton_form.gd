@@ -62,7 +62,7 @@ static func remap_for(soma_frames: SpriteFrames, key := "Soma") -> Dictionary:
 	return out
 
 static func fold_of(p: Node2D) -> Dictionary:   # the equipment fold the player was built with (inverse of Player.apply_equip)
-	return {"stat": p.equip_stat, "slash_resist": EquipStats.worn_slash_resist(p._last_fold), "ailment_resist": p.ailments.resist_bonus if p.ailments != null else [0, 0, 0], "def": p.equip_def,
+	return {"stat": p.equip_stat, "elem_resist": EquipStats.worn_elem_resist(p._last_fold), "ailment_resist": p.ailments.resist_bonus if p.ailments != null else [0, 0, 0], "def": p.equip_def,
 		"bonus": {"CON": p.con_bonus, "MND": p.mnd_bonus, "LCK": p.lck_bonus}}
 
 # 0x8244ece0(p, 1). `world` / `objects` wire the bone throw (shots go to the world, hits against the stage's enemies).

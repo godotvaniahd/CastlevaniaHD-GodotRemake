@@ -20,7 +20,6 @@ const SKILL_COUNT := 22               # player_default.def Charlotte skill list 
 
 var def: CharacterDef
 var skill_ids: Array = []             # the 22 ids of mastery (set by the kit from the attack)
-var healed := 0.0                     # HP restored by Heal zones (test counter)
 
 func setup_charlotte(p: Node2D, w: Node2D, d: CharacterDef, g: CharacterAttack, s: SaveData, ids: Array) -> void:
 	setup(p, w, [], g)
@@ -53,12 +52,7 @@ func type_of(id: int) -> int:   # the ctor gets level - 1
 
 ## Mean of the spell levels over 9 (0.82451ba8 for the local player): 0 without a save.
 func mastery() -> float:
-	if save == null or skill_ids.is_empty():
-		return 0.0
-	var n := 0
-	for i in skill_ids:
-		n += clampi(save.count(int(i)), 0, 9)
-	return float(n) / (skill_ids.size() * 9)
+	return 0.0 if skill_ids.is_empty() else held_share(skill_ids)
 
 ## 0x82533878 category 8: d = o1c + (o1e - o1c) x 0.125 x type x mastery, then d + (d / 64 + 0.25) x INT (CONFIRMED formula; the row = learningset).
 func spell_damage(id: int, type := -1) -> float:
@@ -100,29 +94,12 @@ func _request(dir: int) -> bool:
 	_push()   # pushed at the Enter (Function_831CAF88 in 0x831c16a0)
 	return true
 
-## Heal zone tick (CharlotteHeal, INFERRED host side): raises the caster's HP, clamped to the maximum.
-func _heal(amount: float) -> void:
-	player.hp = minf(player.hp + amount, player.max_hp)
-	healed += amount
-
 ## CH-V1 (CONFIRMED 2026-11-19, charlotte.md "Cast voices"): learningset local 0..22 -> variant 0x1e + local = VX_CHA_WAZA11 .. WAZA33; the DLC spells (23..25) -> 0x3c = WAZA41.
 static func cast_voice(id: int) -> int:
 	var l := local_of(id)
 	if l >= 0 and l <= 22:
 		return 0x1e + l
 	return 0x3c if l >= 23 and l <= 25 else 0
-
-func _heal_point() -> Vector2:
-	return player.body_rect().get_center() if player.has_method("body_rect") else player.global_position
-
-## HE-P1: the co-op partners (the stage's other players); empty offline solo.
-func _heal_partners() -> Array:
-	var out: Array = []
-	if stage != null:
-		for q in stage.players:
-			if q != player and is_instance_valid(q):
-				out.append(q)
-	return out
 
 func _resolve_anim(aid: int) -> void:
 	cast_opd = maxi(def.opd_of(aid), 0) if def != null else 18
@@ -152,9 +129,7 @@ func _push() -> Array:
 		if s is ShanoaGlyphShot:
 			(s as ShanoaGlyphShot).bind_feet(player)   # PB-2b
 		if s is CharlotteHeal:
-			(s as CharlotteHeal).heal_target = player
-			(s as CharlotteHeal).heal_point = Callable(self, "_heal_point")   # HE-P1: the caster must stand in the column too
-			(s as CharlotteHeal).partners = Callable(self, "_heal_partners")
+			wire_heal(s)
 		_add_shot(s, key, rt)
 	cast_held = held   # the Splash Needle holder spits until the cast state ends (mode 1 / 4 release, CHARLOTTE.md 3a)
 	return made

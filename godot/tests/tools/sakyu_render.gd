@@ -10,6 +10,7 @@ var hp := 100.0
 var damage = self
 func defense() -> float: return 0.0
 func magic_defense() -> float: return 0.0
+func elem_resist() -> Array: return []
 func body_rect() -> Rect2: return Rect2(position - Vector2(8, 40), Vector2(16, 40))
 func drain(d: float) -> bool:
 	hp -= d

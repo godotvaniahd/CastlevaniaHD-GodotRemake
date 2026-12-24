@@ -928,9 +928,10 @@ func base_speed() -> float:
 	return WALK * (0.5 if water else 1.0)
 func damage_taken_mult() -> float:
 	return _equip.damage_taken_mult()
-## Sum the signed equipment and enchant contributions for slash contacts.
-func slash_resist() -> int:
-	return EquipStats.worn_slash_resist(_last_fold) + int(enchant_stat.get(SomaSouls.RESIST_OFFSET[0], 0))
+func elem_resist() -> Array:
+	return _equip.elem_resist()
+func resisted_flags() -> int:
+	return _equip.resisted_flags()
 
 func defense() -> float:
 	return _equip.defense()
@@ -1646,7 +1647,8 @@ func _player_update(delta: float) -> void:
 					gravity = CUT_FALL_GRAVITY
 					_air(Air.CUT_FALL)
 			Air.KICK:   # state 0x16 update: constant velocity until it lands or hits
-				if not kick_bounced and _kick_touches():
+				var mail := attack != null and attack.body_contacts(dt)   # Spiked Mail goes first; its flags carry bit 4 too, so its contact bounces as well (0x8244b258)
+				if not kick_bounced and (_kick_touches() or mail):
 					kick_hit()
 				if kick_bounced:
 					kick_bounced = false

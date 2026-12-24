@@ -173,8 +173,7 @@ func hand_power(k: int) -> float:
 	return _atk(float(d.row.get("o1c", 0)), float(d.row.get("o1e", 0)))
 
 func _atk(lo: float, hi: float) -> float:
-	var w := lo + (hi - lo) * mastery()
-	return w + (w / 64.0 + 0.25) * strength
+	return weapon_power(lo + (hi - lo) * mastery())
 
 func _physics_process(dt: float) -> void:
 	if attacking and held_whip != null and not held_whip.x_held():

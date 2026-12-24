@@ -191,7 +191,7 @@ func _step_bats(dt: float) -> void:
 					continue
 				HitCheck.mark_part(e, bi)
 				CharacterSpells.mark_shot_contact(e, b, rects, player)
-				var dealt: float = e.receive_hit(b.power, int(b.get_meta("hit_flags", 0)))
+				var dealt := HitCheck.strike(e, b.power, int(b.get_meta("hit_flags", 0)), [player])
 				if dealt > 0.0 and player.has_method("on_dealt_damage"):
 					player.on_dealt_damage()   # SO-P3 Succubus (message 0x114)
 				lst[KEY] = float(b.get_meta("rehit_time", rt))

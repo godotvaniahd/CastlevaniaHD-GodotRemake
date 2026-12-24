@@ -115,9 +115,11 @@ func guard_effect_type() -> int:
 func guard_effect_value() -> int:
 	return _f("o2c") if kind == KIND_GUARD else -1
 
-## Armour contributes a signed slash resistance, including vulnerabilities.
-func guard_slash_resist() -> int:
-	return _f("o14") if kind == KIND_GUARD else 0
+## Signed resistance of the armour to the eight elements (guardset o14..o22 = Slash, Blow, Stab, Fire, Ice, Thunder, Light, Dark: the CvDamage.ELEM_BITS order; negative = weak).
+const GUARD_ELEM_COLS := ["o14", "o16", "o18", "o1a", "o1c", "o1e", "o20", "o22"]
+
+func guard_elem_resist() -> Array:
+	return GUARD_ELEM_COLS.map(func(c: String) -> int: return _f(c)) if kind == KIND_GUARD else [0, 0, 0, 0, 0, 0, 0, 0]
 
 func guard_def() -> int:
 	return _f("o3c") if kind == KIND_GUARD else -1

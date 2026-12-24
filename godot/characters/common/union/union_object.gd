@@ -124,7 +124,9 @@ func apply_hits(shapes: Array) -> bool:
 	var keep_pvp := walker.skip_pvp
 	walker.knock_speed = knock
 	walker.skip_pvp = true   # co-op only (Survival has no Dual Crush)
+	walker.hit_partner = partner
 	var touched := walker.hit_targets(shapes, done, power, flags, rehit_list, rehit_t)
+	walker.hit_partner = null
 	walker.knock_speed = keep_knock
 	walker.skip_pvp = keep_pvp
 	return touched

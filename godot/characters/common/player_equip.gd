@@ -69,6 +69,25 @@ func defense() -> float:
 func magic_defense() -> float:   # M = MND base + bonus (0x82452198)
 	return own.mnd + own.mnd_bonus
 
+# Resistance to the eight elements in percent, CvDamage.ELEM_BITS order: worn armour + resist soul (0x82452198 reads vt+0x320.. + vt+0x2d8.. as integers). Negative = weak.
+# A skeleton walks no equipment slot, soul included (0x8245abe8).
+func elem_resist() -> Array:
+	if SkeletonForm.is_skeleton(own):
+		return [0, 0, 0, 0, 0, 0, 0, 0]
+	var out: Array = EquipStats.worn_elem_resist(own._last_fold).duplicate()
+	for i in 8:
+		out[i] = int(out[i]) + int(own.enchant_stat.get(SomaSouls.RESIST_OFFSET[i], 0))
+	return out
+
+# Attack flags of the elements with resistance > 0 (*param_6 of 0x82452198): the hit effect 0x82228d38 leaves these out (call 0x8244c3b4).
+func resisted_flags() -> int:
+	var r := elem_resist()
+	var out := 0
+	for i in 8:
+		if r[i] > 0:
+			out |= int(CvDamage.ELEM_BITS[i])
+	return out
+
 # Block roll (resolver 0x8244bf10): blocked if RNG % 10000 < 10 x int(LCK + bonus) + int(10 x t 0x1c); no Impervious Mail = never.
 func block_threshold() -> int:
 	return int(own.lck + own.lck_bonus) * 10 + int(float(own.equip_stat.get(0x1c, 0)) * 10.0) if own.equip_stat.get(0x1c, 0) > 0 else 0
@@ -81,10 +100,10 @@ func ancient_damage() -> float:
 func berserker_taken_mult() -> float:
 	return 1.0 + 0.01 * float(own.equip_stat.get(0x2b, 0)) if own.equip_stat.get(0x2b, 0) > 0 else 1.0
 
-func damage_dealt_mult() -> float:   # attacker side, enemy hits (0x8245f478); not wired into SomaAttack
+func damage_dealt_mult() -> float:   # attacker side, enemy hits (0x8245f478); applied through HitCheck.strike
 	return own.berserker_taken_mult()
 
-func enemy_def_mult() -> float:   # Dragon Helm (t 0x29 > 0): enemy DEF x (1 - v/100) (0x8245f3c8); not wired into SomaAttack
+func enemy_def_mult() -> float:   # Dragon Helm (t 0x29 > 0): enemy DEF x (1 - v/100) (0x8245f3c8); applied through HitCheck.strike
 	return 1.0 - 0.01 * float(own.equip_stat.get(0x29, 0)) if own.equip_stat.get(0x29, 0) > 0 else 1.0
 
 # Spiked Boots (t 3) and Combo Boots (t 4 x kick hits): kick attack power x (1 + 0.01 x (s3 + s4 x obj+0x258)), anims 0x2d / 0x2e (0x830a63d0).

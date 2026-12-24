@@ -64,6 +64,60 @@ func level_of(id: int) -> int:
 func _request(_dir: int) -> bool:
 	return false
 
+## Share of the character's skill list held (0x82451ba8): copies capped at 9, summed, over 9 x count; an empty list gives 1.
+func held_share(ids: Array) -> float:
+	if ids.is_empty():
+		return 1.0
+	if save == null:
+		return 0.0
+	var n := 0
+	for i in ids:
+		n += clampi(save.count(int(i)), 0, 9)
+	return float(n) / (ids.size() * 9)
+
+# --- Heal zones (CharlotteHeal): Charlotte's spell and the Philosopher's Stone of Yoko and Maria ---
+const STONE_KEY := 6           # hit key of the Stone's request (stack +0x5c of the call 0x82449304)
+var healed := 0.0              # HP restored by Heal zones (test counter)
+
+## Virtual: the player_default / player_<name>.def skill list, for the mastery of a learning spell.
+func skill_list() -> Array:
+	return []
+
+## Philosopher's Stone (0x82449240 -> 0x8244ca98 row 2 kind 5): the learning spell Heal without a cast state. `level` = Stones held (1..9), the power is the category-8
+## formula with this character's INT and skill list.
+func stone_heal(level: int) -> void:
+	var r := ItemCatalog.row(CharlotteShot.HEAL)
+	var lo := float(r.get("o1c", 0))
+	var d := lo + (float(r.get("o1e", 0)) - lo) * 0.125 * float(clampi(level, 1, 9) - 1) * held_share(skill_list())
+	var h := CharlotteHeal.new()
+	h.setup_spell(d + (d / 64.0 + 0.25) * intel(), cast_origin())
+	h.healer = _heal
+	CharlotteShot.tag(h, CharlotteShot.HEAL)
+	wire_heal(h)
+	_add_shot(h, STONE_KEY, float(r.get("o28", 0)) * TargetRehit.FRAME_S)
+
+func wire_heal(h: CharlotteHeal) -> void:
+	h.heal_target = player
+	h.heal_point = _heal_point   # HE-P1: the caster must stand in the column too
+	h.partners = _heal_partners
+
+## Heal zone hit on the caster: raises the HP, clamped to the maximum.
+func _heal(amount: float) -> void:
+	player.hp = minf(player.hp + amount, player.max_hp)
+	healed += amount
+
+func _heal_point() -> Vector2:
+	return player.body_rect().get_center() if player.has_method("body_rect") else player.global_position
+
+## HE-P1: the co-op partners (the stage's other players); empty offline solo.
+func _heal_partners() -> Array:
+	var out: Array = []
+	if stage != null:
+		for q in stage.players:
+			if q != player and is_instance_valid(q):
+				out.append(q)
+	return out
+
 ## Virtual: sets cast_opd / cast_ticks for the cast pose (DLL anim id `aid`).
 func _resolve_anim(_aid: int) -> void:
 	pass
@@ -287,7 +341,7 @@ func _physics_process(_dt: float) -> void:
 					continue
 				HitCheck.mark_part(e, bi)
 				mark_shot_contact(e, s, rects, player)
-				var dealt: float = e.receive_hit(s.power, int(s.get_meta("hit_flags", 0)))
+				var dealt := HitCheck.strike(e, s.power, int(s.get_meta("hit_flags", 0)), [player])
 				if dealt > 0.0 and is_instance_valid(player) and player.has_method("on_dealt_damage"):
 					player.on_dealt_damage()   # SO-P3 Succubus (message 0x114)
 				lst[key] = TargetRehit.clamp_time(s.get_meta("rehit_time", 0.0))

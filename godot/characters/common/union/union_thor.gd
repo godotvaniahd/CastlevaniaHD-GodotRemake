@@ -70,7 +70,9 @@ func step(dt: float) -> void:
 	var keep_pvp := walker.skip_pvp
 	walker.knock_speed = HAMMER_KNOCK
 	walker.skip_pvp = true
+	walker.hit_partner = partner
 	walker.hit_targets(hb, hammer_done, hammer_power(), HAMMER_FLAGS, hammer_rehit, HAMMER_REHIT)
+	walker.hit_partner = null
 	walker.knock_speed = keep_knock
 	walker.skip_pvp = keep_pvp
 

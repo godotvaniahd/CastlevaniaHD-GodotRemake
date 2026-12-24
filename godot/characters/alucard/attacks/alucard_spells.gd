@@ -26,7 +26,6 @@ var dark_meta: AlucardDarkMeta = null   # the live aura (a recast replaces it; t
 var hell_pending := {}                  # Hellfire waiting for the push time
 var hell_tap := false                   # B was seen released before the push (tap variant)
 var script_b := -1                      # tests: 1 = B held, 0 = released; -1 reads the input
-var healed := 0.0                       # HP gained from blood (tests)
 var cooldowns := [0.0, 0.0, 0.0, 0.0]   # obj+0x1f8[kind 2..5] (B, Up, Side, Down)
 
 func setup_alucard(p: Node2D, w: Node2D, d: CharacterDef, g: CharacterAttack, s: SaveData) -> void:
