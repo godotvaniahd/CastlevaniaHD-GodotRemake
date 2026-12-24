@@ -304,6 +304,7 @@ func _flight(dt: float) -> bool:
 		if not atk_running:
 			p.facing = -1 if left else 1
 		if absf(vx) <= spd:
+			ax = 0.0   # +0x158 = 0 (0x832e33f0, JU-S1)
 			steer_free = true
 		if steer_free:
 			vx = target

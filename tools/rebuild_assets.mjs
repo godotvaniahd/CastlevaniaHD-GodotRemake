@@ -356,8 +356,8 @@ async function dlcCharacters() {
   // Retro subweapon shot sprites (DLC pack 04 "Origins", package dir 02: data/skill/UY0a = dagger, axe, boomerang, fire bomb; docs/RETRO_SUBWEAPONS.md)
   const uy0a = path.join(root, '02', 'data', 'skill', 'UY0a', 'p_uy0a.opd');
   if (fs.existsSync(uy0a)) node('opd2godot.mjs', uy0a, P('godot/assets/fx/skill/uy0a'));
-  // Shanoa DLC glyph shot sprites (docs/attacks/glyph/globus.md, acerbatus.md, luminatio.md): p_ram13 (Globus), p_ram12 (Acerbatus), p_ram06 (Luminatio), found in whichever pack holds them
-  for (const [sub, nm] of [['shot/ram13', 'ram13'], ['shot/RAM12', 'ram12'], ['skill/ram06', 'ram06']]) {
+  // Shanoa DLC glyph shot sprites (docs/attacks/glyph/globus.md, acerbatus.md, luminatio.md): p_ram13 (Globus), p_ram12 (Acerbatus), p_ram06 (Luminatio), p_ram0c / p_ram0d (Dextro / Sinestro Custos, custos.md), found in whichever pack holds them
+  for (const [sub, nm] of [['shot/ram13', 'ram13'], ['shot/RAM12', 'ram12'], ['skill/ram06', 'ram06'], ['skill/ram0C', 'ram0c'], ['skill/ram0D', 'ram0d']]) {
     for (const pk of fs.readdirSync(root).sort()) {
       const f = path.join(root, pk, 'data', ...sub.split('/'), 'p_' + nm + '.opd');
       if (fs.existsSync(f)) { node('opd2godot.mjs', f, P('godot/assets/fx/skill/dlc_' + nm)); break; }

@@ -45,6 +45,8 @@ var hold_anim := 0xde
 ## Shift (x forward, y) of the first knife's spawn point for this character: the knife spawn (0x8252b158) moves it by (-8, +6) for char id 10
 ## (Simon, SIMON.md 2), zero for the others.
 var knife_shift := Vector2.ZERO
+## Voice variant per subweapon id, played with an accepted throw (Jonathan only; TV-1).
+var throw_voice := {}
 ## Stat keys of the equipment fold (EQUIPMENT_EFFECTS.md): Brilliant Mail (x1.05 shot damage), Staurolite (Cross), Master Ring (count).
 const STAT_SHOT_DAMAGE := 0x21
 const STAT_CROSS_DAMAGE := 0x1a
@@ -186,6 +188,8 @@ func _begin(id: int, slot: int, in_air: bool, held: bool) -> void:
 	_resolve_anim(hold_anim if held else (air_anim if in_air else stand_anim))
 	cast_pending = {"id": id, "slot": slot}
 	_push()   # pushed at Enter
+	if throw_voice.has(id):   # written right after the push, always (0x8313cf90)
+		SePlayer.voice(throw_voice[id], player.position, player)
 
 func _resolve_anim(aid: int) -> void:
 	cast_opd = maxi(def.opd_of(aid), 0) if def != null else 17

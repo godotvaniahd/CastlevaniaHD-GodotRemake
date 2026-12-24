@@ -7,6 +7,7 @@ const CONFODERE_ID := 66              # global item id of weaponset row 15 (STAR
 const RAPIER_ROWS := [0xf, 0x79]      # rows the Enters give the rapier anims: Confodere and row 0x79 (Bare Knuckles)
 const LAPISTE := 0x85
 const PNEUMA := 0x86
+const WEAPON_VOICE := {0x85: 0x1e, 0x86: 0x1f, 0x89: 0x1e, 0x8a: 0x1e}   # vt+0x45c(1, row) 0x832513a8: Lapiste and Custos WAZA11, Pneuma WAZA12 (CU-V1)
 const MAX_LEVEL := 9
 ## Skill ids of the character record (player_default.def: kind 2, 4 ids = Ignis, Grando, Fulgur, Nitesco).
 const SKILL_IDS := [2061, 2062, 2063, 2064]
@@ -22,7 +23,7 @@ const Y_HAND_OFFSET := Vector2(-11.0, 2.0)   # Y-hand rapier stand / air: overla
 var def: CharacterDef
 var save: SaveData = null
 var group_name := "rapier"
-var weapon_shots: Array = []          # live ShanoaWeaponShot objects (Lapiste / Pneuma)
+var weapon_shots: Array = []          # live ShanoaWeaponShot (Lapiste / Pneuma) and ShanoaCustos objects
 var _local_attacks := HitCheck.PlayerAttacks.new()   # casts outside a stage
 var hit_count := 0                    # enemy hits landed (the after-hit slot of the objects)
 
@@ -79,6 +80,15 @@ func _on_swing_start() -> void:
 		_show()
 	if weapon_row == LAPISTE or weapon_row == PNEUMA:
 		_push_weapon_shot()
+	elif ShanoaCustos.ROWS.has(weapon_row):
+		_push_custos()
+
+## The four glyph weapons shout their own voice with the usual 30 %, never ATK1..4.
+func _attack_voice() -> void:
+	if WEAPON_VOICE.has(weapon_row):
+		SePlayer.voice(WEAPON_VOICE[weapon_row] if randf() < voice_chance else 0, player.position, player)
+	else:
+		super()
 
 func body_names() -> Array:   # every swing and recovery anim: they play once
 	var out := []
@@ -124,7 +134,17 @@ func _push_weapon_shot() -> void:
 		s.tile_at = func(q: Vector2) -> int: return h.type_at(floori(q.x / 16.0), floori(q.y / 16.0))   # PN-S2
 	if weapon_row == PNEUMA and player.has_method("beam_feet_point"):
 		s.set_feet(player.beam_feet_point())   # PN-P1: the owner's feet point
-	AttackReplay.record_shot(player, s, 0, rehit_time)   # Survival online: the other consoles replay it (batch B); the replay's follow point is the body middle (INFERRED: the cast point of the owner's weapon offset is not carried)
+	_add_weapon_shot(s, snap)   # Survival online: the other consoles replay it (batch B); the replay's follow point is the body middle (INFERRED: the cast point of the owner's weapon offset is not carried)
+## Dextro / Sinestro Custos wolf's head (CU-B1), pushed at the Enter like Lapiste.
+func _push_custos() -> void:
+	var s := ShanoaCustos.new()
+	s.setup_custos(weapon_row, _facing(), kind, power(), player)
+	_add_weapon_shot(s, {"kind": kind, "power": power(), "flags": ShanoaCustos.ROWS[weapon_row][1], "rehit_time": rehit_time})
+
+func _add_weapon_shot(s: Node2D, snap: Dictionary) -> void:
+	s.set_meta("snap", snap)
+	s.set_meta("hit_flags", snap.flags)
+	AttackReplay.record_shot(player, s, 0, rehit_time)
 	snap["replayed"] = s.has_meta(AttackReplay.OWNED)   # CharacterAttack._apply_boxes: no attacker-side PvpTarget hit for a recorded object
 	weapon_shots.append(s)
 	var w: Node = player.get_parent() if player.get_parent() != null else self
@@ -134,7 +154,7 @@ func _push_weapon_shot() -> void:
 func _slash_hits() -> void:
 	super()
 	weapon_shots = weapon_shots.filter(func(s): return is_instance_valid(s) and not s.dead)
-	for s: ShanoaWeaponShot in weapon_shots:
+	for s: Node2D in weapon_shots:
 		var before := hit_count
 		var regions: Array = s.hit_rects()
 		if stage == null:
