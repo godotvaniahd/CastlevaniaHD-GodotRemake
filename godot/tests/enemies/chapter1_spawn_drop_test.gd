@@ -53,11 +53,7 @@ func _init() -> void:
 				for i in 240:
 					e._physics_process(1.0 / 60.0)
 				g = _gap(hit, int(e.position.x), int(e.position.y))
-			if nm == "axe_am" and g == -1 and sid == "00_02":
-				continue   # no ground in the hit grid below (dynamic cell floor, as below)
 			counts[nm] = counts.get(nm, 0) + 1
-			if g == -1 and sid == "00_02" and e.position.x > 2700.0 and e.position.x < 3000.0:
-				continue   # the minotaur and skeleton above the 00_02 cellController room: the floor there is a dynamic cell (not in the hit grid)
 			th.check("%s %s at %s stands on the ground" % [sid, nm, e.position], g == 0, "gap=%d" % g)
 		th.check("%s: every set.dat eye spawned" % sid, eyes.size() == raw_eyes.size(), "%d/%d" % [eyes.size(), raw_eyes.size()])
 		for i in mini(eyes.size(), raw_eyes.size()):
@@ -66,6 +62,8 @@ func _init() -> void:
 			var y0 := float(raw.y)
 			if int(raw.param) == 2:
 				th.check("%s eye param 2 at (%d, %d) keeps the set.dat point (no probes, no drop)" % [sid, raw.x, raw.y], e.position.y == y0)
+			elif sid == "00_02" and int(raw.x) == 1488 and int(raw.y) == 960:   # hidden inside a flesh block (cellController tile 3): the floor probe 0x823c2d80 lifts 1 + 16 px and stops (sum < -16)
+				th.check("00_02 eye inside the flesh block: y = 960 - 6 - 17", e.position.y == 937.0, "y=%f" % e.position.y)
 			else:
 				var rhit := hit.ray_cast(Vector2(raw.x, y0), Vector2(raw.x, y0 + 100.0), 3)
 				if rhit == Vector2.INF:

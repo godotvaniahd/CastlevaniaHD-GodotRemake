@@ -49,7 +49,7 @@ var nodes_by_index := {}                 # set.dat object index -> node (parent 
 var zones: Array = []
 var hard := false
 var enemy_count := 0
-var cell_objects: Array = []             # cellController placements, made after the enemies
+var cell_objects: Array = []             # cellController placements, made before the zones and enemies
 var static_enemies: Array = []           # set.dat enemies list instances
 var world_seed := 0                      # G = [0x8291d9f0]+0x84 (0x82479998): seeds each per-object random stream at G + id + 1 (ENEMY_AI.md "Per-object random stream")
 var bones: Array = []
@@ -157,18 +157,18 @@ func setup(p_hit: StageHit, stage_id: String, p_players: Array, p_hard := false)
 			"piano": _index(o, GimmickPiano.add_to(self, o))   # gimmick_piano.gd; the walkable keyboard + melody puzzle (00_01)
 			"lightningWeather": _index(o, GimmickLightningWeather.add_to(self, o))   # gimmick_lightning_weather.gd; 00_08 storm sky, child of a searchSwitch
 			"opdObject": _index(o, GimmickOpdObject.add_to(self, o))   # gimmick_opd_object.gd; animated OPD prop (DLC stages 00_03 / 00_09 / 00_10)
-			"cellController": cell_objects.append(o)   # gimmick_cell_controller.gd: the cell grids are made after the enemies (below), so enemies snap to the floor before the tile-3 blocks exist (INFERRED order)
+			"cellController": cell_objects.append(o)   # gimmick_cell_controller.gd: the cell grids are made below, after the z_index pass and before the zones and enemies
 			"ironMaiden": iron_maidens.append(_index(o, GimmickIronMaiden.add_to(self, o)))   # gimmick_iron_maiden.gd; the Puppet Master's anchors
 	for c in get_children():   # gimmicks without their own draw value: behind the characters (draw_order.gd)
 		if c is CanvasItem and c.z_index == 0 and not c is Pickup:
 			c.z_index = DrawOrder.GIMMICK
 	_link_children()
+	for o in cell_objects:   # the set.dat loader 0x82594d80 makes every object before the zones and enemies, and a cell writes its tile-3 block at once (0x82383c18): the first-frame drop of an enemy sees it
+		_index(o, GimmickCellController.add_to(self, o))
 	for z in data.get("zones", []):
 		_add_zone(z)
 	for en in data.get("enemies", []):
 		_add_static_enemy(en)
-	for o in cell_objects:   # cellController (gimmick_cell_controller.gd; the breakable flesh cells of 00_02)
-		_index(o, GimmickCellController.add_to(self, o))
 	if boss == null:   # no boss class placed (an unbuilt boss class): the chest wakes on room entry (no stage uses it now: 00_11 has Ryukotsu)
 		boss_skipped = true
 	if debug_end_chest and DebugTools.enabled() and not StageSession.survival() and hit != null and (boss != null or boss_chest != null):   # arena = the boss's room, else the real chest's room
