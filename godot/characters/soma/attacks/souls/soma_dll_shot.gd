@@ -212,25 +212,25 @@ func _sol(p: Vector2) -> bool:
 
 func probe_floor(o: Vector2) -> bool:   # 0x823c2d80 at (x + o.x, y + o.y)
 	var p := position + o
-	return stage_hit.floor_ofs(int(p.x), int(p.y)) != 0 if stage_hit != null else _sol(p)
+	return stage_hit.floor_ofs(int(p.x), int(p.y), false, true) != 0 if stage_hit != null else _sol(p)
 
 func probe_ceil(o: Vector2) -> bool:    # 0x823c29c8
 	var p := position + o
-	return stage_hit.ceil_ofs(int(p.x), int(p.y)) != 0 if stage_hit != null else _sol(p)
+	return stage_hit.ceil_ofs(int(p.x), int(p.y), true) != 0 if stage_hit != null else _sol(p)
 
 func probe_left(o: Vector2) -> bool:    # 0x823c2468
 	var p := position + o
-	return stage_hit.edge_l(int(p.x), int(p.y)) != 0 if stage_hit != null else _sol(p)
+	return stage_hit.edge_l(int(p.x), int(p.y), true) != 0 if stage_hit != null else _sol(p)
 
 func probe_right(o: Vector2) -> bool:   # 0x823c2720
 	var p := position + o
-	return stage_hit.edge_r(int(p.x), int(p.y)) != 0 if stage_hit != null else _sol(p)
+	return stage_hit.edge_r(int(p.x), int(p.y), true) != 0 if stage_hit != null else _sol(p)
 
 ## The floor probe result at offset `o` (0x823c2d80: <= 0, the lift out of the floor); without a StageHit a solid point lifts by 1.
 func floor_dist(o: Vector2) -> int:
 	var p := position + o
 	if stage_hit != null:
-		return stage_hit.floor_ofs(int(p.x), int(p.y))
+		return stage_hit.floor_ofs(int(p.x), int(p.y), false, true)
 	return -1 if _sol(p) else 0
 
 ## Floor snap of the walkers: y += probe y + the floor distance at that probe (hopper / zombie / Hellmont "y += 8 + floor distance").

@@ -167,16 +167,16 @@ class Ray extends DraculaRayFan.FanRay:
 		var up := step_v.y <= 0.0
 		var surface := 0.0   # y-up: 0 = floor, PI = ceiling, +-PI/2 = walls
 		if vertical:
-			e = Vector2(at.x, at.y + float(stage_hit.ceil_ofs(x, y) if up else stage_hit.floor_ofs(x, y)))
+			e = Vector2(at.x, at.y + float(stage_hit.ceil_ofs(x, y, true) if up else stage_hit.floor_ofs(x, y, false, true)))
 			surface = (PI if up else 0.0) + _slope_angle(t)
 		else:
-			var ofs := stage_hit.edge_l(x, y) if step_v.x <= 0.0 else stage_hit.edge_r(x, y)
+			var ofs := stage_hit.edge_l(x, y, true) if step_v.x <= 0.0 else stage_hit.edge_r(x, y, true)
 			e = Vector2(at.x + ofs, at.y + float(ofs) / step_v.x * step_v.y)
 			if (t & 0xc0) != 0:
 				surface = (PI if (t & 2) != 0 else 0.0) + _slope_angle(t)
 			elif _blocks(stage_hit.tile_px(int(e.x) - 1, int(e.y))) == _blocks(stage_hit.tile_px(int(e.x) + 1, int(e.y))):
 				# both sides alike: a floor or ceiling, not a wall
-				var v := stage_hit.ceil_ofs(x, y) if up else stage_hit.floor_ofs(x, y)
+				var v := stage_hit.ceil_ofs(x, y, true) if up else stage_hit.floor_ofs(x, y, false, true)
 				e = Vector2(at.x + (float(v) / step_v.y * step_v.x if step_v.y != 0.0 else 0.0), at.y + v)
 				surface = PI if up else 0.0
 			else:

@@ -126,7 +126,7 @@ func _solid(p: Vector2) -> bool:
 func _floor_result(dy: float) -> int:   # host floor probe at (point + (0, dy)): <= 0, the offset that lifts the point out of the floor, 0 = no floor
 	var p := position + Vector2(0.0, dy)
 	if stage_hit != null:
-		return stage_hit.floor_ofs(int(p.x), int(p.y))
+		return stage_hit.floor_ofs(int(p.x), int(p.y), false, true)
 	if not _solid(p):
 		return 0
 	var n := 0
@@ -138,7 +138,7 @@ func _wall_on_move_side() -> bool:   # dir >= 0: the right probe (4, -8) = 0x823
 	var sx := WALL_DX if dir >= 0.0 else -WALL_DX
 	var p := position + Vector2(sx, WALL_DY)
 	if stage_hit != null:   # the shot shell 0x82490310 probes (int)(x + ofs), (int)(y + ofs)
-		return (stage_hit.edge_r(int(p.x), int(p.y)) if dir >= 0.0 else stage_hit.edge_l(int(p.x), int(p.y))) != 0
+		return (stage_hit.edge_r(int(p.x), int(p.y), true) if dir >= 0.0 else stage_hit.edge_l(int(p.x), int(p.y), true)) != 0
 	return _solid(p)
 
 func _physics_process(dt: float) -> void:

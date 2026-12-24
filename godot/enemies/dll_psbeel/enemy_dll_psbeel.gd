@@ -194,7 +194,7 @@ func _init_state() -> void:   # Init 0x8bf11e18: the chains (0x8bf13a28)
 	if hit != null:
 		for i in 50:
 			y -= 8.0
-			var r: int = hit.ceil_ofs(int(x), int(y))
+			var r: int = hit.ceil_ofs(int(x), int(y), true)
 			if r > 0:
 				y += float(r)
 				found = true

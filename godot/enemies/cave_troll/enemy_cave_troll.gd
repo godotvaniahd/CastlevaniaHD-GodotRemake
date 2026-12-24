@@ -150,7 +150,7 @@ func _face_point() -> void:   # 0x82242a88 / the state 5..7 vector compare: face
 func _head_bump() -> bool:   # 0x822403e0: 0x823c29c8(int(x + 1), int(y - 10)) > 0
 	var p := body() + HEAD
 	if hit != null:
-		return hit.ceil_ofs(int(p.x), int(p.y)) > 0
+		return hit.ceil_ofs(int(p.x), int(p.y), true) > 0
 	return _solid(p)
 
 func _think(dt: float) -> void:

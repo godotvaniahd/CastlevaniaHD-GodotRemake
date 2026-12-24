@@ -539,10 +539,10 @@ func _move_pieces(dt: float) -> void:
 		var q := s.global_position + v * dt
 		var contact := false
 		if hit != null:
-			if hit.floor_ofs(int(q.x), int(q.y)) != 0:
+			if hit.floor_ofs(int(q.x), int(q.y), false, true) != 0:
 				contact = true
-				var px := hit.edge_r(int(q.x), int(q.y)) if v.x > 0.0 else hit.edge_l(int(q.x), int(q.y))
-				var py := hit.floor_ofs(int(q.x), int(q.y)) if v.y > 0.0 else hit.ceil_ofs(int(q.x), int(q.y))
+				var px := hit.edge_r(int(q.x), int(q.y), true) if v.x > 0.0 else hit.edge_l(int(q.x), int(q.y), true)
+				var py := hit.floor_ofs(int(q.x), int(q.y), false, true) if v.y > 0.0 else hit.ceil_ofs(int(q.x), int(q.y), true)
 				if py != 0 and (px == 0 or absi(py) <= absi(px)):
 					q.y += py
 					v.y = -v.y
@@ -645,7 +645,7 @@ func _floor_dist() -> float:
 	if hit == null:
 		return 0.0
 	var a := Vector2(int(position.x), int(position.y))
-	var h := hit.ray_cast(a, a + Vector2(0.0, 4096.0), 3)
+	var h := hit.ray_cast(a, a + Vector2(0.0, 4096.0), 3, true)
 	return 0.0 if h == Vector2.INF else h.distance_to(position)
 
 # 0x82250a78 + 0x82233d28(0.2, 1.0, 0.04) on part 0, colour 0xff808080 (RGBA), just behind the body.

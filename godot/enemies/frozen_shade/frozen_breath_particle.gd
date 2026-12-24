@@ -100,17 +100,17 @@ func _physics_process(dt: float) -> void:
 	var push := Vector2.ZERO
 	if hit != null:
 		var q := position + u * PROBE
-		if vel.x >= 0.0 and hit.edge_r(int(q.x), int(position.y)) <= -1:
-			push.x = hit.edge_r(int(q.x), int(position.y))
+		if vel.x >= 0.0 and hit.edge_r(int(q.x), int(position.y), true) <= -1:
+			push.x = hit.edge_r(int(q.x), int(position.y), true)
 			wall = true
-		elif vel.x < 0.0 and hit.edge_l(int(q.x), int(position.y)) >= 1:
-			push.x = hit.edge_l(int(q.x), int(position.y))
+		elif vel.x < 0.0 and hit.edge_l(int(q.x), int(position.y), true) >= 1:
+			push.x = hit.edge_l(int(q.x), int(position.y), true)
 			wall = true
-		if vel.y >= 0.0 and hit.floor_ofs(int(position.x), int(q.y)) < 0:
-			push.y = hit.floor_ofs(int(position.x), int(q.y))
+		if vel.y >= 0.0 and hit.floor_ofs(int(position.x), int(q.y), false, true) < 0:
+			push.y = hit.floor_ofs(int(position.x), int(q.y), false, true)
 			wall = true
-		elif vel.y < 0.0 and hit.ceil_ofs(int(position.x), int(q.y)) > 0:
-			push.y = hit.ceil_ofs(int(position.x), int(q.y))
+		elif vel.y < 0.0 and hit.ceil_ofs(int(position.x), int(q.y), true) > 0:
+			push.y = hit.ceil_ofs(int(position.x), int(q.y), true)
 			wall = true
 	elif is_solid.is_valid() and is_solid.call(position + u * PROBE):
 		wall = true

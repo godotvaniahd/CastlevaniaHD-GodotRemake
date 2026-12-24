@@ -307,7 +307,7 @@ func _init() -> void:
 	th.finish()
 
 class FakeHit:   # a ray that always hits 100 px along the segment
-	func ray_cast(a: Vector2, b: Vector2, _mode := 3) -> Vector2:
+	func ray_cast(a: Vector2, b: Vector2, _mode := 3, _boxes := false) -> Vector2:
 		return a + (b - a).normalized() * 100.0
 
 func _pass3_tests(hit: StageHit, p: Node2D) -> void:

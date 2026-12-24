@@ -131,10 +131,10 @@ func overlap_x(ax: float) -> float:
 	if stage_hit == null:
 		return 5.0 if is_solid.is_valid() and is_solid.call(q) else 0.0
 	if ax > 0.0:
-		var r := stage_hit.edge_r(int(floor(q.x)), int(floor(q.y)))
+		var r := stage_hit.edge_r(int(floor(q.x)), int(floor(q.y)), true)
 		return minf(-float(r), 5.0) if r < 0 else 0.0
 	if ax < 0.0:
-		return minf(float(stage_hit.edge_l(int(floor(q.x)), int(floor(q.y)))), 5.0)
+		return minf(float(stage_hit.edge_l(int(floor(q.x)), int(floor(q.y)), true)), 5.0)
 	return 0.0
 
 func overlap_y(ay: float) -> float:
@@ -142,8 +142,8 @@ func overlap_y(ay: float) -> float:
 	if stage_hit == null:
 		return 5.0 if is_solid.is_valid() and is_solid.call(q) else 0.0
 	if ay > 0.0:
-		var r := stage_hit.floor_ofs(int(floor(q.x)), int(floor(q.y)))
+		var r := stage_hit.floor_ofs(int(floor(q.x)), int(floor(q.y)), false, true)
 		return minf(-float(r), 5.0) if r < 0 else 0.0
 	if ay < 0.0:
-		return minf(float(stage_hit.ceil_ofs(int(floor(q.x)), int(floor(q.y)))), 5.0)
+		return minf(float(stage_hit.ceil_ofs(int(floor(q.x)), int(floor(q.y)), true)), 5.0)
 	return 0.0

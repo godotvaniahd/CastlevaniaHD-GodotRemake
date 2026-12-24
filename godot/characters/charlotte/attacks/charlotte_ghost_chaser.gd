@@ -84,7 +84,7 @@ func _init_path() -> void:
 ## Ceiling ray (0x823c37d0 mode 2) from (x, y) up 0x400 px: the y of the first solid point, INF without one.
 func _ceiling_y(x: float, y: float) -> float:
 	if pre_hit != null:
-		var point := pre_hit.ray_cast(Vector2(x, y), Vector2(x, y - 1024.0), 2)
+		var point := pre_hit.ray_cast(Vector2(x, y), Vector2(x, y - 1024.0), 2, true)
 		return INF if point == Vector2.INF else point.y
 	if not is_solid.is_valid():
 		return INF

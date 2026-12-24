@@ -101,8 +101,12 @@ func _init() -> void:
 	var froze := false
 	var trail_kind := ""
 	var maxmt := 0.0
+	var was_shown := false
+	var left_n := -1
 	for i in 150:
 		await physics_frame
+		if was_shown and not s.trail.shown and left_n < 0: left_n = s.trail.samples.size()
+		was_shown = s.trail.shown
 		if s.state != EnemySuccubus.CLAW:
 			break
 		if s.frozen:
@@ -113,7 +117,7 @@ func _init() -> void:
 	th.check("claw: afterimage kind 2 while the lunge runs", trail_kind == "a002", trail_kind)
 	th.check("claw: anim paused during the lunge", froze)
 	th.check("claw: back to fly with the cooldown", s.state == EnemySuccubus.FLY and s.cool)
-	th.check("claw: trail hidden after", not s.trail.shown)
+	th.check("claw: recording stops with the lunge, its ghosts stay until they expire", not s.trail.shown and left_n > 0, str(left_n))
 	# backstep: speed 3, freeze at 0.48, no cooldown
 	s.cool = false
 	s.cool_idx = 0

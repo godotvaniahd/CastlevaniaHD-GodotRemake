@@ -222,10 +222,10 @@ func _wall_dist(from: Vector2, s: float) -> float:   # 0x82285360: tile ray 2048
 	if hit == null:
 		return 2048.0
 	var o := Vector2(int(from.x), int(from.y))
-	var h := hit.ray_cast(o, o + Vector2(s * 2048.0, 0), 3)
+	var h := hit.ray_cast(o, o + Vector2(s * 2048.0, 0), 3, true)
 	if h == Vector2.INF:
 		return 2048.0
-	var edge := hit.edge_r(int(h.x), int(h.y)) if s > 0.0 else hit.edge_l(int(h.x), int(h.y))
+	var edge := hit.edge_r(int(h.x), int(h.y), true) if s > 0.0 else hit.edge_l(int(h.x), int(h.y), true)
 	return (Vector2(h.x + edge, h.y) - from).length()
 
 # ---- decision 0x8228c1d8

@@ -83,8 +83,8 @@ func _probes() -> void:   # host Think prelude: the DLL-requested terrain probes
 		wall_l = false
 		wall_r = false
 		return
-	wall_l = hit.edge_l(int(position.x - PROBE_X), int(position.y + PROBE_Y)) != 0
-	wall_r = hit.edge_r(int(position.x + PROBE_X), int(position.y + PROBE_Y)) != 0
+	wall_l = hit.edge_l(int(position.x - PROBE_X), int(position.y + PROBE_Y), true) != 0
+	wall_r = hit.edge_r(int(position.x + PROBE_X), int(position.y + PROBE_Y), true) != 0
 
 func _wall_ahead() -> bool:   # [0x99] when dir >= 0 else [0x98]
 	return wall_r if dir >= 0.0 else wall_l
@@ -93,7 +93,7 @@ func _ray_ahead() -> float:   # callback +0x449c(origin, dir) -> 0x8224e890: dis
 	if hit == null:
 		return 0.0
 	var o := Vector2(position.x + dir * PROBE_X, position.y + PROBE_Y)
-	var h: Vector2 = hit.ray_cast(Vector2(int(o.x), int(o.y)), Vector2(int(o.x) + dir * RAY_LEN, int(o.y)), 3)
+	var h: Vector2 = hit.ray_cast(Vector2(int(o.x), int(o.y)), Vector2(int(o.x) + dir * RAY_LEN, int(o.y)), 3, true)
 	return 0.0 if h == Vector2.INF else h.distance_to(Vector2(int(o.x), int(o.y)))
 
 func _run(dt: float) -> void:   # Think 0x88711848

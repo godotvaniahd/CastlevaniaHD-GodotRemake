@@ -110,6 +110,26 @@ func _check_objects() -> void:
 		b.move(DT)
 		b.resolve(h, DT)
 	th.check("a walker stops at the object", b.pos.x > 180.0 and b.pos.x + 11.0 <= 201.0 and b.wall_hit, str(b.pos))
+	# death parts (0x82247fd0 -> 0x822486b0) and shots (0x82482ac0) meet it too
+	var pp := Vector2(210.0, 280.0)
+	var pv := Vector2(0.0, 200.0)
+	var bounced := false
+	for i in 60:
+		var st := EnemyParts.step(h, pp, pv, 0.0, 0.5, 400.0, DT)
+		pp = st.pos
+		pv = st.vel
+		bounced = bounced or (st.contact and pv.y < 0.0)
+	th.check("a death part bounces on it", bounced and pp.y < 301.0, str(pp))
+	th.check("a shot inside it has a contact, one beside it has none", h.shot_contact(210, 340) and not h.shot_contact(230, 340) and not h.shot_contact(190, 340))
+	bx.solid = false
+	th.check("a one-way top stops a shot too (floor probe, mask 1)", h.shot_contact(210, 305))
+	bx.solid = true
+	var far_ok := true   # the lookup grid answers like a plain walk over every object
+	for x in range(180, 242, 3):
+		for y in range(284, 400, 5):
+			var want: bool = x >= bx.r.position.x and x <= bx.r.end.x and y >= bx.r.position.y and y <= bx.r.end.y
+			if (h.box_at(x, y, 2) != null) != want: far_ok = false
+	th.check("lookup grid: the same answer everywhere around it", far_ok)
 	# a slanted quad (a stomped fafniFloor half): the probe lifts to the slope, not to the top of its outer box
 	var q := GimmickFafniFloor.Quad.new()
 	q.solid = true

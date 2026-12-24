@@ -119,7 +119,7 @@ func _init() -> void:
 	for i in 30: await physics_frame
 	th.check("burst: second wing pair + afterimage + glow shown", b.burst_wings.visible and b.trail.shown and b.glow_front.visible and b.glow_back.visible and b.glow_front.scale.x > 0.5)
 	while b.state == EnemySniper.S_SPIN and b.sub == 2: await physics_frame
-	th.check("burst release: wings and afterimage hidden", not b.burst_wings.visible and not b.trail.shown)
+	th.check("burst release: wings hidden, recording stopped, the ghosts stay until they expire", not b.burst_wings.visible and not b.trail.shown and b.trail.samples.size() > 0, str(b.trail.samples.size()))
 	for i in 8: await physics_frame
 	th.check("glow pops (scale up, colour 255 - sum 16 n) and hides", not b.glow_front.visible and not b.glow_back.visible)
 	b.queue_free()

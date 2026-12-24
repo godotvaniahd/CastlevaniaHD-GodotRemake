@@ -27,7 +27,7 @@ func _shell_tile_hit(p: Vector2) -> bool:
 	var y := int(p.y)
 	var t := hit.tile_px(x, y) & 0xff
 	if t == 0:
-		return hit.floor_ofs(x, y) != 0 or hit.edge_r(x, y) != 0 or hit.mover_solid(x, y)
+		return hit.floor_ofs(x, y, false, true) != 0 or hit.edge_r(x, y, true) != 0
 	if hit.is_water(x, y) and (t & 3) == 0:
 		return false
 	if (t & 0xc0) == 0 and (t & 0x30) != 0:

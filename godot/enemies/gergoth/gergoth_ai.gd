@@ -72,7 +72,7 @@ func _move() -> void:
 # is stepped in 16 px samples.
 func _ray_room(o: Vector2, dir: int) -> float:
 	if own.hit != null:
-		var h: Vector2 = own.hit.ray_cast(o, o + Vector2(dir * EnemyGergoth.AIM_RAY_LEN, 0.0), 3)
+		var h: Vector2 = own.hit.ray_cast(o, o + Vector2(dir * EnemyGergoth.AIM_RAY_LEN, 0.0), 3, true)
 		return EnemyGergoth.AIM_RAY_LEN if h == Vector2.INF else o.distance_to(h)
 	if own.is_solid.is_valid():
 		var d := 16.0

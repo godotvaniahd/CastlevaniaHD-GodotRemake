@@ -48,7 +48,7 @@ func _on_solid() -> void:   # guard region (vt+0x40)
 
 func _settle() -> void:
 	if stage_hit != null:
-		var o := stage_hit.floor_ofs(int(position.x), int(position.y))
+		var o := stage_hit.floor_ofs(int(position.x), int(position.y), false, true)
 		if o < 0:
 			position.y += float(o)
 

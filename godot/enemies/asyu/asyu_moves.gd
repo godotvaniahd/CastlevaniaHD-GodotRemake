@@ -78,7 +78,7 @@ func _leap_start() -> void:   # 0x82263fd0 at 0.37 s
 	var d := own.LEAP_D
 	if own.hit != null:   # line probe 0x823c37d0 mode 3 from (int x, int y - 5) back (-facing) over 150 px (axis walk, 16 px steps): a hit closer than that shortens the jump to distance - 16
 		var a := Vector2(int(own.position.x), int(own.position.y - 5.0))
-		var h := own.hit.ray_cast(a, a - Vector2(float(own.facing) * own.LEAP_D, 0.0), 3)
+		var h := own.hit.ray_cast(a, a - Vector2(float(own.facing) * own.LEAP_D, 0.0), 3, true)
 		if h != Vector2.INF and a.distance_to(h) < own.LEAP_D:
 			d = a.distance_to(h) - 16.0
 	var vx0: float = d * -float(own.facing) * 0.7 * 2.2727272

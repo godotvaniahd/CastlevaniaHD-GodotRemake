@@ -99,11 +99,11 @@ func initialize() -> void:
 	var offset := contact.y - origin.y if contact != Vector2.INF else 0.0
 	own.position = own.spawn_pos
 	if own.hit != null:
-		var ray := own.hit.ray_cast(own.spawn_pos, own.spawn_pos + Vector2(0, own.PLACE_RAY), 3)
+		var ray := own.hit.ray_cast(own.spawn_pos, own.spawn_pos + Vector2(0, own.PLACE_RAY), 3, true)
 		if ray != Vector2.INF:
 			var x := int(ray.x)
 			var y := int(ray.y)
-			own.position = Vector2(x, y + own.hit.floor_ofs(x, y) - offset)
+			own.position = Vector2(x, y + own.hit.floor_ofs(x, y, false, true) - offset)
 	align()
 	tick(1.0)
 	own.position = origin

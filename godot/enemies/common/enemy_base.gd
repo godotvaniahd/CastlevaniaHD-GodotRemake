@@ -205,7 +205,7 @@ func _solid(p: Vector2) -> bool:   # stage point probe, false without a stage
 func _walk_ray_clear(start: Vector2, distance: float) -> bool:
 	var end: Vector2 = start + Vector2(distance, 0)
 	if hit != null:
-		return hit.floor_ofs(int(start.x), int(start.y)) == 0 and not hit.ray_hit(start, end, 3)
+		return hit.floor_ofs(int(start.x), int(start.y), false, true) == 0 and not hit.ray_hit(start, end, 3)
 	# Callback-only fixtures have no segment geometry. Sample cells and the clamped endpoint.
 	for offset: int in range(0, int(absf(distance)), 16):
 		if _solid(start + Vector2(signf(distance) * offset, 0)):

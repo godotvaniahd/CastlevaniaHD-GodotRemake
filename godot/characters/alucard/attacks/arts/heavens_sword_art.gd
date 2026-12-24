@@ -42,7 +42,7 @@ func setup_art(facing: int, point: Callable, cast_point: Vector2, p_terrain: Sta
 	acc0 = 2.0 * (Vector2(0.0, -64.0) - LEAD_T * v0) / (LEAD_T * LEAD_T)
 	aim = start + Vector2(172.0 * dir, 0.0)
 	if terrain != null:
-		var hit := terrain.ray_cast(start, aim, 3)
+		var hit := terrain.ray_cast(start, aim, 3, true)
 		if hit != Vector2.INF and absf(hit.x - start.x) < 192.0:
 			aim.x = start.x + dir * (absf(hit.x - start.x) - 20.0)
 	blades.append(_blade(0, start, 0.0))

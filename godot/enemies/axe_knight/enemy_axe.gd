@@ -145,7 +145,7 @@ func _contact(prev: Vector2) -> void:
 	if stage_hit != null and absf(vy0) > 1e-5:   # A-S1: 0x82483aa0 = vertical push-out (floor probe moving down, ceiling probe moving up), y += depth when |depth| < 16
 		var px := int(floor(position.x))
 		var py := int(floor(position.y))
-		var depth := float(stage_hit.floor_ofs(px, py) if vy0 > 0.0 else stage_hit.ceil_ofs(px, py))
+		var depth := float(stage_hit.floor_ofs(px, py, false, true) if vy0 > 0.0 else stage_hit.ceil_ofs(px, py, true))
 		if absf(depth) < 16.0:
 			position.y += depth
 

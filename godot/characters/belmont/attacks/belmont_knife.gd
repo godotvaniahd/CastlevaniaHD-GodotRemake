@@ -86,7 +86,7 @@ func _start() -> void:
 	vel = d * speed
 	# probe: the knife +-2 (+-5 at level 9) ahead, the kunai 4 (10 at level 9) along its flight
 	probe = d * ((5.0 if b == 8 else 2.0) if not kunai else (10.0 if b == 8 else 4.0))
-	var blocked := stage_hit.ceil_ofs(int(floor(position.x)), int(floor(position.y))) > 0 if stage_hit != null else solid_at(position)   # KU-S1: the ceiling / wall probe 0x823c29c8 (blocking tiles only, no one-way floors)
+	var blocked := stage_hit.ceil_ofs(int(floor(position.x)), int(floor(position.y)), true) > 0 if stage_hit != null else solid_at(position)   # KU-S1: the ceiling / wall probe 0x823c29c8 (blocking tiles only, no one-way floors)
 	if blocked:   # slot +0x60: spawned inside a tile -> removed at once
 		remove()
 

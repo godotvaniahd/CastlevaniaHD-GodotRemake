@@ -140,7 +140,7 @@ func _solid(p: Vector2) -> bool:
 
 func _surface(probe: Vector2) -> float:   # NAN: no ground at the probe; else the probe y plus its signed correction
 	if hit != null:
-		var correction: int = hit.floor_ofs(int(probe.x), int(probe.y))
+		var correction: int = hit.floor_ofs(int(probe.x), int(probe.y), false, true)
 		return probe.y + correction if correction != 0 else NAN
 	if not _solid(probe):
 		return NAN
@@ -187,7 +187,7 @@ func _update(dt: float) -> void:   # 0x84f11c30
 			if wall_probes and not burst_flag:
 				var wp := position + Vector2(dir * WALL_X, 0.0)
 				var wall: bool = _solid(wp) if hit == null else (
-					hit.edge_r(int(wp.x), int(wp.y)) != 0 if dir >= 0.0 else hit.edge_l(int(wp.x), int(wp.y)) != 0)
+					hit.edge_r(int(wp.x), int(wp.y), true) != 0 if dir >= 0.0 else hit.edge_l(int(wp.x), int(wp.y), true) != 0)
 				if wall:
 					_burst()
 					return

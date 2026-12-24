@@ -307,10 +307,10 @@ func _blocked() -> bool:
 	var wall := 0
 	if left:
 		var px := int(x0 + position.x)
-		wall = hit.edge_l(px, int(position.y - WALL_DY)) if hit != null else (1 if _solid(Vector2(px, position.y - WALL_DY)) else 0)
+		wall = hit.edge_l(px, int(position.y - WALL_DY), true) if hit != null else (1 if _solid(Vector2(px, position.y - WALL_DY)) else 0)
 	else:
 		var px := int(x1 + position.x)
-		wall = hit.edge_r(px, int(position.y - WALL_DY)) if hit != null else (-1 if _solid(Vector2(px, position.y - WALL_DY)) else 0)
+		wall = hit.edge_r(px, int(position.y - WALL_DY), true) if hit != null else (-1 if _solid(Vector2(px, position.y - WALL_DY)) else 0)
 	if wall != 0:
 		return true
 	var py := position.y + LEDGE_STEP
@@ -372,7 +372,7 @@ func _dying(dt: float) -> void:
 			landed += 1
 			continue
 		p.pos.y += p.vy * dt
-		var fl := hit.floor_ofs(int(p.pos.x), int(p.pos.y)) if hit != null else (-1 if _solid(p.pos) else 0)
+		var fl := hit.floor_ofs(int(p.pos.x), int(p.pos.y), false, true) if hit != null else (-1 if _solid(p.pos) else 0)
 		if fl != 0:
 			p.landed = true
 			_landing_spark(p.pos)

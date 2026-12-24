@@ -212,8 +212,8 @@ class SprayParticle extends Node2D:
 	## the response from the same probe. A clear axis keeps its original velocity.
 	func _wall_correction() -> Vector2:
 		var ahead: Vector2 = position + vdir * HALF
-		var dx: int = clampi(hit.edge_r(int(ahead.x), int(position.y)), -15, 0)
-		var dy: int = clampi(hit.floor_ofs(int(position.x), int(ahead.y)), -15, 0)
+		var dx: int = clampi(hit.edge_r(int(ahead.x), int(position.y), true), -15, 0)
+		var dy: int = clampi(hit.floor_ofs(int(position.x), int(ahead.y), false, true), -15, 0)
 		return Vector2(-dx if vdir.x < 0.0 else dx, -dy if vdir.y < 0.0 else dy)
 
 	## SH-G3 0x8249bfb0 -> vt+0x84 0x8249c240 (guard query only; a body contact never passes its filter): state 2, hit byte 0 = no region; the alpha fade runs on.

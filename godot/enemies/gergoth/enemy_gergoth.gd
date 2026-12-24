@@ -563,7 +563,7 @@ func _land_probe() -> bool:
 	if hit == null or jp == null or jp.wx.is_empty():
 		return _on_floor()
 	var p := position + jp.joint_pos(5) + Vector2(0.0, LAND_PROBE_DY)
-	var h: Vector2 = hit.ray_cast(p, p + Vector2(0.0, 2.0), 3)
+	var h: Vector2 = hit.ray_cast(p, p + Vector2(0.0, 2.0), 3, true)
 	if h == Vector2.INF:
 		return false
 	_land_at = h

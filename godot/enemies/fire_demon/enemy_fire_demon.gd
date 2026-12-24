@@ -206,7 +206,7 @@ func _notices() -> bool:
 		return true
 	if hit != null:
 		var e := body()
-		return hit.ray_cast(Vector2(int(e.x), int(e.y)), Vector2(int(p.x), int(p.y)), 3) == Vector2.INF
+		return hit.ray_cast(Vector2(int(e.x), int(e.y)), Vector2(int(p.x), int(p.y)), 3, true) == Vector2.INF
 	return false
 
 # 0x8231fa70 (most states): wing bob from the wing anim time and the flap sound once per cycle when the time passes 0.33 s

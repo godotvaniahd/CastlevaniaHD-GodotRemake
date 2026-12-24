@@ -191,7 +191,7 @@ func _ray_hit(a: Vector2, b: Vector2) -> bool:
 
 func _ray_len(a: Vector2, d: float) -> float:   # distance to the first wall cell along d, 0 when there is none within 4096 px
 	if hit != null:
-		var h := hit.ray_cast(a, a + Vector2(d * PATH_RAY, 0.0), 3)
+		var h := hit.ray_cast(a, a + Vector2(d * PATH_RAY, 0.0), 3, true)
 		return 0.0 if h == Vector2.INF else a.distance_to(h)
 	for i in int(PATH_RAY):
 		if _solid(a + Vector2(d * float(i), 0.0)):

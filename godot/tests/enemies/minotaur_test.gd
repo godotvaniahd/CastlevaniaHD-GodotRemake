@@ -78,11 +78,15 @@ func _init() -> void:
 	var jump_anim := ""
 	var swing_seen := false
 	var ghosts := 0
+	var was_shown := false
+	var left_n := -1   # ghosts still there when the recording stops
 	for i in 300:
 		await _wait(0.02)
 		if l.sub == 2 and jump_anim == "": jump_anim = l.spr.animation
 		swing_seen = swing_seen or l.spr.animation == "a003"
 		ghosts = maxi(ghosts, l.trail.ghosts().size())
+		if was_shown and not l.trail.shown and left_n < 0: left_n = l.trail.ghosts().size()
+		was_shown = l.trail.shown
 		hit_seen = hit_seen or l.hit_active
 		vy_min = minf(vy_min, l.vel.y)
 		top = minf(top, l.position.y)
@@ -93,6 +97,7 @@ func _init() -> void:
 	th.check("leap vy -400 (minus 1 frame gravity)", vy_min <= -380.0 and vy_min > -400.1, str(vy_min))
 	th.check("leap rises and lands on floor", top < FLOOR - 50.0 and absf(l.position.y - FLOOR) < 2.5 and l.position.x > 300.0, "top=%.1f x=%.1f" % [top, l.position.x])
 	th.check("leap afterimage trail (0.4 s, every 0.1 s) + 8 landing puffs (2 per frame x 4)", ghosts >= 3 and l.puff_n == 8 and not l.trail.shown, "ghosts=%d puffs=%d" % [ghosts, l.puff_n])
+	th.check("landing only stops the recording: the ghosts are still there (0x82337a00, no delete)", left_n > 0, str(left_n))
 	th.check("trail colour 0x0000ff80", l.trail.colour == Color8(0, 0, 0xff, 0x80))
 
 	# Thrust (state 4): after tick 100 ONOTSUKI, slides forward (60 - u) px/s, rubble bursts.

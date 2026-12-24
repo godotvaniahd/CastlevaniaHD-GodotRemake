@@ -84,7 +84,7 @@ func step(dt: float) -> void:
 		var side := side_test(hit, b.vel, pt)
 		var out := 0
 		if absf(b.vel.y * dt) > EPS:
-			out = hit.ceil_ofs(int(pt.x), int(pt.y)) if b.vel.y <= 0.0 else hit.floor_ofs(int(pt.x), int(pt.y))
+			out = hit.ceil_ofs(int(pt.x), int(pt.y), true) if b.vel.y <= 0.0 else hit.floor_ofs(int(pt.x), int(pt.y), false, true)
 		b.vel = Vector2(b.vel.x * side * KEEP_X, b.vel.y * KEEP_Y)
 		if b.vel.y < 0.0:
 			b.t = 0.0
@@ -101,9 +101,9 @@ static func side_test(h: StageHit, vel: Vector2, pt: Vector2) -> float:
 	var dx := 0
 	var dy := 0
 	if absf(vel.x) > EPS:
-		dx = absi(h.edge_l(x, y) if vel.x <= 0.0 else h.edge_r(x, y))
+		dx = absi(h.edge_l(x, y, true) if vel.x <= 0.0 else h.edge_r(x, y, true))
 	if absf(vel.y) > EPS:
-		dy = absi(h.ceil_ofs(x, y) if vel.y <= 0.0 else h.floor_ofs(x, y))
+		dy = absi(h.ceil_ofs(x, y, true) if vel.y <= 0.0 else h.floor_ofs(x, y, false, true))
 	if dx > 0 and not h.tile_px(x - 16, y) in [0, 8] and not h.tile_px(x + 16, y) in [0, 8]:
 		return 1.0
 	return -1.0 if dx <= dy else 1.0

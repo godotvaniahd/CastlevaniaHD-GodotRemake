@@ -127,7 +127,7 @@ func _in_air() -> bool:
 	if hit != null:
 		if terrain.registered:
 			return terrain.in_air
-		return hit.floor_ofs(int(_pt().x), int(_pt().y) + 1) >= 0
+		return hit.floor_ofs(int(_pt().x), int(_pt().y) + 1, false, true) >= 0
 	return not BodyProbe.on_floor(_solid, position)
 
 # 0x822403e0: head probe count (+0x1a8) > 0 and the ceiling probe 0x823c29c8 > 0 at int(point + head probe).
@@ -136,7 +136,7 @@ func _head_in_ceiling() -> bool:
 		return false
 	var hp: Vector2 = _pt() + terrain.heads[0]
 	if hit != null:
-		return hit.ceil_ofs(int(hp.x), int(hp.y)) > 0
+		return hit.ceil_ofs(int(hp.x), int(hp.y), true) > 0
 	return _solid(hp)
 
 # Air step of states 2 / 4, sub 2 (listing 0x8233e76c..0x8233e990 / 0x8233eb3c..0x8233ed8c, 2026-11-08):

@@ -106,9 +106,9 @@ func _bounce(i: int, cx: int, cy: int, dt: float) -> void:   # 0x82358c48
 	var x_ok := true
 	if hit != null:
 		if absf(vel.x) > EPS:
-			dx = absf(float(hit.edge_r(cx, cy) if vel.x > 0.0 else hit.edge_l(cx, cy)))
+			dx = absf(float(hit.edge_r(cx, cy, true) if vel.x > 0.0 else hit.edge_l(cx, cy, true)))
 		if absf(vel.y) > EPS:
-			dy = absf(float(hit.floor_ofs(cx, cy) if vel.y > 0.0 else hit.ceil_ofs(cx, cy)))
+			dy = absf(float(hit.floor_ofs(cx, cy, false, true) if vel.y > 0.0 else hit.ceil_ofs(cx, cy, true)))
 		if dx > EPS:
 			var tl := _type(cx - 16, cy)
 			var tr := _type(cx + 16, cy)
@@ -119,7 +119,7 @@ func _bounce(i: int, cx: int, cy: int, dt: float) -> void:   # 0x82358c48
 	# 0x82359310: vertical push-out of the centre by the probe in the direction of vy dt (dropped when it reaches 16 px)
 	var push := 0.0
 	if hit != null and absf(vel.y * dt) > EPS:
-		push = float(hit.floor_ofs(cx, cy) if vel.y * dt > 0.0 else hit.ceil_ofs(cx, cy))
+		push = float(hit.floor_ofs(cx, cy, false, true) if vel.y * dt > 0.0 else hit.ceil_ofs(cx, cy, true))
 		if absf(push) >= 16.0:
 			push = 0.0
 	var nv := Vector2(vel.x * (-REST if x_axis else REST), vel.y * -REST)

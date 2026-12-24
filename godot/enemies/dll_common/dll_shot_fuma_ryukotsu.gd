@@ -288,10 +288,10 @@ func _probe_contacts() -> void:   # centre + four edge probes (vt+0xfc .. 0x114)
 	if form < 3:
 		return
 	if hit != null:
-		_contact[0] = hit.floor_ofs(int(position.x), int(position.y + probe)) != 0
-		_contact[1] = hit.ceil_ofs(int(position.x), int(position.y - probe)) != 0
-		_contact[2] = hit.edge_l(int(position.x - probe), int(position.y)) != 0
-		_contact[3] = hit.edge_r(int(position.x + probe), int(position.y)) != 0
+		_contact[0] = hit.floor_ofs(int(position.x), int(position.y + probe), false, true) != 0
+		_contact[1] = hit.ceil_ofs(int(position.x), int(position.y - probe), true) != 0
+		_contact[2] = hit.edge_l(int(position.x - probe), int(position.y), true) != 0
+		_contact[3] = hit.edge_r(int(position.x + probe), int(position.y), true) != 0
 		return
 	if not is_solid.is_valid():
 		_contact.fill(false)

@@ -268,9 +268,9 @@ static func normal_at(stage_hit: StageHit, p: Vector2, v: Vector2) -> Vector2:
 	var right := d.x > 0.0
 	var down := d.y > 0.0
 	if absf(d.x) > 1e-5:
-		dx = absf(float(stage_hit.edge_r(px, py) if right else stage_hit.edge_l(px, py)))
+		dx = absf(float(stage_hit.edge_r(px, py, true) if right else stage_hit.edge_l(px, py, true)))
 	if absf(d.y) > 1e-5:
-		dy = absf(float(stage_hit.floor_ofs(px, py) if down else stage_hit.ceil_ofs(px, py)))
+		dy = absf(float(stage_hit.floor_ofs(px, py, false, true) if down else stage_hit.ceil_ofs(px, py, true)))
 	if dx > 1e-5:
 		var l := stage_hit.tile_px(px - 16, py)
 		var r := stage_hit.tile_px(px + 16, py)

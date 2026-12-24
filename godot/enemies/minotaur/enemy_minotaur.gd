@@ -283,7 +283,7 @@ func _think(dt: float) -> void:
 				ft = 0.0
 				dead_flag = true   # +0xf407: boxes off
 				if trail != null:
-					trail.hide_trail()
+					trail.stop()   # +0x54 / +0x55 = 0: the ghosts live out their time
 				timer = -1
 				sub = 1
 			else:
@@ -354,7 +354,7 @@ func _leap_state(air: bool) -> void:
 			se_latch = true
 		vel = Vector2.ZERO
 		if trail != null:
-			trail.hide_trail()
+			trail.stop()
 	if vel.y < 0.0 and _head_bump():
 		vel.y = 0.0
 	if vel == Vector2.ZERO and count < LAND_PUFF_FRAMES:
@@ -366,13 +366,13 @@ func _leap_state(air: bool) -> void:
 		count = 0
 		ft = 0.0
 		if trail != null:
-			trail.hide_trail()
+			trail.stop()
 		_back_to_walk()
 
 func _head_bump() -> bool:   # 0x822403e0: ceiling probe 0x823c29c8 at the top probe point > 0
 	var p := position + Vector2(0, HEAD_Y)
 	if hit != null:
-		return hit.ceil_ofs(int(p.x), int(p.y)) > 0
+		return hit.ceil_ofs(int(p.x), int(p.y), true) > 0
 	return _solid(p)
 
 # Smoke puff 0x823397e8 (p_com00 smoke 0x8222dd18): life frand(0.2, 0.8), scale frand(0.1, 0.4) -> frand(b + 0.4, b + 0.8),
@@ -491,7 +491,7 @@ func _axe_drop(dt: float) -> void:
 		axe_t += dt * 60.0
 		var a := axe_ang - deg_to_rad(facing * 20.0 - 90.0)
 		var tip := global_position + axe.position + Vector2(cos(a), -sin(a)) * 40.0
-		var inside := hit.floor_ofs(int(tip.x), int(tip.y)) < 0 if hit != null else _solid(tip)
+		var inside := hit.floor_ofs(int(tip.x), int(tip.y), false, true) < 0 if hit != null else _solid(tip)
 		if inside and -5.0 + axe_t * 0.2 > 6.0:
 			axe_sub = 2
 	else:
@@ -555,7 +555,7 @@ func _ledge_ok() -> bool:
 	var x := LEDGE_X * s if vel.x > 0.0 else -LEDGE_X * s
 	var p := part0() + Vector2(x, LEDGE_Y)
 	if hit != null:
-		return hit.ray_cast(p, p + Vector2(0, LEDGE_LEN), 3) != Vector2.INF
+		return hit.ray_cast(p, p + Vector2(0, LEDGE_LEN), 3, true) != Vector2.INF
 	for i in LEDGE_LEN + 1:
 		if _solid(p + Vector2(0, i)):
 			return true

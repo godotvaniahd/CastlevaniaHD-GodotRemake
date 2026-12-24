@@ -293,7 +293,7 @@ static func wire_stage(s: Node2D, hit: Variant) -> void:
 		s.face_ceil = hit.ceil_ofs
 		s.face_floor = hit.floor_ofs
 		if "band_floor" in s:   # SO-P7-5: the Gergoth band-bottom clip skips one-way cells
-			s.band_floor = func(x: int, y: int) -> int: return hit.floor_ofs(x, y, true)
+			s.band_floor = func(x: int, y: int) -> int: return hit.floor_ofs(x, y, true, true)
 	if "room_of" in s:
 		s.room_of = hit.room_px
 	if "tile_type" in s:

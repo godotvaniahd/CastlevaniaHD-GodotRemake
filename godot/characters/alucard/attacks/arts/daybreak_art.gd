@@ -60,10 +60,10 @@ func blade() -> Vector2:
 	return position + Vector2(PART_OFS.x * dir, PART_OFS.y + BLADE_UP)
 
 func _floor(p: Vector2) -> int:
-	return terrain.floor_ofs(int(p.x), int(p.y)) if terrain != null else 0
+	return terrain.floor_ofs(int(p.x), int(p.y), false, true) if terrain != null else 0
 
 func _edge(p: Vector2) -> int:
-	return terrain.edge_l(int(p.x), int(p.y)) if terrain != null else 0
+	return terrain.edge_l(int(p.x), int(p.y), true) if terrain != null else 0
 
 ## The spot probe 0x82559948: up to 10 rays from the blade point; Vector2.INF when none finds a spot (and the owner moved since the cast).
 func probe() -> Vector2:

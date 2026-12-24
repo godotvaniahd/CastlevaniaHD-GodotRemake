@@ -236,8 +236,8 @@ func _wall_hit() -> bool:
 	var b := position + Vector2(0, -WALL_PROBE_UP)
 	if hit != null:
 		if vel.x <= 0.0:
-			return hit.edge_l(int(a.x), int(a.y)) != 0 and hit.edge_l(int(b.x), int(b.y)) != 0
-		return hit.edge_r(int(a.x), int(a.y)) != 0 and hit.edge_r(int(b.x), int(b.y)) != 0
+			return hit.edge_l(int(a.x), int(a.y), true) != 0 and hit.edge_l(int(b.x), int(b.y), true) != 0
+		return hit.edge_r(int(a.x), int(a.y), true) != 0 and hit.edge_r(int(b.x), int(b.y), true) != 0
 	return _solid(a) and _solid(b)
 
 func _shoot(dt: float) -> void:   # 0x822e46d0

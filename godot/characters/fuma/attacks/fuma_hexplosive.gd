@@ -45,7 +45,7 @@ func _start() -> void:
 ## The signed floor result ends one pixel above the surface. Align the
 ## bomb bottom on landing without climbing a wall through its centre.
 func _support(px: int, py: int) -> bool:
-	var correction: int = stage_hit.floor_ofs(px, py + int(PROBE))
+	var correction: int = stage_hit.floor_ofs(px, py + int(PROBE), false, true)
 	if correction == 0:
 		return false
 	if vel.y > 0.0 and correction >= -int(PROBE):
@@ -70,7 +70,7 @@ func _update(dt: float) -> void:
 	if stage_hit != null:
 		on_floor = _support(px, py)
 		py = floori(position.y)
-		touch = stage_hit.ceil_ofs(px, py - int(PROBE)) != 0 or stage_hit.edge_l(px - int(PROBE), py) != 0 or stage_hit.edge_r(px + int(PROBE), py) != 0
+		touch = stage_hit.ceil_ofs(px, py - int(PROBE), true) != 0 or stage_hit.edge_l(px - int(PROBE), py, true) != 0 or stage_hit.edge_r(px + int(PROBE), py, true) != 0
 	else:
 		on_floor = solid_at(position + Vector2(0, PROBE))
 		touch = solid_at(position + Vector2(0, -PROBE)) or solid_at(position + Vector2(-PROBE, 0)) or solid_at(position + Vector2(PROBE, 0))

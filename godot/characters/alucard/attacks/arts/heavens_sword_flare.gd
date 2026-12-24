@@ -40,7 +40,7 @@ func _scan() -> void:
 		var xp := x + H
 		var walled := false
 		while xp > x:
-			if not walled and terrain.edge_r(int(xp), y) < 0:
+			if not walled and terrain.edge_r(int(xp), y, true) < 0:
 				walled = true
 			if walled and terrain.room_px(Vector2(xp, y)) == own:
 				fwd = xp - x
@@ -51,7 +51,7 @@ func _scan() -> void:
 		var xp := x - H
 		var walled := false
 		while xp < x:
-			if not walled and terrain.edge_l(int(xp), y) > 0:
+			if not walled and terrain.edge_l(int(xp), y, true) > 0:
 				walled = true
 			if walled and terrain.room_px(Vector2(xp, y)) == own:
 				back = x - xp + 16.0

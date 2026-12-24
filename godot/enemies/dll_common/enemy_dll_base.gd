@@ -186,7 +186,7 @@ func register_snap_frame(frame: int, pivot := Vector2.ZERO, mirrored := false) -
 func _floor_airborne() -> bool:   # 0x82240348(host, 1, 0)
 	if terrain.registered:
 		return terrain.in_air
-	return hit == null or hit.floor_ofs(int(position.x), int(position.y) + 1) >= 0
+	return hit == null or hit.floor_ofs(int(position.x), int(position.y) + 1, false, true) >= 0
 
 # Think 0x82252e88, before the DLL Update: sync-in (positions, rooms, the airborne flag) and the DLL's terrain probe slots at the integer point
 # host position + offset (floor 0x823c2d80, ceiling 0x823c29c8, left wall 0x823c2468, right wall 0x823c2720; "result != 0" is what the DLL reads).
@@ -197,13 +197,13 @@ func _sync_in() -> void:
 	var x := position.x
 	var y := position.y
 	if p_floor:
-		r_floor = hit.floor_ofs(int(x + p_floor_ofs.x), int(y + p_floor_ofs.y))
+		r_floor = hit.floor_ofs(int(x + p_floor_ofs.x), int(y + p_floor_ofs.y), false, true)
 	if p_ceil:
-		r_ceil = hit.ceil_ofs(int(x + p_ceil_ofs.x), int(y + p_ceil_ofs.y))
+		r_ceil = hit.ceil_ofs(int(x + p_ceil_ofs.x), int(y + p_ceil_ofs.y), true)
 	if p_wall_l:
-		r_wall_l = hit.edge_l(int(x + p_wall_l_ofs.x), int(y + p_wall_l_ofs.y))
+		r_wall_l = hit.edge_l(int(x + p_wall_l_ofs.x), int(y + p_wall_l_ofs.y), true)
 	if p_wall_r:
-		r_wall_r = hit.edge_r(int(x + p_wall_r_ofs.x), int(y + p_wall_r_ofs.y))
+		r_wall_r = hit.edge_r(int(x + p_wall_r_ofs.x), int(y + p_wall_r_ofs.y), true)
 
 # DLL vt+0x14 (event 4, run until the DLL clears its mask): the spawn drop, +8 px per call; the call that finds the object not airborne finishes it
 # (FCzombi 0x884119b0, FCskl 0x88511a20). Not for the flyers: they never raise +0x229.

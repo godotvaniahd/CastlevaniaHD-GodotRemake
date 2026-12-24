@@ -403,7 +403,7 @@ func _frame_index() -> int:
 func _swim_floor() -> void:
 	var p := _pt()
 	if hit != null:
-		var ofs := hit.floor_ofs(int(p.x), int(p.y + SWIM_FLOOR))
+		var ofs := hit.floor_ofs(int(p.x), int(p.y + SWIM_FLOOR), false, true)
 		if ofs != 0:
 			position.y += ofs
 	else:
@@ -468,7 +468,7 @@ func _blocked() -> bool:
 	var p := _pt()
 	var px := p.x + (b.position.x - EDGE_K if vel.x <= 0.0 else b.end.x + EDGE_K)
 	if hit != null:
-		var w := hit.edge_l(int(px), int(p.y)) if vel.x <= 0.0 else hit.edge_r(int(px), int(p.y))
+		var w := hit.edge_l(int(px), int(p.y), true) if vel.x <= 0.0 else hit.edge_r(int(px), int(p.y), true)
 		if w != 0:
 			return true
 		return (hit.tile_px(int(px), int(p.y + b.end.y + EDGE_K)) & 0xff) == 0

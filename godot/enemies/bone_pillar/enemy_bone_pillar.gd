@@ -60,7 +60,7 @@ func make_stack() -> Array:
 	root_skull = self
 	for i in range(1, n):
 		var slot := position - Vector2(0, STEP * i)
-		if hit != null and hit.floor_ofs(int(slot.x), int(slot.y)) != 0:   # 0x82328df0: a slot inside a tile is skipped (+0xe = 0)
+		if hit != null and hit.floor_ofs(int(slot.x), int(slot.y), false, true) != 0:   # 0x82328df0: a slot inside a tile is skipped (+0xe = 0)
 			continue
 		var s: EnemyBonePillar = get_script().new()
 		s.param = 1
@@ -83,13 +83,13 @@ func _init_state() -> void:
 	sub = 0
 	show_frame(0)   # dormant: the frame part (OPD frame 0), the body sprite stays hidden until the wake
 	if below == null and hit != null:   # first Think (+0xf3a5 = 0): lift out of the floor, else a 256 px line probe (0x823c37d0) down to it
-		var ofs := hit.floor_ofs(int(position.x), int(position.y))
+		var ofs := hit.floor_ofs(int(position.x), int(position.y), false, true)
 		if ofs != 0:
 			position.y += ofs
 		else:
-			var h := hit.ray_cast(position, position + Vector2(0, 256), 3)
+			var h := hit.ray_cast(position, position + Vector2(0, 256), 3, true)
 			if h != Vector2.INF:
-				position.y = h.y + hit.floor_ofs(int(h.x), int(h.y))
+				position.y = h.y + hit.floor_ofs(int(h.x), int(h.y), false, true)
 	if below == null:
 		base_slot = position
 		placed = true

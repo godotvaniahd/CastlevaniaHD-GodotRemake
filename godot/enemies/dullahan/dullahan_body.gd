@@ -52,7 +52,7 @@ func _path_wall(start: Vector2, d: float, dist: float, foot: bool) -> bool:
 	var h := own.hit
 	var x := int(start.x)
 	var y := int(start.y)
-	if (not foot or (h.tile_px(x, y) & 2) != 0) and h.floor_ofs(x, y) != 0:
+	if (not foot or (h.tile_px(x, y) & 2) != 0) and h.floor_ofs(x, y, false, true) != 0:
 		return true
 	return h.ray_hit(start, start + Vector2(d * minf(dist, 4096.0), 0), 2 if foot else 3)
 
@@ -279,7 +279,7 @@ func _jump(dt: float) -> void:   # 0x823044b0
 					# body origin offset by the probe correction. Flags 0x64
 					# restore both anchor bits immediately at the stick.
 					var contact := Vector2(int(tip.x), int(tip.y))
-					var fy: float = contact.y + own.hit.floor_ofs(int(contact.x), int(contact.y)) if own.hit != null else BodyProbe.drop_to_floor(own.is_solid, tip - Vector2(0, own.FOOT_PROBE), int(own.FOOT_PROBE) + 1)
+					var fy: float = contact.y + own.hit.floor_ofs(int(contact.x), int(contact.y), false, true) if own.hit != null else BodyProbe.drop_to_floor(own.is_solid, tip - Vector2(0, own.FOOT_PROBE), int(own.FOOT_PROBE) + 1)
 					own.stuck_at = Vector2(contact.x, fy)
 					own._skeleton_place(own.stuck_at)
 					own.motion.flags = 0x64

@@ -309,7 +309,7 @@ func _step_bounce(p: Dictionary, dt: float) -> void:   # kinds 1..3, 0x8238e498
 	var nx: float = cos(p.a * RAD) * p.v * t2 * 0.7 + p.x0
 	var cross := Vector2.INF
 	if (int(nx) != p.ix or int(ny) != p.iy) and hit != null:
-		cross = hit.ray_cast(Vector2(p.ix, p.iy), Vector2(int(nx), int(ny)), 3)
+		cross = hit.ray_cast(Vector2(p.ix, p.iy), Vector2(int(nx), int(ny)), 3, true)
 	if cross == Vector2.INF:
 		p.t = t2
 		p.iy = int(ny)

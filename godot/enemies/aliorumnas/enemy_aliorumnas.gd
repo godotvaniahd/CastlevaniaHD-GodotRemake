@@ -262,7 +262,7 @@ func _think(dt: float) -> void:
 func _move(dt: float, f: float) -> void:   # state 2
 	match sub:
 		0:   # 0x823339fc: floor probe 0x823c2d80 at the probe point (goal x, goal y - 30); < 0 (inside a floor cell) -> back to hovering, >= 0 -> go
-			var floor_ok := hit == null or hit.floor_ofs(int(goal.x), int(goal.y + PROBE_DY)) >= 0
+			var floor_ok := hit == null or hit.floor_ofs(int(goal.x), int(goal.y + PROBE_DY), false, true) >= 0
 			if not floor_ok:
 				_show_body(0)
 				state = S_HOVER

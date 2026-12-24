@@ -50,7 +50,7 @@ static func wall_side(solid: Callable, p: Vector2) -> bool:   # solid 1 px right
 # "box bottom on the first solid row" is INFERRED (p_off is the Godot box bottom). Returns the new origin y.
 ## A miss can use the native probe offset even when a hit already includes the floor correction.
 static func exe_drop(hit: StageHit, origin: Vector2, p_off: float, miss_adjust: float = 0.0) -> float:
-	var h := hit.ray_cast(origin, origin + Vector2(0, 100), 3)
+	var h := hit.ray_cast(origin, origin + Vector2(0, 100), 3, true)
 	if h == Vector2.INF:
 		return origin.y + 100.0 - p_off + miss_adjust
 	return _floor_surface(hit, h, origin) - p_off
@@ -63,7 +63,7 @@ static func exe_place(hit: StageHit, origin: Vector2, length: float) -> Vector2:
 
 # exe_place that reports the miss: the placed point, or null when the ray hits nothing (the exe writes nothing then).
 static func exe_place_hit(hit: StageHit, origin: Vector2, length: float) -> Variant:
-	var h := hit.ray_cast(origin, origin + Vector2(0, length), 3)
+	var h := hit.ray_cast(origin, origin + Vector2(0, length), 3, true)
 	if h == Vector2.INF:
 		return null
 	return Vector2(float(int(h.x)), _floor_surface(hit, h, origin))
@@ -71,6 +71,8 @@ static func exe_place_hit(hit: StageHit, origin: Vector2, length: float) -> Vari
 # Floor surface y at the ray hit `h` (the floor probe 0x823c2d80): top of the hit cell, or the first solid row of a slope cell.
 static func _floor_surface(hit: StageHit, h: Vector2, origin: Vector2) -> float:
 	var x := int(h.x)
+	if hit.box_at(x, int(h.y), 1) != null:   # the ray stopped at a room object
+		return float(int(h.y) + hit.floor_ofs(x, int(h.y), false, true) + 1)
 	var ty := int(h.y) >> 4
 	while ty > 0 and (hit.type_at(x >> 4, ty - 1) & 3) != 0 and (hit.type_at(x >> 4, ty) & 3) != 0 and int(h.y) == int(origin.y):
 		ty -= 1   # the origin starts inside the ground: surface = top of the stack of ground cells (INFERRED, 0x823c2d80 lifts out)

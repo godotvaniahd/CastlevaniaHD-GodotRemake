@@ -159,14 +159,14 @@ func _snap_to_wall() -> void:   # 0x82368278 (decompile): 16 px steps from int(x
 		var iy := int(position.y)
 		if facing >= 0:   # facing right: wall on the left, steps x -= 16 while x > 0, edge_l (0x823c2468): x = x + (16 - (x & 15))
 			while ix > 0:
-				var e := hit.edge_l(ix, iy)
+				var e := hit.edge_l(ix, iy, true)
 				if e != 0:
 					position.x = float(ix + e)
 					break
 				ix -= 16
 		else:   # facing left: wall on the right, steps x += 16 below the stage width, edge_r (0x823c2720): x = x + edge + 1
 			while ix < hit.w * StageHit.TILE:
-				var e := hit.edge_r(ix, iy)
+				var e := hit.edge_r(ix, iy, true)
 				if e != 0:
 					position.x = float(ix + e + 1)
 					break

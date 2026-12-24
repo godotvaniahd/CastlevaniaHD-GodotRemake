@@ -154,15 +154,19 @@ func is_water(x: int, y: int) -> bool:
 
 # --- exe terrain probes ---------------------------------------------------------------------------------------------------------------
 # Every probe below asks for a room object at the point first (0x823c3f30 -> 0x823c3fb8) and reads the tile only when there is none. Here that is opt-in
-# (`boxes` = true: EnemyTerrain, Spittle Bone); the other callers still see the grid only (roadmap M4/ENEMY_ROUTINES BOX-1). Room scope: not modelled, as `mover_solid`.
+# (`boxes` = true): every caller but player.gd (queue group 6), the balance pans and push boxes (they would find themselves) and the one-time placing of
+# objects (snap_floor / snap_ceil). Room scope: not modelled, as `mover_solid`.
 # 0x823c3fb8: the first registered object whose kind shares a bit with `mask` (floor probe 1, walls / ceiling 2) and holds the point, all edges inclusive (0x825ffa78);
 # skip_oneway passes over one-way tops (kind bit 0x02 clear).
 func box_at(x: int, y: int, mask: int, skip_oneway := false) -> Object:
 	if movers.is_empty():
 		return null
 	_ensure_cands()
+	var near: Variant = _cand_cells.get(Vector2i(x >> 7, y >> 7))
+	if near == null:
+		return null
 	var p := Vector2(x, y)
-	for i in _cand_rects.size():
+	for i: int in near:
 		if not _cand_rects[i].has_point(p):
 			continue
 		var m = movers[i]
@@ -524,6 +528,8 @@ var movers: Array = []
 # movers whose rect holds the point get the exact test, which is unchanged (state is never cached).
 const MOVER_PAD := 24.0   # covers the per-frame motion of a mover that updates after the cache was built
 var _cand_rects: Array = []
+var _cand_cells: Dictionary = {}   # CELL px cell -> indices of the cached rects that meet it (box_at: particles probe many times a frame)
+const CELL := 128.0
 var _cand_frame := -1
 var _cand_count := -1
 func invalidate_movers() -> void:
@@ -534,8 +540,18 @@ func _ensure_cands() -> void:
 		_cand_frame = Engine.get_physics_frames()
 		_cand_count = movers.size()
 		_cand_rects.clear()
+		_cand_cells.clear()
 		for m in movers:
-			_cand_rects.append(m.rect().grow(MOVER_PAD) if is_instance_valid(m) else Rect2())
+			var r: Rect2 = m.rect().grow(MOVER_PAD) if is_instance_valid(m) else Rect2()
+			_cand_rects.append(r)
+			if not r.has_area():
+				continue
+			for cy in range(floori(r.position.y / CELL), floori(r.end.y / CELL) + 1):
+				for cx in range(floori(r.position.x / CELL), floori(r.end.x / CELL) + 1):
+					var c := Vector2i(cx, cy)
+					if not _cand_cells.has(c):
+						_cand_cells[c] = PackedInt32Array()
+					_cand_cells[c].append(_cand_rects.size() - 1)
 
 func mover_solid(px: int, py: int) -> bool:
 	_ensure_cands()
@@ -582,12 +598,12 @@ func oneway_floor(px: int, py: int) -> bool:
 	return false
 
 # The shot base tile test at pixel (x, y) (base update 0x824823a0 -> contact check 0x82482ac0, slots +0x15e / +0x160 = 0; Alucard's Tulkas fireball and Shotel, the DLL shots
-# through SomaDllShot.shell_tile): t = the tile type; t = 0 -> contact only on a floor / right-edge probe hit or a solid mover; t != 0 -> none on a water tile with t & 3 == 0,
+# through SomaDllShot.shell_tile): t = the tile type; t = 0 -> contact only on a floor / right-edge probe hit (both see the room objects); t != 0 -> none on a water tile with t & 3 == 0,
 # none for half-cell bits 0x30 without slope bits 0xc0, else contact.
 func shot_contact(x: int, y: int) -> bool:
 	var tt := tile_px(x, y) & 0xff
 	if tt == 0:
-		return floor_ofs(x, y) != 0 or edge_r(x, y) != 0 or mover_solid(x, y)
+		return floor_ofs(x, y, false, true) != 0 or edge_r(x, y, true) != 0
 	if is_water(x, y) and (tt & 3) == 0:
 		return false
 	if (tt & 0xc0) == 0 and (tt & 0x30) != 0:

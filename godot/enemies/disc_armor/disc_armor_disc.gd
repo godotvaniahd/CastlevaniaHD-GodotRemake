@@ -139,7 +139,7 @@ func _tile(x: int, y: int) -> int:
 
 func _floor_ofs(x: int, y: int) -> int:
 	if hit != null:
-		return hit.floor_ofs(x, y)
+		return hit.floor_ofs(x, y, false, true)
 	var n := 0
 	while is_solid.is_valid() and is_solid.call(Vector2(x, y - n)) and n < 16:
 		n += 1
@@ -147,7 +147,7 @@ func _floor_ofs(x: int, y: int) -> int:
 
 func _ceil_ofs(x: int, y: int) -> int:
 	if hit != null:
-		return hit.ceil_ofs(x, y)
+		return hit.ceil_ofs(x, y, true)
 	var n := 0
 	while is_solid.is_valid() and is_solid.call(Vector2(x, y + n)) and n < 16:
 		n += 1
@@ -155,12 +155,12 @@ func _ceil_ofs(x: int, y: int) -> int:
 
 func _edge_l(x: int, y: int) -> int:
 	if hit != null:
-		return hit.edge_l(x, y)
+		return hit.edge_l(x, y, true)
 	return 16 - (x & 15) if is_solid.is_valid() and is_solid.call(Vector2(x, y)) else 0
 
 func _edge_r(x: int, y: int) -> int:
 	if hit != null:
-		return hit.edge_r(x, y)
+		return hit.edge_r(x, y, true)
 	return -1 - (x & 15) if is_solid.is_valid() and is_solid.call(Vector2(x, y)) else 0
 
 # ---- 0x824b0028 mode set

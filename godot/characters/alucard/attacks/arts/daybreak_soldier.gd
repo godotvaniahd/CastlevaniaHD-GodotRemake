@@ -100,7 +100,7 @@ func _fall(dt: float) -> void:
 	vel.y += GRAV * dt
 	position.y += vel.y * dt
 	if terrain != null:
-		var fp := terrain.floor_ofs(int(position.x), int(position.y))
+		var fp := terrain.floor_ofs(int(position.x), int(position.y), false, true)
 		if fp < 0:
 			vel.y = 0.0
 			position.y += float(fp)
@@ -113,7 +113,7 @@ func _walk(dt: float) -> void:
 		var k := (t & 0xc0) >> 6
 		if k != 0:
 			dx -= dx * (1.0 - float(SLOPE_COS[k]))   # x pulled back by dt vx (1 - cos)
-			var fp := terrain.floor_ofs(int(position.x + dx), int(position.y) + 6)
+			var fp := terrain.floor_ofs(int(position.x + dx), int(position.y) + 6, false, true)
 			if fp < 0:
 				position.y += 6.0 + float(fp)
 	position.x += dx
@@ -127,7 +127,7 @@ func _front_blocked() -> bool:
 	var p := position + Vector2(10.0 * dir, -16.0)
 	var t := terrain.tile_px(int(p.x), int(p.y))
 	if t == 0:
-		return terrain.floor_ofs(int(p.x), int(p.y)) != 0 or terrain.edge_r(int(p.x), int(p.y)) != 0
+		return terrain.floor_ofs(int(p.x), int(p.y), false, true) != 0 or terrain.edge_r(int(p.x), int(p.y), true) != 0
 	if t == 4 or t == 8 or (t & 0xc0) != 0:
 		return false
 	if (t & 0x20) != 0 and (t & 0xc4) == 0:

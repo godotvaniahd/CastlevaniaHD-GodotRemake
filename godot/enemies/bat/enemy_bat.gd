@@ -56,7 +56,7 @@ func _init_state() -> void:
 	if hit != null:
 		for i in 100:
 			position.y -= i
-			var r := hit.ceil_ofs(int(position.x), int(position.y))
+			var r := hit.ceil_ofs(int(position.x), int(position.y), true)
 			if r > 0:
 				position.y += r
 				break

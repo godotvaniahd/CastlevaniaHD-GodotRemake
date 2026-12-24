@@ -272,7 +272,7 @@ func _debris(j: int) -> void:   # 15 x 0x822a7f40 -> 0x822a8068: a p_com00 smoke
 func _ray(p: Vector2, length: float) -> Vector2:   # 0x823c37d0 mode 3: 16 px cell steps, the whole cell counts; INF none (the ground point may be inside the floor)
 	if hit == null:
 		return Vector2.INF
-	return hit.ray_cast(p, p + Vector2(0.0, length), 3)
+	return hit.ray_cast(p, p + Vector2(0.0, length), 3, true)
 
 func _anchor_joint() -> int:   # 0x823cf6f8: the anchored foot of the current pose
 	return int(jp.sk.poses[jp.from_pose].anchor)

@@ -472,7 +472,7 @@ func _landing(from: Vector2) -> Vector2:   # steps of 10 px down from the target
 	if hit == null:
 		return from + Vector2(0.0, 100.0)
 	for i in FLOOR_STEPS:
-		var o := hit.floor_ofs(int(p.x), int(p.y))
+		var o := hit.floor_ofs(int(p.x), int(p.y), false, true)
 		if o < 0:
 			return Vector2(p.x, p.y + float(o))
 		p.y += FLOOR_STEP

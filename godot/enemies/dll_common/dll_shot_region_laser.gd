@@ -229,7 +229,7 @@ func _post_ray() -> void:   # vt+0x3d4: a ray O .. O + (L + 28) d; the host answ
 		return
 	var a := origin
 	var b := origin + aim * (maxf(length, 0.0) + RAY_EXTRA)
-	var p: Vector2 = stage_hit.ray_cast(a, b)
+	var p: Vector2 = stage_hit.ray_cast(a, b, 3, true)
 	if p != Vector2.INF:
 		_ray_blocked = true
 		_ray_dist = (p - a).length()

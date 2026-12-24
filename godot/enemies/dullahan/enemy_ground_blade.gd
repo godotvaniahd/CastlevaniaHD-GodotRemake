@@ -38,7 +38,7 @@ func _solid(p: Vector2) -> bool:
 
 func _ready() -> void:
 	if hit != null:
-		var offset := hit.floor_ofs(int(position.x), int(position.y))
+		var offset := hit.floor_ofs(int(position.x), int(position.y), false, true)
 		if (hit.tile_px(int(position.x), int(position.y) + offset) & 3) != 0:
 			dead = true
 			harmful = false
@@ -107,7 +107,7 @@ func step(dt: float) -> void:
 func _next_ok() -> bool:
 	if hit != null:
 		var start := position + Vector2(0, -2)
-		if hit.floor_ofs(int(start.x), int(start.y)) != 0: return false
+		if hit.floor_ofs(int(start.x), int(start.y), false, true) != 0: return false
 		var end := start + Vector2(STEP_X * dir, 0)
 		return not hit.ray_hit(start, end, 3) and hit.ray_hit(end, end + Vector2(0, 3), 0x103)
 	var nx := position + Vector2(STEP_X * dir, 0.0)
@@ -125,7 +125,7 @@ func _spawn_next() -> void:
 	for i in FLOOR_SCAN:
 		if hit != null:
 			if (hit.tile_px(int(nx.x), int(y)) & 3) != 0:
-				y += hit.floor_ofs(int(nx.x), int(y))
+				y += hit.floor_ofs(int(nx.x), int(y), false, true)
 				break
 			y += 8.0
 			continue

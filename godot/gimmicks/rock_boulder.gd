@@ -184,9 +184,9 @@ func _update(dt: float) -> void:   # 0x82509048
 			speed = minf(speed + ACC * factor * dt, MAX_SPEED)
 			var wall := false
 			if dir0 <= 0.0:
-				wall = hit != null and hit.edge_l(floori(position.x + 1.2 * probe_x), floori(position.y)) != 0
+				wall = hit != null and hit.edge_l(floori(position.x + 1.2 * probe_x), floori(position.y), true) != 0
 			else:
-				wall = hit != null and hit.edge_r(floori(position.x + 1.2 * probe_x), floori(position.y)) != 0
+				wall = hit != null and hit.edge_r(floori(position.x + 1.2 * probe_x), floori(position.y), true) != 0
 			if wall:
 				_stop_roll_se()
 				SePlayer.play(SE_BREAK, position)

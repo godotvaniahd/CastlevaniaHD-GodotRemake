@@ -72,7 +72,7 @@ func _solid(p: Vector2) -> bool:
 func _free_at_point() -> bool:
 	if stage_hit == null:
 		return true
-	var fo := stage_hit.floor_ofs(int(floor(position.x)), int(floor(position.y)))
+	var fo := stage_hit.floor_ofs(int(floor(position.x)), int(floor(position.y)), false, true)
 	if fo < 0:
 		position.y += fo
 		return false
@@ -95,14 +95,14 @@ func _contact() -> int:
 		return 0
 	var x := int(floor(position.x))
 	var y := int(floor(position.y))
-	var fo := stage_hit.floor_ofs(x, y)
+	var fo := stage_hit.floor_ofs(x, y, false, true)
 	if fo <= -32 or stage_hit.solid(x, y):
 		return 2
 	if fo < 0 and _landing_candidate(x, y):   # y snaps up onto the floor (falling; rising only when the cell is not a one-way)
 		position.y += fo
 		y = int(floor(position.y))
 		for dx in [-8, 8]:
-			var f2 := stage_hit.floor_ofs(x + dx, y)
+			var f2 := stage_hit.floor_ofs(x + dx, y, false, true)
 			if f2 < 0:
 				position.y += f2
 				y = int(floor(position.y))
@@ -117,13 +117,13 @@ func _contact() -> int:
 			break
 		var px := int(floor(position.x)) + o
 		var py := int(floor(position.y)) - 32
-		var r := stage_hit.ceil_ofs(px, py)
+		var r := stage_hit.ceil_ofs(px, py, true)
 		if r < 0 or r >= 32:
 			return 2
 		var hit_ceiling := true
 		if vel.x != 0.0:
-			var r2 := stage_hit.edge_r(px, py) if vel.x >= 0.0 else stage_hit.edge_l(px, py)
-			if not (r2 == 0 or stage_hit.ceil_ofs(px + r2, py) != 0 or absi(r) <= absi(r2)):
+			var r2 := stage_hit.edge_r(px, py, true) if vel.x >= 0.0 else stage_hit.edge_l(px, py, true)
+			if not (r2 == 0 or stage_hit.ceil_ofs(px + r2, py, true) != 0 or absi(r) <= absi(r2)):
 				hit_ceiling = false   # a corner pushes sideways
 				position.x += r2
 				vel.x = WALL_BOUNCE * absf(vel.x) * (1.0 if r2 > 0 else -1.0)
@@ -134,14 +134,14 @@ func _contact() -> int:
 				vel.x *= WALL_BOUNCE
 	# 2. left wall (x - 8, y + {0, -16, -32}), 3. right wall (x + 8, same)
 	for d: int in [0, -16, -32]:
-		var r := stage_hit.edge_l(int(floor(position.x)) - 8, int(floor(position.y)) + d)
+		var r := stage_hit.edge_l(int(floor(position.x)) - 8, int(floor(position.y)) + d, true)
 		if r < 0 or r >= 32:
 			return 2
 		position.x += r
 		if r != 0:
 			vel.x = WALL_BOUNCE * absf(vel.x)
 	for d: int in [0, -16, -32]:
-		var r := stage_hit.edge_r(int(floor(position.x)) + 8, int(floor(position.y)) + d)
+		var r := stage_hit.edge_r(int(floor(position.x)) + 8, int(floor(position.y)) + d, true)
 		if r <= -32 or r > 0:
 			return 2
 		position.x += r
@@ -195,7 +195,7 @@ func _physics_process(delta: float) -> void:
 		_first = false
 		for dx in [-8.0, 0.0, 8.0]:
 			for dy in [0.0, -16.0, -32.0]:
-				if stage_hit != null and (_solid(position + Vector2(dx, dy)) or stage_hit.floor_ofs(int(position.x + dx), int(position.y + dy)) < 0):
+				if stage_hit != null and (_solid(position + Vector2(dx, dy)) or stage_hit.floor_ofs(int(position.x + dx), int(position.y + dy), false, true) < 0):
 					state = 7
 					vel = Vector2.ZERO
 					break

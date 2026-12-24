@@ -314,9 +314,9 @@ func _integrate(dt: float) -> void:
 		var s: Sprite2D = p[0]
 		var v: Vector2 = p[1]
 		var q := s.global_position + v * dt
-		if hit != null and hit.floor_ofs(int(q.x), int(q.y)) != 0:
-			var px := hit.edge_r(int(q.x), int(q.y)) if v.x > 0.0 else hit.edge_l(int(q.x), int(q.y))
-			var py := hit.floor_ofs(int(q.x), int(q.y)) if v.y > 0.0 else hit.ceil_ofs(int(q.x), int(q.y))
+		if hit != null and hit.floor_ofs(int(q.x), int(q.y), false, true) != 0:
+			var px := hit.edge_r(int(q.x), int(q.y), true) if v.x > 0.0 else hit.edge_l(int(q.x), int(q.y), true)
+			var py := hit.floor_ofs(int(q.x), int(q.y), false, true) if v.y > 0.0 else hit.ceil_ofs(int(q.x), int(q.y), true)
 			if py != 0 and (px == 0 or absi(py) <= absi(px)):
 				q.y += py
 				v.y = -v.y

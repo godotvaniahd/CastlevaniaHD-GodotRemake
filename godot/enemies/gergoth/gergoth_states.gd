@@ -128,7 +128,7 @@ func _aim_back() -> void:
 		return
 	var a := roundf(own.position.x + EnemyGergoth.AIM_ANCHOR_AHEAD * own.facing)
 	var p0 := Vector2(a, own.position.y + 1.0 - EnemyGergoth.AIM_RAY_UP)   # b = ground contact 1 px below the floor row top (353 on floor 368; 352 once in the logs)
-	var h: Vector2 = own.hit.ray_cast(p0, p0 + Vector2(-own.facing * EnemyGergoth.AIM_RAY_LEN, 0.0), 3)
+	var h: Vector2 = own.hit.ray_cast(p0, p0 + Vector2(-own.facing * EnemyGergoth.AIM_RAY_LEN, 0.0), 3, true)
 	var dist := 0.0 if h == Vector2.INF else p0.distance_to(h)
 	if dist < EnemyGergoth.AIM_MIN_ROOM:
 		return

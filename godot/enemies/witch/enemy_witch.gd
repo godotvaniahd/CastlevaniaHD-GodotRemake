@@ -181,7 +181,7 @@ func _heal(dt: float) -> void:   # 0x822e8c18: the floor below, 7 px steps, with
 			while d <= FLOOR_MAX:   # the exe probes 0, 7, ..., 196 and gives up when the offset after a step exceeds 200 (last probe d = 196)
 				var lift := 0
 				if hit != null:   # 0x823c2d80: a negative lift inside a floor cell lifts the point to the surface (found when != 0)
-					lift = hit.floor_ofs(int(position.x), int(position.y + d))
+					lift = hit.floor_ofs(int(position.x), int(position.y + d), false, true)
 				if (hit != null and lift != 0) or (hit == null and _solid(position + Vector2(0, d))):
 					var pt := position + Vector2(0, d + FLOOR_STEP + float(lift))   # the exe does y += 7 before the probe result counts, then adds the lift (0x822e8c18)
 					var h := CharlotteHeal.new()

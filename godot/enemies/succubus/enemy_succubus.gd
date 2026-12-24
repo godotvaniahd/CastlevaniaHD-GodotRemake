@@ -338,7 +338,7 @@ func _lunge(dt: float, latch: bool) -> void:   # 0x82348fd0 (claw) / 0x823498b8 
 			if mt >= freeze_at:   # sprite +0x4c = 0 from the freeze time on
 				_freeze(true)
 			if latch and _touch_player() and _can_hold():
-				trail.hide_trail()
+				trail.stop()   # +0x54 / +0x55 = 0: the ghosts live out their time
 				_go(KISS, 6)
 				return
 			if _wall_ahead():
@@ -346,7 +346,7 @@ func _lunge(dt: float, latch: bool) -> void:   # 0x82348fd0 (claw) / 0x823498b8 
 			t += dt
 			if t >= LUNGE_T:
 				_stop()
-				trail.hide_trail()
+				trail.stop()
 				_freeze(false)
 				sub = 3
 		3:   # claw: leaves once the anim time is outside [0.65, 0.7); latch: outside [0.43, 0.51)
@@ -388,7 +388,7 @@ func _retreat(dt: float) -> void:   # 0x823493a0
 			t += dt
 			if t >= BACK_T:
 				_stop()
-				trail.hide_trail()
+				trail.stop()
 				anim_speed = 1.0   # vt+0xec(1.0), sprite +0x4c = 1
 				_freeze(false)
 				sub = 3

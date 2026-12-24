@@ -152,8 +152,8 @@ func _row_wall() -> Variant:
 		return null
 	var o := own.position + Vector2(0, -64)
 	var oi := Vector2(int(o.x), int(o.y))
-	var h := own.hit.ray_cast(oi, Vector2(0, oi.y), 3)
+	var h := own.hit.ray_cast(oi, Vector2(0, oi.y), 3, true)
 	if h == Vector2.INF:
 		return null
-	return h.x + own.hit.edge_l(int(h.x), int(h.y))   # the first free column right of the wall cell
+	return h.x + own.hit.edge_l(int(h.x), int(h.y), true)   # the first free column right of the wall cell
 

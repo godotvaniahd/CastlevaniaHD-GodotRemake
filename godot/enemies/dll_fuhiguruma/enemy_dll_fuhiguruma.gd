@@ -74,7 +74,7 @@ func _step_up() -> bool:   # 0x891120b0: floor probe chain 40 px ahead from y - 
 	var sum := 0
 	var n := 0
 	while n < 5:
-		var d := hit.floor_ofs(int(x), int(y))
+		var d := hit.floor_ofs(int(x), int(y), false, true)
 		if d == 0:
 			break
 		n += 1

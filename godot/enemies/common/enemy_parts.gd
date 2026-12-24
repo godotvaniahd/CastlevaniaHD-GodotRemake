@@ -9,14 +9,14 @@ extends RefCounted
 # Returns {pos, vel, spin, contact}. hit == null: no terrain (free fall under `gravity`).
 static func step(hit: StageHit, pos: Vector2, vel: Vector2, spin: float, rest: float, gravity: float, dt: float) -> Dictionary:
 	var q := pos + vel * dt
-	if hit != null and hit.floor_ofs(int(q.x), int(q.y)) != 0:
+	if hit != null and hit.floor_ofs(int(q.x), int(q.y), false, true) != 0:
 		return _contact(hit, q, vel, spin, rest)
 	return {"pos": q, "vel": vel + Vector2(0.0, gravity * dt), "spin": spin, "contact": false}
 
 static func _contact(hit: StageHit, q: Vector2, vel: Vector2, spin: float, rest: float) -> Dictionary:
 	var v := vel
-	var px := hit.edge_r(int(q.x), int(q.y)) if v.x > 0.0 else hit.edge_l(int(q.x), int(q.y))
-	var py := hit.floor_ofs(int(q.x), int(q.y)) if v.y > 0.0 else hit.ceil_ofs(int(q.x), int(q.y))
+	var px := hit.edge_r(int(q.x), int(q.y), true) if v.x > 0.0 else hit.edge_l(int(q.x), int(q.y), true)
+	var py := hit.floor_ofs(int(q.x), int(q.y), false, true) if v.y > 0.0 else hit.ceil_ofs(int(q.x), int(q.y), true)
 	var vertical := py != 0 and (px == 0 or absi(py) <= absi(px))
 	q += Vector2(0.0, py) if vertical else Vector2(px, 0.0)
 	v *= Vector2(1.0, -1.0) if vertical else Vector2(-1.0, 1.0)

@@ -55,7 +55,7 @@ static func run_legacy(hit: StageHit, solid_fn: Callable, pos: Vector2, vel_y: f
 			n += 1
 	var feet := pos + floor_off
 	if exe_floor and hit != null:   # DLL walkers: the floor probe 0x823c2d80 itself (any point inside a floor cell, one-way included); the lift leaves the probe on the first floor row
-		var d := hit.floor_ofs(floori(feet.x), floori(feet.y))
+		var d := hit.floor_ofs(floori(feet.x), floori(feet.y), false, true)
 		if d >= 0:
 			return {"pos": pos, "airborne": true, "type": 0}
 		pos.y += maxf(float(d + 1), -float(LIFT_MAX))
@@ -77,7 +77,7 @@ static func run_legacy(hit: StageHit, solid_fn: Callable, pos: Vector2, vel_y: f
 const SLOPE_K := {0x41: 1.0, 0x45: 1.0, 0x81: 0.5, 0x85: 0.5, 0xa1: 0.5, 0xa5: 0.5, 0xc1: 0.25, 0xc5: 0.25, 0xd1: 0.25, 0xd5: 0.25, 0xe1: 0.25, 0xe5: 0.25, 0xf1: 0.25, 0xf5: 0.25}
 
 static func _edge(hit: StageHit, s: int, x: int, y: int) -> int:   # 0x823c2720 for s > 0, 0x823c2468 for s < 0 (type 0xff = full wall)
-	return hit.edge_r(x, y) if s > 0 else hit.edge_l(x, y)
+	return hit.edge_r(x, y, true) if s > 0 else hit.edge_l(x, y, true)
 
 ## One pass after the position step (pos already moved by vel * dt). `rect` = (r0, r1, r2, r3) = shell +0x11c..+0x128: floor / ceiling probe x offset, half height, half width, side y offset.
 ## `sides` false = no side probes (callers whose exe rect leaves the side term off). `grav` = {"on": bool, "t": float}: the mover's own gravity (shell +0x106 / +0x108); null = off.
@@ -97,10 +97,10 @@ static func run(hit: StageHit, solid_fn: Callable, pos: Vector2, vel: Vector2, d
 	var uvy := 0.0 if vel.length_squared() < 1e-12 else vel.normalized().y
 	var res := {"pos": pos, "airborne": false, "type": 0, "blocked": false}
 	# (2) vertical term
-	var f := hit.floor_ofs(x + r0, y + r1 + 1)
+	var f := hit.floor_ofs(x + r0, y + r1 + 1, false, true)
 	if f < -16:
 		f = 0
-	var c := hit.ceil_ofs(x + r0, y - r1 - 1)
+	var c := hit.ceil_ofs(x + r0, y - r1 - 1, true)
 	if c >= 16:
 		c = 0
 	var dy := 0.0
@@ -120,13 +120,13 @@ static func run(hit: StageHit, solid_fn: Callable, pos: Vector2, vel: Vector2, d
 		if s == 0:
 			var px := x + r2 + 1
 			if hit.tile_px(px, sy) != 0:
-				dx = float(hit.edge_r(px, sy))
+				dx = float(hit.edge_r(px, sy, true))
 				if dx <= -16.0:
 					return _blocked(pos, res)
 			else:
 				px = x - r2 - 1
 				if hit.tile_px(px, sy) != 0:
-					dx = float(hit.edge_l(px, sy))
+					dx = float(hit.edge_l(px, sy, true))
 					if dx >= 16.0:
 						return _blocked(pos, res)
 		else:
@@ -148,16 +148,16 @@ static func run(hit: StageHit, solid_fn: Callable, pos: Vector2, vel: Vector2, d
 						return _blocked(pos, res)
 	# (4) floor test 2 at (x + r0 + dx, y + r1 + 1)
 	var fx := x + r0 + int(dx)
-	var f2 := hit.floor_ofs(fx, y + r1 + 1)
+	var f2 := hit.floor_ofs(fx, y + r1 + 1, false, true)
 	var t := 0
 	if f2 >= 0:   # airborne branch
 		res.airborne = true
-		var c2 := hit.ceil_ofs(fx, y - r1 + int(dy) - 1)
+		var c2 := hit.ceil_ofs(fx, y - r1 + int(dy) - 1, true)
 		if c2 > 15:
 			return _blocked(pos, res)
 		if c2 >= 1:
 			dy += float(c2)
-			var f5 := hit.floor_ofs(fx, y + r1 + int(dy))
+			var f5 := hit.floor_ofs(fx, y + r1 + int(dy), false, true)
 			if f5 < 0:   # squeezed between the ceiling and a floor: pos.y += (floor + c2) x 0.5, x unchanged, no step
 				pos.y += (float(f5) + float(c2)) * 0.5
 				res.pos = pos
@@ -168,7 +168,7 @@ static func run(hit: StageHit, solid_fn: Callable, pos: Vector2, vel: Vector2, d
 	else:   # ground branch
 		if grav != null:
 			grav["t"] = 0.0
-		var f4 := hit.floor_ofs(fx, y + r1 + int(dy))
+		var f4 := hit.floor_ofs(fx, y + r1 + int(dy), false, true)
 		if (dy > 0.0 and f4 < 0) or f4 < -15:
 			return _blocked(pos, res)
 		if f4 < 0:
@@ -191,7 +191,7 @@ static func run(hit: StageHit, solid_fn: Callable, pos: Vector2, vel: Vector2, d
 						break
 		if absf(vel.x) > 1e-5 and absf(dx) < 1e-5:
 			if t == 0:
-				var f6 := hit.floor_ofs(fx, y + r1)
+				var f6 := hit.floor_ofs(fx, y + r1, false, true)
 				if f6 <= -16:
 					return _blocked(pos, res)
 				if f6 < 0:

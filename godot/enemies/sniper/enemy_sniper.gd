@@ -450,7 +450,7 @@ func _think(dt: float) -> void:
 					sub = 3
 					frames = 0.0
 					burst_wings.visible = false   # body part 1 hidden
-					trail.hide_trail()            # +0x54 / +0x55 = 0
+					trail.stop()                  # +0x54 / +0x55 = 0: the ghosts live out their time
 					glow_acc = 0.0                # +0xf7e8
 			elif sub == 3:   # 30 frames, then anim 1
 				# glow parts: colour 255 - (+0xf7e8 += frames x 16) while > 0, hidden at <= 1; scale frames x 0.2 + 1 while frames x 0.2 < 1
