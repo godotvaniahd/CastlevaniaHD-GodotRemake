@@ -25,7 +25,7 @@ func _init() -> void:
 	# life 1.0 s, rise, alpha
 	var en := DamageNumber.spawn(root, Vector2(100, 200), 5)
 	var s := en.screen_scale()
-	_eq("enemy S at zoom 1 = 1.5", s, 1.5)
+	_eq("enemy S = 1 world px per sprite px at zoom >= 1", s, 1.0)
 	en._process(1.0 - 0.0001)
 	_eq("enemy rise at 1 s = 17.2 x 1.5 x S", snappedf(200.0 - en.position.y, 0.1), snappedf(17.2 * 1.5 * s, 0.1))
 	_eq("alive just before 1 s", is_instance_valid(en) and not en.is_queued_for_deletion(), true)

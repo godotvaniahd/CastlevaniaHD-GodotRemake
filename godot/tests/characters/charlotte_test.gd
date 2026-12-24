@@ -315,7 +315,7 @@ func _init() -> void:
 	th.check_eq("BS-F2: an absorb pulse scales the oval to 1.35", snappedf(bound.field.size_scale(), 0.01), 1.35)
 	var s_f := Vector2(24, 56).length() * 0.5
 	var dn := DamageNumber.spawn(root, Vector2(50, 50), 1205)
-	th.check_eq("DN-1: the digits are p_com00 frames 257 / 258 / 256 / 261, scale 1.5", [dn.get_children().map(func(c): return (c as Sprite2D).texture.resource_path.get_file()), dn.scale], [["257.png", "258.png", "256.png", "261.png"], Vector2(1.5, 1.5)])
+	th.check_eq("DN-1: the digits are p_com00 frames 257 / 258 / 256 / 261, scale 1", [dn.get_children().map(func(c): return (c as Sprite2D).texture.resource_path.get_file()), dn.scale], [["257.png", "258.png", "256.png", "261.png"], Vector2(1.0, 1.0)])
 	dn.queue_free()
 	var rows := {}
 	for kv in [["player", DamageNumber.ROW_PLAYER, 2], ["enemy", DamageNumber.ROW_ENEMY, 3], ["heal", DamageNumber.ROW_HEAL, 5], ["mp", DamageNumber.ROW_MP, 6]]:

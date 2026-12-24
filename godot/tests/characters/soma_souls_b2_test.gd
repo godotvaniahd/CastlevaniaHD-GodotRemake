@@ -548,7 +548,7 @@ func _b8() -> void:
 	world.add_child(foe)
 	g.enemies = [foe]
 	h.targets = g._targets
-	th.check("B2-8 no target: the aim point is the viewport centre", h.target_point_of(null) == Vector2(640, 360))
+	th.check("B2-8 no target: the aim point is the screen centre (1920 x 1080 picture)", h.target_point_of(null) == Vector2(960, 540))
 	h._throw()
 	var sc: CharlotteDeathscythe = null
 	for b in g.bats:

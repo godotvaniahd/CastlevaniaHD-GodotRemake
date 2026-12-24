@@ -1,7 +1,7 @@
 # Floating damage number on an enemy or player that took damage. V-OBSERVED (Xenia 2026-10-18): red on a player, orange on an enemy.
 # Original: the hit handler 0x82246df0 calls 0x825a8088(pos, (int)damage) for every damaging hit (iVar6 > 0; 0xfd colour/state for damage, 0xff for heals).
 # Layout (CH-P1-1, CONFIRMED, Opus read 2026-11-22): digits right-aligned, ones digit at the anchor, pitch 7 px to the left per place, node scale
-# S = 1.5 x max(z, 1) / z (z = camera zoom, every frame), life 1.0 s (t = age in seconds), pop-in per digit scale (4 - 3u, u), u = clamp(4 age, 0, 1).
+# S = max(z, 1) / z world px per sprite px (z = the original's camera zoom, every frame; 0x825a7560: max(z, 1) x 1920 / screen width 1920), life 1.0 s (t = age in seconds), pop-in per digit scale (4 - 3u, u), u = clamp(4 age, 0, 1).
 # Rise (0x825a7c80): y = anchor - rise_factor x h(age) x S, h piecewise linear 16t | 4+24(t-.25) | 11.2+18(t-.55) | 13+12(t-.65) (17.2 at t=1);
 # rise_factor 1.5 enemy, 1.0 player heal, 0 player damage. alpha = clamp(5(1-t)) from t = 0.8. Value capped at 9999 (0x825a78b8).
 # Glyph ids 0x100+digit = p_com00 frames 256..265 (sign frame 267 for a negative value = enemy heal). Palette row shift 0xfc player red / 0xfd enemy orange /
@@ -15,7 +15,6 @@ const ROW_PLAYER := 0xfc   # row 2 red, damage on a player
 const ROW_ENEMY := 0xfd    # row 3 orange, damage on an enemy
 const ROW_HEAL := 0xff     # row 5 green, HP heal
 const ROW_MP := 0          # row 6, the digits' own blue: MP gain (no caller yet)
-const SCALE := 1.5
 const RISE_ENEMY := 1.5
 const ADVANCE := 7.0       # digit pitch, right-aligned
 const STACK := 8.0         # per extra popup of one player in one physics frame, x S
@@ -102,9 +101,8 @@ static func _player_anchor(player: Node) -> Vector2:
 func screen_scale() -> float:
 	var z := 1.0
 	if is_inside_tree():
-		z = get_viewport().get_canvas_transform().x.x
-	z = maxf(z, 0.01)
-	return SCALE * maxf(z, 1.0) / z
+		z = PlayerCamera.view_zoom(get_viewport())
+	return maxf(z, 1.0) / z
 
 func _frame_update() -> void:
 	var sc := screen_scale()

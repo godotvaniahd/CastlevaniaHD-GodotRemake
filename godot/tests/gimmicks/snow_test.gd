@@ -55,7 +55,8 @@ func _run() -> void:
 	th.check("flakes stay near the area", inside)
 	# mode 0 drift: the camera moving right by 10 px moves a class-0 flake 10 px left and a class-1 flake 9 px left (zoom 1)
 	a._physics_process(1.0 / 60.0)
-	root.canvas_transform = Transform2D(0.0, Vector2(-10, -10))   # view top-left moves (+10, +10) in the world
+	var k := PlayerCamera.canvas_k(root)   # canvas px per px of the original picture: the view at zoom 1
+	root.canvas_transform = Transform2D(0.0, Vector2(k, k), 0.0, Vector2(-10, -10) * k)   # its top-left moves (+10, +10) in the world
 	var fa: Dictionary = a.flakes[0]
 	fa.k = 0
 	fa.v = Vector2.ZERO

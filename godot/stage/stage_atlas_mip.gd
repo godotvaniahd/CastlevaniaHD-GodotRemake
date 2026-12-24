@@ -16,6 +16,6 @@ static func attach(base: Sprite2D, path: String) -> Sprite2D:
 
 func _process(_dt: float) -> void:
 	var cam := get_viewport().get_camera_2d()
-	var below := cam != null and cam.zoom.x < 1.0
+	var below := cam != null and cam.zoom.x < PlayerCamera.canvas_k(get_viewport()) - 0.0001   # the original's zoom < 1; Actual Size keeps mip 0
 	visible = below
 	(get_parent() as Sprite2D).self_modulate.a = 0.0 if below else 1.0

@@ -13,7 +13,7 @@ var clouds: Array = []          # records {node, x, y, z, vz, f4, rot, spin, alp
 var rng := RandomNumberGenerator.new()
 var view := Rect2(0, 0, 640, 360)
 var spawned := 0                # respawns requested (tests)
-var zoom := 1.0                 # camera zoom (layer 1 never zooms: sprites are divided by it, fix 7)
+var zoom := 1.0                 # the original's camera zoom (layer 1 never zooms: sprites are divided by it, fix 7); sizes are px of its 1920 x 1080 picture
 const UV_INSET := 0.01          # 0x8238bbd8: u, v only 0.01 .. 0.99 of the texture (fix 9)
 
 static func add_to(so: Node, o: Dictionary) -> GimmickCloud:
@@ -97,7 +97,7 @@ func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
 	var cam := get_viewport().get_camera_2d() if get_viewport() else null
 	if cam:
-		zoom = cam.zoom.x
+		zoom = cam.zoom.x / PlayerCamera.canvas_k(get_viewport())
 		var size := get_viewport_rect().size / cam.zoom
 		view = Rect2(cam.get_screen_center_position() - size * 0.5, size)
 	step(dt)

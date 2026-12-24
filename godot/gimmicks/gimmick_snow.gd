@@ -21,9 +21,9 @@ const DRIFT_STEP := 0.1          # 0x821037d8: class k moves (1 - 0.1 k) of the 
 
 var mode := 0                    # +0xec
 var count := 0                   # +0xf0
-var area := Rect2(0, 0, 1280, 220)
+var area := Rect2(0, 0, 1920, 220)
 var flakes: Array = []           # {p (px from the area top-left, y down), v (a, b: y up per frame), spin, rot, alpha, st (0 in, 1 inside, 2 out), k (drift class)}
-var zoom := 1.0                  # camera zoom (mode 0: flake size and drift)
+var zoom := 1.0                  # the original's camera zoom (mode 0: flake size and drift, in px of its 1920 x 1080 picture)
 var _last_tl := Vector2.INF
 var stats := {"placed": 0}      # tests: placements (spawns + re-placements); a Dictionary so the host gimmick digest (int vars only) ignores this random-driven counter
 
@@ -38,7 +38,7 @@ static func add_to(so: Node, o: Dictionary) -> GimmickSnow:
 		g.area = Rect2(float(o.x), float(o.y), float(p[2]), float(p[3]))
 		g.z_index = DrawOrder.FRONT
 	else:
-		g.area = Rect2(0, 0, 1280, SCREEN_H)
+		g.area = Rect2(0, 0, PlayerCamera.REF.x, SCREEN_H)
 		g.z_index = DrawOrder.BG2
 	so.add_child(g)
 	g.build()
@@ -60,12 +60,12 @@ func _place(f: Dictionary) -> void:   # 0x823a65d0 + init 0x823a70f0
 	f.st = 0
 	f.k = randi() % 2 if mode == 0 else 2
 
-func _view() -> void:   # mode 0 is screen space: the node sits on the view's top-left corner and counts screen px
+func _view() -> void:   # mode 0 is screen space: the node sits on the view's top-left corner and counts px of the 1920 x 1080 picture
 	var vp := get_viewport()
 	if vp == null:
 		return
 	var ct := vp.get_canvas_transform()
-	zoom = ct.get_scale().x
+	zoom = PlayerCamera.view_zoom(vp)
 	position = ct.affine_inverse() * Vector2.ZERO
 	scale = Vector2.ONE / zoom
 

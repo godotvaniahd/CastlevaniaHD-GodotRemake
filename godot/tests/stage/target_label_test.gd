@@ -33,7 +33,7 @@ func _run() -> void:
 	await process_frame
 	th.check("label visible during the intro", lab.want_visible())
 	var sp := lab.screen_point()
-	var want := (e.position - cam.global_position) * cam.z
+	var want := (e.position - cam.global_position) * cam.zoom.x
 	th.check("label point = enemy screen point (base TargetUIOffset (0, 0))", sp.distance_to(want) < 0.01)
 	lab._process(0.0)
 	th.check("English row, 256 x 128 quad", lab.spr.visible and lab.spr.region_rect == Rect2(0, 128, 256, 128))
@@ -42,7 +42,7 @@ func _run() -> void:
 	th.check("quad bottom centre on the point", (lab.spr.position + Vector2(128.0, 128.0) * s).distance_to(sp) < 0.01)
 	e.target_ui_offset = Vector2(0.0, -64.0)
 	lab._process(0.0)
-	th.check("TargetUIOffset raises the label", lab.screen_point().distance_to(want + Vector2(0.0, -64.0) * cam.z) < 0.01 and lab.spr.position.y < sp.y - 128.0 * s)
+	th.check("TargetUIOffset raises the label", lab.screen_point().distance_to(want + Vector2(0.0, -64.0) * cam.zoom.x) < 0.01 and lab.spr.position.y < sp.y - 128.0 * s)
 	e.target_ui_offset = Vector2.ZERO
 	# per-class offsets read from the exe (docs/CAMERA.md "Boss Target label")
 	var pup := EnemyPuppet.new()

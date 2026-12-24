@@ -155,8 +155,8 @@ static func initial_heading(spawn: Vector2, target_pt: Vector2, a: float) -> Vec
 	var ap := a - PI if a >= 0.0 else a + PI
 	return h.rotated(ap).normalized()
 
-## The target's aim point, else (viewport size x 0.5) as compiled (no target in play).
+## The target's aim point, else (screen size x 0.5) as compiled (no target in play).
 func target_point_of(t: Node) -> Vector2:
 	if t != null:
 		return _enemy_point(t)
-	return Vector2(float(ProjectSettings.get_setting("display/window/size/viewport_width", 1280)), float(ProjectSettings.get_setting("display/window/size/viewport_height", 720))) * 0.5
+	return PlayerCamera.REF * 0.5

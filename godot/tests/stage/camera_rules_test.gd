@@ -118,6 +118,31 @@ func _run() -> void:
 	_fresh(Vector2(200, 200), Vector2(cam._scr().x - 20.0, 4000))
 	th.check("r = -20: o = -1 -> 0", cam._clamp_off(Vector2(-1, 0), 1.0).x == 0.0)
 	th.check("r = -20: o = 0 -> -20", cam._clamp_off(Vector2(0, 0), 1.0).x == -20.0)
+	# 5. what the picture shows (CAM-1): the original renders 1920 x 1080, so 1920 / 960 / 640 world px wide whatever our canvas is
+	_fresh(Vector2(4000, 2000))
+	for m in [[PlayerCamera.ACTUAL, Vector2(1920, 1080)], [PlayerCamera.X2, Vector2(960, 540)], [PlayerCamera.X3, Vector2(640, 360)]]:
+		cam._switch(m[0], 0.0)
+		_ticks(2)
+		await process_frame
+		var inv := cam.get_canvas_transform().affine_inverse()
+		var seen := inv.basis_xform(root.get_visible_rect().size)
+		th.check("mode %d shows %s world px (want %s)" % [m[0], seen, m[1]], seen.distance_to(m[1]) < 0.01)
+	cam._switch(PlayerCamera.ACTUAL, 0.0)
+	_ticks(2)
+	await process_frame
+	var tl := cam.get_canvas_transform().affine_inverse() * Vector2.ZERO
+	p.position.x = tl.x + 1920.0 * 0.55 + 100.0
+	_ticks(1)
+	await process_frame
+	var tl2 := cam.get_canvas_transform().affine_inverse() * Vector2.ZERO
+	th.check("the push box is 192 px wide: 100 px past its edge moves the view 100 px (%.2f)" % (tl2.x - tl.x), absf(tl2.x - tl.x - 100.0) < 1.01)
+	var dn := DamageNumber.new()
+	root.add_child(dn)
+	for m in [[PlayerCamera.ACTUAL, 1.0], [PlayerCamera.X3, 1.0], [PlayerCamera.FULL, 1.0 / 0.24]]:
+		cam._switch(m[0], 0.0)
+		_ticks(2)
+		await process_frame
+		th.check("damage digits at mode %d: %.3f world px per sprite px (want %.3f)" % [m[0], dn.screen_scale(), m[1]], absf(dn.screen_scale() - m[1]) < 0.01)
 	_axis(0, 0)
 	main.free()
 	th.finish()

@@ -1,6 +1,7 @@
 # One camera per local player object (N-player ready: no global player). Behaviour from default.xex 0.0.2.4
 # (docs/CAMERA.md): push-box follow, per-slot zoom cycle, linear zoom transition, right-stick look.
-# State is kept like the original: `off` = view top-left in screen pixels (world * zoom).
+# State is kept like the original: `off` = view top-left in screen pixels (world * zoom) of the original's 1920 x 1080 picture (REF); only _apply() converts
+# to our canvas. So Actual Size shows 1920 x 1080 world px, 2x 960 x 540, 3x 640 x 360 (docs/CAMERA.md "Screen size").
 class_name PlayerCamera extends Camera2D
 const ACTUAL := 0; const X2 := 1; const X3 := 2; const FULL := 3; const OFF := -1   # options byte values
 const MODE_NAMES := {0: "actual", 1: "2x", 2: "3x", 3: "full"}
@@ -13,6 +14,7 @@ const LOOK_GAIN := 1.25                          # (mag - 0.2) * 1.25 (0x821c866
 const LOOK_STEP := 0.12                          # max change of look amount per frame (0x821c5bf0)
 const LOOK_RANGE := 0.3                          # look distance = 0.3 x screen size (0x821c1240)
 const RSTICK_DZ := 8689.0 / 32767.0              # XInput right-stick dead zone used by the pad reader 0x8260fc50
+const REF := Vector2(1920, 1080)                 # the original's render size on every HD TV (0x825c7210)
 static var slots: Array = SLOTS_DEFAULT.duplicate()
 static var transition := TRANSITION_DEFAULT
 
@@ -83,7 +85,15 @@ func mode_name() -> String:
 	return MODE_NAMES.get(slots[slot], "off")
 
 func _scr() -> Vector2:
-	return get_viewport_rect().size
+	return REF
+
+## Canvas px per px of the original's picture (0.667 on our 1280 x 720 canvas).
+static func canvas_k(vp: Viewport) -> float:
+	return vp.get_visible_rect().size.y / REF.y
+
+## The original's zoom (renderer +0x298: px of the 1920 x 1080 picture per world px) of whatever camera the viewport shows now.
+static func view_zoom(vp: Viewport) -> float:
+	return maxf(vp.get_canvas_transform().get_scale().x / canvas_k(vp), 0.001)
 
 func _target() -> Vector2:   # 0x825929c8 -> 0x824486b8: the player's point plus his draw offset (Soma's axe hop); a focused camera centres its focus point instead
 	if focus_pt != null:
@@ -362,7 +372,8 @@ func _update_look() -> void:   # "Adjust camera": right-stick tilt pans the view
 	look = _clamp_off(off + want_look, z) - off
 
 func _apply() -> void:
-	zoom = Vector2(z, z)
+	var cz := z * canvas_k(get_viewport())
+	zoom = Vector2(cz, cz)
 	global_position = (off + look + shake_off) / z
 	if is_current():   # the sound listener [0x82930b14] = the view centre (0x82596e30)
 		SePlayer.listener = global_position + _scr() * 0.5 / z

@@ -36,7 +36,7 @@ func want_visible() -> bool:
 	return cam.intro_state != 6 or cam.fit
 
 func screen_point() -> Vector2:   # world -> viewport px (0x82472f08; camera top-left anchored, zoom z)
-	return (enemy.target_ui_point() - cam.global_position) * cam.z
+	return (enemy.target_ui_point() - cam.global_position) * cam.zoom.x
 
 func _process(_dt: float) -> void:
 	var on := want_visible()
