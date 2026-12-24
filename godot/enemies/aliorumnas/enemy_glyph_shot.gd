@@ -30,6 +30,13 @@ func _beam_len() -> float:
 func _target_ok(e: Node2D) -> bool:
 	return e != null and is_instance_valid(e)
 
+# The players have no enemy fields (removed, hurt_boxes): the search meets their body region.
+func _search_boxes(e: Node2D) -> Array:
+	return [e.body_rect()] if e.has_method("body_rect") else [Rect2(e.position + Vector2(-4, -39), Vector2(8, 39))]
+
+func _dying(e: Node2D) -> bool:
+	return e.get("dead") == true
+
 func _target_point(e: Node2D) -> Vector2:
 	return e.position + Vector2(0, -24)   # player body centre (INFERRED)
 

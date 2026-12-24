@@ -593,6 +593,13 @@ func _target_ok(e: Node2D) -> bool:
 func _target_point(e: Node2D) -> Vector2:   # FU-T1: the enemy aim point (+0xf37c / +0xf380)
 	return EnemyAimPoint.of(e)
 
+# What the search tests of a candidate: its hurt boxes, none when it cannot be a target (EnemyGlyphShot: a player's body).
+func _search_boxes(e: Node2D) -> Array:
+	return [] if e.removed or not e.visible else e.hurt_boxes()
+
+func _dying(e: Node2D) -> bool:
+	return e.hp <= 0.0
+
 ## FU-T1 (0x82533fa0): the search runs circles of radius 16 k px (k = 1 .. 16) around the cast point; the target is the enemy whose hurt box first meets the smallest circle
 ## (distance from the cast point to the nearest point of the box, in 16 px steps); inside one ring SH-P1-3: own room, its .hit2 list, room 0, then the list order. A dying enemy gives no target.
 func _pick_target() -> Node2D:
@@ -605,9 +612,9 @@ func _pick_target() -> Node2D:
 	for k in range(1, 17):
 		for r in rooms:
 			for e in list:
-				if e == null or not is_instance_valid(e) or e.removed or not e.visible:
+				if e == null or not is_instance_valid(e):
 					continue
-				for hb: Rect2 in e.hurt_boxes():
+				for hb: Rect2 in _search_boxes(e):
 					if scoped and hit.room_px(Vector2(int(hb.get_center().x), int(hb.get_center().y))) != r:
 						continue
 					var q := Vector2(clampf(position.x, hb.position.x, hb.end.x), clampf(position.y, hb.position.y, hb.end.y))
@@ -620,7 +627,7 @@ func _pick_target() -> Node2D:
 				break
 		if best != null:
 			break
-	if best != null and best.hp <= 0.0:
+	if best != null and _dying(best):
 		return null
 	return best
 
