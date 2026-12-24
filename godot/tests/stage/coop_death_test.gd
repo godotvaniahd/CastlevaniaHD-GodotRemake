@@ -177,6 +177,13 @@ func _go() -> void:
 	th.check("revive: full max HP, normal sprite, MP unchanged, bonuses restored path", p0.hp == p0.max_hp and p0.max_hp > 100.0 and p0.spr.sprite_frames.get_animation_names().size() > 9 and p0.mp == 37.0, str(p0.max_hp))
 	th.check("revive: attack and soul host back, no stay-behind throw", p0.attack == null and p0.soul == null)
 	th.check("revive stays where it stands", p0.position == Vector2(1010, 1000))
+	th.check("the revive's voice is due in 1.0 s", is_equal_approx(cd.recs[0].voice_t, 1.0))
+	SePlayer.played.clear()
+	p0.dead = true
+	cd._death_step(0, p0, 1.1)
+	p0.dead = false
+	cd._death_step(0, p0, 1.1)
+	th.check("dead when it is due: silent, and not made up for", not SePlayer.played.any(func(c): return c.contains("REVIV")), str(SePlayer.played))
 	th.check("no second use without the flag", (func(): cd.use_water(1, 0); return used.size() == 1).call())
 	# blue chest delivery: the open anim's give puts the flag on a living collector, not in the inventory; a skeleton's pickup is lost
 	var chest := GimmickChest.new()

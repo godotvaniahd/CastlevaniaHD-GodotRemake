@@ -49,7 +49,7 @@ func _body_trail_step() -> void:
 		own.body_trail.material = own._plain_body_mat if own._plain_body_mat != null else own.spr.material   # CI-1: never the optcam body material (its quad is set per frame for the body only)
 		own.add_child(own.body_trail)
 		own.body_trail.start(0.4, 1.0, 0.1)
-	if own.dead or SkeletonForm.is_skeleton(own):   # gate 0x82464e20: vt+0xa8 (skeleton) ends the trail
+	if own.dead or SkeletonForm.is_skeleton(own):   # the death Enter pushes event 1 off (dllSoma 0x830a93b0, dllAlucard 0x8301a9b8); gate 0x82464e20: vt+0xa8 (skeleton)
 		if own.body_trail.shown:
 			own.body_trail.stop()
 		return

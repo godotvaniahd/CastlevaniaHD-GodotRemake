@@ -9,7 +9,7 @@
 #   Water of Life (item 0x927): held as a flag (`+0xa7c`, never a count, never for a skeleton collector); the holder presses RT next to a skeleton
 #     (|dx| <= 24, |dy| <= 8, last qualifying slot) to clear the flag and send the use; the target's console revives it (`0x82462834` -> `0x8244ece0(p, 0)`).
 # INFERRED / open: the skeleton-death respawn delay (the doc gives the 2.0 s only for the first death: the same timer is used), the 5.0 s invulnerability
-# meaning, effect 0x61 (signal `water_fx`, no effect object yet; SE 0x187 plays at the press), voice 0x5d after the revive, RT = the `interact` action, the position of the
+# meaning, RT = the `interact` action, the position of the
 # range test (feet here, the exe reads 0x82448998).
 class_name CoopDeath extends Node
 
@@ -17,12 +17,14 @@ signal grave_spawned(slot: int, grave: Grave)
 signal became_skeleton(slot: int)
 signal respawned(slot: int, at: Vector2)
 signal water_used(user_slot: int, target_slot: int)   # the net layer sends this to every console (item 0x927, target slot)
-signal water_fx(at: Vector2)                           # effect 0x61 + SE 0x187 at the user
 
 const DOWN_TO_SKELETON := 2.0      # 0x821d8f38
 const POST_RESPAWN_INV := 5.0      # 0x8224afa8 flags 1 / 2 / 4 (INFERRED invulnerability)
 const WATER_ID := 0x927
 const WATER_SE := 0x187
+const VOICE_USE := 0x61            # 0x82453960 is Player::PlayVoice: the user speaks at the press
+const VOICE_BACK := 0x5d           # ... and the revived player after
+const VOICE_BACK_T := 1.0          # 0x82102fdc, +0xb2c: armed by every return from the skeleton form (0x8244ece0(p, 0))
 const RANGE_X := 24.0              # 0x821cba90
 const RANGE_Y := 8.0               # 0x821c0328
 
@@ -77,6 +79,10 @@ func step(dt: float) -> void:
 # ---- first death / skeleton death
 func _death_step(slot: int, p: Node2D, dt: float) -> void:
 	var r := _rec(slot)
+	if float(r.get("voice_t", 0.0)) > 0.0:   # 0x8244e798, start: silent when dead or a skeleton again
+		r.voice_t -= dt
+		if r.voice_t <= 0.0 and not p.dead and not SkeletonForm.is_skeleton(p):
+			SePlayer.voice(VOICE_BACK, p.position, p)
 	var skel := SkeletonForm.is_skeleton(p)
 	if skel and p.dead and not r.penalized:   # wasSkeleton and now dead: penalty count += 1 (not in Survival), floating text type 10
 		r.penalized = true
@@ -219,8 +225,8 @@ func use_water(user_slot: int, target_slot: int) -> void:
 	if u == null or not SkeletonForm.holds_water(u):
 		return
 	u.set_meta("water_of_life", false)
-	SePlayer.play(WATER_SE, u.position)   # SE 0x187 = SE_PL_REVIBE; the effect object 0x61 is not built (signal only)
-	water_fx.emit(u.position)
+	SePlayer.voice(VOICE_USE, u.position, u)
+	SePlayer.play(WATER_SE, u.position)   # SE 0x187 = SE_PL_REVIBE
 	water_used.emit(user_slot, target_slot)
 	if target_slot in local_slots:
 		apply_water(target_slot)
@@ -232,6 +238,7 @@ func apply_water(target_slot: int) -> void:
 		return
 	SkeletonForm.revive(t)
 	var r := _rec(target_slot)
+	r.voice_t = VOICE_BACK_T
 	r.grave = false   # a later death is a first death again (the grave flag +0xa74 belongs to the earlier body)
 	r.t = 0.0
 	r.penalized = false
