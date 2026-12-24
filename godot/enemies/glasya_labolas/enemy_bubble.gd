@@ -65,3 +65,7 @@ func step(dt: float) -> void:
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED 0x824ac178): the shot touched Alucard's guard region.
 func on_guarded() -> void:
 	take_player_hit(0.0, 0, Vector2.ZERO)
+
+## The shot hurt a player (message 2, 0x82498bc8 -> 0x824ac178): it pops.
+func on_player_hit() -> void:
+	on_guarded()

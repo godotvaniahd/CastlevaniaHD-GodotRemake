@@ -37,3 +37,7 @@ func _target_point(e: Node2D) -> Vector2:
 func on_guarded() -> void:
 	if kind == 0 or kind == 1:
 		on_hit(null)
+
+## The shot hurt a player (message 2, 0x824de398 / 0x824d7780): Ignis ends, Grando shatters; Fulgur and Nitesco have empty slots.
+func on_player_hit() -> void:
+	on_guarded()

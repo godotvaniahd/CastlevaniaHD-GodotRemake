@@ -127,8 +127,8 @@ func _physics_process(dt: float) -> void:
 			if d > 0.0:
 				break
 	if d > 0.0:
-		take_hit(d, src_x, strong, fl, contact, slash_box)
-		if hit_by != null and hit_by.has_method("on_player_hit"):   # an enemy shot reacts to its hit (Harpy knife bounces, Featherblade fades)
+		var accepted := take_hit(d, src_x, strong, fl, contact, slash_box)
+		if accepted and hit_by != null and hit_by.has_method("on_player_hit"):   # an enemy shot reacts to its hit (Harpy knife bounces, Featherblade fades); a refused one (-1: blocked) sends it no message (0x8244b258 sets the pair's +0xc)
 			if hit_by is EnemyMinoShot:
 				hit_by.on_player_hit(player.knock_field)
 			else:

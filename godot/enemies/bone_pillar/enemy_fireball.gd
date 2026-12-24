@@ -173,3 +173,7 @@ func take_player_hit(_power: float, _flags: int, _from: Vector2, _kick := false)
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED vt+0x7c 0x824da878): the shot touched Alucard's guard region.
 func on_guarded() -> void:
 	take_player_hit(0.0, 0, Vector2.ZERO)
+
+## The shot hurt a player (message 2, 0x824da8e0 -> 0x824da878): it stops and fades (FI-P1).
+func on_player_hit() -> void:
+	on_guarded()

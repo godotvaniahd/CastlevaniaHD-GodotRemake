@@ -163,3 +163,7 @@ func hit_rects() -> Array:
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED 0x82498bc8 -> vt+0x84 0x82498c28): the shot touched Alucard's guard region.
 func on_guarded() -> void:
 	take_player_hit(0.0, 0, Vector2.ZERO)
+
+## The shot hurt a player (message 2, 0x82498bc8 -> 0x82498c28): knocked away.
+func on_player_hit() -> void:
+	on_guarded()
