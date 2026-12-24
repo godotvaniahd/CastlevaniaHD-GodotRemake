@@ -25,7 +25,7 @@ const SOUL_GUARDIAN := 23
 
 # Equip mask: the low 16 bits of this field, bit (character - 1). EQUIP_RULES.md section 4 (CONFIRMED).
 # Kinds 13 (any character, local 62 excepted) and 15 (no mask check) are handled in can_equip().
-const MASK_FIELD := {3: "o36", 4: "o12", 5: "o20", 6: "o0a", 7: "o2c", 8: "o2c", 9: "o2c", 12: "o2a"}
+const MASK_FIELD := {3: "o36", 4: "o12", 5: "o20", 6: "o0a", 7: "o2c", 8: "o2c", 9: "o2c", 10: "o2c", 11: "o2c", 12: "o2a"}
 const USE_LOCAL_RESTRICTED := 62
 
 var id := 0

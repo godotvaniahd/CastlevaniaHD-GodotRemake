@@ -68,7 +68,12 @@ func _init() -> void:
 	s.acquire(bat, 1)
 	var m2 := DebugInventoryModel.for_save(s)
 	_eq("Bat (guardian) refused on a bullet slot, ok on RB", [m2.equip_slot(bat, 9), m2.equip_slot(bat, 12), m2.word(12)], [false, true, bat])
-	_eq("Skeleton moves from B to Up+B", [m2.equip_slot(skel, 9), m2.word(8), m2.word(9)], [true, 0, skel])
+	_eq("one Skeleton: refused on Up+B while it is on B (owned 1 - worn 1, 0x823e8500)", [m2.available(skel), m2.equip_slot(skel, 9), m2.word(8), m2.word(9)], [0, false, skel, 0])
+	_eq("taken off B, it goes on Up+B", [m2.unequip_slot(8), m2.equip_slot(skel, 9), m2.word(8), m2.word(9)], [true, true, 0, skel])
+	s.acquire(skel, 1)
+	_eq("two Skeletons (level 2) fit two buttons", [m2.equip_slot(skel, 8), m2.word(8), m2.word(9), m2.available(skel)], [true, skel, skel, 0])
+	s.acquire(skel, -1)
+	m2.unequip_slot(8)
 	# Martial Arts row: disabled unless owned and equippable (never for Soma)
 	var arts := range(Grimoire.MARTIAL_FIRST, Grimoire.MARTIAL_LAST + 1)
 	var any_art := -1

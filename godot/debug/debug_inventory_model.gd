@@ -11,7 +11,24 @@ const WEAPON_KIND := 3
 const HAND2_KEY := 200   # `equipped` key of the second hand (Y, equip word 1) when it holds its own one-handed weapon; a two-hander sits under WEAPON_KIND only
 const USE_KIND := 13
 const BARE_KNUCKLES := 172   # global id (weapon 121): an empty hand's word when the hand's slot-enable bit is set (0x822248a8, EQUIP_RULES.md 5)
-const BULLET_KINDS := [5, 7, 8]   # slot class 8 = bullet words 8..11 (0x823c96c8: subweapon, dark magic, learning spell; EQUIP_RULES.md 3)
+const CLASS_BULLET := 8    # words 8..11
+const CLASS_RB := 12
+
+# Slot class of the kinds 5 and 7..15 (0x823c96c8, EQUIP_RULES.md 3): subweapon, dark magic, learning spell, spirit = B; a glyph or beast = B, except local 4 (Magnes) and local 3 (Xuan Wu) = RB;
+# martial arts local 2 (Spin Kick) and 10 (Guard) = RB; personal skill = RB; -1 = not one of these. Souls have their own rule (SomaSouls.slot_kind).
+static func slot_class(d: ItemDef) -> int:
+	match d.kind:
+		5, 7, 8, 10:
+			return CLASS_BULLET
+		9:
+			return CLASS_RB if d.local_index() == 4 else CLASS_BULLET
+		11:
+			return CLASS_RB if d.local_index() == 3 else CLASS_BULLET
+		12:
+			return CLASS_RB if d.local_index() in [2, 10] else -1
+		15:
+			return CLASS_RB
+	return -1
 
 var save: SaveData
 var char_id := SaveData.SOMA
@@ -178,7 +195,15 @@ func equip(id: int, slot := -1) -> bool:
 	var k := ItemCatalog.kind(id)
 	if k == WEAPON_KIND:
 		return equip_hand(id, 0)   # equip mask o36 bit 0 clear: not Soma's weapon (Alucard Sword ...), the game refuses it (EQUIP_RULES.md 4)
-	if k in BULLET_KINDS:   # Alucard's dark magic etc.: a bullet word (B when no slot is given)
+	var cls := slot_class(ItemDef.of(id)) if ItemDef.of(id) != null else -1
+	if cls == CLASS_RB:   # Magnes, Xuan Wu, the two RB martial arts
+		refusal = slot_refusal(id, CLASS_RB) if slot < 0 else "not a bullet item"
+		if refusal != "":
+			return false
+		guardian = id
+		_store()
+		return true
+	if cls == CLASS_BULLET:   # Alucard's dark magic etc.: a bullet word (B when no slot is given)
 		refusal = slot_refusal(id, 8 + maxi(slot, 0))
 		if refusal != "":
 			return false
@@ -263,10 +288,8 @@ func slot_refusal(id: int, slot: int) -> String:
 		6, 7:
 			return "" if d.kind == GUARD_KIND and d.guard_class() == ACCESSORY_CLASS else "not an accessory"
 		8, 9, 10, 11, 12, 13:
-			if d.kind in BULLET_KINDS:
-				return "" if slot <= 11 else "not a soul"
 			if d.kind != SOUL_KIND:
-				return "only souls are modelled in this slot"
+				return "" if slot_class(d) == (CLASS_BULLET if slot <= 11 else slot) else "wrong slot"
 			var sid := _soulset_id(id)
 			var want := SomaSouls.SLOT_KIND_ENCHANT if slot == 13 else (SomaSouls.SLOT_KIND_RB if slot == 12 else SomaSouls.SLOT_KIND_BULLET)
 			return SomaSouls.refuse_reason(sid, want)
@@ -282,19 +305,18 @@ func candidates(slot: int) -> Array:
 			out.append(id)
 	return out
 
-# Copies of `id` not worn: owned - slots that hold it (a two-hander in both hands counts once; souls: the level is the count and a soul fills a slot at most once).
+# Copies of `id` not worn (0x823e8500: owned 0x82459238 - 0x82224f48): owned - slots that hold it (a two-hander in both hands counts once). The same for every kind: a soul or spell owned
+# twice can sit on two buttons, one owned once has to be taken off first.
 func available(id: int) -> int:
 	var worn := 0
 	var seen_hand := false
-	for s in range(0, 8):
+	for s in range(0, 14):
 		if word(s) == id:
 			if s <= 1 and _two_handed(id):
 				if seen_hand:
 					continue
 				seen_hand = true
 			worn += 1
-	if ItemCatalog.kind(id) == SOUL_KIND:
-		return 1   # a soul is never used up: it moves between slots
 	if word(14) == id:
 		worn += save.use_count(char_id)
 	return save.count(id) - worn
@@ -320,12 +342,18 @@ func equip_slot(id: int, slot: int) -> bool:
 			equipped[99 + slot] = id
 			_store()
 			return true
-		8, 9, 10, 11:
-			unequip(id)
-			return equip(id, slot - 8)
-		12, 13:
-			unequip(id)
-			return equip(id)
+		8, 9, 10, 11, 12, 13:   # 0x82224948 writes this slot only
+			if available(id) <= 0:
+				refusal = "no spare copy"
+				return false
+			if slot == 12:
+				guardian = id
+			elif slot == 13:
+				enchant = id
+			else:
+				bullet[slot - 8] = id
+			_store()
+			return true
 		14:
 			equipped[USE_KIND] = id
 			_store()

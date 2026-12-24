@@ -1,6 +1,7 @@
-# Tool: godot --headless --fixed-fps 60 --path godot --script res://tests/tools/chaos_run.gd -- 00_00 [seconds] [char id] [seed]
+# Tool: godot --headless --fixed-fps 60 --path godot --script res://tests/tools/chaos_run.gd -- 00_00 [seconds] [char id] [seed] [hard] [gear]
 # One stage, one character with random input, put to a random open spot near an enemy every 4 s, all levers pulled now and then. The run is judged by its log
 # (SCRIPT ERROR / ERROR lines) and by the checks printed as BAD: an enemy with a NaN / far away position, a walker inside solid ground for 2 s, too many nodes.
+# "gear": every 8 s each of the 15 equipment slots gets a random item the character may wear (weapons, armour, souls, spells, use items), put on as the Grimoire does it.
 extends SceneTree
 
 func _init() -> void:
@@ -16,10 +17,22 @@ func _init() -> void:
 	var host := Node2D.new()
 	root.add_child(host)
 	var l := StageLoader.new()
-	l.build(host, id, [{"char": ch, "color": 0}], 0)
+	l.build(host, id, [{"char": ch, "color": 0}], 0, "hard" in a)
 	var so: StageObjects = l.objs
 	var hit: StageHit = so.hit
 	var p: Player = so.players[0]
+	var gear := "gear" in a
+	var by_slot := {}   # slot -> ids the character may put there
+	if gear:
+		var sv := SaveData.current()
+		SaveData.sel_char = ch
+		for i in SaveData.ITEM_COUNT:
+			if ItemDef.of(i) != null: sv.set_count(i, 9)
+		DebugInventory.model = DebugInventoryModel.for_save(sv, ch)
+		host.add_child(DebugInventory.create(p.soul.soul_slots(), p))
+		for slot in 15:
+			by_slot[slot] = range(SaveData.ITEM_COUNT).filter(func(i: int) -> bool: return ItemDef.of(i) != null and DebugInventory.model.slot_refusal(i, slot) == "")
+		print("GEAR ", by_slot.values().map(func(v: Array) -> int: return v.size()))
 	for i in 200: await physics_frame
 	var acts := InputMap.get_actions().filter(func(n: StringName) -> bool: return not String(n).begins_with("ui_") and not String(n).begins_with("menu_"))
 	var held := {}
@@ -47,6 +60,15 @@ func _init() -> void:
 						p.fx = q.x; p.fy = q.y; p.position = q.floor()
 						break
 			if is_instance_valid(p): p.hp = p.max_hp
+		if gear and t % 480 == 1:
+			var worn := []
+			for slot in 15:
+				var ids: Array = by_slot[slot]
+				if not ids.is_empty():
+					var pick: int = ids[rng.randi() % ids.size()]
+					if DebugInventory.model.equip_slot(pick, slot): worn.append(pick)
+			DebugInventory.resync()
+			print("WEARS %d %s" % [t, worn])
 		if t % 700 == 0:
 			for c in so.get_children():
 				if c is LeverSwitch and rng.randf() < 0.5: c.message()
