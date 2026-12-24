@@ -141,6 +141,7 @@ func attach(p_players: Array, p_objs: StageObjects, p_session: StageSession, p_c
 	if is_host():
 		SePlayer.relay = _enemy_sound
 	_enemy_last.clear()
+	_enemy_again.clear()
 	_clock_seen = [0.0, 0.0, false]
 	_holds.clear()
 	_shot_last.clear()
@@ -806,8 +807,10 @@ func _physics_process(dt: float) -> void:
 # once per ENEMY_REFRESH seconds (a lost unreliable packet heals, far enemies still creep along, a puppet that missed a change catches up).
 # A sleeping enemy costs nothing, a far one costs 1/60 of a near one.
 const ENEMY_REFRESH := 2.0
+const REPEAT_TICKS := 4            # state ticks without a change before the repeat; at once, every step of an animation would go out twice (+6 %)
 const INTEREST := 1500.0
 var _enemy_last := {}              # peer -> last snapshot sent per enemy index
+var _enemy_again := {}             # peer -> {enemy index: ticks left}: a change that nothing followed is sent once more, in case it was lost
 var _shot_last: Dictionary = {}    # peer -> shot id -> last position sent
 var _enemy_refresh_t := 0.0
 var enemy_bytes_total := 0         # all ENEMIES payload bytes sent so far (tests: bytes per second per client)
@@ -844,9 +847,19 @@ func _send_enemies(dt: float, live_shots: Array = []) -> void:
 			last.resize(es.size())
 			_enemy_last[peer] = last
 		var at: Vector2 = players[slot].position
+		var again: Dictionary = _enemy_again.get_or_add(peer, {})
 		var out := []
 		for i in es.size():
-			if not full and snaps[i] == last[i]:
+			var changed: bool = snaps[i] != last[i]
+			var repeat := false
+			if changed:
+				again[i] = REPEAT_TICKS
+			elif again.has(i):
+				again[i] -= 1
+				if again[i] <= 0:
+					again.erase(i)
+					repeat = true
+			if not full and not changed and not repeat:
 				continue
 			if full or _in_interest(at, es[i].position) or _in_interest(at, Vector2(last[i][0], last[i][1])):
 				last[i] = snaps[i]
@@ -1787,7 +1800,7 @@ func _lobby_hello(from: int, m: Array) -> void:
 		_kick_later(from)   # lets the REFUSE out first
 		return
 	var chosen := int(m[1]) if CharacterRegistry.has(int(m[1])) else CharacterRegistry.SOMA
-	roster.append([from, chosen, str(m[2]), posmod(int(m[3]), CharacterDef.COLOURS), false, 0, false, 0, int(m[5])])
+	roster.append([from, chosen, str(m[2]).left(OnlineConfig.NAME_MAX), posmod(int(m[3]), CharacterDef.COLOURS), false, 0, false, 0, int(m[5])])
 	print("net: peer %d joined lobby slot %d" % [from, roster.size() - 1])
 	net.send(from, [WELCOME, roster.size() - 1, settings])
 	_broadcast_roster()

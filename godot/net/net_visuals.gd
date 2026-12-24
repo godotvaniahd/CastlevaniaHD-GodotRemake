@@ -189,7 +189,9 @@ func collect_world() -> Array:
 	var nodes := []
 	var seen := {}
 	for r in _wroots:
-		if _late_part(r) and not _near_remote_player(r):   # an enemy's part that stands on all the time: only when someone else can see it (bandwidth)
+		# An enemy's part or trail is there all the time: only when someone else can see it. A trail draws at world points, its owner tells where it is.
+		var at := (r.get_parent() if r is AfterimageTrail and r.get_parent() is Node2D else r) as Node2D
+		if (r is AfterimageTrail or _late_part(r)) and not _near_remote_player(at):
 			continue
 		_walk(r, Transform2D(), mats, [items, nodes, seen], null, true)
 	_forget_sent(nodes, true)
@@ -424,12 +426,12 @@ func _state(n: Node, root: Node, prefix: String) -> Dictionary:   # script varia
 	while c != null:
 		skip.append_array(c.get_script_constant_map().get("NET_SKIP", []))
 		c = c.get_base_script()
-	for p in n.get_property_list():
-		if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE and not skip.has(p.name):
+	for name in StageObjects.script_vars(n):
+		if not skip.has(name):
 			_bad = false
-			var v: Variant = _enc(n.get(p.name))
+			var v: Variant = _enc(n.get(name))
 			if not _bad:
-				out[prefix + p.name] = v
+				out[prefix + name] = v
 	return out
 
 # Net form of a value: itself, a texture / Player as a marker array ["@t", path, region] / ["@p", slot]; sets _bad when something cannot cross.

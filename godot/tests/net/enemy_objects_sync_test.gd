@@ -265,6 +265,7 @@ func _stage_01() -> void:
 		var tr := AfterimageTrail.new()
 		tr.setup(hm.sf, 0, null)
 		var old_trails: Array = t[1].vis.replicas(NetVisuals.WORLD).duplicate()
+		hm.position = ld[0].players[1].position + Vector2(150, -20)   # a trail far from every guest is not sent
 		hm.add_child(tr)
 		tr.start(0.3, 1.0, 0.02)
 		th.check("an enemy's afterimage trail is a replica on the client", await th.wait_for(func(): return t[1].vis.replicas(NetVisuals.WORLD).any(func(r): return r is AfterimageTrail and r not in old_trails), 120))

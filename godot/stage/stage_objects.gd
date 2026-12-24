@@ -541,20 +541,35 @@ func gimmick_addresses() -> Array:
 		ids.append(["n", int(k)])
 	return ids
 
+static var _vars_of := {}         # script -> names of its variables: a property list costs about 0.08 ms, the 2 s digest needs a hundred
+
+## The script variables of `node`, base scripts included, in declaration order. The same for every object of a script.
+static func script_vars(node: Object) -> PackedStringArray:
+	var sc: Script = node.get_script()
+	if sc == null:
+		return PackedStringArray()
+	if not _vars_of.has(sc):
+		var names := PackedStringArray()
+		for p in node.get_property_list():
+			if int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE:
+				names.append(p.name)
+		_vars_of[sc] = names
+	return _vars_of[sc]
+
 func gimmick_vars(node: Object, with_floats := true) -> Dictionary:
 	var d := {"visible": node.visible if "visible" in node else true}
 	var sc: Script = node.get_script()
 	var shared: Variant = sc.get_script_constant_map().get("NET_VARS") if sc != null else null
-	for p in node.get_property_list():
-		if not (int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE) or (shared != null and not shared.has(String(p.name))):
+	for name in script_vars(node):
+		if shared != null and not shared.has(name):
 			continue
-		var v = node.get(p.name)
+		var v = node.get(name)
 		match typeof(v):
 			TYPE_BOOL, TYPE_INT, TYPE_STRING, TYPE_VECTOR2I, TYPE_STRING_NAME:
-				d[String(p.name)] = v
+				d[name] = v
 			TYPE_FLOAT, TYPE_VECTOR2:
 				if with_floats:
-					d[String(p.name)] = v
+					d[name] = v
 	return d
 
 func gimmick_digest() -> PackedInt64Array:   # one hash per address of gimmick_addresses()

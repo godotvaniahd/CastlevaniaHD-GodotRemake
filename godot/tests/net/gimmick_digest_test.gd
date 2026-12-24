@@ -53,6 +53,9 @@ func _init() -> void:
 	t[0].net.measure_packets = true
 	var o0: StageObjects = ld[0].objs
 	var o1: StageObjects = ld[1].objs
+	th.check("the cached variable names are the ones Godot lists", o0.gimmick_addresses().all(func(id):
+		var n: Node = o0.world_node(id)
+		return Array(StageObjects.script_vars(n)) == n.get_property_list().filter(func(p): return int(p.usage) & PROPERTY_USAGE_SCRIPT_VARIABLE).map(func(p): return String(p.name))))
 	th.check("same address list on every console", o0.gimmick_addresses() == o1.gimmick_addresses() and o0.gimmick_addresses() == ld[2].objs.gimmick_addresses())
 	th.check("equal consoles have an equal digest", o0.gimmick_digest() == o1.gimmick_digest())
 	# Only reliable chest events can assign an opener and enqueue local rewards.

@@ -218,6 +218,18 @@ func _init() -> void:
 	var hp: Player = ld[0].players[0]
 	_shot(hp, SomaSoulSniper.Arrow.new())
 	th.check("the host's arrow shows on the client", await th.wait_for(func(): return _shown(1, 0, SomaSoulSniper.SPR_DIR), 90))
+	# An enemy's trail goes out only while a guest is near its owner
+	var guest: Player = ld[0].players[1]
+	var foe := Node2D.new()
+	hp.get_parent().add_child(foe)
+	var tail := AfterimageTrail.new()
+	tail.top_level = true
+	foe.add_child(tail)
+	t[0].vis._wroots.append(tail)
+	foe.position = guest.position + Vector2(200, 0)
+	th.check("an enemy's trail near the guest is sent", await th.wait_for(func(): return t[1].vis._listed.get(NetVisuals.WORLD, {}).has(tail.get_instance_id()), 60))
+	foe.position = guest.position + Vector2(NetSession.INTEREST + 200, 0)
+	th.check("... and not while its owner is far away", await th.wait_for(func(): return not t[1].vis._listed.get(NetVisuals.WORLD, {}).has(tail.get_instance_id()), 60))
 	for n in t:
 		n.shutdown()
 	th.finish()
