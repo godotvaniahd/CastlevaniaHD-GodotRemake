@@ -5,6 +5,7 @@
 extends SceneTree
 var th := TestHarness.new(self)
 const PORT := 25320
+const SOUND_ID := 7   # HeavensSwordFlare._ready
 var ld: Array = []
 var t: Array = []
 
@@ -213,6 +214,29 @@ func _init() -> void:
 	th.check("the dust fades when the state ends", await th.wait_for(func(): return copy.get_children().all(func(k): return not k is PlayerDust or k.stopped), 60))
 
 	await _sweep(own)
+
+	# An effect that sounds when it is built: its owner announces the cue, the copy built from the stream says nothing
+	var said := {"from_guest": 0, "back": 0}
+	var hear := func(key: String) -> Callable:
+		return func(_f: int, m: Array) -> void:
+			if int(m[0]) == NetSession.SOUND and String(m[2]) == SePlayer.cue(SOUND_ID):
+				said[key] += 1
+	var up: Callable = hear.call("from_guest")
+	var down: Callable = hear.call("back")
+	t[0].net.packet.connect(up)
+	t[1].net.packet.connect(down)
+	SePlayer.played.clear()
+	own.set_physics_process(true)   # a sound belongs to the player that runs on its console
+	var flare := HeavensSwordFlare.new()
+	flare.position = own.position
+	level.add_child(flare)
+	flare.process_mode = Node.PROCESS_MODE_DISABLED
+	await th.wait_until(func(): return _replica(0, 1, HeavensSwordFlare) != null, 90, "the flare's copy")
+	await th.wait_seconds(0.3)
+	th.check_eq("a sounding effect: announced once, not sent back, heard once per console", [said.from_guest, said.back, SePlayer.played.count(SePlayer.cue(SOUND_ID))], [1, 0, 2])
+	t[0].net.packet.disconnect(up)
+	t[1].net.packet.disconnect(down)
+	flare.free()
 
 	# The host as the attacker: its own inner-class shot goes out as its player's, not as an enemy's
 	var hp: Player = ld[0].players[0]

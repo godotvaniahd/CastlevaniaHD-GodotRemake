@@ -519,6 +519,8 @@ static func attack_cue(n: Node, cue_name: String, pos: Variant = null) -> void:
 	if AttackReplay.in_replay(n):   # a recorded object (its copy plays the cue on every other console) or a replayed copy (this console's own): local only, never announced
 		SePlayer.play_cue(cue_name, pos)
 		return
+	if _streamed(n):
+		return
 	var p := _sound_owner(n)
 	if p != null:
 		p.se_cue(cue_name, pos)
@@ -528,6 +530,8 @@ static func attack_cue(n: Node, cue_name: String, pos: Variant = null) -> void:
 ## Looping cue of an attack object (Bible, Persephone): starts it here and announces start / stop (SOUND_LOOP) under a per-owner handle id. Always returns a handle
 ## (a bare node when this console has no audio) so attack_loop_stop can announce the stop; stop it only through attack_loop_stop.
 static func attack_loop(n: Node, id: int, pos: Variant = null) -> AudioStreamPlayer2D:
+	if _streamed(n):
+		return null
 	var cue_name := SePlayer.cue(id)
 	var h := SePlayer.play_loop_cue(cue_name, pos)
 	if AttackReplay.in_replay(n):   # as attack_cue: local only
@@ -551,6 +555,10 @@ static func attack_loop_stop(h: Variant) -> void:   # untyped: a handle freed me
 		if is_instance_valid(info[0]):
 			info[0].loop_made.emit(int(info[1]), "", Vector2.ZERO, false)
 	SePlayer.stop(h)
+
+## An effect built from another console's visual stream: silent, its owner announces the sound (SOUND). A replayed attack is not one, it sounds by itself.
+static func _streamed(n: Node) -> bool:
+	return n.has_meta(NetVisuals.REPLICA) and not AttackReplay.in_replay(n)
 
 static func _sound_owner(n: Node) -> Player:
 	var a := n
