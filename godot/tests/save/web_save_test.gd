@@ -48,7 +48,7 @@ func _init() -> void:
 	await process_frame
 	var texts: Array = h.list.rows.map(func(r): return r.text)
 	# web: the 5 exe rows, then Export / Import Save, Export Error Logs, then our Reset Save last (all builds)
-	th.check_eq("web: Export / Import Save follow the 5 exe rows, then Export Error Logs, Reset Save", texts.slice(5), ["Export Save", "Import Save", "Export Error Logs", "Reset Save"])
+	th.check_eq("web: Full Screen, Export / Import Save follow the 5 exe rows, then Export Error Logs, Reset Save", texts.slice(5), ["Full Screen", "Export Save", "Import Save", "Export Error Logs", "Reset Save"])
 	h._on_imported("Not a valid save file.")
 	th.check_eq("refusal message shown on the hint line", h.hint_label.text, "Not a valid save file.")
 	h.queue_free()

@@ -22,6 +22,7 @@ func _ready() -> void:
 	ButtonPrompts.load_settings()   # manual layout override (M3/15)
 	add_child(ButtonPrompts.Watcher.new())   # the last device used picks the Auto layout
 	add_child(WebPadFallback.Poller.new())   # web pads with no known mapping: generic W3C-order map + POV hat (M6/01)
+	add_child(Fullscreen.new())   # F11 / Alt + Enter, and the web build's options row (ours, M6/01)
 	add_child(MenuInput.MenuRepeat.new())    # menu hold repeat (exe timing, keyboard and pad)
 	var a := OS.get_cmdline_user_args()
 	if DebugTools.enabled() and ("--selftest" in a or "--stage" in a):   # start flags: debug build only (debug/debug_tools.gd)

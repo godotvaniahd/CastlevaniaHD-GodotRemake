@@ -37,6 +37,8 @@ const WEB_ROWS := [
 	{"id": "export_save", "text": "Export Save", "hint": "Download your save file as a backup.", "no_check": true},
 	{"id": "import_save", "text": "Import Save", "hint": "Load a save file you exported. Replaces your current save.", "no_check": true},
 ]
+# Ours (DECISIONS.md "Full screen"): web build only, first of our rows (desktop players have the window's own button and F11).
+const FULLSCREEN_ROW := {"id": "fullscreen", "text": "Full Screen", "hint": "Fill the whole screen, or go back. F11 and Alt + Enter work anywhere.", "no_check": true}
 # Ours (QoL, DECISIONS.md "Error logs"): all builds. Web downloads every error file + the game log as one text file; desktop opens the folder.
 const LOG_ROW_WEB := {"id": "error_logs", "text": "Export Error Logs", "hint": "Download the game's error logs to attach to a bug report.", "no_check": true}
 const LOG_ROW_DESKTOP := {"id": "error_logs", "text": "Open Error Logs", "hint": "Open the folder with the game's error logs to attach to a bug report.", "no_check": true}
@@ -101,6 +103,7 @@ func _enter(m: Mode, row := 0) -> void:
 	var rows: Array = (TOP_ROWS if m == Mode.TOP else SETTINGS_ROWS).duplicate(true)
 	if m == Mode.SETTINGS:
 		if web_build:
+			rows.append(FULLSCREEN_ROW.duplicate(true))
 			rows.append_array(WEB_ROWS.duplicate(true))
 		rows.append((LOG_ROW_WEB if web_build else LOG_ROW_DESKTOP).duplicate(true))
 		rows.append(RESET_ROW.duplicate(true))
@@ -126,6 +129,12 @@ func _on_confirm(i: int) -> void:
 		"window": _open(WindowSettings.create(save, in_stage))   # page 0x16 (MN-window-settings-7)
 		"screen": _open(ScreenSettings.create(save, in_stage))   # page 0x39 (MN-screen-settings-4)
 		"camera": _open(CameraSettings.create(save, in_stage))   # page 0x3a (MN-camera-settings-5)
+		"fullscreen":
+			if Fullscreen.current != null:
+				var was := Fullscreen.current.is_on()
+				Fullscreen.current.toggle()
+				if not was:
+					_show_message("If nothing happens, click the game once.")
 		"export_save":
 			WebSave.export_save()
 			_show_message("Save file downloaded.")
