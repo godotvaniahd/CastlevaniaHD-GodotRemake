@@ -84,7 +84,7 @@ func _init() -> void:
 		k._physics_process(1.0 / 60.0)
 		if k.dead:
 			break
-	th.check_eq("hit once with the Knife power and flags", d.got, [[sw.damage_of(1551, 1), 0x80]])
+	th.check_eq("hit once with the Knife power and flags (player region bits 0x80000002 + Stab)", d.got, [[sw.damage_of(1551, 1), 0x80000082]])
 	th.check_eq("the knife ended on its hit", k.dead, true)
 	th.check_eq("the hit added 1 point to the counter", save.subweapon_counter(3, 1551), 1)
 	# --- Master Ring: the next hit adds 2
