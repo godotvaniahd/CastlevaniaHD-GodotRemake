@@ -59,6 +59,9 @@ const S_SHOOT := 8
 const S_SPIN := 9
 const S_DEATH := 11
 const S_GONE := 12
+
+func accepts_target() -> bool:   # vt+0x48 0x822ee1d0: a new player only while waiting or drifting (states 1 / 4)
+	return state == S_WAIT or state == S_DRIFT
 const APPROACH_SPEED := 0.6     # px/frame
 const REPOSITION_SPEED := 3.5   # px/frame, *0.9 per frame
 const SE_ARROW := 0x57

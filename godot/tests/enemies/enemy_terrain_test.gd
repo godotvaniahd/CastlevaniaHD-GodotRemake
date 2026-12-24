@@ -60,4 +60,92 @@ func _init() -> void:
 	b.vel = Vector2(200.0, 0.0)
 	b.resolve(hit, DT)
 	th.check("no wall ahead: no push", not b.wall_hit and b.pos.x == 3300.0, "x %.2f" % b.pos.x)
+	_check_objects()
 	th.finish()
+
+# Room objects (0x823c3f30, asked before the tile by every probe): exact offsets at the edges (all inclusive), and a walker stopped / carried by them.
+class Box extends RefCounted:
+	var r: Rect2
+	var solid := true
+	var on := true
+	func rect() -> Rect2: return r
+	func solid_kind() -> bool: return solid
+	func active() -> bool: return on
+
+func _check_objects() -> void:
+	var h := StageHit.new()
+	h.w = 60
+	h.h = 60
+	h.data.resize(h.w * h.h * 2)
+	var bx := Box.new()
+	bx.r = Rect2(200.0, 300.0, 20.0, 81.0)
+	h.movers.append(bx)
+	th.check("floor probe: -1 - int(y - top)", h.floor_ofs(210, 300, false, true) == -1 and h.floor_ofs(210, 305, false, true) == -6 and h.floor_ofs(210, 299, false, true) == 0)
+	th.check("ceiling probe: int(bottom - y) + 1", h.ceil_ofs(210, 381, true) == 1 and h.ceil_ofs(210, 375, true) == 7 and h.ceil_ofs(210, 382, true) == 0)
+	th.check("wall edges: -1 - int(x - left), int(right - x)", h.edge_r(200, 340, true) == -1 and h.edge_r(204, 340, true) == -5 and h.edge_l(220, 340, true) == 0 and h.edge_l(215, 340, true) == 5 and h.edge_r(221, 340, true) == 0)
+	th.check("grid-only callers do not see it", h.floor_ofs(210, 305) == 0 and h.edge_r(204, 340) == 0 and h.ray_cast(Vector2(100, 340), Vector2(400, 340), 2) == Vector2.INF)
+	th.check("ray: nearest edge crossing; a start inside answers itself", h.ray_cast(Vector2(100, 340), Vector2(400, 340), 2, true) == Vector2(200, 340) and h.ray_cast(Vector2(210, 340), Vector2(400, 340), 2, true) == Vector2(210, 340))
+	h.set_type(10, 21, 3)   # a wall cell at x 160..175, y 336..351: nearer than the box
+	th.check("ray: the nearer of tile and object wins", h.ray_cast(Vector2(100, 340), Vector2(400, 340), 2, true).x < 200.0)
+	h.set_type(10, 21, 0)
+	bx.solid = false
+	th.check("one-way top: floor probe only, passed over with skip_oneway", h.floor_ofs(210, 305, false, true) == -6 and h.floor_ofs(210, 305, true, true) == 0 and h.edge_r(204, 340, true) == 0 and h.ceil_ofs(210, 375, true) == 0)
+	bx.solid = true
+	bx.on = false
+	th.check("an inactive object is not there", h.floor_ofs(210, 305, false, true) == 0)
+	bx.on = true
+	# a walker: floor tiles, the box standing on them
+	for tx in h.w:
+		h.set_type(tx, 24, 3)   # floor row y 384
+	bx.r = Rect2(200.0, 300.0, 20.0, 84.0)
+	h.invalidate_movers()
+	var b := EnemyTerrain.new()
+	b.pos = Vector2(120.0, 383.0)
+	b.prev = b.pos
+	b.add_foot(Vector2(0, 0))
+	b.add_wall(Vector2(10, -16))
+	for i in 120:
+		b.vel.x = 60.0
+		b.prev = b.pos
+		b.move(DT)
+		b.resolve(h, DT)
+	th.check("a walker stops at the object", b.pos.x > 180.0 and b.pos.x + 11.0 <= 201.0 and b.wall_hit, str(b.pos))
+	# a slanted quad (a stomped fafniFloor half): the probe lifts to the slope, not to the top of its outer box
+	var q := GimmickFafniFloor.Quad.new()
+	q.solid = true
+	q.set_pts(PackedVector2Array([Vector2(400, 300), Vector2(464, 332), Vector2(464, 348), Vector2(400, 316)]))
+	h.movers.append(q)
+	h.invalidate_movers()
+	var up := h.floor_ofs(432, 324, false, true)
+	th.check("slanted quad: lifted to its slope", up <= -8 and up >= -10 and h.floor_ofs(432, 310, false, true) == 0, str(up))
+	h.movers.erase(q)
+	q.free()
+	# walking on a wide solid object (Gergoth's arena floor, a lift): the wall probes stay above it, he is never thrown to its edge
+	bx.r = Rect2(100.0, 368.0, 600.0, 16.0)
+	h.invalidate_movers()
+	var f := EnemyTerrain.new()
+	f.pos = Vector2(300.0, 367.0)
+	f.prev = f.pos
+	f.add_foot(Vector2(0, 0))
+	f.add_wall(Vector2(10, -4))
+	f.add_wall(Vector2(10, -20))
+	var jump := 0.0
+	for i in 180:
+		f.vel.x = 60.0
+		f.prev = f.pos
+		f.move(DT)
+		f.resolve(h, DT)
+		jump = maxf(jump, absf(f.pos.x - f.prev.x))
+	th.check("a walker on a wide object walks on, no throw", absf(f.pos.x - 480.0) < 2.0 and jump < 1.5 and not f.in_air and absf(f.pos.y - 368.0) < 2.0, "%s %.1f" % [f.pos, jump])
+	bx.r = Rect2(200.0, 300.0, 20.0, 84.0)
+	h.invalidate_movers()
+	var c := EnemyTerrain.new()
+	c.pos = Vector2(210.0, 280.0)
+	c.prev = c.pos
+	c.add_foot(Vector2(0, 0))
+	for i in 60:
+		c.prev = c.pos
+		c.move(DT)
+		c.resolve(h, DT)
+	th.check("a body dropped on it lands on its top", not c.in_air and absf(c.pos.y - 300.0) < 2.0, str(c.pos))
+

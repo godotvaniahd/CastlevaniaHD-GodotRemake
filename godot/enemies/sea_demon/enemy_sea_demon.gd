@@ -565,28 +565,9 @@ func _debris(angle: float, a_arg: float) -> void:
 func _update_pieces(_dt: float) -> void:
 	pieces = pieces.filter(func(d): return is_instance_valid(d))
 
-# --- boxes ----------------------------------------------------------------------------------------------------------------------
-func _target_rect():
-	if target == null or not is_instance_valid(target):
-		return null
-	if target.has_method("body_rect"):
-		return target.body_rect()
-	return Rect2(target.position, Vector2(1, 1))
-
-# 0x82360348: stays set while any registered pts8 box touches a player body; otherwise it is "the sensor rect touches a player"
+# 0x82360348 (shared with the Fire / Thunder Demon, call 0x8234e420): +0xf3e9, recomputed every update (EnemyBase.touch_switch).
 func _update_near() -> void:
-	if state == S_HIDDEN or state >= S_DEATH:
-		near = false
-		return
-	var pr = _target_rect()
-	if pr == null:
-		near = false
-		return
-	if near:
-		for b in _pts_half():
-			if HitCheck.overlap(b, pr):
-				return
-	near = Rect2(root() + SENSOR.position, SENSOR.size).intersects(pr)
+	near = state != S_HIDDEN and state < S_DEATH and touch_switch(near, Rect2(root() + SENSOR.position, SENSOR.size))
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)

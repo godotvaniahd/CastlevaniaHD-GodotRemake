@@ -16,6 +16,7 @@ const STEP_CAP := 8.0        # 0x821c0328: px per 1/60 s
 const GRAV_LIN := 600.0      # 0x821c6d4c
 const GRAV_SQ := 0.8         # 0x821c497c (x 0.5 at 0x82103838)
 const HEAD_DOWN := 14.0      # 0x821f8aa8: the ground branch tests the head probe 14 px higher
+const BOX_REACH := 300.0     # Godot only: no object within this distance = grid probes only (covers every registered probe)
 const AHEAD := 48.0          # 0x821f89e8: slope look-ahead along the move
 
 var pos := Vector2.ZERO      # +0x58 / +0x5c (the exe object point)
@@ -149,6 +150,7 @@ func _rev() -> void:
 
 # 0x82243ea8 (dt in f1). Returns nothing; pos / vel / flags change.
 func resolve(hit: StageHit, dt: float) -> void:
+	var bx := hit.boxes_near(Rect2(pos, Vector2.ZERO).grow(BOX_REACH))   # room objects (Bone Pillar, shutter, moving floor ...) stop and carry like tiles
 	reverted = false
 	slope = false
 	wall_hit = false
@@ -163,11 +165,11 @@ func resolve(hit: StageHit, dt: float) -> void:
 	var fy0 := 0
 	var ch := 0
 	if n_feet != 0:
-		fy0 = hit.floor_ofs(int(pos.x + feet[0].x), int(pos.y + feet[0].y) + 1, skip_oneway)
+		fy0 = hit.floor_ofs(int(pos.x + feet[0].x), int(pos.y + feet[0].y) + 1, skip_oneway, bx)
 		if fy0 < -16:
 			fy0 = 0
 	if n_heads != 0:
-		ch = hit.ceil_ofs(int(pos.x + heads[0].x), int(pos.y + heads[0].y) - 1)
+		ch = hit.ceil_ofs(int(pos.x + heads[0].x), int(pos.y + heads[0].y) - 1, bx)
 		if ch > 16:
 			ch = 0
 	if fy0 < 0:
@@ -184,7 +186,7 @@ func resolve(hit: StageHit, dt: float) -> void:
 			var tx := int(pos.x + (w.x + 1.0))
 			var ty := int(pos.y + w.y) + fy0
 			if hit.tile_px(tx, ty) != 0:
-				var e := hit.edge_r(tx, ty)
+				var e := hit.edge_r(tx, ty, bx)
 				if e > -16:
 					found = true
 					dx = float(e)
@@ -196,7 +198,7 @@ func resolve(hit: StageHit, dt: float) -> void:
 				var tx := int(pos.x - (w.x + 1.0))
 				var ty := int(pos.y + w.y) + fy0
 				if hit.tile_px(tx, ty) != 0:
-					var e := hit.edge_l(tx, ty)
+					var e := hit.edge_l(tx, ty, bx)
 					if e < 16:
 						dx = float(e) + dx
 						break
@@ -219,7 +221,7 @@ func resolve(hit: StageHit, dt: float) -> void:
 				var t4 := hit.tile_px(int(tx - s * 32.0), ty)
 				if _sf(t4) or _sc(t4) or _sf(t3) or _sc(t3):
 					continue
-			var e := hit.edge_l(tx, ty) if s <= 0.0 else hit.edge_r(tx, ty)
+			var e := hit.edge_l(tx, ty, bx) if s <= 0.0 else hit.edge_r(tx, ty, bx)
 			dx = float(e) + prev_dx
 			if dx != 0.0:
 				break
@@ -229,7 +231,7 @@ func resolve(hit: StageHit, dt: float) -> void:
 	var airborne := true
 	for i in n_feet:
 		var f: Vector2 = feet[i]
-		var r := hit.floor_ofs(int(float(int(pos.x + f.x)) + dx), int(pos.y + f.y) + 1, skip_oneway)
+		var r := hit.floor_ofs(int(float(int(pos.x + f.x)) + dx), int(pos.y + f.y) + 1, skip_oneway, bx)
 		if r < 0:
 			if i == 0:
 				dy += 1.0
@@ -243,12 +245,12 @@ func resolve(hit: StageHit, dt: float) -> void:
 		for i in n_heads:
 			var h: Vector2 = heads[i]
 			var hx := int(float(int(pos.x + h.x)) + dx)
-			var c := hit.ceil_ofs(hx, int(float(int(pos.y + h.y)) + dy - 1.0))
+			var c := hit.ceil_ofs(hx, int(float(int(pos.y + h.y)) + dy - 1.0), bx)
 			if c > 0:
 				if c < 16:
 					dy += float(c)
 					var fy := int(float(int(pos.y + feet[0].y)) + dy)
-					var r := hit.floor_ofs(hx, fy, false)
+					var r := hit.floor_ofs(hx, fy, false, bx)
 					if r >= 0:
 						break
 					var t := hit.tile_px(hx, fy)
@@ -272,12 +274,12 @@ func resolve(hit: StageHit, dt: float) -> void:
 		var h: Vector2 = heads[i]
 		var hx := int(float(int(pos.x + h.x)) + dx)
 		var hy := int(pos.y + h.y - HEAD_DOWN)
-		var c := hit.ceil_ofs(hx, int(float(hy) + dy))
+		var c := hit.ceil_ofs(hx, int(float(hy) + dy), bx)
 		if c > 0:
 			if c < 16:
 				dy += float(c)
 				var fy := int(float(int(pos.y + feet[0].y)) + dy)
-				var r2 := hit.floor_ofs(hx, fy, false)
+				var r2 := hit.floor_ofs(hx, fy, false, bx)
 				if r2 < 0:
 					var t := hit.tile_px(hx, fy)
 					if t == 3 or _sf(t):
@@ -289,7 +291,7 @@ func resolve(hit: StageHit, dt: float) -> void:
 	var fyf := float(int(pos.y + ff.y)) + dy
 	var fx := int(float(int(pos.x + ff.x)) + dx)
 	var fyi := int(fyf)
-	var r_last := hit.floor_ofs(fx, fyi, false)
+	var r_last := hit.floor_ofs(fx, fyi, false, bx)
 	var t := hit.tile_px(fx, fyi)
 	if r_last < 0:
 		if r_last < -15:
@@ -317,7 +319,7 @@ func resolve(hit: StageHit, dt: float) -> void:
 				var f: Vector2 = feet[i]
 				fx = int(float(int(pos.x + f.x)) + dx)
 				var fyy := int(float(int(pos.y + f.y)) + dy)
-				r_last = hit.floor_ofs(fx, fyy, false)
+				r_last = hit.floor_ofs(fx, fyy, false, bx)
 				var ti := hit.tile_px(fx, fyy)
 				if (ti & 0xc0) == 0 and r_last < 0:
 					if r_last < -15:
@@ -339,7 +341,7 @@ func resolve(hit: StageHit, dt: float) -> void:
 				slope = true
 	if n_heads != 0:
 		var hy2 := int(float(int(pos.y + heads[0].y)) + dy)
-		var c2 := hit.ceil_ofs(fx, hy2)
+		var c2 := hit.ceil_ofs(fx, hy2, bx)
 		if c2 > 0:
 			var t2 := hit.tile_px(fx, hy2)
 			var go_on := t2 == 3 or t2 == 0x47 or _sc(t2)

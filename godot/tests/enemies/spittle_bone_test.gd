@@ -396,4 +396,36 @@ func _init() -> void:
 	fd.queue_free()
 	await create_timer(0.1).timeout
 	th.check("owner freed while dying -> death parts freed", not is_instance_valid(fpart))
+	_check_pillar()
 	th.finish()
+
+# A solid room object on the crawl loop (the Bone Pillar column of 00_02 (3400, 983)): the exe's probes ask for it before the tile, the bone climbs over it.
+class Column extends RefCounted:
+	var r: Rect2
+	func rect() -> Rect2: return r
+	func solid_kind() -> bool: return true
+	func active() -> bool: return true
+
+func _check_pillar() -> void:
+	var cells := {}
+	_block(cells, 0, 20, 39, 22)   # floor row y 320
+	for face in [1, -1]:
+		var g := _grid(40, 30, cells)
+		var col := Column.new()
+		col.r = Rect2(300.0, 239.0, 20.0, 81.0)
+		g.movers.append(col)
+		var e := _make(0, Vector2(260.0 if face == 1 else 360.0, 300.0), face, g)
+		var far := 340.0 if face == 1 else 280.0
+		var top := INF
+		var inside := false
+		var states := {}
+		for i in 1200:
+			e._think(DT)
+			states[e.state] = true
+			top = minf(top, e.position.y)
+			if col.r.grow(-1.0).has_point(e.position):
+				inside = true
+			if (e.position.x - far) * face > 0.0 and e.state == EnemySpittleBone.S_FLOOR:
+				break
+		th.check("facing %d: climbs the pillar, crosses its top and comes down the far side" % face, not inside and absf(top - 238.0) < 1.5 and states.has(EnemySpittleBone.S_LWALL) and states.has(EnemySpittleBone.S_RWALL) and (e.position.x - far) * face > 0.0 and absf(e.position.y - 319.0) < 1.5, "pos %s top %.1f inside %s states %s" % [e.position, top, inside, states.keys()])
+		e.queue_free()

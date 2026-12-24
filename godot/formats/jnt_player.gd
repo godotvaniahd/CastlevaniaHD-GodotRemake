@@ -159,11 +159,17 @@ func _physics_process(delta: float) -> void:
 # 0x823d1070 plus the root motion of the anchor joint (see _root_dx)
 func tick(dt := TICK) -> void:
 	var before := wx.duplicate() if ground_anchor else wx
+	var a := int(sk.poses[from_pose].anchor) if ground_anchor and anim >= 0 else -1   # the planted foot is the one of the pose BEFORE the tick (0x823d0e48): a new foot is pinned where it stands after it
 	_tick(dt)
 	if ground_anchor:
-		var a := int(sk.poses[from_pose].anchor)
 		if a >= 0 and a < wx.size():
 			_root_dx -= (-1.0 if flip else 1.0) * (wx[a] - before[a])
+		# 0x823cf748: a new planted foot is pinned at the whole pixel (int) it stands on
+		var n := int(sk.poses[from_pose].anchor) if anim >= 0 else -1
+		if a >= 0 and n >= 0 and n != a and n < wx.size():
+			var owner_node := get_parent() as Node2D   # enemies stand at world positions
+			var foot := position.x + (owner_node.position.x if owner_node != null else 0.0) + _root_dx + (-wx[n] if flip else wx[n])
+			_root_dx += float(int(foot)) - foot
 
 # Root motion since the last call (node space x), cleared by the call.
 func take_root_dx() -> float:

@@ -58,6 +58,10 @@ func _init() -> void:
 	for vx in [900.0, -900.0]:
 		g.position = Vector2(3330.0, 368.0)
 		g.reset_terrain()
+		g.jp.play(EnemyGergoth.A_IDLE, true)   # from the idle stance: in the wake-up roar (vx always 0 in the game) his lowest wall probe is inside the floor object
+		g.jp.take_root_dx()
+		g._enter(EnemyGergoth.S_IDLE)
+		g.decide_t = 1.0e9
 		g.vel = Vector2(vx, 0.0)
 		for i in 180:
 			g.vel.x = vx

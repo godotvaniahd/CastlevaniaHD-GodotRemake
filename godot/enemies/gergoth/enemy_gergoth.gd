@@ -101,8 +101,7 @@ const VAC_CTRL := 128.0            # 0x821f91e0: the curve's control point sits 
 const VAC_ARRIVE := 16.0           # 0x821bdd38: a particle within 16 px of the mouth is gone
 const VAC_DX := 256.0              # pull box: 0 < |dx| < 256, |dy| < 160, strength |dx|/256 x t^2
 const VAC_DY := 160.0
-const WALK_PUSH_V := 65.0          # MEASURED: extra x speed during the first WALK_PUSH_T of a walk (x 37 px at tick 25 against 10 from the root motion alone; cause unknown, INFERRED the blend from the idle pose / code velocity 16)
-const WALK_PUSH_T := 25.0 / 60.0
+const SNAP_ANIMS := [4, 0x16]         # +0x78 = 1 only for the sleep (0x82291090) and the landing after the fall (0x822951a8)
 const CUT_DELAY := 0.1             # +0xf3c8 = 0.1 when a walk is cut (CONFIRMED code, MEASURED: 6-7 ticks)
 const TURN_IDLE := 1.0               # state 1 sub 1: 1.0 s of anim 0x20 before the OPD part
 const TURN_CUE_1 := 0.4            # DAT_821c06c4: second footstep, seconds into the OPD anim
@@ -328,7 +327,7 @@ func _show_skeleton() -> void:
 func play(anim: int, loop := true, speed := 1.0) -> void:
 	if jp == null:   # an un-set-up instance (gergoth_hit_part_test's stub) has no skeleton
 		return
-	jp.play(anim, loop)
+	jp.play(anim, loop, 0, SNAP_ANIMS.has(anim))   # request byte +0x78 = 0: the joints ease over from the pose they are in
 	jp.speed = maxf(speed, LEG_RAGE) if leg_a_broken else speed   # MEASURED: 1.2 on every anim once the leggings are off
 	anim_t = 0.0
 
@@ -635,8 +634,6 @@ func _think(dt: float) -> void:
 			# nothing visible (MEASURED: the root motion alone), but |vx| > 0 registers the wall probes of 0x82299a80: kept for the probes only.
 			var fp := jp.from_pose if jp != null else -1
 			walk_vx = 0.0 if fp in [2, 6, 0x4c, 0x4f] else dir * 16.0
-			if state == S_WALK and timer < WALK_PUSH_T:
-				vel.x = facing * WALK_PUSH_V   # MEASURED: +27 px in the first 25 ticks of every walk (3 runs), the rest is the anim's root motion
 		S_TURN: _turn_step(dt)
 		S_JUMP: _jump_step(landed)
 		S_CHARGE: _charge_step(dt)

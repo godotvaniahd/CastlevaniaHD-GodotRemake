@@ -21,6 +21,18 @@ class PlayerAttacks extends RefCounted:
 		_sources.append(source)
 		_regions.append(regions)
 
+	## Does any player attack region registered in this or the last physics step meet the box? (An enemy's own Think may run before the players' step.)
+	func touches(box: Rect2, hit: StageHit = null) -> bool:
+		if Engine.get_physics_frames() - _frame > 1:
+			return false
+		for i: int in _sources.size():
+			if not is_instance_valid(_sources[i]) or _sources[i].is_queued_for_deletion():
+				continue
+			for region: Variant in _regions[i]:
+				if HitCheck.overlap(box, region) and (hit == null or hit.scope_sees_px(box.get_center(), region.get_center())):
+					return true
+		return false
+
 	## The first contact wins, even if the caller later rejects the object.
 	func first_overlap(source: Node, box: Rect2, hit: StageHit = null) -> Node:
 		if _frame != Engine.get_physics_frames():

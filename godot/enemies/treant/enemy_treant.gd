@@ -63,6 +63,7 @@ var _pieces: Array = []
 
 func _init() -> void:
 	exe_terrain = EnemyTerrain.new()   # BT-6: the exe point is the position (floor line); the probes are offset from it each Think
+	exe_terrain.skip_oneway = true   # Load 0x8230a8dc: +0x12c = 1, one-way floors do not carry him
 
 func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard := false) -> void:
 	super.setup(dir, enemy_json, p_target, is_hard)
@@ -487,25 +488,9 @@ func _pieces_think(dt: float) -> void:
 const SENSOR := Rect2(-90, -100, 180, 155)   # 0x821f9330 = 90, 0x821f8f10 = 100, 0x821f9150 = 55
 const BODY := Rect2(-40, -80, 80, 135)       # 0x821f8910 = 40, 0x821f9230 = 80, 0x821f9150 = 55
 
-# 0x8230e108 (from Think): +0x13450 stays set while any registered pts8 box touches a player body (mask 1); otherwise it becomes
-# "the sensor rect touches a player body" (mask 0x40000003). Godot tests the target's body rect (a node without one: its position).
+# 0x8230e108 (from Think): +0x13450, recomputed every update (EnemyBase.touch_switch).
 func _update_near() -> void:
-	var pr = _target_rect()
-	if pr == null:
-		near = false
-		return
-	if near:
-		for b in _pts_half():
-			if HitCheck.overlap(b, pr):
-				return
-	near = Rect2(ep() + SENSOR.position, SENSOR.size).intersects(pr)
-
-func _target_rect():
-	if target == null or not is_instance_valid(target):
-		return null
-	if target.has_method("body_rect"):
-		return target.body_rect()
-	return Rect2(target.position, Vector2(1, 1))
+	near = touch_switch(near, Rect2(ep() + SENSOR.position, SENSOR.size))
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)

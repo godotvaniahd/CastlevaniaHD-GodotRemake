@@ -85,6 +85,7 @@ var death_i := 0                     # +0x3f3c
 var death_t := 0.0
 var hits := 0                        # +0xfcf8: head-piece contacts, counted by the part-contact hook vt+0xa4 0x823694e8 (SE 0x72 each)
 const HEAD_REST := 0.6               # 0x82247d00 restitution of the flung head
+const HEAD_GRAV := 280.0   # +0xf354, set by the death routine (0x8236ad00)
 var _head_deb: Debris = null         # the head piece's look (fades 0.6 s, INFERRED); the slot below outlives it
 var _head_c := Vector2.ZERO          # slot point (world)
 var _head_v := Vector2.ZERO
@@ -613,8 +614,10 @@ func _death(dt: float) -> void:   # 0x8236a858
 					death_i -= 1
 			# Contact count gates the head independently of the neck clock.
 			if hits >= 2:
-				SePlayer.play(SE_POP, head_world())
-				_explode(head_world(), 0.2, float(sf.get_meta("frames")[5].w) * 1.5, 30)
+				var at := _head_c if _head_live else head_world()   # the piece's own point (+0x278, 0x8236aa08), not the neck's end
+				SePlayer.play(SE_POP, at)
+				_explode(at, 0.2, float(sf.get_meta("frames")[5].w) * 1.5, 30)
+				_drop_head()
 				visible = false
 				removed = true
 				sub = 2
@@ -633,13 +636,16 @@ func _fling_head() -> void:
 	var par := get_parent()
 	if par == null or spr.sprite_frames == null:
 		return
-	var d := Debris.afterimage(par, spr, 0.6, 1.0)
+	spr.stop()
+	spr.animation = "a001"
+	spr.frame = 0   # the piece is always OPD frame 0 (load 0x82368428: part +0xf8[1]), whatever the mouth shows
+	var d := Debris.afterimage(par, spr, INF, 1.0)   # full alpha until the second contact clears the slots (+0x24c = 0)
 	if d == null:
 		return
 	d.rotation = pivot.global_rotation
 	d.z_index = DrawOrder.DEBRIS
 	# Death 0x8236a858 sub 0: every part of the head frame (+0xf8[1]) goes through 0x82247d00(spin frand(-2 pi, 2 pi), restitution 0.6, launch vector (0, -150)):
-	# straight up at 150 px/s. +0xf354 (the integrator's gravity) is never written by this class (INFERRED: the object is allocated zeroed), so no gravity.
+	# up at 150 px/s. The same routine sets the integrator's gravity +0xf354 = 280 (0x8236acf8 / 0x8236ad00, 0x821dfbcc), so it falls back.
 	d.vel = Vector2.ZERO   # the slot below moves it (EnemyParts.step), not Debris.step
 	d.gravity = 0.0
 	d.spin = 0.0
@@ -649,11 +655,17 @@ func _fling_head() -> void:
 	_head_c = d.global_position + d.offset + d.texture.get_size() * 0.5
 	_head_live = true
 
-# The flung head piece through the base part integrator 0x82247fd0 (no gravity: +0xf354 is never written by this class); every contact calls the hook.
+func _drop_head() -> void:
+	_head_live = false
+	if is_instance_valid(_head_deb):
+		_head_deb.queue_free()
+	_head_deb = null
+
+# The flung head piece through the base part integrator 0x82247fd0; every contact calls the hook.
 func _head_step(dt: float) -> void:
 	if not _head_live:
 		return
-	var r := EnemyParts.step(hit, _head_c, _head_v, _head_spin, HEAD_REST, 0.0, dt)
+	var r := EnemyParts.step(hit, _head_c, _head_v, _head_spin, HEAD_REST, HEAD_GRAV, dt)
 	if is_instance_valid(_head_deb):
 		_head_deb.global_position += r.pos - _head_c
 		_head_deb.rotation += float(r.spin) * dt
@@ -777,3 +789,4 @@ func _reset() -> void:
 
 func _exit_tree() -> void:
 	_spray_off()
+	_drop_head()   # the piece has no life of its own

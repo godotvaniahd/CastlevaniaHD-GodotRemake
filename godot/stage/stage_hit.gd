@@ -152,7 +152,105 @@ func is_water(x: int, y: int) -> bool:
 	var d := (row - (y & 15)) if (t & 2) == 0 else ((y & 15) - row)
 	return d >= 0 if (t & 1) != 0 else d <= 0
 
-# --- exe terrain probes (no room boxes / movers: 0x823c3f30 not modelled) -------------------------------------------------------------
+# --- exe terrain probes ---------------------------------------------------------------------------------------------------------------
+# Every probe below asks for a room object at the point first (0x823c3f30 -> 0x823c3fb8) and reads the tile only when there is none. Here that is opt-in
+# (`boxes` = true: EnemyTerrain, Spittle Bone); the other callers still see the grid only (roadmap M4/ENEMY_ROUTINES BOX-1). Room scope: not modelled, as `mover_solid`.
+# 0x823c3fb8: the first registered object whose kind shares a bit with `mask` (floor probe 1, walls / ceiling 2) and holds the point, all edges inclusive (0x825ffa78);
+# skip_oneway passes over one-way tops (kind bit 0x02 clear).
+func box_at(x: int, y: int, mask: int, skip_oneway := false) -> Object:
+	if movers.is_empty():
+		return null
+	_ensure_cands()
+	var p := Vector2(x, y)
+	for i in _cand_rects.size():
+		if not _cand_rects[i].has_point(p):
+			continue
+		var m = movers[i]
+		if not is_instance_valid(m) or not m.active():
+			continue
+		var kind := 3 if m.solid_kind() else 1
+		if (kind & mask) == 0 or (skip_oneway and (kind & 2) == 0):
+			continue
+		if _box_holds(m, p):
+			return m
+	return null
+
+# Is an object near this area at all? One cheap test for a caller that is about to run many probes.
+func boxes_near(area: Rect2) -> bool:
+	if movers.is_empty():
+		return false
+	_ensure_cands()
+	for r in _cand_rects:
+		if r.intersects(area, true):
+			return true
+	return false
+
+static func _box_holds(m: Object, p: Vector2) -> bool:
+	if m.has_method("probe_contains"):   # the exact shape where the player collision uses a stand-in rect (a stomped fafniFloor)
+		return m.probe_contains(p)
+	if m.has_method("contains"):   # quad / circle shapes
+		return m.contains(p)
+	var r: Rect2 = m.rect()
+	if p.x < r.position.x or p.y < r.position.y or p.x > r.end.x or p.y > r.end.y:
+		return false
+	if m.has_method("oneway_y"):   # a tilted slab (chandelier, clock hand): solid from its top row down (its lower edge INFERRED = the rect)
+		var top: int = m.oneway_y(int(p.x))
+		return top >= 0 and p.y >= float(top)
+	return true
+
+static func _box_shaped(m: Object) -> bool:   # not a plain rect
+	return m.has_method("probe_contains") or m.has_method("contains") or m.has_method("oneway_y")
+
+const BOX_DEPTH := 40   # more than any caller's 16 px limit
+# Whole pixels from a point inside the object to its edge along `dir` = int(distance), the exe's (int) cast of the edge projection (rect: edge minus point;
+# quad 0x823c4708 / circle 0x823c44d0: the crossing of the probe line).
+static func _box_depth(m: Object, x: int, y: int, dir: Vector2i) -> int:
+	if not _box_shaped(m):
+		var r: Rect2 = m.rect()
+		if dir.x != 0:
+			return int(r.end.x - x) if dir.x > 0 else int(x - r.position.x)
+		return int(r.end.y - y) if dir.y > 0 else int(y - r.position.y)
+	var k := 0
+	while k < BOX_DEPTH and _box_holds(m, Vector2(x + dir.x * (k + 1), y + dir.y * (k + 1))):
+		k += 1
+	return k
+
+# Entry of the segment into the nearest object (0x823c3d40 / 0x823c5e20): the start point itself when it lies inside one, else the nearest crossing; INF = none.
+func _box_ray(a: Vector2, b: Vector2, bits: int) -> Vector2:
+	if movers.is_empty():
+		return Vector2.INF
+	_ensure_cands()
+	var seg := Rect2(a, Vector2.ZERO).expand(b)
+	var best := Vector2.INF
+	var best_d := INF
+	for i in _cand_rects.size():
+		if not _cand_rects[i].intersects(seg, true):
+			continue
+		var m = movers[i]
+		if not is_instance_valid(m) or not m.active() or ((3 if m.solid_kind() else 1) & bits) == 0:
+			continue
+		if _box_holds(m, a):
+			return a
+		var h := Vector2.INF
+		if _box_shaped(m):   # whole pixels along the segment
+			var n := int(maxf(absf(b.x - a.x), absf(b.y - a.y)))
+			for k in range(1, n + 1):
+				var q := (a + (b - a) * (float(k) / n)).floor()
+				if _box_holds(m, q):
+					h = q
+					break
+		else:
+			var r: Rect2 = m.rect()
+			var c := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
+			for e in 4:
+				var q = Geometry2D.segment_intersects_segment(a, b, c[e], c[(e + 1) & 3])
+				if q != null and a.distance_squared_to(q) < a.distance_squared_to(h):
+					h = q
+		if h != Vector2.INF and a.distance_squared_to(h) < best_d:
+			best_d = a.distance_squared_to(h)
+			best = h
+	return best
+
 # 0x823c31d8: tile type under a pixel (3 outside the map).
 func tile_px(x: int, y: int) -> int:
 	return type_at(x >> 4, y >> 4)
@@ -161,9 +259,17 @@ func tile_px(x: int, y: int) -> int:
 # a floor-bit cell (0x01) moves up to the row above the cell (-1 - (y & 15)) and the walk repeats; it stops on a free cell or once the sum
 # is below -16; a floor slope returns min(sum + surface - (y & 15) - 1, 0); a ceiling slope or a non-floor cell ends it; half cells
 # (0x20 without 0xc4; 0x10 = lower half) count from row 8. skip_oneway: floor-only cells (no 0x02) end the walk. CONFIRMED (decompile).
-func floor_ofs(x: int, y: int, skip_oneway := false) -> int:
+func floor_ofs(x: int, y: int, skip_oneway := false, boxes := false) -> int:
 	var acc := 0
 	while true:
+		var m: Object = box_at(x, y, 1, skip_oneway) if boxes else null
+		if m != null:   # -1 - int(y - top), added up like a cell
+			var up := -1 - _box_depth(m, x, y, Vector2i(0, -1))
+			acc += up
+			y += up
+			if acc < -16:
+				return acc
+			continue
 		var t := tile_px(x, y)
 		if (t & 1) == 0 or (skip_oneway and (t & 2) == 0):
 			return acc
@@ -191,9 +297,17 @@ func floor_ofs(x: int, y: int, skip_oneway := false) -> int:
 # 0x823c29c8(x, y): ceiling probe. Returns >= 0, the y offset that pushes (x, y) down out of a ceiling to the free row below: a cell with
 # bit 0x02 moves to the next cell top (16 - (y & 15)) and repeats until free or the sum passes 16; a slope returns max(sum + surface -
 # (y & 15) + 1, 0); half cells from row 8. CONFIRMED (decompile).
-func ceil_ofs(x: int, y: int) -> int:
+func ceil_ofs(x: int, y: int, boxes := false) -> int:
 	var acc := 0
 	while true:
+		var m: Object = box_at(x, y, 2) if boxes else null
+		if m != null:   # int(bottom - y) + 1, added up like a cell
+			var down := _box_depth(m, x, y, Vector2i(0, 1)) + 1
+			acc += down
+			y += down
+			if acc > 16:
+				return acc
+			continue
 		var t := tile_px(x, y)
 		if (t & 2) == 0:
 			return acc
@@ -216,7 +330,10 @@ func ceil_ofs(x: int, y: int) -> int:
 
 # 0x823c2720(x, y, out, slope=0): right-side wall edge. A cell with bit 0x02 (not a slope) gives -1 - (x & 15) (the last free column left
 # of it); a half-wall cell in its open half, a slope, a cell without 0x02: 0. CONFIRMED (decompile; 0xff taken as solid).
-func edge_r(x: int, y: int) -> int:
+func edge_r(x: int, y: int, boxes := false) -> int:
+	var m: Object = box_at(x, y, 2) if boxes else null
+	if m != null:
+		return -1 - _box_depth(m, x, y, Vector2i(-1, 0))
 	var t := tile_px(x, y)
 	if (t & 2) == 0 or (t != 0xff and (t & 0xc0) != 0):
 		return 0
@@ -225,7 +342,10 @@ func edge_r(x: int, y: int) -> int:
 	return -1 - (x & 15)
 
 # 0x823c2468(x, y, out, slope=0): left-side wall edge, 16 - (x & 15) (the first free column right of the cell); same rules as edge_r.
-func edge_l(x: int, y: int) -> int:
+func edge_l(x: int, y: int, boxes := false) -> int:
+	var m: Object = box_at(x, y, 2) if boxes else null
+	if m != null:   # int(right - x), without the + 1 of the cell rule (0x823c2468)
+		return _box_depth(m, x, y, Vector2i(1, 0))
 	var t := tile_px(x, y)
 	if (t & 2) == 0 or (t != 0xff and (t & 0xc0) != 0):
 		return 0
@@ -262,8 +382,17 @@ func ray_hit(a: Vector2, b: Vector2, mode := 3) -> bool:
 	return ray_cast(a, b, mode) != Vector2.INF
 
 # The tile part of ray_hit with the point where it stopped: the integer point of the first cell hit (start cell included), Vector2.INF when
-# nothing is hit. Room boxes / movers are not tested (ray_hit does that first).
-func ray_cast(a: Vector2, b: Vector2, mode := 3) -> Vector2:
+# nothing is hit. Room boxes / movers are not tested (ray_hit does that first) unless `boxes` is set: then the nearer of object and tile wins, the object on a tie.
+func ray_cast(a: Vector2, b: Vector2, mode := 3, boxes := false) -> Vector2:
+	if boxes and (mode & 0x300) != 0x100:
+		var o := Vector2(int(a.x), int(a.y))
+		var bh := _box_ray(o, Vector2(int(b.x), int(b.y)), mode & 0xb)
+		if bh == o:
+			return bh
+		var th := ray_cast(a, b, mode)
+		if bh == Vector2.INF or (th != Vector2.INF and o.distance_squared_to(th) < o.distance_squared_to(bh)):
+			return th
+		return bh
 	var tile_bits := mode & 0xb
 	var x := int(a.x)
 	var y := int(a.y)

@@ -102,7 +102,7 @@ func _init() -> void:
 	var h2: Array = e.contact_boxes()
 	th.check("near: sensor latches the pts8 boxes", e.near and h1.size() == 4 and h2.size() == 4 and e.hurt_boxes().size() == 4, "%d %d" % [h1.size(), h2.size()])
 	th.check("near: the halves alternate per frame", h1 != h2)
-	target.position = e.ep() + Vector2(-95, -10)   # outside the sensor, not touching a pts8 box -> back to the body rect
+	target.position = e.ep() + Vector2(-100, -10)   # his body box outside the sensor -> back to the body rect
 	for i in 2: await physics_frame
 	th.check("left the sensor: body rect again", not e.near and e.contact_boxes().is_empty(), str(e.hurt_boxes()))
 	target.position = Vector2(2000, 300)

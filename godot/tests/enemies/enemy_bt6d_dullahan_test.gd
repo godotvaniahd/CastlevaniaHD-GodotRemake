@@ -50,6 +50,9 @@ func _init() -> void:
 	await th.step(3)
 	th.check("turning: no walls", t.n_walls == 0, str(t.n_walls))
 	e.queue_free()
+	var sk := EnemyDullahan.new()
+	th.check("one-way floors do not carry him (+0x12c, 0x823014dc)", sk.exe_terrain.skip_oneway)
+	sk.free()
 	# a drop 40 px above the floor: the base gravity lands it
 	var d := _mk(400.0, FLOOR - 40.0, _world())
 	d.spawn_pos = Vector2(400.0, FLOOR - 40.0)

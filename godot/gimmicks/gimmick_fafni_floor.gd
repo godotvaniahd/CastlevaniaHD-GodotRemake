@@ -56,6 +56,8 @@ class Quad extends StageMover:
 			lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
 			hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
 		r = Rect2(lo, hi - lo)
+	func probe_contains(p: Vector2) -> bool:   # the slanted quad itself (0x821e1948), for the enemies' probes (StageHit.box_at)
+		return Geometry2D.is_point_in_polygon(p, pts)
 	func top_y(x: float) -> float:   # the top surface: linear between the two top corners
 		var a := pts[0]
 		var b := pts[1]

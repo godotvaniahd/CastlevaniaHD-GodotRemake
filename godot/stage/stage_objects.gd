@@ -12,7 +12,7 @@ const STATIC_CLASSES := {"mum": preload("res://enemies/mum/enemy_mum.gd"), "DLL_
 static var EMPTY_STAGES := []          # map and collision only (roadmap M4/01): add an id to make a stage map-only; empty since 2026-11-06 (00_03 / 00_04 / 00_09 spawn their built enemies, unbuilt classes are skipped)
 var hit: StageHit
 var players: Array = []
-var player_attacks: HitCheck.PlayerAttacks   # allocated on the first player attack query (Pneuma)
+var player_attacks := HitCheck.PlayerAttacks.new()   # the player attack regions of this step (Pneuma's merge, the enemies' touch switch)
 var session: StageSession = null          # players, coop flag, host (stage/stage_session.gd); StageSession.setup adopts it
 var data: Dictionary = {}
 var candles: Array = []
@@ -895,8 +895,11 @@ func _add_static_enemy(en: Dictionary) -> void:
 		e.room_at = _room_at
 	if "stage_size" in e and hit != null:   # Death: the stage size in px (bounds before the wake-up: 64 px inside the edges)
 		e.stage_size = Vector2(hit.w * 16.0, hit.h * 16.0)
-	if "players" in e and (e is EnemyAsyu or e is EnemyBrauner or e is EnemyDeath or e is EnemyDracula or e is EnemyDllBase or e is EnemyGergoth or e is EnemyFireDemon):   # Gergoth: player guard regions stop the beam; Astarte: the charm targets every player; Brauner: the arena entry test; DLL enemies: the host player record list
+	if "players" in e and (e is EnemyAsyu or e is EnemyBrauner or e is EnemyDeath or e is EnemyDracula or e is EnemyDllBase or e is EnemyGergoth):   # Gergoth: player guard regions stop the beam; Astarte: the charm targets every player; Brauner: the arena entry test; DLL enemies: the host player record list
 		e.players = players
+	if e is EnemyBase:   # the touch switch asks for every player and his attacks, not only the target
+		e.touch_players = players
+		e.touch_attacks = player_attacks
 	if "on_se" in e:   # enemy sounds at the enemy position (fleaman 0x9a/0xab, merman 0x9b/0x38)
 		e.on_se = func(id: int, p: Vector2) -> void: SePlayer.play(id, p)
 	add_child(e)
@@ -1323,6 +1326,8 @@ func _retarget() -> void:
 			tps.append(p.target_point() if p.has_method("target_point") else p.position)
 	for e in all_enemies():
 		if is_instance_valid(e):
+			if e.has_method("accepts_target") and is_instance_valid(e.target) and ps.has(e.target) and not e.accepts_target():
+				continue   # the class's vt+0x48 refuses the new pick
 			var best: Node2D = null
 			var bd := INF
 			var pos: Vector2 = e.position

@@ -97,8 +97,13 @@ func _init() -> void:
 	var fl: Debris = null
 	for c in root.get_children():
 		if c is Debris: fl = c
-	th.check("the head is flung straight up at 150 px/s (0x8236a858: 0x82247d00 launch vector (0, -150)), spin within +-2 pi, no gravity", fl != null and d._head_v == Vector2(0.0, -150.0) and fl.gravity == 0.0 and absf(d._head_spin) <= TAU, str(d._head_v))
-	for i in 90: await physics_frame
+	th.check("the head is flung straight up at 150 px/s (0x8236a858: 0x82247d00 launch vector (0, -150)), spin within +-2 pi", fl != null and absf(d._head_v.y + 150.0) <= 280.0 * 3.0 / 60.0 + 0.01 and d._head_v.x == 0.0 and absf(d._head_spin) <= TAU, str(d._head_v))
+	th.check("the piece is OPD frame 0 (closed mouth)", fl != null and fl.texture == d.sf.get_frame_texture("a001", 0))
+	var vy0 := d._head_v.y
+	for i in 30: await physics_frame
+	th.check("gravity 280 px/s^2 (+0xf354, 0x8236ad00)", absf(d._head_v.y - vy0 - 140.0) < 0.1, "%.2f -> %.2f" % [vy0, d._head_v.y])
+	for i in 60: await physics_frame
+	th.check("no fade: the piece is still there at full alpha after 1.5 s", is_instance_valid(fl) and fl.modulate.a == 1.0)
 	th.check("a head that touches no terrain counts no contact (+0xfcf8 = 0, the kill hit does not count) and the last explosion waits", not d.removed and d.hits == 0, str(d.hits))
 	for i in 220: await physics_frame
 	th.check("no timeout even after the last neck pop", not d.removed and not d.shown[0])
@@ -106,8 +111,13 @@ func _init() -> void:
 	d._death(0.0)
 	th.check("one contact leaves the dragon active", not d.removed)
 	d._on_part_contact()
+	var at := d._head_c
 	d._death(0.0)
 	th.check("two contacts end the wait", d.removed and not d.visible)
+	var burst: FxBurst = null
+	for c in root.get_children():
+		if c is FxBurst: burst = c
+	th.check("the last explosion is at the piece, not at the neck's end; the piece is gone", burst != null and burst.global_position.distance_to(at) < 1.0 and at.distance_to(d.head_world()) > 50.0 and (not is_instance_valid(fl) or fl.is_queued_for_deletion()), "%s %s" % [burst.global_position if burst != null else "-", at])
 	var early := EnemyWhiteDragon.new()
 	root.add_child(early)
 	early.setup("res://assets/enemies/wdrag", JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/wdrag/enemy.json")), target)

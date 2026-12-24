@@ -240,6 +240,7 @@ static var _flame_mat: ShaderMaterial = null
 
 func _init() -> void:
 	exe_terrain = EnemyTerrain.new()   # BT-6d: exe_pt 0, skeleton origin and planted-contact probes remain separate
+	exe_terrain.skip_oneway = true   # Load 0x823014dc: +0x12c = 1, one-way floors do not carry him
 
 func _physics_process(dt: float) -> void:
 	super._physics_process(dt)
@@ -667,6 +668,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 	var body_count := _body_rects().size()
 	var broad_part := body_count + _head_rect().size()
 	if not removed and hp > 0.0 and part >= 0 and (part < body_count or part == broad_part):
+		_touch_hit = true   # the query answers for a hit without damage too
 		return 0.0
 	return super.receive_hit(power, flags, dragon_helm, berserker)
 
@@ -684,20 +686,11 @@ func _pieces_think(dt: float) -> bool:
 	return _dth._pieces_think(dt)
 
 
-# ---- boxes 0x82307780 --------------------------------------------------------------------------------------------------------------
-# A broad rect +-90 around (x, y - 16) (0x40000000) latches +0xf410.
-# Bounds40000018 are registered every frame at82307c20, BEFORE the touched
-# check82307c40. Touch enables the alternating pts8 contact regions; in the turn
-# an asymmetric 52 x 128 turn rect (0x40020019). The head part's frame box: hurt + contact (0x40000009).
-# While +0xf3fd: one pts4 quad on joint 17 (0x40020081).
+# A broad rect +-90 around (x, y - 16) (0x40000000) switches +0xf410 (0x82302190), recomputed every update, not a latch (EnemyBase.touch_switch).
+# Bounds 40000018 are registered every frame at 82307c20, BEFORE the touched check 82307c40. Touch enables the alternating pts8 contact regions; in the
+# turn an asymmetric 52 x 128 turn rect (0x40020019). The head part's frame box: hurt + contact (0x40000009). While +0xf3fd: one pts4 quad on joint 17 (0x40020081).
 func _touch_test() -> void:
-	if touched or target == null:
-		return
-	#82307780: independent sensor bounds; (x,y-16) is its ROOM point.
-	var broad := Rect2(position + Vector2(-90, -60), Vector2(180, 150))
-	var player_box: Rect2 = target.body_rect() if target.has_method("body_rect") else Rect2(_tp(), Vector2.ONE)
-	if broad.intersects(player_box, true):
-		touched = true
+	touched = touch_switch(touched, Rect2(position + Vector2(-90, -60), Vector2(180, 150)))   # 82307780: independent sensor bounds; (x, y - 16) is its ROOM point
 
 func _body_rects() -> Array:
 	if jp == null or jp.wx.is_empty() or state == S_GONE or (state == S_DEATH and sub >= 3):

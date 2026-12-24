@@ -130,6 +130,8 @@ func _init() -> void:
 	_run(c, 2)
 	c.facing = 1
 	c._place_sprite()
+	c.jp.play(EnemyGergoth.A_IDLE, true)   # snapped: every attack starts from the idle pose, the next anim blends over from it
+	c.jp.take_root_dx()
 	var x0 := c.position.x
 	c._enter(EnemyGergoth.S_CHARGE)
 	th.check("state 6 makes the companion beam (ATK x 1.5, flags 0x40000001)", shots.size() == 1 and shots[0] is EnemyGergothHBeam and shots[0].atk == 30.0 and shots[0].flags == 0x40000001)
@@ -227,6 +229,8 @@ func _init() -> void:
 	var u := _make(target, 3300.0)
 	_run(u, 2)
 	u.sounds.clear()
+	u.jp.play(EnemyGergoth.A_IDLE, true)
+	u.jp.take_root_dx()
 	u._enter(EnemyGergoth.S_TURN)
 	var ux0: float = u.position.x
 	_run(u, 70)

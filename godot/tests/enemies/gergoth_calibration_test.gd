@@ -4,6 +4,7 @@
 # Real stage, time stepped by hand at 60 Hz. Ticks = 60 Hz frames.
 extends SceneTree
 const DT := 1.0 / 60.0
+
 var th := TestHarness.new(self)
 var g: EnemyGergoth
 var p: Player
@@ -71,6 +72,7 @@ func _init() -> void:
 	_jump_back_slide()
 	_shatter2_leap()
 	_shatter_fall_death()
+	_walk_start()
 	th.finish()
 
 func _step() -> void:
@@ -83,6 +85,8 @@ func _put(x: float, facing: int, st: int) -> void:
 	g.facing = facing
 	g._place_sprite()
 	g.vel = Vector2.ZERO
+	g.jp.play(EnemyGergoth.A_IDLE, true)   # (snapped) a decision always starts from the idle pose; the next anim blends over from it
+	g.jp.take_root_dx()
 	g._enter(st)
 	g.decide_t = 1.0e9
 
@@ -107,7 +111,7 @@ func _walks() -> void:
 		_put(m.x0, m.dir, c[1])
 		var n := _until_leaves(c[1])
 		_near("%s: duration (ticks)" % name, float(n), m.ticks, maxf(12.0, m.ticks * 0.06))
-		_near("%s: end x" % name, g.position.x, m.x1, 22.0)
+		_near("%s: end x" % name, g.position.x, m.x1, 6.0)
 	p.position.x = 3128.0
 	g.leg_a_broken = false
 	g.leg_b_broken = false
@@ -355,3 +359,27 @@ func _shatter_fall_death() -> void:
 	_near("vacuum pull (CONFIRMED message 0x205): d.x t^2 / 256 at d.x = 200, t = 1.5", 200.0 * 1.5 * 1.5 * EnemyGergoth.VAC_PULL_K, 1.7578, 0.001)
 	_near("vacuum inhale time (s)", EnemyGergoth.VAC_TIME, 3.0, 0.01)
 	_near("organ lash squat and lash (s)", EnemyGergoth.SQUAT_T + EnemyGergoth.LASH_T, 6.0, 0.01)
+
+
+# Walk start (request 0x822913f0: blend byte +0x78 = 0, re-pin 0x823d0e48): from the idle pose the root motion alone gives V's logged distances
+# 37 / 91 / 185 px at ticks 25 / 107 / 267, no extra push.
+func _walk_start() -> void:
+	var jp := JntPlayer.new()
+	root.add_child(jp)
+	jp.set_physics_process(false)
+	jp.load_dir("res://assets/enemies/boss_fafni_00")
+	jp.ground_anchor = true
+	jp.play(EnemyGergoth.A_IDLE, true)
+	jp.take_root_dx()
+	jp.play(0, true, 0, EnemyGergoth.SNAP_ANIMS.has(0))
+	var x := 0.0
+	var at := {}
+	for i in range(1, 268):
+		jp.tick()
+		x += jp.take_root_dx()
+		jp.position.x = x   # the object moves with it
+		if i in [25, 107, 267]: at[i] = absf(x)
+	_near("walk start: 25 ticks", at[25], 37.0, 1.5)
+	_near("walk start: 107 ticks", at[107], 91.0, 1.5)
+	_near("walk start: 267 ticks", at[267], 185.0, 1.5)
+	jp.queue_free()

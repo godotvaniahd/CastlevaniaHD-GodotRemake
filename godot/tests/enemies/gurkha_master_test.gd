@@ -34,6 +34,13 @@ func _init() -> void:
 	await physics_frame
 	await physics_frame
 	th.check("HP from row 31 (38)", e.max_hp >= 38.0, str(e.max_hp))
+	# 0x82367268, no player near (+0xf3c1 = 0): one thin hurt column (root x +- 8, joint 2 - 12 px down to the ground contact), nothing that hurts the player
+	var col: Array = e.hurt_boxes()
+	th.check("far: only a 16 px hurt column", col.size() == 1 and e.contact_boxes().is_empty() and is_equal_approx(col[0].size.x, 16.0) and absf(col[0].end.y - e.position.y) <= 1.0 and absf(col[0].position.y - (e.position.y + e.jp.joint_pos(2).y - 12.0)) < 0.5, str(col))
+	target.position = Vector2(1000, FLOOR)
+	await physics_frame
+	await physics_frame
+	th.check("a player inside the broad rect switches the records on", e.near)
 	# 0x82367268: even records one update, odd the next (+0xf40c ^= 1): 11 hurt (type 3) + 2 attack (type 1) over two updates
 	var h0 := e.hurt_boxes().size()
 	var c0 := e.contact_boxes().size()
@@ -42,6 +49,10 @@ func _init() -> void:
 	var c1 := e.contact_boxes().size()
 	th.check("pts8 parity: 6 / 5 hurt, 7 / 6 contact on alternate updates", h0 + h1 == 11 and c0 + c1 == 13 and absi(h0 - h1) == 1,
 		"%d %d %d %d" % [h0, h1, c0, c1])
+	target.position = Vector2(2000, FLOOR)
+	await physics_frame
+	await physics_frame
+	th.check("he leaves: off again (recomputed, no latch)", not e.near and e.hurt_boxes().size() == 1)
 	# Init is a stub, no first-frame drop: the set.dat point is kept (base collision only stands / falls)
 	th.check("no spawn drop: the base collision settles it 1..2 px into the floor row", e.position.y - FLOOR > -0.5 and e.position.y - FLOOR < 2.5, str(e.position.y))
 	# a state's entry (anim, velocity) runs on its first update (0x82364788 sets the entry flag only)
@@ -163,7 +174,7 @@ func _init() -> void:
 		await physics_frame
 		if e.removed: gone = true; break
 	th.check("death: SE 0x55, pieces land (0xab), removed", gone and e.sounds.has(0x55) and e.sounds.has(0xab), str(e.sounds.slice(-6)))
-	# a hand away at death hangs until the body is removed (0x823661e0 needs +0x1d2), then falls, sparks on the floor and fades; no boxes after removal
+	# a hand away at death falls from the killing hit on (0x823661e0 needs +0x1d2, set by the hit itself 0x82246df0), sparks on the floor and fades; no boxes at all
 	var dh := _make(target, 15000, 1)
 	dh.awake = true
 	await physics_frame
@@ -171,21 +182,26 @@ func _init() -> void:
 	for i in 120:
 		await physics_frame
 		if dh.hand_away and dh.hand_pos.x - dh.hand_start.x > 40.0: break
+	# the clash turns the hand only on its way out (0x82366ca8: v.x x facing > 0)
+	var gr := Rect2(dh.hand_pos - Vector2(60, 60), Vector2(120, 120))
+	var out_v := dh.hand_v
+	dh.on_guarded(gr)
+	var back_v := dh.hand_v
+	dh.on_guarded(gr)
+	th.check("guard clash: turned once, not again on the way back", out_v.x * dh.facing > 0.0 and back_v == -out_v and dh.hand_v == back_v, "%s %s %s" % [out_v, back_v, dh.hand_v])
 	dh.kill()
 	await physics_frame
+	await physics_frame
 	var hp0 := dh.hand_pos
-	var hung := true
 	var fell := false
 	var boxes_after := 0
 	for i in 900:
 		await physics_frame
-		if dh.state < EnemyGurkhaMaster.S_GONE and dh.hand_pos != hp0: hung = false
-		if dh.state == EnemyGurkhaMaster.S_GONE:
-			if dh.hand_pos.y > hp0.y: fell = true
-			boxes_after += dh.contact_boxes().size()
+		if dh.state < EnemyGurkhaMaster.S_GONE and dh.hand_pos.y > hp0.y + 1.0: fell = true
+		boxes_after += dh.contact_boxes().size() + dh.hurt_boxes().size()
 		if dh.removed: break
-	th.check("dead hand: hangs while dying, falls after removal, no boxes", hung and fell and boxes_after == 0 and dh.removed,
-		"%s %s %d %s" % [hung, fell, boxes_after, dh.removed])
+	th.check("dead hand: falls while the body is still dying, no boxes from the killing hit on", fell and boxes_after == 0 and dh.removed,
+		"%s %d %s" % [fell, boxes_after, dh.removed])
 	# effects free themselves: 5 s after the end nothing of theirs is left
 	for i in 300: await physics_frame
 	var left := 0

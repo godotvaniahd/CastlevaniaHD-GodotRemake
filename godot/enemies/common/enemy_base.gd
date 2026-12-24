@@ -24,6 +24,9 @@ var fall_t := 0.0                     # base fall timer T (0x82244bbc)
 # (the exe object point = position + exe_pt); the frame is then mover vt+0x74 (exe_terrain.move, 8 px cap) -> Think -> exe_terrain.resolve (while registered and not
 # petrified) -> exe_terrain.clear() when removed and not visible. exe_terrain.gravity_on mirrors +0x11d, exe_terrain.g is +0xe8.
 var exe_terrain: EnemyTerrain = null
+var touch_players: Array = []          # stage hook: every player (touch_switch)
+var touch_attacks: HitCheck.PlayerAttacks = null   # stage hook: the players' attack regions
+var _touch_hit := false                # a player attack landed on a registered box since the last touch_switch
 var exe_pt := Vector2.ZERO
 var _terr_prev := Vector2.INF         # +0x70 / +0x74: the object point at the end of the last update
 var own_move := false                # the subclass runs the exe mover itself (Gergoth: vt+0x74 before Think, EnemyTerrain)
@@ -336,6 +339,36 @@ func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, pl
 		return CvDamage.enemy_hits_player(atk, flags, player_def, player_mnd, player_max_hp, p_resist)
 	return 0.0
 
+# vt+0x48: may the host's nearest-player pick replace the target now? Base 0x8223fb70 always stores it.
+func accepts_target() -> bool:
+	return true
+
+# The touch switch of the joint enemies (0x82360348 Fire / Thunder Demon, 0x8230e108 Treant, 0x8235a538 Man-eating Plant, 0x82302190 Dullahan, 0x82367100
+# Gurkha Master), run at the start of every update: engaged stays on while an accepted player attack lands on a registered box (query mask 1), else it is
+# "the sensor meets a player region" (mask 0x40000003 -> pair test 0x823c4ec8: any player's body, guard region or attack region). Recomputed, never a latch.
+func touch_switch(engaged: bool, sensor: Rect2) -> bool:
+	var held := engaged and _touch_hit
+	_touch_hit = false
+	return held or player_region_in(sensor)
+
+func player_region_in(sensor: Rect2) -> bool:
+	if not sensor.has_area():
+		return false
+	var ps: Array = touch_players if not touch_players.is_empty() else [target]
+	for p: Variant in ps:
+		if not is_instance_valid(p):
+			continue
+		var body: Rect2 = p.body_rect() if p.has_method("body_rect") else Rect2(p.position - Vector2(6, 40), Vector2(12, 40))   # bare test node
+		if _touch_sees(sensor, body):
+			return true
+		var g: Variant = p.get("guard_shield")
+		if is_instance_valid(g) and g.has_method("guard_rect") and _touch_sees(sensor, g.guard_rect()):
+			return true
+	return touch_attacks != null and touch_attacks.touches(sensor, hit)
+
+func _touch_sees(sensor: Rect2, r: Rect2) -> bool:
+	return r.has_area() and sensor.intersects(r, true) and (hit == null or hit.scope_sees_px(sensor.get_center(), r.get_center()))
+
 # Who struck last (kill credit). Every receive_hit path calls it before the damage, so a killing blow is credited to its own player.
 func mark_hit() -> void:
 	own_hit = remote_slot < 0
@@ -382,6 +415,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		return 0.0
 	if puppet: return forward_hit(power, flags)   # online copy: the host applies the damage
 	mark_hit()
+	_touch_hit = true
 	var d := CvDamage.player_hits_enemy(power, flags, def, max_hp, resist, dragon_helm, berserker, petrified)
 	hp = clampf(hp - d, 0.0, max_hp)
 	if int(d) > 0:   # 0x82246df0: hit spark + sound + damage number for every damaging hit (docs/ENEMY_AI.md "Hit feedback", COMBAT.md "Hit spark")

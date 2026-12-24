@@ -13,6 +13,9 @@ const S_FEATHER := 5
 const S_DEAD := 6
 const S_GONE := 7
 
+func accepts_target() -> bool:   # vt+0x48 0x822d3070: a new player only while patrolling
+	return state == S_PATROL
+
 const GRAV := 90.0               # 0x821dab1c, while vy < 100 (0x821c4464)
 const VY_MAX := 100.0
 const FLAP_PATROL := -60.0       # 0x821f97a0

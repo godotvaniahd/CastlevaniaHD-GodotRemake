@@ -205,7 +205,7 @@ func _init() -> void:
 	cd.touched = false
 	cd._touch_test()
 	th.check("single target far: not touched", not cd.touched)
-	cd.players = [far, near]
+	cd.touch_players = [far, near]
 	cd._touch_test()
 	th.check("co-op: a second player in the detect rect engages the touch", cd.touched)
 	near.position = cd.body() + Vector2(900, 0)

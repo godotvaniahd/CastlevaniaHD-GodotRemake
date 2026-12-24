@@ -90,10 +90,10 @@ func _attach_vertical(s: int) -> void:
 		return
 	var x := int(position.x)
 	var y := int(position.y)
-	var h := hit.ray_cast(Vector2(x, y), Vector2(x, y + (PROBE if s == S_FLOOR else -PROBE)), 2)
+	var h := hit.ray_cast(Vector2(x, y), Vector2(x, y + (PROBE if s == S_FLOOR else -PROBE)), 2, true)
 	if h == Vector2.INF:
 		return
-	position = Vector2(h.x, h.y + (hit.floor_ofs(int(h.x), int(h.y)) if s == S_FLOOR else hit.ceil_ofs(int(h.x), int(h.y))))
+	position = Vector2(h.x, h.y + (hit.floor_ofs(int(h.x), int(h.y), false, true) if s == S_FLOOR else hit.ceil_ofs(int(h.x), int(h.y), true)))
 
 # +0xf3ad (attach 0x822fa258): rays 1024 px right and left at the body height (mode 2), nearest wall wins, left on a tie; right hit -> x = hit
 # + 0x823c2720 (state 4, -pi/2), left hit -> hit + 0x823c2468 (state 3, +pi/2); dir = (0, -1) when the stored dir.x <= 0 else (0, +1).
@@ -103,8 +103,8 @@ func _wall_start() -> void:
 		return
 	var x := int(position.x)
 	var y := int(position.y)
-	var r := hit.ray_cast(Vector2(x, y), Vector2(x + PROBE, y), 2)
-	var l := hit.ray_cast(Vector2(x, y), Vector2(x - PROBE, y), 2)
+	var r := hit.ray_cast(Vector2(x, y), Vector2(x + PROBE, y), 2, true)
+	var l := hit.ray_cast(Vector2(x, y), Vector2(x - PROBE, y), 2, true)
 	if r == Vector2.INF and l == Vector2.INF:
 		return
 	var left := r == Vector2.INF or (l != Vector2.INF and x - l.x <= r.x - x)
@@ -112,11 +112,11 @@ func _wall_start() -> void:
 	drawn = dir
 	if left:
 		state = S_LWALL
-		position.x = l.x + hit.edge_l(int(l.x), int(l.y))
+		position.x = l.x + hit.edge_l(int(l.x), int(l.y), true)
 		rotation = PI / 2.0
 	else:
 		state = S_RWALL
-		position.x = r.x + hit.edge_r(int(r.x), int(r.y))
+		position.x = r.x + hit.edge_r(int(r.x), int(r.y), true)
 		rotation = -PI / 2.0
 
 func grav() -> Vector2:   # into-surface vector
@@ -178,7 +178,7 @@ func _think(dt: float) -> void:
 	_attack(dt)
 
 func _ray(x0: int, y0: int, x1: int, y1: int, mode := 2) -> Vector2:
-	return hit.ray_cast(Vector2(x0, y0), Vector2(x1, y1), mode) if hit != null else Vector2.INF
+	return hit.ray_cast(Vector2(x0, y0), Vector2(x1, y1), mode, true) if hit != null else Vector2.INF
 
 func _tile(x: int, y: int) -> int:
 	return hit.tile_px(x, y) if hit != null else 0
@@ -189,7 +189,7 @@ func _ground(p: Vector2, g: int) -> bool:
 		return true
 	var x := int(p.x)
 	var y := int(p.y)
-	if (_tile(x, y) & 2) != 0 and hit.floor_ofs(x, y) != 0:
+	if (_tile(x, y) & 2) != 0 and hit.floor_ofs(x, y, false, true) != 0:
 		return true
 	return _ray(x, y, x, y + 4 * g) != Vector2.INF
 
@@ -228,12 +228,12 @@ func _floor(dt: float, g: int) -> void:
 		if dir.x <= 0.0:
 			ix = int(p.x + 8.0)
 			_switch_to(S_RWALL, Vector2(0, g))
-			p = Vector2(ix + hit.edge_r(ix, iy), iy)
+			p = Vector2(ix + hit.edge_r(ix, iy, true), iy)
 		else:
 			ix = int(p.x - 8.0)
 			_switch_to(S_LWALL, Vector2(0, g))
-			p = Vector2(ix + hit.edge_l(ix, iy), iy)
-		p.y += (hit.floor_ofs(ix, iy) + 1) if not on_ceil else hit.ceil_ofs(ix, iy)
+			p = Vector2(ix + hit.edge_l(ix, iy, true), iy)
+		p.y += (hit.floor_ofs(ix, iy, false, true) + 1) if not on_ceil else hit.ceil_ofs(ix, iy, true)
 		position = p
 		return
 	var ly := int(p.y - 8.0 * g)
@@ -241,12 +241,12 @@ func _floor(dt: float, g: int) -> void:
 		var h := _ray(x, ly, x - 1, ly)
 		if h != Vector2.INF:
 			_switch_to(S_LWALL, Vector2(0, -g))
-			p.x = h.x + hit.edge_l(int(h.x), int(h.y))
+			p.x = h.x + hit.edge_l(int(h.x), int(h.y), true)
 	elif dir.x > 0.0:
 		var h := _ray(x, ly, x + 1, ly)
 		if h != Vector2.INF:
 			_switch_to(S_RWALL, Vector2(0, -g))
-			p.x = h.x + hit.edge_r(int(h.x), int(h.y))
+			p.x = h.x + hit.edge_r(int(h.x), int(h.y), true)
 	position = p
 
 # States 3 (s = 1, wall on the left) and 4 (s = -1, wall on the right): rays on the body line x + 8 s. Ahead (1 px up / down) hit -> ceiling
@@ -261,34 +261,34 @@ func _wall(dt: float, s: int) -> void:
 		var h := _ray(bx, y, bx, y - 1)
 		if h != Vector2.INF:
 			_switch_to(S_CEIL, Vector2(s, 0))
-			position = Vector2(p.x, h.y + hit.ceil_ofs(int(h.x), int(h.y)))
+			position = Vector2(p.x, h.y + hit.ceil_ofs(int(h.x), int(h.y), true))
 			return
 		if _edge_side(x - s, y, s) == 0:
 			var ox := x - 3 * s
 			var o := _ray(ox, y - 8, ox, y + 8)
 			if o != Vector2.INF:
 				_switch_to(S_FLOOR, Vector2(-s, 0))
-				position = Vector2(ox, o.y + hit.floor_ofs(int(o.x), int(o.y)))
+				position = Vector2(ox, o.y + hit.floor_ofs(int(o.x), int(o.y), false, true))
 				return
 	else:
 		var h := _ray(bx, y, bx, y + 1)
 		if h != Vector2.INF:
 			_switch_to(S_FLOOR, Vector2(s, 0))
-			position = Vector2(p.x, h.y + hit.floor_ofs(int(h.x), int(h.y)))
+			position = Vector2(p.x, h.y + hit.floor_ofs(int(h.x), int(h.y), false, true))
 			return
 		if _edge_side(x - s, y, s) == 0:
 			var ox := x - 3 * s if s > 0 else x + 1
 			var o := _ray(ox, y + 8, ox, y - 8)
 			if o != Vector2.INF:
 				_switch_to(S_CEIL, Vector2(-s, 0))
-				position = Vector2(ox, o.y + hit.ceil_ofs(int(o.x), int(o.y)))
+				position = Vector2(ox, o.y + hit.ceil_ofs(int(o.x), int(o.y), true))
 				return
 	position = p
 
 func _edge_side(x: int, y: int, s: int) -> int:   # wall still there? left wall: 0x823c2468, right wall: 0x823c2720
 	if hit == null:
 		return 1
-	return hit.edge_l(x, y) if s > 0 else hit.edge_r(x, y)
+	return hit.edge_l(x, y, true) if s > 0 else hit.edge_r(x, y, true)
 
 # States 5 (g = 1, 0x822fba48) and 6 (g = -1, 0x822fc0a0): step along normalize(dir); the cell at (x, y + g): a slope sets dir by its kind
 # (t >> 6: (+-1, v), (+-2, v), (+-4, v) normalised, v = -g uphill / +g downhill by bit 0x04 and the sign of dir.x); a plain cell hands over
@@ -314,7 +314,7 @@ func _slope(dt: float, g: int) -> void:
 		return
 	var h := _ray(x, y, x, y + 16 * g)
 	if h != Vector2.INF:
-		position.y = h.y + (hit.floor_ofs(int(h.x), int(h.y)) if g > 0 else hit.ceil_ofs(int(h.x), int(h.y)))
+		position.y = h.y + (hit.floor_ofs(int(h.x), int(h.y), false, true) if g > 0 else hit.ceil_ofs(int(h.x), int(h.y), true))
 
 func _hand_over(t: int, x: int, y: int, g: int, sx: float) -> bool:
 	var t3 := 0
@@ -346,7 +346,7 @@ func _to_flat(x: int, y: int, g: int) -> bool:
 	var h := _ray(x, y, x, y + 16 * g, 1 if g > 0 else 2)
 	if h == Vector2.INF:
 		return false
-	position = Vector2(h.x, h.y + (hit.floor_ofs(int(h.x), int(h.y)) if g > 0 else hit.ceil_ofs(int(h.x), int(h.y))))
+	position = Vector2(h.x, h.y + (hit.floor_ofs(int(h.x), int(h.y), false, true) if g > 0 else hit.ceil_ofs(int(h.x), int(h.y), true)))
 	_switch_to(S_FLOOR if g > 0 else S_CEIL, Vector2(-1 if dir.x <= 0.0 else 1, 0))
 	return true
 
@@ -356,7 +356,7 @@ func _exit(x: int, y: int, up: bool, right: bool) -> bool:
 	var h := _ray(x, y, x + (1 if right else -1), y)
 	if h == Vector2.INF:
 		return false
-	position.x = h.x + (hit.edge_r(int(h.x), int(h.y)) if right else hit.edge_l(int(h.x), int(h.y)))
+	position.x = h.x + (hit.edge_r(int(h.x), int(h.y), true) if right else hit.edge_l(int(h.x), int(h.y), true))
 	_switch_to(S_RWALL if right else S_LWALL, Vector2(0, -1 if up else 1))
 	return true
 

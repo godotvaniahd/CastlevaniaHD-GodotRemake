@@ -89,6 +89,16 @@ func _init() -> void:
 		if swing and charge: break
 	th.check("swing attack (anim 6)", swing)
 	th.check("charge: dash at 40 or 200 px/s", charge and (is_equal_approx(dash_v, -40.0) or is_equal_approx(dash_v, -200.0)), str(dash_v))
+	# the end of the dash only stops the recording (+0x54 = 0): the ghosts live out their 0.3 s (draw 0x82234738)
+	for i in 600:
+		await physics_frame
+		p.position.y = 200.0
+		if p.state != EnemyPersephone.S_DASH: break
+	var kept := p.trail.samples.size()
+	for i in 6: await physics_frame
+	var after := p.trail.ghosts().size()
+	for i in 24: await physics_frame
+	th.check("afterimage: ghosts remain 0.1 s after the dash, gone after 0.5 s", not p.trail.shown and kept > 0 and after > 0 and p.trail.ghosts().is_empty(), "%d %d" % [kept, after])
 	# a player suction point at her head -> state 17 for 1 s, then state 8
 	var r := _make(target, 700)
 	target.position = Vector2(2000, 200)

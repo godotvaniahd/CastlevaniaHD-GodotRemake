@@ -381,7 +381,7 @@ func _states(dt: float) -> void:
 			if not ended():
 				return
 			vel.x = 0.0
-			trail.hide_trail()   # +0x54 / +0x55 = 0
+			trail.stop()   # +0x54 / +0x55 = 0: no new samples; the ghosts live out their 0.3 s (draw 0x82234738)
 			_part_at[2] = HIT_FX_AT
 			_part(2, 19, false)
 			_start(17)
@@ -485,7 +485,7 @@ func _on_death() -> void:   # OnDeath 0x82346150
 	SePlayer.play(SE_OUT, position)
 	vel = Vector2.ZERO
 	if trail != null:
-		trail.hide_trail()   # afterimage off
+		trail.stop()   # as at the end of the dash
 	_spawn_pieces()
 	_start(10, false)
 	if cloaked and not (parts.has(3) and parts[3].visible):

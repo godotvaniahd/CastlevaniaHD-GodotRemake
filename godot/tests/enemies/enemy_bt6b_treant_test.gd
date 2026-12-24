@@ -55,6 +55,16 @@ func _init() -> void:
 	var gone: bool = await th.wait_until(func() -> bool: return l.position.y > FLOOR + 20.0, 120)
 	th.check("no floor under the probes: falls", gone, "y %.1f" % l.position.y)
 	l.queue_free()
+	# a one-way stretch (four 0x01 cells) under all three feet: Load 0x8230a8dc sets +0x12c, the floor probes skip it and he drops through
+	var ow := _world()
+	for ty in range(FLOOR >> 4, ow.h):
+		for tx in range(18, 32):
+			ow.data[(ty * ow.w + tx) * 2 + 1] = 1 if ty == (FLOOR >> 4) else 0
+	var o := _mk(400.0, FLOOR - 25.0, ow)
+	o._ensure_init()
+	var through: bool = await th.wait_until(func() -> bool: return o.position.y > FLOOR + 20.0, 120)
+	th.check("a one-way floor does not carry him", through, "y %.1f" % o.position.y)
+	o.queue_free()
 	# walls on both sides: the walk (root motion) is pushed out by the base collision
 	for face in [1, -1]:
 		var w := _world()

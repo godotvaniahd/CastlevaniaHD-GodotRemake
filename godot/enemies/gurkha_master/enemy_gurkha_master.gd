@@ -58,6 +58,7 @@ var _prev_step := 0
 var _cycle := false                 # loop wrapped this frame (obj+0x48 bit 2)
 var _stepped := false               # a new anim step began (bit 3)
 var _anchor_prev := -1              # +0xf3bc: anchor joint of the last update's pose
+var near := false                   # +0xf3c1: a player region was in the broad rect (EnemyBase.touch_switch 0x82367100)
 var parity := 0                     # +0xf40c: pts8 records, even / odd half per update
 var _reg: Array = []                # [type, Rect2] registered this update (0x82367268)
 # thrown hand (+0xf3e8 pos, +0xf3dc start, +0xf3f0 v, +0xf3f8 a, +0xf3e4 angle field, +0xf400 spin, +0xf404 away, +0xf405 landed)
@@ -197,6 +198,8 @@ func _path_ok(side: int) -> bool:
 
 # --- Think ---------------------------------------------------------------------------------------------------------------
 func _think(dt: float) -> void:
+	if state < S_DEATH:
+		near = touch_switch(near, Rect2(_root() + BROAD.position, BROAD.size))
 	if state == S_GONE:
 		_dead_hand(dt)
 		return
@@ -236,7 +239,8 @@ func _think(dt: float) -> void:
 	if state < S_GONE:
 		_register_probes()   # 0x82367848 registers the probes every Think
 		if hand_away and state >= S_DEATH:
-			_place_hand()   # a hand away at death hangs at its world point until the body is removed
+			_dead_hand(dt)   # 0x823661e0 (end of Think) falls from the killing hit on: +0x1d2 is set by the hit itself (0x82246df0)
+			_place_hand()
 	_reg_boxes()
 
 func _idle(dt: float) -> void:   # 0x82364cf0: the decider once the timer has reached 2 s, else timer += dt
@@ -365,7 +369,7 @@ func _dead_hand(dt: float) -> void:
 	if _hand_landed:
 		_hand_fade += dt
 		jp.sprites[HAND].modulate.a = clampf(1.0 - _hand_fade, 0.0, 1.0)
-		if _hand_fade >= HAND_FADE:
+		if _hand_fade >= HAND_FADE and state == S_GONE:
 			_finish()
 		return
 	hand_a = Vector2(0.0, HAND_G)
@@ -459,29 +463,34 @@ func _finish() -> void:
 	visible = false
 	removed = true
 
-# --- boxes ---------------------------------------------------------------------------------------------------------------
-# vt+0x9c 0x82367268: pts8 records from index +0xf40c in steps of 2 (+0xf40c ^= 1 each update: even records one update, odd the next), by type
-# byte 6: 1 = attack (0x40000021, power ATK), 2 = body (0x40000008), 3 = body + contact (0x40000009). The detailed records are only registered while
-# the broad-phase rect (0x40000000 about the root) touched an attack / body region last update (+0xf3c1, 0x82367100), the attack records also
-# during the boomerang; otherwise a 0x40000008 rect at the anchor foot. Godot: always "near" (no region query; NOT BUILT). Nothing once removed.
+# vt+0x9c 0x82367268: nothing from the killing hit on (+0x1d2). Broad rect about the root (0x40000000, the sensor of `near`). Not near: a thin hurt column
+# (0x40000008) x root +- 8 from joint 2 - 12 px down to the ground contact. pts8 records from index +0xf40c in steps of 2 (+0xf40c ^= 1 each update), by type
+# byte 6: 1 = attack (0x40000021, power ATK), 2 = body (0x40000008), 3 = body + contact (0x40000009); all only while near, the attack records also during
+# the boomerang state 0x82365880.
+const BROAD := Rect2(-90, -120, 180, 150)   # 0x821f9330 = 90, 0x821f8eb0 = 120, + 30
+const COLUMN_X := 8.0                       # 0x821f8980
+const COLUMN_UP := 12.0                     # 0x821f8a00
+
+func _root() -> Vector2:
+	return position + (jp.anchor_off if jp != null else Vector2.ZERO)
+
 func _reg_boxes() -> void:
 	_reg.clear()
-	if jp == null or jp.wx.is_empty() or state == S_GONE:
+	if jp == null or jp.wx.is_empty() or state >= S_DEATH:
 		return
-	var dead := state >= S_DEATH
+	if not near:
+		var top := position.y + jp.joint_pos(2).y - COLUMN_UP
+		var r := _root()
+		_reg.append([2, Rect2(r.x - COLUMN_X, top, COLUMN_X * 2.0, maxf(float(int(position.y)) - top, 0.0))])
 	var recs: Array = jp.sk.points8
 	var i := parity
 	while i < recs.size():
-		var r: Array = recs[i]
-		var ty := int(r[6])
+		var rec: Array = recs[i]
+		var ty := int(rec[6])
 		i += 2
-		if ty < 1 or ty > 3:
+		if ty < 1 or ty > 3 or (not near and not (ty == 1 and state == S_THROW)):
 			continue
-		if dead and int(r[5]) != HAND:
-			continue   # dying: the body records are not used (base death, INFERRED); a hand still away keeps its attack records
-		if dead and not hand_away:
-			continue
-		_reg.append([ty, _pts_box(r)])
+		_reg.append([ty, _pts_box(rec)])
 	parity ^= 1
 
 func _records(kind: String) -> Array:
@@ -521,6 +530,7 @@ func _reset() -> void:
 	_hand_landed = false
 	_hand_fade = 0.0
 	awake = false
+	near = false
 	sounds.clear()
 	position = spawn_pos
 	visible = true
@@ -535,7 +545,7 @@ func _reset() -> void:
 ## speed > 0) and only its attack records (flags 0x40000021, joint HAND, not the body's 0x40000009): hit spark at the hand + 25 x the unit direction, velocity reversed
 ## (it then returns by the normal sub 1 rule). `guard` = the shield's guard rect.
 func on_guarded(guard: Rect2) -> void:
-	if state != S_THROW or sub != 1 or not hand_away or hand_v.length() <= 0.0:
+	if state != S_THROW or sub != 1 or not hand_away or hand_v.x * facing <= 0.0:   # going out only
 		return
 	for r in jp.sk.points8:
 		if int(r[6]) != 1 or int(r[5]) != HAND:

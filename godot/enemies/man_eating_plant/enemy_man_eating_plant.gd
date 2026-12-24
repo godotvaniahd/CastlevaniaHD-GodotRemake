@@ -280,22 +280,9 @@ func _sees() -> bool:
 		return room_at.call(p) == room_at.call(head_world() + Vector2(SEED_DX * facing, 0.0))
 	return true
 
-func _player_body() -> Rect2:   # what the 0x40000003 / mask-1 contact queries hit: the player's body box
-	if target.has_method("body_rect"):
-		return target.body_rect()
-	return Rect2(target.position + Vector2(-0.5, -16.5), Vector2(1, 1))   # bare test node: its body centre point
-
-# 0x8235a538 (Think head, skipped while the state is the flinch): while +0xf3d0 is set it stays set as long as any registered box of the open
-# plant (head + stem parts, list +0xf3c0) touches a player body (mask +0x1d4, else 1); otherwise +0xf3d0 = the front sensor +0xf3d4
-# (flags 0x40000000) touches a player body (0x823c4e00(handle, 0x40000003)). Same latch as the Treant (ent.md). Re-read 2026-10-31
-# (Godot tested only the sensor, with the player's body-centre point).
+# 0x8235a538 (Think head, skipped while the state is the flinch): +0xf3d0, recomputed every update (EnemyBase.touch_switch); the sensor is the front box +0xf3d4.
 func _sensor() -> bool:
-	if target == null:
-		return false
-	var body := _player_body()
-	if awake and HitCheck.any(contact_boxes(), body):
-		return true
-	return _side_rect(SENSOR).intersects(body)
+	return touch_switch(awake, _side_rect(SENSOR))
 
 func _clear_on_side_foot() -> void:   # 0x8235ab50 after the state function: the last resolve found ground with a side foot (+0x114) -> +0x125 = 0, counts 0
 	if exe_terrain.edge:

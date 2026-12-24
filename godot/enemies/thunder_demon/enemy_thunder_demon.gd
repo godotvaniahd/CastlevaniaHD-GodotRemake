@@ -495,18 +495,10 @@ func _register() -> void:
 		i += 2
 	parity ^= 1
 
-# 0x82360348 (Think, before the state; skipped while dying): when +0xf3e9 is set and a registered pts8 box touches a player body, it stays set;
-# otherwise +0xf3e9 = the detect rect touches a player region (0x823c4e00(+0xf3ec, 0x40000003)).
+# 0x82360348 (Think, before the state; skipped while dying): +0xf3e9, a proximity switch recomputed every update (EnemyBase.touch_switch).
 func _touch_test() -> void:
-	if state >= S_DEATH:
-		return
-	if target == null or not is_instance_valid(target):
-		return
-	var pb: Rect2 = target.body_rect() if target.has_method("body_rect") else Rect2(target.position - Vector2(6, 40), Vector2(12, 40))
-	if touched and HitCheck.any(_regs, pb):
-		return
-	if _detect.has_area():
-		touched = _detect.intersects(pb)
+	if state < S_DEATH:
+		touched = touch_switch(touched, _detect) if _detect.has_area() else touched
 
 func boxes() -> Array:
 	return _reg_hurt
