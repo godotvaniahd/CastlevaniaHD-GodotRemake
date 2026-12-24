@@ -61,6 +61,14 @@ func _heal(p: Player) -> void:   # the victim: no invincibility left, full HP
 	p.knock = false
 	p.hp = p.max_hp
 
+## Before a case: what is left of the last attack goes from B's world, then B is reset. A late second hit of it knocked B down in 1 of about 15 loaded runs,
+## and the protection after that made the next attack miss.
+func _settle(b: StageLoader, bp: Player) -> void:
+	for n in b.objs.get_parent().find_children("*", "ReplayVictim", true, false):
+		n.get_parent().queue_free()
+	await th.step(2)
+	_heal(bp)
+
 func _swing(p: Player, type := WeaponTypes.SWORD) -> ItemDef:   # starts a swing with the first weapon of `type` that really swings (a casting row does not); returns it
 	for r in 400:
 		var d := ItemDef.of(51 + r)
@@ -91,7 +99,7 @@ func _cast_case(label: String, cls: Script, fire: Callable, ld: Array, ends: boo
 	var bp: Player = b.players[1]
 	_free_all(a)
 	_free_all(b)
-	_heal(bp)
+	await _settle(b, bp)
 	var hp0 := bp.hp
 	fire.call()
 	var mine := _in_world(a, cls, false)
@@ -276,7 +284,7 @@ func _shot_case(label: String, cls: Script, make: Callable, ld: Array) -> Node2D
 	var host: CharacterSpells = ap.soul
 	_free_shots(a, [cls])
 	_free_shots(b, [cls])
-	_heal(bp)
+	await _settle(b, bp)
 	var hp0 := bp.hp
 	var s: Node2D = make.call(ap.target_point() + Vector2(0, -3000))
 	host._add_shot(s, 2, 0.4)
@@ -495,6 +503,7 @@ func _region_case(label: String, tag: int, ld: Array) -> void:
 	var b: StageLoader = ld[1]
 	var ap: Player = ld[0].players[0]
 	var bp: Player = b.players[1]
+	await _settle(b, bp)
 	var rect := Rect2(ap.position + Vector2(20, -30), Vector2(16, 16))
 	while Engine.get_physics_frames() % 2 != 0:
 		await physics_frame
@@ -638,7 +647,7 @@ func _soul_case(label: String, cls: Script, o: Node2D, flag_row: int, ld: Array)
 	var host: CharacterSpells = ap.soul
 	_free_shots(a, [cls])
 	_free_shots(b, [cls])
-	_heal(bp)
+	await _settle(b, bp)
 	var home := bp.position
 	var hp0 := bp.hp
 	SomaSoulCharlotte.tag(o, flag_row)
