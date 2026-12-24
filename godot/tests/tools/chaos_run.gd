@@ -1,7 +1,8 @@
-# Tool: godot --headless --fixed-fps 60 --path godot --script res://tests/tools/chaos_run.gd -- 00_00 [seconds] [char id] [seed] [hard] [gear] [boss]
+# Tool: godot --headless --fixed-fps 60 --path godot --script res://tests/tools/chaos_run.gd -- 00_00 [seconds] [char id] [seed] [hard] [gear] [boss] [survival]
 # One stage, one character with random input, put to a random open spot near an enemy every 4 s, all levers pulled now and then. The run is judged by its log
 # (SCRIPT ERROR / ERROR lines) and by the checks printed as BAD: an enemy with a NaN / far away position, a walker inside solid ground for 2 s, too many nodes.
 # "gear": every 8 s each of the 15 equipment slots gets a random item the character may wear (weapons, armour, souls, spells, use items), put on as the Grimoire does it.
+# "survival": the Survival arena (stage 00_00 with its own set: food, 180 s clock; Gergoth x10 on Hard), two more players of other characters with their own random moves.
 # "boss": always put near a boss of the stage (woken by a hit after 3 s); from 60 % of the time on every boss has 1 HP left and is hit once a second, so the death, the chest and the time after it run too.
 extends SceneTree
 
@@ -18,10 +19,16 @@ func _init() -> void:
 	var host := Node2D.new()
 	root.add_child(host)
 	var l := StageLoader.new()
-	l.build(host, id, [{"char": ch, "color": 0}], 0, "hard" in a)
+	var team := [{"char": ch, "color": 0}]
+	if "survival" in a:
+		StageSession.play_mode = StageSession.MODE_SURVIVAL
+		for k in 2: team.append({"char": 1 + (ch + 3 * k + 2) % 11, "color": k + 1})
+	l.build(host, id, team, 0, "hard" in a)
 	var so: StageObjects = l.objs
 	var hit: StageHit = so.hit
 	var p: Player = so.players[0]
+	var mates: Array = so.players.slice(1)
+	for m: Player in mates: m.use_script = true
 	var gear := "gear" in a
 	var by_slot := {}   # slot -> ids the character may put there
 	if gear:
@@ -53,6 +60,12 @@ func _init() -> void:
 					Input.action_release(n); held.erase(n)
 				else:
 					Input.action_press(n); held[n] = true
+		if t % 20 == 0:
+			for m: Player in mates:
+				if not is_instance_valid(m): continue
+				m.script_in = Vector3(rng.randi_range(-1, 1), float(rng.randf() < 0.3), float(rng.randf() < 0.2))
+				if m.attack != null and rng.randf() < 0.4: m.attack.request(0)
+				if m.soul != null and rng.randf() < 0.2: m.soul.request(rng.randi_range(0, 3))
 		if boss_run:
 			for b in so.bosses:
 				if not is_instance_valid(b) or b.removed: continue
@@ -69,6 +82,7 @@ func _init() -> void:
 					b.receive_hit(50.0)
 		if t % 240 == 0:
 			var es := so.all_enemies().filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.removed and (not boss_run or e in so.bosses))
+			if es.is_empty(): es = mates.filter(func(m: Variant) -> bool: return is_instance_valid(m))   # Survival on Normal has no enemies
 			if not es.is_empty() and is_instance_valid(p):
 				var e: Node2D = es[rng.randi() % es.size()]
 				for tries in 30:
@@ -94,6 +108,9 @@ func _init() -> void:
 		await physics_frame
 		if t % 30 == 0:
 			peak = maxf(peak, Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
+			for q: Variant in so.players:
+				if is_instance_valid(q) and (not q.position.is_finite() or q.position.x < -100 or q.position.y < -100 or q.position.x > hit.w * 16 + 100 or q.position.y > hit.h * 16 + 100) and not said.has(q):
+					said[q] = true; print("BAD far player ", q.def.key, " ", q.position)
 			for e in so.all_enemies():
 				if not is_instance_valid(e) or e.removed: continue
 				if e is EnemyLastBomb and e.state <= EnemyLastBomb.S_READY: continue   # unlaunched: invisible, no box, drifts on as in the original (LastBomb.md case 1)

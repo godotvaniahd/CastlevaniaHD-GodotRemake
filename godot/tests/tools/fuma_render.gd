@@ -92,13 +92,14 @@ func _process(_d: float) -> bool:
 				p.fx = feet.x; p.fy = feet.y; p.on_ground = true
 				p.position = feet
 				cv.add_child(p)
-				ps.append([p, i, face])
+				ps.append([p, i, face, feet])
 				b.cells.append([feet, def.low_box if i in [3, 10, 22] else def.body_box, str(i)])
 		cv.add_child(b)
 	if frames == 3:
 		for e in ps:
 			var p: Player = e[0]
 			p.process_mode = Node.PROCESS_MODE_DISABLED
+			p.position = e[3]   # the empty grid lets the player fall a few px in the frames before the freeze
 			var n := "a%03d" % e[1]
 			if not p.spr.sprite_frames.has_animation(n):
 				continue

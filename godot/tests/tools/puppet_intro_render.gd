@@ -3,7 +3,7 @@
 # 8.5 s (vt+0x7c), then zooms out / in to the player; the entrance starts on his first frame (+0x117 at camera zoom 1.0, docs/enemies/puppet.md
 # "Re-read 2026-11-14"), its pass-1 copy placed at the view of that frame. Saves the view at fixed ticks and prints the boss state / camera zoom.
 extends SceneTree
-const MOMENTS := [30, 90, 180, 300, 420, 600, 660, 760, 900, 1000, 1100]
+const MOMENTS := [30, 90, 180, 300, 420, 600, 660, 760, 900, 1000, 1100, 1180]
 var ticks := 0
 var main: Node
 
@@ -14,6 +14,8 @@ func _init() -> void:
 
 func _physics_process(_d: float) -> bool:
 	ticks += 1
+	if ticks == 1101:   # Full Screen after the entrance: the boss Target label must show over his head (CAMERA.md "Boss Target label")
+		(root.get_viewport().get_camera_2d() as PlayerCamera)._switch(PlayerCamera.FULL, 0.3)
 	if ticks in MOMENTS:
 		var args := OS.get_cmdline_user_args()
 		var pre: String = args[0] if args.size() > 0 else "user://puppet_intro"
