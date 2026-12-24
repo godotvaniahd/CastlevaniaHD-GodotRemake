@@ -49,6 +49,7 @@ void fragment() {
 }
 """
 
+const NET_VARS := ["variant", "state", "broken", "dead", "burst_done", "timer", "delay", "energy", "dir", "strength"]   # online: the break is shared, the jelly motion is each console's own
 var type := 0                    # +0x10c
 var size := 32                   # w = h
 var state := 0                   # +0x108

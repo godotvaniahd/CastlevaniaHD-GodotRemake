@@ -6,6 +6,7 @@
 # Size = texture px x f4 / (1 + z / 2) (perspective layer camera, fix 6; the reference-to-render lane scaling is VMX-undecoded). The x / y floats +0x30 (f5, f6) are unused, the screen centre = the camera view.
 # Purely visual: no collider, no sound, no messages.
 class_name GimmickCloud extends Node2D
+const NET_VARS := []         # online: decoration, random on every console
 const DIR := "res://assets/gimmicks/cloud/"
 var tex: Texture2D = null
 var clouds: Array = []          # records {node, x, y, z, vz, f4, rot, spin, alpha, state}

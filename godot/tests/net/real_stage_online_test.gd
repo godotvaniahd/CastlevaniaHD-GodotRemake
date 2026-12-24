@@ -90,8 +90,9 @@ func _init() -> void:
 			if t[0].enemy_bytes_sent > 0:
 				least = mini(least, t[0].enemy_bytes_sent)
 		var b0: int = t[0].enemy_bytes_total
-		await th.wait_seconds(3.0)
-		var per_s := float(t[0].enemy_bytes_total - b0) / 3.0 / 2.0   # two clients
+		var span := 2.0 * NetSession.ENEMY_REFRESH   # always two full refreshes: 3 s held one or two of them, 4 KB/s apart
+		await th.wait_seconds(span)
+		var per_s := float(t[0].enemy_bytes_total - b0) / span / 2.0   # two clients
 		print("   enemy stream: full list ", full_b, " B x 30 Hz = ", full_b * 30, " B/s per client before; now ", int(per_s), " B/s per client")
 		# Interest-stream budget vs the full enemy list at 30 Hz. Our host-owned-enemy design
 		# streams enemy data the exe streams NONE of (NETCODE.md NC-1), so a busy sub-stage runs high.

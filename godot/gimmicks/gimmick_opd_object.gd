@@ -9,6 +9,7 @@
 # (Godot rotation = -p8); the depth -> z mapping (layer 2: below 15065.536 the BG bands, 15065.536..20589.8 just behind the candles, above that just in front of them).
 class_name GimmickOpdObject extends Node2D
 
+const NET_VARS := []         # online: decoration, its animation step differs by a frame
 const DIR := "res://assets/gimmicks/opdobj/"
 const FG_DEPTH := 15065.536
 const CANDLE_DEPTH := 20589.824

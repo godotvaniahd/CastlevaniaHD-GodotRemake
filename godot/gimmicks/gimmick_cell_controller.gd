@@ -9,6 +9,7 @@
 # The sway vector is the light vector (MaterialParams[0]) of the type 3..5 cells' dchd_normalmap shader (decoded from the PS3 RSX microcode, docs/gimmicks/viscera.md "Shader").
 class_name GimmickCellController extends Node2D
 
+const NET_VARS := ["all_broken", "all_dead"]   # online: the sway clock and the frame number are each console's own
 var type := 0                  # +0x11c
 var cols := 0
 var rows := 0
