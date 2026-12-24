@@ -105,6 +105,7 @@ func _init_state() -> void:
 func _make_lantern() -> void:
 	var s := SpecterLantern.make(position, facing < 0, sf, spr.material)
 	s.is_solid = is_solid
+	s.hit = hit
 	lantern = s
 	if spawn_shot.is_valid():
 		spawn_shot.call(s)

@@ -81,7 +81,12 @@ var held: Node = null                 # +0xf400 possessed player
 const BODY_PIVOT := Vector2(-14, -16)   # OPD frames 0..5 pivot (14, 16)
 const SMOKE_PIVOT := Vector2(-8, -8)    # OPD frames 6..17 pivot (8, 8)
 const ESCAPE_PRESSES := 10            # +0xf40c reaches 10 -> release (0x8232a738)
-const ESCAPE_ACTIONS := [&"left", &"right", &"up", &"down", &"jump", &"attack", &"attack2", &"soul", &"guardian", &"backdash", &"item", &"interact"]
+# The 13 buttons of 0x8224fc58 in mask bit order (pad ids 0x821e186c): d-pad, A X Y B, RB LB, RT LT, Start. Back, L3 and R3 never count. Physical buttons, not the
+# remapped actions; the actions beside them are for the keyboard (ours).
+const ESCAPE_PAD := [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_A, JOY_BUTTON_X, JOY_BUTTON_Y, JOY_BUTTON_B,
+	JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_LEFT_SHOULDER, -1, -1, JOY_BUTTON_START]
+const ESCAPE_TRIGGERS := {10: JOY_AXIS_TRIGGER_RIGHT, 11: JOY_AXIS_TRIGGER_LEFT}
+const ESCAPE_ACTIONS := [&"left", &"right", &"up", &"down", &"jump", &"attack", &"attack2", &"soul", &"guardian", &"backdash", &"interact", &"item", &"pause"]
 var force_side := 1                   # control object +0x1c
 var stuck_t := 0.0
 var esc_mask := 0                     # +0xf408: the pad mask of the last poll
@@ -506,13 +511,42 @@ func let_go(p: Node) -> void:
 
 func _escape_edge() -> bool:
 	var m := 0
+	var pads := Input.get_connected_joypads()
+	if not pads.has(0):
+		pads.append(0)
+	for d: int in pads:
+		m |= _pad_mask(d)
 	for i in ESCAPE_ACTIONS.size():
 		var a: StringName = ESCAPE_ACTIONS[i]
-		if InputMap.has_action(a) and Input.is_action_pressed(a):
+		if InputMap.has_action(a) and Input.is_action_pressed(a) and not _pad_presses(a, pads):
 			m |= 1 << i
 	var edge := ((esc_mask ^ m) & m) != 0
 	esc_mask = m
 	return edge
+
+static func _pad_mask(d: int) -> int:
+	var m := 0
+	for i in ESCAPE_PAD.size():
+		if ESCAPE_PAD[i] >= 0 and Input.is_joy_button_pressed(d, ESCAPE_PAD[i]):
+			m |= 1 << i
+	for i: int in ESCAPE_TRIGGERS:
+		if Input.get_joy_axis(d, ESCAPE_TRIGGERS[i]) >= GameInput.ACTION_DZ:
+			m |= 1 << i
+	if m & 0xf == 0:   # the left stick is a direction only while no d-pad direction is down
+		var s := Vector2(Input.get_joy_axis(d, JOY_AXIS_LEFT_X), Input.get_joy_axis(d, JOY_AXIS_LEFT_Y))
+		m |= (1 if s.x <= -GameInput.GAMEPLAY_DIRECTION_DZ else 0) | (2 if s.x >= GameInput.GAMEPLAY_DIRECTION_DZ else 0)
+		m |= (4 if s.y <= -GameInput.GAMEPLAY_DIRECTION_DZ else 0) | (8 if s.y >= GameInput.GAMEPLAY_DIRECTION_DZ else 0)
+	return m
+
+## Is this action down because of a pad button or stick? Then _pad_mask has already judged the physical button.
+static func _pad_presses(a: StringName, pads: Array) -> bool:
+	for e in InputMap.action_get_events(a):
+		for d: int in pads:
+			if e is InputEventJoypadButton and Input.is_joy_button_pressed(d, e.button_index):
+				return true
+			if e is InputEventJoypadMotion and Input.get_joy_axis(d, e.axis) * signf(e.axis_value) >= InputMap.action_get_deadzone(a):
+				return true
+	return false
 
 func _shake() -> void:   # subs 2 / 3: body part offset (0, -12 sin(t / 0.3 x 2 pi)) (0x821bf80c, 0x828f6cac)
 	_bob_offset = Vector2(0, -sin(t / 0.3 * TAU) * 12.0)

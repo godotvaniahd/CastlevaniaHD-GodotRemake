@@ -189,4 +189,31 @@ func _init() -> void:
 		await physics_frame
 	var left := stage.get_children().filter(func(c): return c is SuccubusPetal or c is Sprite2D or c is AnimatedSprite2D or c is BloodEffect or c is SuccubusDissolve)
 	th.check("effects free themselves after the owner is removed", left.is_empty(), str(left.size()))
+	_check_wall_ahead()
 	th.finish()
+
+# RQ-sakyu-1: no ledge or wall test in the air; the ray at y - 32 stops at walls only (mode 2), a one-way cell there does not block.
+func _check_wall_ahead() -> void:
+	var h := StageHit.new()
+	h.w = 40
+	h.h = 40
+	h.data.resize(40 * 40 * 2)
+	for tx in 40:
+		h.set_type(tx, 20, 3)
+	var q := EnemySuccubus.new()
+	q.hit = h
+	q.facing = 1
+	q.position = Vector2(200, 320)
+	q.exe_terrain.in_air = false
+	th.check("floor ahead: free", not q._wall_ahead())
+	h.set_type(13, 18, 1)
+	th.check("a one-way cell at y - 32 does not block", not q._wall_ahead())
+	h.set_type(13, 18, 3)
+	th.check("a wall cell there does", q._wall_ahead())
+	h.set_type(13, 18, 0)
+	for tx in range(13, 40):
+		h.set_type(tx, 20, 0)
+	th.check("a gap ahead blocks on the ground", q._wall_ahead())
+	q.exe_terrain.in_air = true
+	th.check("but not in the air", not q._wall_ahead())
+	q.free()

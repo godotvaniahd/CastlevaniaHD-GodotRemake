@@ -27,6 +27,86 @@ func _take(is_cls: Callable) -> Array:
 		n.queue_free()
 	return r
 
+class Boxless extends EnemyCreature:
+	func boxes() -> Array:
+		return []
+
+# FRANK-HOLD and PS3-frank-5: the held player is pinned without damage, let go at 0.8 s and struck once by the slam; frame 64 and the depth swap during the hold.
+func _player_hold() -> void:
+	for f in [1, -1]:
+		var h := StageHit.new()
+		h.w = 80
+		h.h = 60
+		h.data.resize(h.w * h.h * 2)
+		for tx in h.w:
+			h.set_type(tx, 40, 3)   # floor at y 640
+		var p := Player.new()
+		p.hit = h
+		p.use_script = true
+		p.fx = 600.0
+		p.fy = 640.0
+		p.position = Vector2(600, 640)
+		root.add_child(p)
+		p.set_physics_process(false)
+		p.max_hp = 1000.0
+		p.hp = 1000.0
+		var m := Boxless.new()
+		m.position = Vector2(600, 640)
+		m.facing = f
+		m.on_se = func(_a: int, _b: Vector2) -> void: pass
+		root.add_child(m)
+		m.setup("res://assets/enemies/frank", JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/frank/enemy.json")), p)
+		m.set_physics_process(false)
+		var st := StageObjects.new()
+		st.static_enemies = [m]
+		var pd := PlayerDamage.new()
+		pd.setup(p, st)
+		p.damage = pd
+		p.add_child(pd)
+		pd.set_physics_process(false)
+		m.facing = f
+		m.grabbed = p
+		m._go(EnemyCreature.S_HOLD)
+		var bp := m.position + EnemyCreature.BODY_POINT
+		var pins := {}
+		var frames := []
+		var front := []
+		var hits := []
+		var free_at := -1.0
+		p.damage.hurt.connect(func(d: float) -> void: hits.append([snappedf(m.t, 0.01), d]))
+		for i in 72:   # 1.2 s
+			m.spr._physics_process(1.0 / 60.0)
+			m._think(1.0 / 60.0)
+			if m.state == EnemyCreature.S_HOLD:
+				for w in [0.05, 0.15, 0.5]:
+					if absf(m.t - w) < 0.006:
+						pins[w] = p.position + p.stand_box().get_center() - bp
+				for w in [0.25, 0.5, 1.0]:
+					if absf(m.t - w) < 0.006:
+						frames.append(int(m.sf.get_meta("steps")[&"a002"][m.spr.frame]))
+						front.append(m.z_index > p.z_index)
+			if free_at < 0.0 and p.held_by == null:
+				free_at = m.t
+			p._physics_process(1.0 / 60.0)
+			pd._physics_process(1.0 / 60.0)
+		th.check_eq("hold, facing %d: the body centre sits on the three pin points" % f, pins, {0.05: Vector2(54 * f, 7), 0.15: Vector2(54 * f, -17), 0.5: Vector2(50 * f, -23)})
+		th.check("  let go at 0.8 s", absf(free_at - 0.8) < 0.02, str(free_at))
+		th.check("  no damage before that, then one slam of ATK x 1.3", hits.size() == 1 and hits[0][0] >= 0.8 and is_equal_approx(hits[0][1], floorf(CvDamage.enemy_hits_player(m.atk * 1.3, 0x40020101, p.defense(), p.magic_defense(), p.max_hp, []))), str(hits))
+		th.check("  frame 64 and in front of the player at 0.25 / 0.5 / 1.0 s, behind after it", frames == [64, 64, 64] and front == [true, true, true] and m.z_index < p.z_index, "%s %s" % [frames, front])
+		m._go(EnemyCreature.S_IDLE)
+		m.grabbed = p
+		m._go(EnemyCreature.S_HOLD)
+		m._think(1.0 / 60.0)
+		var was: bool = p.held_by == m
+		m._go(EnemyCreature.S_DEATH)
+		th.check("  his death lets the player go", was and p.held_by == null and m.z_index < p.z_index)
+		for c in root.get_children():   # the bursts call back into him
+			if c is FxBurst or c is FxSprite or c is CreatureChunk:
+				c.free()
+		m.free()
+		p.free()
+		st.free()
+
 # PS3-frank-1..4: the hold bursts, the landing dust, the recoil dust and the chunk sprite (no frames are awaited: the AI stays out of the way)
 func _ps3_effects(m: EnemyCreature) -> void:
 	var is_burst := func(n: Node) -> bool: return n is FxBurst
@@ -206,13 +286,14 @@ func _init() -> void:
 	th.check("no slam square before 0.8 s of the hold", m.slam_rect().size == Vector2.ZERO)
 	m.t = 0.9
 	var sr: Rect2 = m.slam_rect()
-	var body := Rect2(m.position + Vector2(-10.0, -60.0), Vector2(20.0, 20.0))
+	var body := Rect2(m.position + Vector2(-60.0, -80.0), Vector2(20.0, 20.0))
 	var cd: float = m.contact_damage(body, 0.0, 0.0, 1000.0)
-	th.check("slam square +-16 around the body point at 0.9 s, power ATK x 1.3", sr.is_equal_approx(Rect2(m.position + Vector2(-16.0, -61.0), Vector2(32.0, 32.0))) and cd > 0.0, "%s cd=%.1f atk=%.1f" % [sr, cd, m.atk])
+	th.check("slam square +-16 around the last pin point (body point + (50 F, -23)) at 0.9 s, power ATK x 1.3", sr.is_equal_approx(Rect2(m.position + Vector2(-66.0, -84.0), Vector2(32.0, 32.0))) and cd > 0.0, "%s cd=%.1f atk=%.1f" % [sr, cd, m.atk])
 	m.t = 1.1
 	th.check("no slam square from 1.1 s", m.slam_rect().size == Vector2.ZERO)
 	m._go(EnemyCreature.S_IDLE)
 	_ps3_effects(m)
+	_player_hold()
 	_ps3_notice(m, target)
 	_ps3_aim(m, target)
 	await _ps3_ball_flight()

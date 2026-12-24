@@ -168,6 +168,8 @@ func _init_state() -> void:   # Init 0x82314f70: frame 0 box 0 -> 0x82243b90 (re
 func _go(s: int) -> void:   # +0xf3f8 = fn, timer 0, enter flag (only on a change)
 	if state == s and not enter:
 		return
+	if state == S_HOLD and s != S_HOLD:
+		_end_hold()
 	state = s
 	t = 0.0
 	enter = true
@@ -785,24 +787,65 @@ func _grab(first: bool) -> void:
 		var r := grab_rect()
 		if target != null and target.has_method("body_rect") and HitCheck.overlap(r, target.body_rect()):
 			var guarding: bool = target.has_method("block_threshold") and target.block_threshold() > 0
-			if not guarding:
+			var sk: Object = target.get("skill")
+			var taken: bool = target.get("held_by") != null or target.get("dead") == true or (sk != null and sk.has_method("blocks_grab") and sk.blocks_grab())
+			if not guarding and not taken:
 				grabbed = target
 				_go(S_HOLD)
 
-# The exe pins the held player at body-point offsets (0.0 / 0.1 / 0.2 / 0.3 s windows: (54, +7), (54, -17), (50, -23)) and sends hit packets
-# (0x82461f50 / 0x824626f0), then lets go at 0.8 s (0x824493f0). Godot has no "held by an enemy" player state (GAP, roadmap M4/03): the
-# hold plays and its hits land through the player's own damage (first packet at the grab, the throw at 0.8 s; power INFERRED = ATK).
+# FRANK-HOLD (0x82318528, M4/03): the player is held (state 0x20) with the body centre pinned to the window's point, no damage, until 0.8 s (0x824493f0); then the
+# slam square on the last pin point is the one attack. He draws in front of the players until 1.1 s (part depth 25000) and rests on frame 64 of anim 2 from 0.3 s.
 func _hold(first: bool) -> void:
 	if first:
 		play(2, false)   # PS3-frank-1: FUN_8225cec0(.., 2, 0, 0, 1) = loop 0
 		_hold_fired = 0
-		_hold_hit(false)
+		z_index = DrawOrder.layer_depth(3, 25000.0)
+		if grabbed != null and "held_by" in grabbed:
+			grabbed.held_by = self
 	_hold_fx()
-	if t >= HOLD_T[3] and grabbed != null:
-		_hold_hit(true)
-		_release_grab()
+	if grabbed != null:
+		if not is_instance_valid(grabbed) or grabbed.get("dead") == true or t >= HOLD_T[3]:
+			_release_grab()
+		else:
+			_pin_grabbed()
 	if t >= HOLD_T[4]:
 		_go(S_IDLE)
+	elif t >= HOLD_T[2] and spr.is_playing():
+		spr.pause()   # part +0x4c = 0
+		spr.frame = HOLD_STEP
+
+const HOLD_STEP := 2   # anim 2 = frames 62..65: frame 64
+
+## The pin packet (0x82461f50 kind 0 -> 0x824626f0): the held player's standing body centre goes to body point + the window's offset. Only its own console places a player.
+func _pin_grabbed() -> void:
+	if not grabbed is Player or not (grabbed as Player)._is_local():
+		return
+	var p := grabbed as Player
+	var w := 0
+	while t >= HOLD_T[w]:
+		w += 1
+	var at := position + BODY_POINT + Vector2(HOLD_FX[w].x * _fsign(), HOLD_FX[w].y) - p.stand_box().get_center()
+	p.fx = at.x
+	p.fy = at.y
+	p.position = at
+	p.on_ground = false
+
+## Every way out of the hold: idle, death, stone, reset, the session member leaving.
+func _end_hold() -> void:
+	_release_grab()
+	z_index = DrawOrder.ENEMY
+
+func let_go(p: Node) -> void:
+	if grabbed == p:
+		_release_grab()
+
+func _physics_process(dt: float) -> void:
+	if petrified and not puppet and state == S_HOLD:
+		_go(S_IDLE)
+	super(dt)
+
+func _exit_tree() -> void:
+	_release_grab()
 
 # PS3-frank-1 (AddCatchShock / AddCatchExplosion, 0x8231af80 / 0x8231b070): one effect per window of the hold timer, each fired once (toggle +0xf414): a circle
 # burst (radius 15, 4 FRANK0B chunk objects, duration d) at part 0's point + (F x x, y), and in the last window (0.8..1.1 s) the impact burst + SE 0x7d.
@@ -824,13 +867,11 @@ func _hold_fx() -> void:
 		_impact_burst(at)
 		_se(SE_SCATTER, position + BODY_POINT)
 
-func _hold_hit(strong: bool) -> void:
-	if grabbed == null or not ("damage" in grabbed) or grabbed.damage == null:
-		return
-	var d := CvDamage.enemy_hits_player(atk, 0x40000009, grabbed.defense(), grabbed.magic_defense(), grabbed.max_hp, grabbed.elem_resist())
-	grabbed.damage.take_hit(d, position.x, strong, 0x40000009, true)
-
-func _release_grab() -> void:
+func _release_grab() -> void:   # 0x824493f0
+	if grabbed != null and is_instance_valid(grabbed) and grabbed.get("held_by") == self:
+		grabbed.held_by = null
+		if grabbed is Player and not grabbed.on_ground and not grabbed.dead:
+			grabbed._air(Player.Air.FALL)
 	grabbed = null
 
 # 0x823180e8 (0.78..1.05 s): the 0x40000000 query rect from the body point (part 0 vt+0x48) to + (54 x facing, 45); corners normalised.
@@ -838,20 +879,28 @@ func grab_rect() -> Rect2:
 	var p := position + BODY_POINT
 	return Rect2(p, Vector2(GRAB_BOX.x * _fsign(), GRAB_BOX.y)).abs()
 
-# 0x82316720: while the state is the hold and its timer is in [0.8, 1.1) s, a square +-16 around part 0's position, flags 0x40020101,
-# power ATK x 1.3, handle +0xf40c (who it is meant for without a held-player state: see the roadmap; Godot lets it hit any player touching it).
+# 0x82316720: while the state is the hold and its timer is in [0.8, 1.1) s, a square +-16 around the last pin point (part 0 + (50 F, -23)), flags 0x40020101,
+# power ATK x 1.3 (+0xf40c is only the region's own handle).
 func slam_rect() -> Rect2:
 	if state != S_HOLD or t < HOLD_T[3] or t >= HOLD_T[4]:
 		return Rect2()
-	var p := position + BODY_POINT
+	var p := position + BODY_POINT + Vector2(HOLD_FX[3].x * _fsign(), HOLD_FX[3].y)
 	return Rect2(p - Vector2(SLAM_HALF, SLAM_HALF), Vector2(SLAM_HALF * 2.0, SLAM_HALF * 2.0))
 
+const BODY_FLAGS := 0x40020009   # frame box 0 (0x82316720)
+var _contact_flags := BODY_FLAGS
+
+func contact_flags() -> int:   # the region that answered the last contact query
+	return _contact_flags
+
 func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, player_max_hp: float, p_resist: Array = [], flags := 0x40000009) -> float:
+	_contact_flags = BODY_FLAGS
 	var d := super(player_rect, player_def, player_mnd, player_max_hp, p_resist, flags)
 	if d > 0.0:
 		return d
 	var s := slam_rect()
 	if s.size != Vector2.ZERO and HitCheck.overlap(s, player_rect) and not removed and hp > 0.0:
+		_contact_flags = SLAM_FLAGS
 		return CvDamage.enemy_hits_player(atk * SLAM_POWER, SLAM_FLAGS, player_def, player_mnd, player_max_hp, p_resist)
 	return 0.0
 
@@ -877,7 +926,7 @@ func contact_boxes() -> Array:
 func _reset() -> void:
 	noticed = false
 	last_attack = -1
-	grabbed = null
+	_end_hold()
 	bolt = null
 	arm.visible = false
 	chunk.visible = false

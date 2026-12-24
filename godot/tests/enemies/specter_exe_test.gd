@@ -168,4 +168,28 @@ func _init() -> void:
 		if c is SpecterLantern or c is SpecterGlow: left2 += 1
 	th.check("owner removed: the held lantern and its glow are gone", left2 == 0, str(left2))
 
+	# ---- RQ-spec00-1: a released lantern breaks on a one-way floor (tile type 1) too
+	var ow := StageHit.new()
+	ow.w = 40
+	ow.h = 40
+	ow.data.resize(40 * 40 * 2)
+	for tx in 40:
+		ow.set_type(tx, 12, 1)
+	m = _make(p, 200)
+	m.hit = ow
+	await _frames(10)
+	var ln3: SpecterLantern = m.lantern
+	ln3.position = Vector2(200, 100)
+	ln3.held = false
+	ln3.mode = 1
+	var y3 := 0.0
+	for i in 120:
+		await physics_frame
+		if not is_instance_valid(ln3) or ln3.mode == 2:
+			break
+		y3 = ln3.position.y
+	th.check("a falling lantern breaks at the one-way floor row (y 192)", y3 > 100.0 and y3 < 192.0, str(y3))
+	m.queue_free()
+	await _frames(80)
+
 	th.finish()

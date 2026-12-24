@@ -165,16 +165,18 @@ func _face_player() -> void:
 
 # 0x8234b7d0(this, s): only when 0x82240348(this, 1, 0) is false (not airborne). With dx = facing x s x 8 (0x821c0328): (1) ledge: the vertical segment
 # (x + dx, y) -> (x + dx, y + 18) (0x8224e7c0, length 0x12, mode 3) holds no tile (the helper returns 1 when the probe found nothing, cntlzw of the hit
-# byte); (2) wall: the ray from (x, y - 32) (0x821f8d20) towards (x + dx, y - 32) (0x8224eaf8, mode 3; its length comes from f1 left by the caller:
-# INFERRED = 8). Either one blocks. Her origin is on the floor (Init drop). Backstep and kiss end probe BEHIND (s = -1).
+# byte); (2) wall: the ray from (x, y - 32) (0x821f8d20) towards (x + dx, y - 32) (0x8224eaf8, mode 2: walls only, length 8).
+# Either one blocks; in the air neither is tested (0x82240348 returns +0x126). Her origin is on the floor (Init drop). Backstep and kiss end probe BEHIND (s = -1).
 func _wall_ahead(side := 1) -> bool:
+	if exe_terrain.in_air:
+		return false
 	var dx := float(facing * side) * 8.0
 	if hit != null:
 		var a := position + Vector2(dx, 0.0)
 		if not hit.ray_hit(a, a + Vector2(0.0, 18.0), 3):
 			return true
 		var b := position + Vector2(0.0, -32.0)
-		return hit.ray_hit(b, b + Vector2(dx, 0.0), 3)
+		return hit.ray_hit(b, b + Vector2(dx, 0.0), 2)
 	if not is_solid.is_valid():
 		return false
 	return _solid(position + Vector2(dx, -24)) or _solid(position + Vector2(dx, -4))

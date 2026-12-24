@@ -205,7 +205,28 @@ func _init() -> void:
 		var want := 12 if st == "00_07" else 16
 		th.check("%s: %d heads in 2 zones (pool 6 / 8)" % [st, want], hs.size() == want, str(hs.size()))
 		th.check("%s: params %d" % [st, 1 if st == "00_07" else 2], hs.all(func(x): return x.param == (1 if st == "00_07" else 2)))
+	_check_fly_sound(root)
 	th.finish()
+
+# RQ-medusa-1: SE 0x9c plays once per appearance (2.2 s, no loop); the handle is freed by the fade-out, so the next appearance plays it again.
+func _check_fly_sound(root: Node) -> void:
+	SePlayer.enabled = true
+	SePlayer.played.clear()
+	var cue := SePlayer.cue(EnemyMedusaHead.SE_FLY)
+	var e := _mk(root, 0, Rect2(-100000, 0, 200000, 100))
+	e.state = 2
+	for i in 600:
+		e._physics_process(DT)
+	var s: AudioStream = e.se_loop.stream if e.se_loop != null else null
+	th.check("the fly sound does not loop", s != null and s.get("loop") == false, str(s))
+	th.check_eq("one start in 10 s of one appearance", SePlayer.played.count(cue), 1)
+	e._se_stop()
+	e.state = 2
+	for i in 5:
+		e._physics_process(DT)
+	th.check_eq("a new appearance starts it again", SePlayer.played.count(cue), 2)
+	e.queue_free()
+	SePlayer.enabled = false
 
 func _check_boxless(f: EnemyMedusaHead) -> void:
 	if not f.boxes().is_empty() and f.alpha_v < 127.5:

@@ -16,6 +16,11 @@ static func material(plain: Material, amount: float, power: float, blend: int = 
 	m.set_shader_parameter("power", power)
 	return m
 
+# A lens with amount 0 shows no screen, so it needs no copy.
+static func _capture(s: Node, m: ShaderMaterial) -> void:
+	if float(m.get_shader_parameter("amount")) > 0.0:
+		StageCapture.request(s)
+
 # c5 per draw: the quad of the drawn frame in screen pixels (Godot: the sprite rect through the canvas and final transforms). Call from _process.
 static func update_quad(s: AnimatedSprite2D, m: ShaderMaterial) -> void:
 	if s == null or m == null or not s.visible or not s.is_inside_tree() or s.sprite_frames == null:
@@ -23,6 +28,7 @@ static func update_quad(s: AnimatedSprite2D, m: ShaderMaterial) -> void:
 	var tex := s.sprite_frames.get_frame_texture(s.animation, s.frame)
 	if tex == null:
 		return
+	_capture(s, m)
 	var xf := s.get_viewport().get_final_transform() * s.get_global_transform_with_canvas()
 	var r := Rect2(s.offset, tex.get_size())
 	m.set_shader_parameter("quad_center", xf * r.get_center())
@@ -32,6 +38,7 @@ static func update_quad(s: AnimatedSprite2D, m: ShaderMaterial) -> void:
 static func update_quad_sprite(s: Sprite2D, m: ShaderMaterial) -> void:
 	if s == null or m == null or s.texture == null or not s.visible or not s.is_inside_tree():
 		return
+	_capture(s, m)
 	var xf := s.get_viewport().get_final_transform() * s.get_global_transform_with_canvas()
 	var r := Rect2(s.offset if s.centered == false else Vector2.ZERO, s.texture.get_size())
 	m.set_shader_parameter("quad_center", xf * r.get_center())

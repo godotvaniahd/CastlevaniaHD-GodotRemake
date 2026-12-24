@@ -46,6 +46,7 @@ var hold := HOLD           # +0x23c
 var hue: Array = []        # +0x24c
 var next_heal := -1.0
 var heals := 0
+var on_zone: Callable = Callable()    # (zone node) -> void on every frame of the hold: the Witch's zone finds its own targets
 var heal_total := 0.0
 var _spark_t := 0.0
 var _add_mat: CanvasItemMaterial
@@ -101,6 +102,8 @@ func _physics_process(dt: float) -> void:
 	queue_redraw()
 
 func _heal_hit() -> void:
+	if on_zone.is_valid():
+		on_zone.call(self)
 	_heal_partners()
 	if not healer.is_valid() or (next_heal >= 0.0 and age < next_heal):
 		return

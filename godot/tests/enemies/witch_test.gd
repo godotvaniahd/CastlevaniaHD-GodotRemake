@@ -75,7 +75,7 @@ func _init() -> void:
 		await physics_frame
 		if e.heals == 0 and not e.want_heal: e._on_hit_alive()   # rand(-10, 10) excludes 10: < 1 drops the wish (11 / 20)
 		if e.heals >= 1 and e.hp > 5.0: healed = true; break
-	th.check("after a hit: drops a Heal zone on the floor and is healed (+30 placeholder)", healed, "%f heals %d" % [e.hp, e.heals])
+	th.check("after a hit: drops a Heal zone on the floor and is healed", healed, "%f heals %d" % [e.hp, e.heals])
 	th.check("layer 5: drawn in front of the players (Init part vt+0xb0(5))", e.z_index == DrawOrder.FRONT, str(e.z_index))
 	# death 0x822e9158: falls to the floor, slides along it at 80 px/s in her facing with SE 0xaf every 0.5..1 s, a wall 8 px ahead -> state 5
 	e.facing = 1
@@ -148,4 +148,62 @@ func target_point() -> Vector2: return position + Vector2(0, -30)
 	for c in root.get_children():
 		if c is CharlotteHeal: hz = c
 	th.check("heal zone lifted to the floor surface (probe row + 7 + lift)", hz != null and hz.position == Vector2(100, 326), str(hz.position if hz else null))
+	_check_heal_zone(target)
 	th.finish()
+
+class Hurt extends EnemyBase:
+	func boxes() -> Array:
+		return [Rect2(position - Vector2(2, 2), Vector2(4, 4))]
+
+# MAJO-HEAL-1: 48 x 192 zone, tested on every frame of the hold (0.5..2.0 s), 30 HP flat once per target, the player too, x 2 on a petrified enemy.
+func _check_heal_zone(target: Node2D) -> void:
+	var w := _make(target, Vector2(100, 200))
+	w.is_solid = func(q: Vector2) -> bool: return q.y >= 300.0
+	var foes := []
+	for at in [Vector2(20, -10), Vector2(0, -150), Vector2(-20, -60), Vector2(200, -10), Vector2(30, -10)]:
+		var f := Hurt.new()
+		root.add_child(f)
+		f.set_physics_process(false)
+		f.visible = true
+		f.max_hp = 100.0
+		f.hp = 10.0
+		f.def = 40.0
+		foes.append(f)
+		f.set_meta("at", at)
+	foes[1].petrified = true
+	foes[2].hp = 90.0
+	w.enemies_fn = func() -> Array: return foes
+	var p := Player.new()
+	p.use_script = true
+	p.hit = StageHit.new()
+	root.add_child(p)
+	p.set_physics_process(false)
+	p.max_hp = 300.0
+	p.hp = 250.0
+	w.target = p
+	w.sub = 0
+	var z: CharlotteHeal = null
+	w.spawn_shot = func(s: Node) -> void: root.add_child(s)
+	var had: Array = root.get_children()
+	w._heal(0.0)
+	for c in root.get_children():
+		if c is CharlotteHeal and not had.has(c): z = c
+	z.set_physics_process(false)
+	for f in foes:
+		f.position = z.position + f.get_meta("at")
+	p.position = z.position + Vector2(0, -20)
+	for i in 28:
+		z._physics_process(1.0 / 60.0)
+	th.check("nothing before the hold", foes[0].hp == 10.0 and p.hp == 250.0, str(foes[0].hp))
+	for i in 32:   # 1.0 s after the cast
+		z._physics_process(1.0 / 60.0)
+	th.check_eq("20 px beside +30, 150 px above +60 petrified, at the cap 100, outside 0", foes.map(func(f) -> float: return f.hp), [40.0, 70.0, 100.0, 10.0, 10.0])
+	th.check_eq("the player in it gains 30", p.hp, 280.0)
+	foes[4].position = z.position + Vector2(0, -10)
+	for i in 100:
+		if is_instance_valid(z) and not z.dead:
+			z._physics_process(1.0 / 60.0)
+	th.check_eq("one that enters late is healed once, the others not again", [foes[4].hp, foes[0].hp, p.hp], [40.0, 40.0, 280.0])
+	for f in foes: f.queue_free()
+	p.queue_free()
+	w.queue_free()

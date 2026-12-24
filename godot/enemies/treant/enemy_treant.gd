@@ -449,24 +449,28 @@ func _start_pieces() -> void:   # state 8 sub 0: one falling piece per drawn joi
 		c.rotation = s.rotation
 		c.z_index = s.z_index
 		add_child(c)
-		_pieces.append({"n": c, "vy": 0.0, "T": 0.0, "hit": false, "alpha": 255.0, "start": i})
+		_pieces.append({"n": c, "vy": rng.randf_range(0.1, 1.0), "T": 0.0, "hit": false, "alpha": 255.0, "start": i})
+
+const PIECE_PROBE := 20.0   # record +0x3c (0x821f8990)
+
+## Tile test of a falling piece (0x823c31d8): any non-zero tile type, one-way floors and slopes included, the whole cell.
+func _piece_lands(at: Vector2) -> bool:
+	return hit.type_at(floori(at.x) >> 4, floori(at.y) >> 4) != 0 if hit != null else _solid(at)
 
 func _pieces_think(dt: float) -> void:
 	t += dt
 	for p in _pieces:
 		var c: Sprite2D = p.n
-		if t * 60.0 < float(p.start):
-			continue   # piece i starts at tick i
-		if not p.hit:
+		if p.hit:
+			p.alpha = maxf(p.alpha - (PIECE_FADE + rng.randf_range(-50.0, 50.0)) * dt, 0.0)
+			c.modulate.a = p.alpha / 255.0
+		elif _piece_lands(position + c.position + Vector2(0.0, PIECE_PROBE)):   # 0x8230c70c: tested before the start tick, so a joint near the floor never falls
+			p.hit = true
+			_puff(position + c.position + Vector2(rng.randf_range(-10.0, 10.0) + rng.randf_range(-10.0, 10.0), PIECE_PROBE * 0.8), rng.randf_range(0.1, 0.5) * 1.5)
+		elif t * 60.0 >= float(p.start):   # piece i starts at tick i
 			p.T += dt
 			c.position.y += p.vy * dt
 			p.vy += (p.T * PIECE_G + rng.randf_range(0.0, 3.0)) * 60.0 * dt   # per-frame terms of 0x8230aa28 state 8
-			if _solid(position + c.position + Vector2(0, 8)):
-				p.hit = true
-				_puff(position + c.position + Vector2(rng.randf_range(-10.0, 10.0), 0.0), rng.randf_range(0.1, 0.5) * 1.5)   # landing puff (offset INFERRED)
-		else:
-			p.alpha = maxf(p.alpha - (PIECE_FADE + rng.randf_range(-50.0, 50.0)) * dt, 0.0)
-			c.modulate.a = p.alpha / 255.0
 	if t > PIECES_LIFE:
 		state = S_GONE
 		visible = false

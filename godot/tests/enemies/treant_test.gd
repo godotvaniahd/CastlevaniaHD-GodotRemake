@@ -17,6 +17,43 @@ func _world(left: float, right: float) -> StageHit:
 				h.data[(ty * h.w + tx) * 2 + 1] = 3
 	return h
 
+# RQ-ent-1: each death piece falls straight down and stops with the tile 20 px below it, one-way floors included; a joint already that near does not move.
+func _check_pieces() -> void:
+	var w := _world(-2000.0, 6000.0)
+	var row := int(FLOOR) >> 4
+	for tx in w.w:
+		for ty in range(row, w.h):
+			w.set_type(tx, ty, 1 if ty == row else 0)
+	var tgt := Node2D.new()
+	tgt.position = Vector2(2500, FLOOR)
+	root.add_child(tgt)
+	var q := _mk(2000.0, 1, tgt, w)
+	for i in 5: await physics_frame
+	q.set_physics_process(false)
+	q._start_pieces()
+	var start: Array = q._pieces.map(func(p) -> Vector2: return q.position + p.n.position)
+	for i in 240:
+		if q._pieces.all(func(p) -> bool: return p.hit):
+			break
+		q._pieces_think(1.0 / 60.0)
+	var stopped := not start.is_empty()
+	var straight := true
+	var near_still := true
+	var near := 0
+	for i in q._pieces.size():
+		var at: Vector2 = q.position + q._pieces[i].n.position
+		stopped = stopped and q._pieces[i].hit and floori(at.y + 20.0) >> 4 == row
+		straight = straight and at.x == start[i].x
+		if floori(start[i].y + 20.0) >> 4 == row:
+			near += 1
+			near_still = near_still and at == start[i]
+	th.check("death pieces stop with the one-way floor 20 px below them", stopped, str(q._pieces.size()))
+	th.check("they fall straight down", straight)
+	th.check("a joint within 20 px of the floor stays", near_still, "%d near" % near)
+	q.queue_free()
+	tgt.queue_free()
+	for i in 200: await physics_frame
+
 func _solid_for(cx: float) -> StageHit:   # walls 2000 px either side of cx
 	return _world(cx - 2000.0, cx + 2000.0)
 
@@ -216,5 +253,6 @@ func _init() -> void:
 	th.check("pieces fall then it is removed", e.removed and e.state == EnemyTreant.S_GONE)
 	# effects free themselves: the dust, smoke bursts, blobs and sparks were children of the stage; 5 s after the end nothing of theirs is left
 	for i in 300: await physics_frame
+	await _check_pieces()
 	th.check("effects free themselves (dust, smoke bursts, blobs, sparks, pieces)", _fx_left() == 0 and e._pieces.is_empty(), str(_fx_left()))
 	th.finish()

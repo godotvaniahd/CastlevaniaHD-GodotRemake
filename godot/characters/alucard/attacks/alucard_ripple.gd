@@ -107,5 +107,8 @@ func stop() -> void:   # the owner lets go of a looping ripple
 func _apply() -> void:
 	_mat.set_shader_parameter("bump", bumps())
 
+func _process(_dt: float) -> void:
+	StageCapture.request(self)
+
 func _physics_process(dt: float) -> void:
 	step(minf(dt, Player.DT_MAX))

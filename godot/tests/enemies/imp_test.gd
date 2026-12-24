@@ -322,6 +322,31 @@ func _init() -> void:
 		await physics_frame
 		if freed_at < 0 and p.possessed_by == null: freed_at = i + 1
 	th.check("escape: ten fresh presses free the player (a held button counts once)", freed_at == 10 and u.state == EnemyImp.S_CHASE, "freed at press %d, state %d" % [freed_at, u.state])
+	# RQ-imp-1: Start is one of the 13 buttons; Back never is, not even with an action mapped to it
+	var back := InputEventJoypadButton.new()
+	back.button_index = JOY_BUTTON_BACK
+	InputMap.action_add_event(&"attack", back)
+	var freed := []
+	for b in [JOY_BUTTON_BACK, JOY_BUTTON_START]:
+		u.state = EnemyImp.S_POSSESS
+		u.sub = 6
+		u.held = p
+		p.possessed_by = u
+		u.esc_n = 0
+		u.esc_mask = 0
+		u.t = 0.0
+		for i in 10:
+			for down in [true, false]:
+				var ev := InputEventJoypadButton.new()
+				ev.button_index = b
+				ev.pressed = down
+				Input.parse_input_event(ev)
+				Input.flush_buffered_events()
+				await physics_frame
+				await physics_frame
+		freed.append(p.possessed_by == null)
+	th.check_eq("ten Back presses (attack mapped to it) keep the player, ten Start presses free it", freed, [false, true])
+	InputMap.action_erase_event(&"attack", back)
 	# Flame blob wobble (0x82497288): 0.3 px per tick across the drift; a straight-up drift (0, -1) without damping moves sideways too
 	var bl := FxBlob.spawn(root, Vector2(100, 100), Vector2(0, -1), Vector2.ONE, FxBlob.COLOR, 5.0)
 	bl.wob_phase = 0.0

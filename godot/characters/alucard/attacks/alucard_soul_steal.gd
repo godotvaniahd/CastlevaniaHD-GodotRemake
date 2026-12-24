@@ -62,6 +62,9 @@ func _flash_amp() -> void:
 func active() -> bool:   # the hit region is registered (state 2)
 	return state == 2 and not dead
 
+func _process(_dt: float) -> void:
+	StageCapture.request(self)
+
 func _physics_process(delta: float) -> void:
 	if dead:
 		return

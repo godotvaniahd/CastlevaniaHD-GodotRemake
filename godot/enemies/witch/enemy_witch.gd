@@ -27,7 +27,7 @@ const SE_SLIDE := 0xaf         # death slide, every frand(0.5, 1) s
 const DEATH_MAX := 10.0        # 0x82103b00: death clock limit -> state 5
 const TRAIL_DT := 0.1          # 0x821037d8: broom sparkle interval
 const DEATH_G := 600.0        # 0x821c6d4c, plus 0.4 T^2 per frame (0x821c497c 0.8 x 0.5)
-const HEAL_AMOUNT := 30.0      # INFERRED placeholder: Charlotte's Heal row at level 1 (-30); the witch's call passes (0, 0)
+const HEAL_AMOUNT := 30.0      # Load 0x82506480: power -30 for an owner that is not a player ([0x821d49a4], CONFIRMED)
 
 var sub := 0                   # +0xf3ac
 var tick_t := TICK             # +0xf3d8
@@ -187,9 +187,7 @@ func _heal(dt: float) -> void:   # 0x822e8c18: the floor below, 7 px steps, with
 					var h := CharlotteHeal.new()
 					CharlotteBound.tag(h, self, 1863)   # BS-C2: Heal
 					h.setup_spell(-HEAL_AMOUNT, pt, false)   # an enemy owner: no +30 player offset (heal load 0x82506480)
-					var me := self
-					var zone := Rect2(pt.x - 12.0, pt.y - 96.0, 24.0, 96.0)   # 24 x 96 at full scale (CHARLOTTE.md)
-					h.healer = func(a: float) -> void: me._heal_enemies(zone, a)
+					h.on_zone = _heal_zone.bind({})   # its own once-per-target list
 					_add(h)
 					heals += 1
 					_cue("VX_MAJO_TAME")
@@ -202,17 +200,32 @@ func _heal(dt: float) -> void:   # 0x822e8c18: the floor below, 7 px steps, with
 			if t >= HEAL_WAIT:
 				_enter(S_IDLE)
 
-func _heal_enemies(zone: Rect2, a: float) -> void:
+## One frame of the zone's hold (its regions exist in state 1 only): every enemy in it gains 30 HP once, no DEF, x 2 when petrified, and so does this console's player
+## (0x80000004 and 0x40000004 copies; re-hit 92 f is longer than the hold).
+func _heal_zone(z: CharlotteHeal, healed: Dictionary) -> void:
+	var zone := z.zone()
+	for e in _heal_targets():
+		if not is_instance_valid(e) or e.removed or e.hp <= 0.0 or healed.has(e) or HitCheck.first(e.hurt_boxes(), zone) == null:
+			continue
+		healed[e] = true
+		var a := HEAL_AMOUNT * (2.0 if e.petrified else 1.0)
+		e.hp = minf(e.hp + a, e.max_hp)
+		DamageNumber.spawn(z.get_parent(), (HitCheck.first(e.hurt_boxes(), zone) as Rect2).get_center(), int(a), DamageNumber.ROW_HEAL, 1.0)
+	var p: Node = target
+	if get_parent() is StageObjects and (get_parent() as StageObjects).local_player() != null:
+		p = (get_parent() as StageObjects).local_player()
+	if p is Player and not p.dead and not healed.has(p) and HitCheck.overlap(p.body_rect(), zone):
+		healed[p] = true
+		p.hp = minf(p.hp + HEAL_AMOUNT, p.max_hp)
+		DamageNumber.spawn_player(p, int(HEAL_AMOUNT), DamageNumber.ROW_HEAL)
+
+func _heal_targets() -> Array:
 	var list: Array = [self]
 	if enemies_fn.is_valid():
 		list = enemies_fn.call()
 	elif get_parent() != null and get_parent().has_method("all_enemies"):   # StageObjects: every live enemy
 		list = get_parent().all_enemies()
-	for e in list:
-		if not is_instance_valid(e) or e.removed or e.hp <= 0.0:
-			continue
-		if HitCheck.first(e.hurt_boxes(), zone) != null:
-			e.hp = minf(e.hp + a, e.max_hp)
+	return list
 
 func _fly(dt: float) -> void:   # 0x822e8e78
 	match sub:

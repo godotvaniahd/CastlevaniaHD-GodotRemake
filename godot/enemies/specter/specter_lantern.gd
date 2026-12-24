@@ -38,6 +38,7 @@ var burst_pending := false                # +0x1a1
 var dead := false                         # +0x17
 var fall_t := 0.0
 var is_solid: Callable = Callable()
+var hit: StageHit = null                  # the stage: tile contact by the shot mover's own rule (one-way floors count), else is_solid (tests)
 var sf: SpriteFrames
 var mat: Material
 var spr := Sprite2D.new()
@@ -173,8 +174,13 @@ func _physics_process(dt: float) -> void:
 			var rot := SWING_RATE * sin(swing) * SWING_K
 			glow.add_point(Vector2(position.x - GLOW_ARM * cos(SWING_RATE + rot), position.y))
 	# terrain probe at the object point -> vt+0x6c 0x824f4f10 (not while held in mode 0)
-	if (not held or mode != 0) and is_solid.is_valid() and is_solid.call(position):
+	if (not held or mode != 0) and _touches_tile():
 		_break()
+
+func _touches_tile() -> bool:   # 0x82482ac0
+	if hit != null:
+		return hit.shot_contact(int(position.x), int(position.y))
+	return is_solid.is_valid() and is_solid.call(position)
 
 func _break() -> void:   # 0x824f4f10
 	if mode == 2:

@@ -236,7 +236,7 @@ func _se_start() -> void:
 		return
 	if s is AudioStreamOggVorbis:
 		s = s.duplicate()
-		s.loop = true   # INFERRED: a handle sound stopped by 0x82591ab8 and refreshed every second
+		s.loop = false   # RQ-medusa-1: one 2.2 s sound per appearance; the handle stays taken (se_loop_on) until the fade-out or death, so it does not start again
 	se_loop = AudioStreamPlayer2D.new()
 	se_loop.stream = s
 	se_loop.max_distance = SePlayer.DIST_MAX

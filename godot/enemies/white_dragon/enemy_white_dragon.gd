@@ -552,14 +552,14 @@ func _lunge(dt: float) -> bool:   # 0x82369d90; returns false when done
 			t += dt
 			if t < STRIKE_HOLD:
 				return true
-			# The inline node reset (0x8236a0a8..0x8236a170) clears the strike displacement and the history; the head tween restarts at the coil
-			# point (+0xf960, folded oscillation). Each node then sits at weight x the head's offset from its rest point, the invariant the neck
-			# update keeps (V 2026-11-02: the head used to float away from the neck after an attack).
-			var head_off: Vector2 = head.v - Vector2(facing * HEAD * spacing, 0)
+			# The inline node reset (0x8236a0a8..0x8236a170) zeroes only the z lane and empties the histories: x and y of every node stay where the strike left them.
+			# The head tween restarts from the strike tip (+0xf960, 0x8236a1b8..0x8236a238), so the head glides to its next wander point in 1.0 s.
+			head.v = strike[HEAD].v - position
+			base[HEAD] = head.v
+			disp[HEAD] = Vector2.ZERO
 			for i in NODES:
-				disp[i] = head_off * weight[i] if i < HEAD else Vector2.ZERO
+				zdisp[i] = 0.0
 				hist[i] = []
-				zdisp[i] = zdisp[HEAD] * weight[i] if i < HEAD else zdisp[i]
 				zhist[i] = []
 			frozen = false
 			_mouth(MOUTH_OPEN, 2)
