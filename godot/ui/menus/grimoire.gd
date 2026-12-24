@@ -263,10 +263,6 @@ func _row_top(y: float, size: int, row_h: float) -> float:
 	return _bl(f, y, size) - size * 0.35 - row_h * 0.5
 
 # our baseline for a text widget whose 1080p bottom is y
-# arrab text with the exe's per-widget tracking t (units 0.001 x 24 px at 1080p, x 2/3): left at x, or right-aligned so that x is the right edge (MN-equipment-pages-9)
-static func track_px(t: float) -> float:   # arrab: t x 0.001 x 24 px at 1080p, x 2/3 (-100 = -1.6, -50 = -0.8)
-	return t * 0.001 * 24.0 * S
-
 func _bl(f: Font, y: float, size: int) -> float:
 	return y * S   # the exe y is the text bottom = our baseline (Results / Shop; docs/menus/grimoire-top.md)
 

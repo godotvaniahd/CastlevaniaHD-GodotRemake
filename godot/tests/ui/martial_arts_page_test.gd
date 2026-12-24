@@ -53,7 +53,7 @@ func _init() -> void:
 	_eq("'Your Equipment' (824.67, 162.67) 30.4 px", [e.x, e.y, e.scale * 38.0], [824.67, 162.67, 30.4])
 	var c0: Dictionary = p.widget("cmd0")
 	var c4: Dictionary = p.widget("cmd4")
-	_eq("commands convsym x 458.67, bottoms 240 + 64 k, 33.6 px, tracking +1.6", [c0.x, c0.y, c4.y, c0.scale * 28.0, c0.track, c0.font], [458.67, 240.0, 496.0, 33.6, 1.6, 6])
+	_eq("commands convsym x 458.67, bottoms 240 + 64 k, 33.6 px, tracking +100 = +2 px at 1080p", [c0.x, c0.y, c4.y, c0.scale * 28.0, c0.track, c0.font], [458.67, 240.0, 496.0, 33.6, 1.33, 6])
 	_eq("cursor row command has the red copy only", [c0.get("red", false), p.widget("cmd1").get("red", false)], [true, false])
 	_eq("MP at (537.33, 620); description at x 352", [p.widget("mp").x, p.widget("mp").y, p.widget("desc").x], [537.33, 620.0, 352.0])
 	_eq("right names x 885.33, bottoms 215.33 + 32 k", [p.widget("eq0").x, p.widget("eq0").y, p.widget("eq14").y], [885.33, 215.33, 663.33])

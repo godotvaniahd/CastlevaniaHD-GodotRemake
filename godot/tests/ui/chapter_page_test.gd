@@ -22,7 +22,7 @@ func _init() -> void:
 	th.check_eq("pictures map2_l / map2_r on the page", [p.pic_l != null, p.pic_r != null], [true, true])
 	th.check_near("map at (1264, 400) x 2/3", p.map.position.x, 1264.0 * MenuWidgetTable.K)
 	th.check_eq("boss marker of chapter 1 present (data + asset)", p.marker != null or SoloLobby.boss_marker(1) == Vector2.INF, true)
-	# two-line title: last line on y + 20 = 665 (1080p), step 60.2 upward (no real chapter title has two lines)
+	# two-line title: last line on y + 20 = 665 (1080p), step 60.2 upward (chapters 1, 2, 5, 6, 7 and 8 have two)
 	var def := LevelRegistry.get_def(1)
 	var real_title := def.title
 	def.title = "Upper\nLower"
@@ -31,7 +31,9 @@ func _init() -> void:
 	th.check_eq("two-line title texts", [two[0].text, two[1].text], ["Upper", "Lower"])
 	th.check_near("two-line title: last line", two[1].y, 665.0 * MenuWidgetTable.K, 0.05)
 	th.check_near("two-line title: step 40.13 upward", two[1].y - two[0].y, 40.13, 0.05)
+	def.title = "The End of Chaos"
 	th.check_near("one-line title on y", p.title_lines()[0].y, 645.0 * MenuWidgetTable.K, 0.05)
+	def.title = real_title
 	p.advance(1.9)
 	th.check_eq("not yet at 1.9 s", fin, [])
 	p.advance(0.1)

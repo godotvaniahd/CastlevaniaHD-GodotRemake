@@ -144,9 +144,9 @@ func _screen_tests() -> void:
 	_eq("Offensive rows: pitch and B-group gap", [snappedf(g.list.row_h, 0.01), snappedf(g.list.row_y(4) - g.list.row_y(3), 0.01)], [42.67, 49.33])
 	_eq("Offensive row icon 0 / 4 at (544, 240) / (544, 512) x 2/3", [Vector2i(g.slot_icons_l[0].position * 3), Vector2i(g.slot_icons_l[4].position * 3)], [Vector2i(1088, 480), Vector2i(1088, 1024)])
 	_eq("Offensive page art = frame 7 at (480, 488) x 2/3", [g.gear_frame.visible, Vector2i((g.gear_frame.position * 3).round())], [true, Vector2i(960, 976)])
-	# MN-equipment-pages-9: per-widget tracking (arrab: t x 0.001 x 24 x 2/3), one widget per group
-	_eq("tracking groups: -100 = -1.6 px, -50 = -0.8 px", [snappedf(Grimoire.track_px(-100.0), 0.001), snappedf(Grimoire.track_px(-50.0), 0.001)], [-1.6, -0.8])
-	_eq("gear rows draw with tracking -1.6", snappedf(g.list.tracking, 0.001), -1.6)
+	# MN-equipment-pages-9: per-widget tracking, one widget per group (the shared rule: menu_tracking_test)
+	_eq("tracking groups: -100 and -50 = -1 px at 1080p", [snappedf(MenuWidgetTable.track_px(-100, 24.0), 0.001), snappedf(MenuWidgetTable.track_px(-50, 24.0), 0.001)], [-0.667, -0.667])
+	_eq("gear rows draw with tracking -0.667", snappedf(g.list.tracking, 0.001), -0.667)
 	g._enter(Grimoire.Mode.DEFENSIVE)
 	_eq("Defensive: frame 61 (icons in the art), rows pitch 72 x 2/3, own icons hidden", [g.gear_frame.visible, snappedf(g.list.row_h, 0.01), g.slot_icons_l.any(func(ic): return ic.visible)], [true, 48.0, false])
 	g._enter(Grimoire.Mode.OFFENSIVE)

@@ -1,6 +1,6 @@
 # Exe menu widget tables as data (tools/menu_tables.mjs -> assets/json/menus/<page>.json; docs/menus/monster-compendium.md "Exe data"): a page ctor walks six parallel
 # .rdata arrays (text id, font style, align, tracking, x / y, scale). This loader reads one page's table and draws a widget at the exe's values x 2/3:
-# style 0 = mlscv (38 px native), 1 = arrab (32 px native), align 0 left / 1 centre / 2 right, tracking = t x 0.001 x (36 mlscv / 24 arrab) px at 1080p,
+# style 0 = mlscv (38 px native), 1 = arrab (32 px native), align 0 left / 1 centre / 2 right, tracking = `track_px` (whole pixels at 1080p),
 # y = text bottom = baseline. Widgets whose x is 0 in the table are placed by the page code (the page doc lists them); colours are page code too.
 class_name MenuWidgetTable extends RefCounted
 const K := 2.0 / 3.0
@@ -60,9 +60,15 @@ func scale_of(i: int) -> Vector2:   # glyph scale on the native px size, 720p
 	var w := at(i)
 	return Vector2(float(w.sx), float(w.sy)) * K
 
+# Letter spacing of the exe's tracking value `t` (0x823dc5c0 + the page code, the same at all 44 call sites): in English a value below -50 is halved, then
+# t x 0.001 x unit (36 mlscv / 24 arrab) is cut to a whole pixel at 1080p. So -50 .. -100 = -1 px, the main menu's -120 = -2 px. Here in 720p px.
+static func track_px(t: int, unit: float) -> float:
+	var v := t / 2 if t < -50 else t
+	return float(int(v * 0.001 * unit)) * K
+
 func tracking(i: int) -> float:   # px at 720p
 	var w := at(i)
-	return float(w.tracking) * 0.001 * (track_unit if track_unit > 0.0 else float(TRACK_UNIT[clampi(int(w.style), 0, 1)])) * K
+	return track_px(int(w.tracking), track_unit if track_unit > 0.0 else float(TRACK_UNIT[clampi(int(w.style), 0, 1)]))
 
 func px(i: int) -> int:
 	return int(NATIVE_PX[clampi(int(at(i).style), 0, 1)])

@@ -3,7 +3,7 @@
 #   - pictures play2_L0 / play2_R0; hint 16/190 "Select an item to see more info."
 #   - title "How to Play" 16/434: mlscv scale 1.5, centred, tracking -100; table x 0 like the Help & Options title: x 816 = the left page
 #     centre (MEASURED on menus_howtoplay_01.jpg), text bottom y 240
-#   - 13 topic rows (table 0x821cc6f4): arrab scale 1.5, x 560, text bottoms 340 + 48 k, tracking -100 (-2.4 px), black; one red (255, 0, 0)
+#   - 13 topic rows (table 0x821cc6f4): arrab scale 1.5, x 560, text bottoms 340 + 48 k, tracking -100 (-1 px at 1080p), black; one red (255, 0, 0)
 #     copy on the cursor row at (-1, -1); pen at the row - (20, 14)
 #   - right page: 16/169 (the game's goal, own line breaks), arrab scale 1.5 at x 1232, top-anchored (+0x7c 0) so its first line ends at
 #     y 292; line pitch 48 (MEASURED, 1080p)
@@ -67,7 +67,7 @@ func _ready() -> void:
 	list.position = Vector2(ROW_X - list.text_x, ROW_BOTTOM0 - 0.35 * ROW_PX - ROW_PITCH * 0.5)
 	list.pen_x = (560.0 - 20.0) * K - list.position.x
 	list.pen_dy = 0.35 * ROW_PX - 14.0 * K   # nib at the text bottom - 14 (1080p)
-	list.tracking = -100 * 0.001 * 24.0 * K
+	list.tracking = MenuWidgetTable.track_px(-100, 24.0)
 	list.red_offset = Vector2(-K, -K)
 	list.wrap_fresh_only = true
 	var rows: Array = []
@@ -82,7 +82,7 @@ func _ready() -> void:
 
 func _draw_deco() -> void:
 	if font != null:
-		MenuList.draw_text(deco, font, TITLE_AT, "How to Play", 38, INK, Vector2.ONE, -100 * 0.001 * 36.0 * K, true)
+		MenuList.draw_text(deco, font, TITLE_AT, "How to Play", 38, INK, Vector2.ONE, MenuWidgetTable.track_px(-100, 36.0), true)
 	if arrab == null:
 		return
 	var lines := GameText.get_text(16, 0xa9, "").split("\n")

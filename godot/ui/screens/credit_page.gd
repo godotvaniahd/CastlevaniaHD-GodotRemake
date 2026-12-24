@@ -1,6 +1,6 @@
 # Staff roll entry page 0x3f (ctor 0x8241c560, flow 0x8241c798, layout 0x8241cc48 / 0x8241caf8; docs/menus/ending.md "0x3f layout", CONFIRMED unless tagged): one book page per
 # credit entry. Left picture top-left (464, 144) 1080p own size, right picture (1168, 144) when the file exists (both = MenuFrame.set_page_pictures), the role text (mlscv, scale
-# 1.5, centred on (816, 336)) and the names (mlscv, scale 1.3, centred on (1520, 632), one line per "\n"), black, tracking -50 (-1.2 px at 720p), line gap +10 (pitch =
+# 1.5, centred on (816, 336)) and the names (mlscv, scale 1.3, centred on (1520, 632), one line per "\n"), black, tracking -50 (-1 px at 1080p), line gap +10 (pitch =
 # (43 + 10) x scale). The text shows while the page is current: not leaving, not (left leaf turning left and t >= 0.2), not (right leaf turning right and t <= 0.8) (0x8241c898).
 # The page stays CreditList.duration(count, index) seconds, then `finished`; Start (fresh press) = `skipped` (the exe sets the entry index to the count and opens 0x3e end).
 class_name CreditPage extends MenuFrame
@@ -13,7 +13,7 @@ const ROLE_SCALE := 1.5 * K
 const NAMES_SCALE := 1.3 * K
 const PX := 38              # glyph cell
 const LINE_METRIC := 43.0   # mlscv line metric (kbf byte 0x0c, font vt+0x14; MN-ending-7): the pitch uses it, the glyph cell stays 38
-const TRACK := -1.2         # -50 x 0.001 x 36 x 2/3
+const TRACK := -2.0 / 3.0   # -50: int(-0.05 x 36) = -1 px at 1080p (0x8241cc48)
 const LINE_GAP := 10.0      # +0x48 (1080p units, x scale)
 var entry: Dictionary = {}
 var index := 0

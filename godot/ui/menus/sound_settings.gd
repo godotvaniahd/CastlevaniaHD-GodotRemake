@@ -139,7 +139,7 @@ func _ready() -> void:
 	var rows: Array = []
 	for i in ROWS.size():
 		var r: Dictionary = ROWS[i].duplicate()
-		r["track"] = float(r.track) * 0.001 * 24.0 * K
+		r["track"] = MenuWidgetTable.track_px(int(r.track), 24.0)
 		if i > 0:
 			r["gap"] = (row_y(i) - row_y(i - 1)) * K - list.row_h
 		if i >= 5:

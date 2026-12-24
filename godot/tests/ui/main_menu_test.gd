@@ -17,7 +17,7 @@ func _init() -> void:
 	th.check_near("pen nib x", l.position.x + l.pen_x, 829.33, 0.05)
 	th.check_near("glyph scale x", l.text_scale.x, 0.9, 0.001)
 	th.check_near("glyph scale y", l.text_scale.y, 1.0, 0.001)
-	th.check_near("tracking", l.tracking, -2.88, 0.05)
+	th.check_near("tracking -120 = -2 px at 1080p", l.tracking, -4.0 / 3.0, 0.001)
 	th.check_near("red copy offset x", l.red_offset.x, -0.67, 0.01)
 	th.check_near("red copy offset y", l.red_offset.y, -0.67, 0.01)
 	th.check_near("hint baseline", mm.hint_label.position.y + mm.hint_label.pivot_offset.y, 58.0, 0.05)

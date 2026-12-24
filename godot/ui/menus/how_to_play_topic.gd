@@ -20,6 +20,7 @@ const BODY_X := 1232.0 * K
 const BODY_MID := 592.0 * K
 const PITCH := 48.0 * K
 const PX := 32
+const BODY_TRACK := -1.0 * K   # +0x44 = -1 px at 1080p (0x82423500)
 const BACK_AT := Vector2(784.0, 976.0) * K
 const B_CELL := Rect2(Vector2(736.0, 952.0) * K, Vector2(32, 32))
 const INK := Color(0.1, 0.07, 0.05)
@@ -108,6 +109,6 @@ func _draw_deco() -> void:
 	var h := PITCH * lines.size()
 	var first := BODY_MID - h * 0.5 + arrab.get_ascent(PX)
 	for k in lines.size():
-		MenuList.draw_text(deco, arrab, Vector2(BODY_X, first + PITCH * k), lines[k].strip_edges(false, true), PX, INK, Vector2.ONE, -1.0)
+		MenuList.draw_text(deco, arrab, Vector2(BODY_X, first + PITCH * k), lines[k].strip_edges(false, true), PX, INK, Vector2.ONE, BODY_TRACK)
 	MenuList.draw_text(deco, arrab, Vector2(BACK_AT.x, BACK_AT.y + arrab.get_ascent(PX) * 0.5), "Back", PX, INK)
 	ButtonPrompts.draw_glyph(deco, &"menu_cancel", B_CELL)

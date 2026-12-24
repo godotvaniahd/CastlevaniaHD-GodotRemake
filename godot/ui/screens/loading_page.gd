@@ -64,4 +64,4 @@ func _process(dt: float) -> void:
 func _draw_sheet() -> void:
 	var f: Font = font if font else ThemeDB.fallback_font
 	if text_visible():
-		MenuList.draw_text(sheet, f, TEXT_AT + Vector2(0.0, 13.3), "Loading...", TEXT_PX, Color.BLACK, Vector2.ONE, -2.4, true)
+		MenuList.draw_text(sheet, f, TEXT_AT + Vector2(0.0, 13.3), "Loading...", TEXT_PX, Color.BLACK, Vector2.ONE, MenuWidgetTable.track_px(-100, 24.0), true)

@@ -19,7 +19,7 @@ func _init() -> void:
 		th.check_near("row %d bottom" % k, l.position.y + l.row_y(k) + l.row_h * 0.5 + SoloLobby.BASE_TO_CENTER, want[k], 0.05)
 	th.check_near("glyph scale x", l.text_scale.x, 0.9, 0.001)
 	th.check_near("glyph scale y", l.text_scale.y, 1.0, 0.001)
-	th.check_near("tracking", l.tracking, -2.4, 0.05)
+	th.check_near("tracking -100 = -1 px at 1080p", l.tracking, -2.0 / 3.0, 0.001)
 	th.check_eq("red copy", l.red_offset, Vector2(-0.67, -0.67))
 	th.check_near("pen nib x", l.position.x + l.pen_x, 829.33, 0.05)
 	th.check_near("pen nib y = bottom - 11.33", l.position.y + l.row_h * 0.5 + l.pen_dy, want[0] - 11.33, 0.05)

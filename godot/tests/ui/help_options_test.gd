@@ -64,7 +64,7 @@ func _init() -> void:
 	_near("legend OK glyph cell (1300, 803) x 2/3", h.legend[0][2] + Vector2(-12, -14.67), Vector2(866.67, 535.33), 0.02)
 	_near("legend Back glyph cell (1540, 803) x 2/3", h.legend[1][2] + Vector2(-12, -14.67), Vector2(1026.67, 535.33), 0.02)
 	th.check_eq("page pictures play_L0 / play_R0", [h.pic_l != null, h.pic_r != null], [true, true])
-	_near("title from the exe table: scale 1.5, tracking -100 -> -2.4 px, centre (544, 383.33)", Vector2(h.table.scale_of(1).x, h.table.tracking(1)), Vector2(1.0, -2.4), 0.001)
+	_near("title from the exe table: scale 1.5, tracking -100 -> -1 px at 1080p, centre (544, 383.33)", Vector2(h.table.scale_of(1).x, h.table.tracking(1)), Vector2(1.0, -2.0 / 3.0), 0.001)
 	_near("title position (816, 575) x 2/3 (static init 0x82811db0)", h.table.pos(1), Vector2(544, 383.33), 0.01)
 	th.check_eq("not in a stage by default", h.in_stage, false)
 	# wrap: up from row 0 lands on row 4 (the greyed rows are skipped by the cursor rule of MenuList only if disabled-skipping is on)

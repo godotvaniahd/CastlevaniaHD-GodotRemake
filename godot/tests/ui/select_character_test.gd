@@ -23,7 +23,7 @@ func _init() -> void:
 	th.check_near("pitch", l.row_h, 120.0, 0.05)
 	th.check_near("glyph scale 30.4 px x", l.text_scale.x, 0.8, 0.001)
 	th.check_near("glyph scale 30.4 px y", l.text_scale.y, 0.8, 0.001)
-	th.check_near("tracking", l.tracking, -2.4, 0.05)
+	th.check_near("tracking -100 = -1 px at 1080p", l.tracking, -2.0 / 3.0, 0.001)
 	th.check_eq("red copy", l.red_offset, Vector2(-0.67, -0.67))
 	th.check_near("nib x", l.position.x + l.pen_x, 356.67, 0.05)
 	th.check_near("nib y = name bottom - 10", l.position.y + l.row_h * 0.5 + l.pen_dy, 260.67 - 10.0, 0.05)

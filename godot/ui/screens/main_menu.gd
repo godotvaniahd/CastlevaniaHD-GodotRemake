@@ -4,7 +4,7 @@
 # offline popup 16/397 "You must sign in to Xbox LIVE..." is not used). B = "Return to the title screen?" Yes / No (exe 0x8243dee8),
 # the legend still reads "Exit Game" (text 0x1001cb); Exit Game asks "Any unsaved data will be lost. Are you sure?" first.
 # Layout (720p) read from the exe widget table `main_menu` (MenuWidgetTable, tables 0x828fdd58 x 2/3): rows x 842.67, text bottoms 155.33 + 47.33 k (the four
-# rows close up), glyph scale 0.9 x 1.0, tracking -2.88, red cursor copy (-0.67, -0.67), pen nib (row x - 13.33, bottom - 13.33), hint centre x 640 bottom 58, legend x 885.33.
+# rows close up), glyph scale 0.9 x 1.0, tracking -1.33 (-2 px at 1080p), red cursor copy (-0.67, -0.67), pen nib (row x - 13.33, bottom - 13.33), hint centre x 640 bottom 58, legend x 885.33.
 class_name MainMenu extends MenuFrame
 signal single_player
 signal online_play

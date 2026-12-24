@@ -269,7 +269,7 @@ func _enter(m: Mode) -> void:
 			_enter_lobby()
 		Mode.CHARS:
 			_set_art(["ui_charaF_L0", "ui_charaF_R0"], [CHARS_PIC_L, CHARS_PIC_R], 2.0 / 3.0)   # +0x210 / +0x214 at (464, 144) / (1168, 244) (MN-shared-9 / -10)
-			# exe widgets 2..17 (MN-select-character-1): names x 362.67 bottoms 260.67 + 120 k, mlscv 0.8 (30.4 px), tracking -2.4, red copy, nib (356.67, bottom - 10)
+			# exe widgets 2..17 (MN-select-character-1): names x 362.67 bottoms 260.67 + 120 k, mlscv 0.8 (30.4 px), tracking -0.67, red copy, nib (356.67, bottom - 10)
 			var ct := tb(T_CHARS)
 			var pitch := chars_pitch()
 			list.row_h = pitch
@@ -301,7 +301,7 @@ func _enter(m: Mode) -> void:
 			_on_moved(sel)
 		Mode.CHAPTERS:
 			_set_art(["map1_l", "map1_r"])
-			# exe widgets 4..17 (MN-select-chapter-1): names x 373.33 bottoms 334.67 + 170.67 k, mlscv 35.47 px, tracking -2.4, red copy, nib (360, bottom - 12.67)
+			# exe widgets 4..17 (MN-select-chapter-1): names x 373.33 bottoms 334.67 + 170.67 k, mlscv 35.47 px, tracking -0.67, red copy, nib (360, bottom - 12.67)
 			var pt := tb(T_CHAPTER)
 			var pitch := ch_pitch()
 			list.row_h = pitch
@@ -330,7 +330,7 @@ func _enter(m: Mode) -> void:
 # The LOBBY mode screen (art, rows, legend). Hook: the online lobby (LobbyScreen) overrides it and the hooks below.
 func _enter_lobby() -> void:
 	_set_art(LOBBY_PICS, LOBBY_PIC_AT, 2.0 / 3.0)
-	# exe widgets 5..14: rows x 842.67, bottoms 297.33 + 47.33 k (Start the Game 534), glyph scale 0.9 x 1.0, tracking -2.4, red copy (-0.67, -0.67), pen nib bottom - 11.33
+	# exe widgets 5..14: rows x 842.67, bottoms 297.33 + 47.33 k (Start the Game 534), glyph scale 0.9 x 1.0, tracking -0.67, red copy (-0.67, -0.67), pen nib bottom - 11.33
 	var lt := tb(T_LOBBY)
 	var pitch := lt.pos(6).y - lt.pos(5).y
 	list.row_h = pitch
