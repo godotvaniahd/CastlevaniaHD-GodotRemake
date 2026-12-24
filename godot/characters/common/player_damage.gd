@@ -85,7 +85,7 @@ func _physics_process(dt: float) -> void:
 	var strong := false
 	var fl := 0x40000009   # enemy contact flags
 	var contact := true
-	var hit_by: Node = null
+	var hit_by: Object = null   # a listed shot may be a plain object (the shutters' EndBox), not a Node
 	var slash_box: bool = false
 	var def := player.defense()
 	var mnd := player.magic_defense()
@@ -116,7 +116,7 @@ func _physics_process(dt: float) -> void:
 		var h: StageHit = stage.hit
 		var rooms: Variant = null if h == null or h.hit2.is_empty() else h.scope_set(h.room_px(player.position.floor()))   # = _in_scope per object, the query side once
 		for b in stage.bones:
-			if is_instance_valid(b) and b.harmful and not b.dead and (rooms == null or rooms.has(h.room_px(b.position.floor()))) and not b.has_meta(AttackReplay.COPY) and not ("owner_player" in b and b.owner_player == player):   # a replayed attack is judged by its ReplayVictim (Pvp.victim_hit); a player's own listed object (Soma's Yorick skull) never hurts its owner
+			if is_instance_valid(b) and b.harmful and not b.dead and (rooms == null or rooms.has(b.region_room if "region_room" in b else h.room_px(b.position.floor()))) and not b.has_meta(AttackReplay.COPY) and not ("owner_player" in b and b.owner_player == player):   # a replayed attack is judged by its ReplayVictim (Pvp.victim_hit); a player's own listed object (Soma's Yorick skull) never hurts its owner
 				if player.skill != null and b is Node and player.skill.absorbs(b):   # Charlotte's Bound Spells eat a spell shot and learn it
 					continue
 				var r = HitCheck.first(b.hit_rects(), rect)

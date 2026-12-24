@@ -31,6 +31,13 @@ const START_EQUIPMENT := {
 	"AxeArmor": {},
 }
 
+# Character id -> [START_EQUIPMENT key, slot bits (record +0x28 -> +0x2c8 + slot)]: every record of the player table except the Axe Armor (16: no items, no bits). Bit k set = slot k may be
+# empty (0x822248a8); clear = a lost item is replaced by the start item. The same bits as CharacterDef.slot_bits, here without loading the characters (character_init_test compares them).
+const START_CHARACTERS := {
+	1: ["Soma", 0x7fff], 2: ["Alucard", 0x4fff], 3: ["Jonathan", 0x4ffc], 4: ["Julius", 0x4ffc], 5: ["Richter", 0x4ffc], 6: ["Shanoa", 0x4fff],
+	7: ["Charlotte", 0x4ffc], 8: ["Yoko", 0x4ffc], 9: ["Maria", 0x4ffc], 10: ["Simon", 0x4ffc], 11: ["Fuma", 0x4ffc],
+}
+
 # DLC rows (docs/DLC_IDS.md): kinds with a <table>_dlc_named.json next to the base table (tools/rebuild_assets.mjs step 5e).
 # Row i of a DLC file has "local" = H + i (file header word 0x0c), so global id = kind base + local; the rows follow the base rows in table(k).
 const DLC_TABLES := {

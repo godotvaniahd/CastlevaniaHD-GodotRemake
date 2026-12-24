@@ -2,7 +2,7 @@
 # Roadmap M2/06: end to end, how Alucard gets a spell and casts it: a dark magic pickup (kind 7, e.g. the Summon Spirit of the boss chest pool or a dropped
 # Hellfire) is stored by the generic collect handler (0x82460f40 -> acquire +1), equipped on a B slot with the Grimoire rules (mask o2a:o2c bit 1, bullet
 # slots 8..11), and cast from that slot. A second copy raises the spell level (0x823ca6d8 kind 7 = copies, cap 9). The hidden-spot specials (kind 14,
-# 7326 / 7328) stay plain collectibles: no exe code turns them into a spell, and the equip rules refuse kind 14 (CHARACTERS.md "How Alucard gets spells").
+# 7326 / 7328) are only marked as seen: no exe code turns them into a spell, and the equip rules refuse kind 14 (CHARACTERS.md "How Alucard gets spells").
 extends SceneTree
 const FLOOR := 480
 var th := TestHarness.new(self)
@@ -36,11 +36,11 @@ func _init() -> void:
 	p.position = Vector2(320, FLOOR)
 	p.set("save", save)
 	world.add_child(p)
-	# 1. pickups: a dropped Hellfire (1853) and the hidden-spot special Hellfire (7328) go through the generic collect (Pickup.apply = acquire +1)
+	# 1. pickups: a dropped Hellfire (1853) goes through the generic collect (Pickup.apply = acquire +1), the hidden-spot special Hellfire (7328) is used on touch
 	Pickup.apply(p, 1853)
 	Pickup.apply(p, 7328)
 	th.check("Hellfire pickup stored (1 copy)", save.count(1853) == 1, str(save.count(1853)))
-	th.check("special 7328 stored as an item", save.count(7328) == 1)
+	th.check("special 7328 (kind 14) used on touch: seen, never stored (0x82460f40 with message byte 1)", save.count(7328) == 0 and save.seen(7328))
 	# 2. Grimoire equip rules (same model the Grimoire uses): the dark magic goes on Up+B (word 9), the special is refused
 	var m := DebugInventoryModel.for_save(save, 2)
 	th.check("Hellfire can be equipped on Up+B", m.equip_slot(1853, 9), m.refusal)

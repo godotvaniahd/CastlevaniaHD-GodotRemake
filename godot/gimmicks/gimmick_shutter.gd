@@ -43,7 +43,9 @@ class EndBox extends RefCounted:   # a neutral hurt region registered every upda
 	var harmful := true
 	var dead := false
 	var knock_strong := true
-	var position := Vector2.ZERO
+	var region_room := 0   # registered in room 0: every query sees it
+	var position: Vector2:   # the box's centre: the point the player is knocked away from
+		get: return box().get_center()
 	func box() -> Rect2:   # top (x + 4, y - 8) .. (x + 12, y); bottom (x + 4, y + h - 32) .. (x + 12, y + h - 24)
 		return Rect2(owner_.sx + 4.0, owner_.y - 8.0 if top else owner_.y + owner_.tex_h - 32.0, 8.0, 8.0)
 	func hit_rects() -> Array:

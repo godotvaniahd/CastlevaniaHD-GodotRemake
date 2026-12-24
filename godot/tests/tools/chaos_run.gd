@@ -59,7 +59,8 @@ func _init() -> void:
 				if not e.position.is_finite() or e.position.x < -400 or e.position.y < -400 or e.position.x > hit.w * 16 + 400 or e.position.y > hit.h * 16 + 400:
 					if not said.has(nm): said[nm] = true; print("BAD far ", nm, " ", e.position, " state ", e.get("state"))
 				if e.get("exe_terrain") != null and e.exe_terrain.registered and e.hp > 0.0:
-					var pt: Vector2 = e.position + e.exe_pt + Vector2(0, -12)
+					var tr: EnemyTerrain = e.exe_terrain   # the middle of the body: between the head and foot probes (a flyer's point is its centre), else 12 px above the feet
+					var pt: Vector2 = e.position + e.exe_pt + ((tr.feet[0] + tr.heads[0]) * 0.5 if tr.n_feet > 0 and tr.n_heads > 0 else Vector2(0, -12))
 					stuck[e] = stuck.get(e, 0) + 1 if hit.tile_px(int(pt.x), int(pt.y)) == 3 else 0
 					if stuck[e] == 4: print("BAD in the ground ", nm, " ", e.position, " state ", e.get("state"))
 	for n in held: Input.action_release(n)

@@ -8,8 +8,8 @@ func _init() -> void:
 		ItemCatalog.json_dir = "C:/Users/V/Source/ReCastlevaniaHD/assets/json"   # worktree without generated assets (main checkout)
 	var souls := SomaSouls.new()
 	var m := Model.for_soma()
-	# start (save start equipment, SaveData.init_character): Axe once (two-handed, both hands), Tailcoat, Skeleton (soulset 38) on B
-	th.check("start bag = Soma start equipment", m.bag == [56, 753, 1674], str(m.bag))
+	# start (save start equipment, SaveData.init_character): Axe once (two-handed, both hands), Tailcoat, Skeleton (soulset 38) on B; two Bare Knuckles are always owned (0x82224dd0)
+	th.check("start bag = Soma start equipment", m.bag == [56, 172, 172, 753, 1674], str(m.bag))
 	m.apply_to(souls)
 	th.check("start soul slot B = soulset 38", souls.bullet[SomaSouls.SLOT_B] == SomaSouls.STARTING_BULLET and souls.bullet[1] == 0 and souls.enchant == 0, str(souls.bullet))
 	th.check("start soul, Axe and Tailcoat are equipped", m.is_equipped(1674) and m.equipped.get(3, 0) == 56 and m.equipped.get(102, 0) == 753)

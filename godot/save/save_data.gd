@@ -331,25 +331,47 @@ func char_initialized(char_id: int) -> bool:
 # Start equipment (0x82224dd0 first pass, per slot 0x82224c80): each slot's item is acquired once, unless the slots
 # already filled with it cover the count (a two-hander in both hands counts once: hands skip when the item is
 # two-handed and already owned); the START_FOUR ranges outside the hands are set to 4. Then the flag is set.
+# Every call (main menu for all characters, colour confirm, new game) then runs the second pass: an equipped item that is not owned any more (sold, used up while another character was played)
+# leaves its slot: 0x822248a8 (Bare Knuckles in a hand, else empty) when the slot's record bit is set, else the start item again; the carried use items are cut to the owned count.
+const BARE_KNUCKLES := 172
 func init_character(char_id: int, start: Dictionary) -> void:
-	if char_initialized(char_id):
-		return
+	block[O_ITEMS + BARE_KNUCKLES] = (block[O_ITEMS + BARE_KNUCKLES] & 0xf) | 0x20   # always two: one per hand
+	if not char_initialized(char_id):
+		for slot in EQUIP_SLOTS:
+			_start_slot(char_id, slot, start)
+		block[O_CHAR_INIT + _ci(char_id)] = 1
+	var row: Array = ItemCatalog.START_CHARACTERS.get(char_id, ["", 0])
 	for slot in EQUIP_SLOTS:
-		var id: int = start.get(slot, 0)
-		if id != 0:
-			var held := count(id)
-			if held <= _slots_holding(char_id, slot, id):
-				var delta := 1
-				if slot == 0 or slot == 1:
-					var d := ItemDef.of(id)
-					if d != null and d.kind == ItemDef.KIND_WEAPON and d.weapon_two_handed() and held != 0:
-						delta = 0
-				elif _start_four(id):
-					delta = 4 - held
-				if delta != 0:
-					acquire(id, delta)
-		set_equip(char_id, slot, id)
-	block[O_CHAR_INIT + _ci(char_id)] = 1
+		var held := count(equip(char_id, slot))
+		if slot == 14 and held < use_count(char_id):
+			block[O_USE_COUNT + _ci(char_id)] = held
+		if held != 0:
+			continue
+		if (int(row[1]) >> slot) & 1 == 0:
+			_start_slot(char_id, slot, start)
+		else:
+			set_equip(char_id, slot, BARE_KNUCKLES if slot <= 1 else 0)
+
+## Main menu init 0x8243dd10: init_character for every character of the player table.
+func init_all_characters() -> void:
+	for id in ItemCatalog.START_CHARACTERS:
+		init_character(id, ItemCatalog.START_EQUIPMENT[ItemCatalog.START_CHARACTERS[id][0]])
+
+func _start_slot(char_id: int, slot: int, start: Dictionary) -> void:   # 0x82224c80
+	var id: int = start.get(slot, 0)
+	if id != 0:
+		var held := count(id)
+		if held <= _slots_holding(char_id, slot, id):
+			var delta := 1
+			if slot == 0 or slot == 1:
+				var d := ItemDef.of(id)
+				if d != null and d.kind == ItemDef.KIND_WEAPON and d.weapon_two_handed() and held != 0:
+					delta = 0
+			elif _start_four(id):
+				delta = 4 - held
+			if delta != 0:
+				acquire(id, delta)
+	set_equip(char_id, slot, id)
 
 # 0x82224f48: how many of the character's slots in the same group already hold the item (hands 0/1, accessories 6/7,
 # bullets 8..11; slot 14 returns the carried use count).

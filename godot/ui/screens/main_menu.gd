@@ -66,6 +66,7 @@ func _ready() -> void:
 	list.text_scale = tb.scale_of(1)
 	list.tracking = tb.tracking(1)
 	list.red_offset = tb.pos(10) - tb.pos(1)
+	SaveData.current().init_all_characters()   # page init 0x8243dd10: start equipment of every character, lost items out of the slots (0x82224dd0)
 	set_rows(ROWS.duplicate(true))
 	list.index = start_row(from)   # MN-main-menu-3
 	list._place_pen()
