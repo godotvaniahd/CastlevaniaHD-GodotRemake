@@ -554,10 +554,10 @@ func _on_confirm(i: int) -> void:
 			var id: String = list.rows[i].id
 			if id == "offensive":
 				_return_row = i
-				_enter(Mode.OFFENSIVE)
+				turn_page(false, _enter.bind(Mode.OFFENSIVE))   # 0x11 -> 0x12
 			elif id == "defensive":
 				_return_row = i
-				_enter(Mode.DEFENSIVE)
+				turn_page(false, _enter.bind(Mode.DEFENSIVE))   # 0x11 -> 0x13
 			elif id == "monsters" or id == "items":
 				_open_compendium(id)
 			elif id == "martial_arts":
@@ -639,7 +639,7 @@ func _open_settings_page(c: MenuFrame) -> void:
 func open_slot(slot: int) -> void:
 	pick_slot = slot
 	sort_mode = save.sort_choice(char_id, slot)   # checked against the tab's modes in _pick_rows
-	_enter(Mode.PICK)
+	turn_page(false, _enter.bind(Mode.PICK))   # 0x12 / 0x13 -> 0x18
 
 # A in the equipment list: puts the highlighted item into the tab's slot (refused: "not allowed" sound)
 func equip_current() -> bool:
@@ -667,14 +667,14 @@ func _on_back() -> void:
 		Mode.TOP:
 			close()
 		Mode.OFFENSIVE, Mode.DEFENSIVE:
-			_enter(Mode.TOP, _return_row)
+			turn_page(true, _enter.bind(Mode.TOP, _return_row))
 		Mode.PICK:
 			if choosing:   # B leaves the chooser, sort unchanged (INFERRED)
 				choosing = false
 				_pick_rows()
 				return
 			var off := pick_slot in OFFENSIVE_SLOTS
-			_enter(Mode.OFFENSIVE if off else Mode.DEFENSIVE, (OFFENSIVE_SLOTS if off else DEFENSIVE_SLOTS).find(pick_slot))
+			turn_page(true, _enter.bind(Mode.OFFENSIVE if off else Mode.DEFENSIVE, (OFFENSIVE_SLOTS if off else DEFENSIVE_SLOTS).find(pick_slot)))
 
 func _on_tab(dir: int) -> void:
 	if mode != Mode.PICK or choosing or picker.open:
@@ -1027,39 +1027,8 @@ static func level_progress(counter: int) -> float:
 # weapons "HP" o18 / "MP" o1a, guards o38 / o3a (each part only when non-zero, |value| coloured blue > 0 / red < 0 with the up / down arrow), subweapons and kinds 9..11
 # "LV. n", use items "HP%+d" / "MP%+d" (+ "/TIME" when o14 > 0), an MP cost adds "MP n". Entry = {part (0 left x 536 / 1 right x 806), label, value (int or null), text}.
 # Souls: "HP%+d" / "MP%+d" only for class 3 stat 0x29 / 0x2a (ItemDef.soul_hp_mp_value; no shipped soul has one).
-func info_entries(id: int, slot: int) -> Array:
-	var out: Array = []
-	var d := ItemDef.of(id) if id != 0 else null
-	if d == null:
-		return out
-	match d.kind:
-		ItemDef.KIND_WEAPON, ItemDef.KIND_GUARD:
-			var h := d._f("o18") if d.kind == ItemDef.KIND_WEAPON else d._f("o38")
-			var m := d._f("o1a") if d.kind == ItemDef.KIND_WEAPON else d._f("o3a")
-			if h != 0:
-				out.append({"part": 0, "label": "HP", "value": h})
-			if m != 0:
-				out.append({"part": 1, "label": "MP", "value": m})
-		ItemDef.KIND_SOUL:   # 0x823e4e58 (MN-equipment-pages-11): a line only for class 3 souls with stat 0x29 / 0x2a
-			var sv: Variant = d.soul_hp_mp_value(save.count(id))
-			if sv != null:
-				var hp := d.soul_enchant_stat() == 0x29
-				out.append({"part": 0 if hp else 1, "label": "%s%+d" % ["HP" if hp else "MP", int(sv)], "value": null})
-		ItemDef.KIND_SUBWEAPON, 9, 10, 11:
-			var lv := save.subweapon_level(char_id, id)
-			if lv > 0:
-				out.append({"part": 0, "label": "LV. %d" % lv, "value": null})
-		ItemDef.KIND_USE:
-			var t := "/TIME" if d.use_period() > 0 else ""
-			var a := d.use_amount()
-			var ty := d.use_type()
-			if ty == 0 or ty == 2:
-				out.append({"part": 0, "label": "HP%+d%s" % [a, t], "value": null})
-			if ty == 1 or ty == 2:
-				out.append({"part": 0 if ty == 1 else 1, "label": "MP%+d%s" % [a, t], "value": null})
-	if d.mp_cost() > 0:
-		out.append({"part": 1, "label": "MP %d" % d.mp_cost(), "value": null})
-	return out
+func info_entries(id: int, _slot: int) -> Array:
+	return ItemInfoLine.entries(save, char_id, id)
 
 # Description box: item name (widget 36), description (x 504, y 876), the info entries (y 960; names x 536 / 806, values x 626 / 896, Defensive second value x 906)
 func _desc_box(f: Font, id: int, slot: int) -> void:
@@ -1068,7 +1037,7 @@ func _desc_box(f: Font, id: int, slot: int) -> void:
 		return
 	var nw: int = NAME_W[mode]
 	_tw(nw, d.item_name)   # widget 36 / gear page 16..18
-	var pitch := f.get_height(BODY) + 2.0   # explicit line breaks of the description, pitch = font height + 2 like draw_multiline_string
+	var pitch := ItemInfoLine.DESC_PITCH * S
 	var lines := d.desc.split("
 ")
 	for k in lines.size():

@@ -192,6 +192,12 @@ func begin_turn() -> Dictionary:
 func end_turn(snap: Dictionary, backward: bool) -> void:
 	book.open(vp.get_texture(), snap, backward)
 
+## A sub-page of the exe that is a mode of this frame: `swap` builds the new content, the book turns forward into a sub-page (next page param 0), backward out of it (param 1).
+func turn_page(backward: bool, swap: Callable) -> void:
+	var snap := begin_turn()
+	swap.call()
+	end_turn(snap, backward)
+
 # picture of this page for a neighbour's turn (the live target is gone with the frame); null without a renderer
 func _grab() -> Texture2D:
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():

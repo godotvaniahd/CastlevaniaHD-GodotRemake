@@ -38,6 +38,10 @@ func _init() -> void:
 		th.check_eq("one line at 1.5, centred on 560", [one.sc, absf(one.top + one.h * 0.5 - 560.0 * LobbyPopup.S) < 0.01], [1.5, true])
 		var many := p.layout("a\nb\nc\nd\ne", LobbyPopup.MSG_BOX, 1.5, true)
 		th.check_eq("too tall at 1.5 falls back to 1.0", many.sc, 1.0)
+		# font metrics of 03mlscv.kbf (docs/menus/save-popups-notices.md "Font 3 metrics"): 38 px cell, 43 px line; pass 1 pitch (43 - 2) x scale, the retry 43
+		th.check_eq("pass 1 at 1080p: glyphs 57 px, pitch 61.5, four lines 246 px high", [snappedf(38.0 * one.k / LobbyPopup.S, 0.01), snappedf(one.pitch / LobbyPopup.S, 0.01), snappedf(p.layout("a\nb\nc\nd", b, 1.5, true).h / LobbyPopup.S, 0.01)], [57.0, 61.5, 246.0])
+		var four := p.layout("a\nb\nc\nd", LobbyPopup.MSG_BOX, 1.5, true)
+		th.check_eq("four lines do not fit 224 px: glyphs 38 px, pitch 43", [four.sc, snappedf(38.0 * four.k / LobbyPopup.S, 0.01), snappedf(four.pitch / LobbyPopup.S, 0.01)], [1.0, 38.0, 43.0])
 		var btn := p.layout("a very long button text " .repeat(10), Rect2(640, 648, 1088, 48), 1.0, false)
 		th.check_eq("button text does not wrap", btn.lines.size(), 1)
 	p.queue_free()

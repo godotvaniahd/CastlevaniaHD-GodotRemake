@@ -30,7 +30,8 @@ const GAUGE_AT := Vector2(776, 648)          # 0x821f9b00
 const GAUGE_PER := 8.16                      # 0x821e02f4: px per value point (100 -> 816 = 672 x 1.2143)
 const GAUGE_SCALE := 1.2142857               # 0x821e02fc
 const BAR_COLOR := Color8(255, 105, 0)       # bytes ff 69 00 ff (RGBA)
-const BASE_PX := 48                          # text px at scale 1.0, 1080p (the button box height) INFERRED
+const BASE_PX := 38                          # glyph cell of 03mlscv.kbf (+0x0f), px at scale 1.0, 1080p
+const LINE_PX := 43.0                        # its line metric (+0x0c)
 const INK := Color(0, 0, 0)                  # glyph vertex colour 0x000000ff (0x823dd720)
 var type := TYPE_A
 var text_id := 0                             # category << 16 | index
@@ -154,13 +155,13 @@ func _boxed(t: String, box: Rect2, sc: float, wrap := false) -> float:
 	if font == null:
 		return 0.0
 	var l := layout(t, box, sc, wrap)
-	var px: int = l.px
+	var k_: float = l.k
 	var wmax := 0.0
 	for k in l.lines.size():
-		var w := MenuList.text_width(font, l.lines[k], px)
+		var w := MenuList.text_width(font, l.lines[k], BASE_PX, k_)
 		wmax = maxf(wmax, w)
 		var x := box.position.x * S + (box.size.x * S - w) * 0.5
-		MenuList.draw_text(_target, font, Vector2(x, l.top + l.pitch * k + font.get_ascent(px)), l.lines[k], px, INK)
+		MenuList.draw_text(_target, font, Vector2(x, l.top + l.pitch * k + font.get_ascent(BASE_PX) * k_), l.lines[k], BASE_PX, INK, Vector2(k_, k_))
 	return wmax / S
 
 ## The message box: 992 x 224, 272 high for a text-only popup (type 0) (1080p).
@@ -170,26 +171,24 @@ func msg_box() -> Rect2:
 		box.size.y += BTN_H
 	return box
 
-## Lines, line pitch, top and px (720p) of a text in a 1080p box; only the message wraps (0x823dd720); too tall at 1.5 -> again at 1.0.
-func layout(t: String, box: Rect2, sc: float, wrap: bool) -> Dictionary:
-	var px := int(round(BASE_PX * sc * S))
-	var lines := _wrap(t, px, box.size.x * S) if wrap else PackedStringArray(t.split("\n"))
-	var pitch := font.get_height(px)
-	if sc > 1.0:
-		pitch -= 2.0 * sc * S   # pass 1 pitch = (H - 2 px 1080p) x scale; the retry uses H
+## Lines, line pitch, top and glyph scale k (720p, of the 38 px cell) of a text in a 1080p box; only the message wraps (0x823dd720); too tall at 1.5 -> again at 1.0.
+func layout(t: String, box: Rect2, sc: float, wrap: bool, retry := false) -> Dictionary:
+	var k := sc * S
+	var lines := _wrap(t, k, box.size.x * S) if wrap else PackedStringArray(t.split("\n"))
+	var pitch := (LINE_PX if retry else LINE_PX - 2.0) * k   # pass 1 passes a line adjustment of -2 to 0x82370bf0, the retry 0
 	var h := pitch * lines.size()
-	if h > box.size.y * S and wrap and sc > 1.0:   # the retry is never retried
-		return layout(t, box, 1.0, true)
-	return {"sc": sc, "px": px, "lines": lines, "pitch": pitch, "top": box.position.y * S + (box.size.y * S - h) * 0.5, "h": h}
+	if h > box.size.y * S and wrap and not retry:   # the retry is never retried
+		return layout(t, box, 1.0, true, true)
+	return {"sc": sc, "k": k, "lines": lines, "pitch": pitch, "top": box.position.y * S + (box.size.y * S - h) * 0.5, "h": h}
 
 # a line wider than the box breaks at spaces (our own texts carry no line breaks; the exe's 16/xxx texts do) INFERRED
-func _wrap(t: String, px: int, w: float) -> PackedStringArray:
+func _wrap(t: String, k: float, w: float) -> PackedStringArray:
 	var out := PackedStringArray()
 	for line in t.split("\n"):
 		var cur := ""
 		for word in line.split(" "):
 			var nxt: String = word if cur == "" else cur + " " + word
-			if cur != "" and MenuList.text_width(font, nxt, px) > w:
+			if cur != "" and MenuList.text_width(font, nxt, BASE_PX, k) > w:
 				out.append(cur)
 				cur = word
 			else:

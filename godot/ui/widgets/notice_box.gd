@@ -2,7 +2,7 @@
 # 0x824802f8). Centre (640, 360) on 720p; size = max(text width + 64, 760) x max(text height + 160, 284) at 1080p with the text measured
 # at scale 1.5 (x 2/3 here), the height grows from the centre line with p (+0x98) at 12 / s (1/12 s) and shrinks at 12 / s. Panel black
 # alpha 192, corners = p_ui_menu0 anim 0 (top-left) / 2 (bottom-right); with `corner_bats` (the title box) also the two `ui_guid00` anim 0
-# `boss_bat` sprites at the same points (0x824815a0, not faded by p). Text style 3 (mlscv), draw scale 1.25 x 2/3 = 31.67 px, centred, white
+# `boss_bat` sprites at the same points (0x824815a0, not faded by p). Text style 3 (mlscv), draw scale 1.5 x 2/3 = 38 px, centred, white
 # (INFERRED), drawn in every non-closed state; the grow value p scales it vertically about the text top (540 - th / 2), x is not scaled
 # (0x824816d0 listing: scale rows (1.5, p x 1.5, 1), translation = the text top-left). Sounds: open = SE 0xe0 SE_SYS_POPUP, close from fully open = SE 0xd8 SE_SYS_CANSEL.
 class_name NoticeBox extends Control
@@ -12,7 +12,7 @@ const CENTER := Vector2(640.0, 360.0)
 const MIN_SIZE := Vector2(506.67, 189.33)      # 760 x 284 at 1080p x 2/3
 const RATE := 12.0
 const MEASURE_SCALE := 1.5
-const DRAW_PX := 38.0 * 1.25 * 2.0 / 3.0       # 31.67
+const DRAW_PX := 38.0 * MEASURE_SCALE * 2.0 / 3.0   # 38: the text is drawn at the scale it is measured with (1.25 is the edge opacity, not a size)
 const FONT := "res://assets/ui/fonts/mlscv.fnt"
 var text := ""
 var state := State.CLOSED

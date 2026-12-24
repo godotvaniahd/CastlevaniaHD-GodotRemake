@@ -356,8 +356,8 @@ func _enter_lobby() -> void:
 
 func _lobby_confirm(i: int) -> void:
 	match list.rows[i].id:
-		"chars": _enter(Mode.CHARS)
-		"chapters": _enter(Mode.CHAPTERS)
+		"chars": turn_page(false, _enter.bind(Mode.CHARS))   # 0x28 -> 0x1e
+		"chapters": turn_page(false, _enter.bind(Mode.CHAPTERS))   # -> 0x20
 		"grimoire": _open_grimoire()
 		"shop": _open_shop()
 		"start": _start()
@@ -367,10 +367,10 @@ func _lobby_back() -> void:
 
 func _chapter_picked(ch: int) -> void:   # a chapter row confirmed in the CHAPTERS mode
 	SaveData.sel_chapter = ch
-	_enter(Mode.LOBBY)
+	turn_page(true, _enter.bind(Mode.LOBBY))
 
 func _char_picked() -> void:   # the colour popup was confirmed (character and colour stored)
-	_enter(Mode.LOBBY)   # V (Xenia): picking a character returns to the Single Player menu
+	turn_page(true, _enter.bind(Mode.LOBBY))   # V (Xenia): picking a character returns to the Single Player menu
 
 # Left page text of the exe widgets 1..4 (720p; every text drawn at the native 38 px with scale = px / 38; y = text bottom used as the baseline)
 func lobby_left_items() -> Array:
@@ -463,7 +463,7 @@ func _on_back() -> void:
 	if mode == Mode.LOBBY:
 		_lobby_back()
 	else:
-		_enter(Mode.LOBBY)
+		turn_page(true, _enter.bind(Mode.LOBBY))
 
 func _on_tab(dir: int) -> void:
 	if mode != Mode.CHAPTERS or not SaveData.current().hard_unlocked():
@@ -728,6 +728,7 @@ func _open_bio(char_id: int) -> void:
 	bio_char = char_id
 	var keep := list.index
 	var keep_top := list.top
+	var snap := begin_turn()
 	_enter(Mode.BIO)
 	list.index = keep
 	list.top = keep_top
@@ -736,6 +737,7 @@ func _open_bio(char_id: int) -> void:
 	legend_size = 25
 	set_buttons([["B", "Back", Vector2(498.67, 648.67)]])
 	left.queue_redraw()
+	end_turn(snap, false)   # 0x1e -> 0x1f
 
 func bio_input(action: String) -> void:
 	if action == "menu_cancel":
@@ -743,7 +745,7 @@ func bio_input(action: String) -> void:
 		MenuList.sfx(MenuList.SE_PAGE)
 		var keep := list.index
 		var keep_top := list.top
-		_enter(Mode.CHARS)
+		turn_page(true, _enter.bind(Mode.CHARS))
 		list.index = keep   # the cursor returns on this character
 		list.top = keep_top
 		list._place_pen()

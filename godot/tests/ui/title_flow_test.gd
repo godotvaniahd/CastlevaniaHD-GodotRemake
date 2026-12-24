@@ -70,6 +70,7 @@ func _init() -> void:
 	th.check_eq("bats sit on the corner points while growing", [b.p, b.bat_ul.position, b.bat_dr.position, b.corner_ul.position, b.corner_dr.position, b.bat_ul.visible], [0.5, br.position, br.end, br.position, br.end, true])
 	th.check_eq("bats are not faded by p and drawn after the corner of their point", [b.bat_ul.modulate.a, b.bat_ul.get_index() > b.corner_ul.get_index() and b.bat_ul.get_index() < b.corner_dr.get_index(), b.bat_dr.get_index() > b.corner_dr.get_index()], [1.0, true, true])
 	var top := 360.0 - 38.0 * 0.5
+	th.check_eq("Loading... text 38 px high at 720p (0x824819c8: scale 1.5)", NoticeBox.DRAW_PX, 38.0)
 	th.check("text at p 0.5: half as tall about the text top", is_equal_approx(b.text_baseline() - top, (360.0 + 0.35 * NoticeBox.DRAW_PX - top) * 0.5), str(b.text_baseline()))
 	ts.advance(0.1)
 	th.check_eq("box open after 1/12 s, size at least 506.67 x 189.33", [ts.box.is_open(), ts.box.box_size().x >= 506.66, ts.box.box_size().y >= 189.32], [true, true, true])

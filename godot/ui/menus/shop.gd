@@ -6,7 +6,7 @@
 # (Hunter Skills: kinds 5..12 and 15 = the ids 1551 / 1651 / 1851 / 1861 / 2061 / 2161 / 2211 / 2221 / 8321) only when its list is non-empty.
 # Exit Shop (or B on the top rows) saves only when something was traded this visit; never inside a stage.
 # Gaps (docs/menus/shop.md): page flip art (SE only), item icon lanes of 0x82434ca8, up / down marker art (triangles), widgets 35 / 77, X glyph cell,
-# number picker class 0x823de348 look, "Create save data now?" box, use-item preview kind 1 ("LV." / "MP") and the kind mapping of kinds 2..4 (INFERRED from o10 / o14).
+# number picker class 0x823de348 look, "Create save data now?" box.
 class_name Shop extends MenuFrame
 signal closed(traded: bool)
 enum Mode { MAIN, CATALOG, LIST }
@@ -282,19 +282,15 @@ static func resist_values(id: int) -> Array:
 		out.append(int(d.row.get(GUARD_RESIST_COLS[k], 0)) if d != null and d.kind == ItemDef.KIND_GUARD else 0)
 	return out
 
-# Use-item preview line (0x823e4ab0): [[text, colour, 1080p x], ...]. Type 0 = HP, 1 = MP, 2 = HP + MP (o10), o12 = amount, o14 > 0 = per tick.
-# INFERRED mapping of the exe preview kinds 2 / 3 / 4 onto o10 / o14; kind 1 ("LV. %d" / "MP %d") is not mapped.
+# The item's info line (ItemInfoLine, 0x82434480): [[text, colour, 1080p x], ...]; a gear bonus is a label and its value in blue (> 0) or red.
 static func use_line(id: int) -> Array:
-	var d := ItemDef.of(id) if id != 0 else null
-	if d == null or d.kind != ItemDef.KIND_USE or d.use_type() < 0 or d.use_type() > 2:
-		return []
-	var v := d.use_amount()
-	var tail := "/TIME" if d.use_period() > 0 else ""
-	match d.use_type():
-		0: return [["HP%+d%s" % [v, tail], BLACK, 536.0]]
-		1: return [["MP%+d%s" % [v, tail], BLACK, 536.0]]
-	var col := Color8(0, 64, 255) if v > 0 else PURE_RED
-	return [["HP", BLACK, 536.0], ["%d" % absi(v), col, 626.0], ["MP", BLACK, 806.0], ["%d" % absi(v), col, 896.0]]
+	var out: Array = []
+	for e: Dictionary in ItemInfoLine.entries(SaveData.current(), SaveData.sel_char, id):
+		var x := 536.0 if e.part == 0 else 806.0
+		out.append([e.label, BLACK, x])
+		if e.value != null:
+			out.append(["%d" % absi(e.value), Color8(0, 64, 255) if e.value > 0 else PURE_RED, x + 90.0])
+	return out
 
 # ---- screen
 func _ready() -> void:
@@ -587,7 +583,7 @@ func _on_confirm(i: int) -> void:
 					close(true)
 		Mode.CATALOG:
 			tab_index = i
-			_enter(Mode.LIST)
+			turn_page(false, _enter.bind(Mode.LIST))   # 0x3b -> 0x3c / 0x3d
 		Mode.LIST:
 			_open_qty(current_id())
 
@@ -600,7 +596,7 @@ func _on_back() -> void:
 		Mode.CATALOG:
 			_enter(Mode.MAIN, 1 if selling else 0)
 		Mode.LIST:
-			_enter(Mode.CATALOG, tab_index)
+			turn_page(true, _enter.bind(Mode.CATALOG, tab_index))
 
 # Exit Shop: save only when something was traded in this visit, never inside a stage (the shop is only reached from the lobby).
 func close(play_leave := false) -> void:
@@ -798,10 +794,9 @@ func _collect_list(gold: int) -> void:
 		_t("res%d" % k, "%+d" % rv[k], 24 + k)
 	if d != null:
 		_t("name", d.item_name, 36)
-		var lines := _wrap(d.desc, 360.0)
-		var pitch := floorf(28.0 - lines.size() + 0.5)
+		var lines := d.desc.split("\n")
 		for k in lines.size():
-			_t("desc%d" % k, lines[k], 37, BLACK, false, NAN, 876.0 - lines.size() * 1.5 + pitch * 1.5 * k)
+			_t("desc%d" % k, lines[k], 37, BLACK, false, NAN, 876.0 + ItemInfoLine.DESC_PITCH * k)
 		for k in use_line(id).size():
 			var u: Array = use_line(id)[k]
 			_t("use%d" % k, u[0], 38, u[1], false, u[2])
@@ -833,21 +828,6 @@ func sort_label() -> String:
 	if sort_mode < 0:
 		return ""
 	return Grimoire.SORT_NAME[sort_mode] if sort_mode < 3 else "By Type"
-
-func _wrap(text: String, width: float) -> Array:
-	var f: Font = arrab if arrab else ThemeDB.fallback_font
-	var out := []
-	for para in text.split("\n"):
-		var line := ""
-		for word in para.split(" "):
-			var t := word if line == "" else line + " " + word
-			if MenuList.text_width(f, t, 32, 1.0, -1.6) > width and line != "":
-				out.append(line)
-				line = word
-			else:
-				line = t
-		out.append(line)
-	return out
 
 func _draw_widget(w: Dictionary) -> void:
 	var f: Font = font if w.style == 0 else arrab
