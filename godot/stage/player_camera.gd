@@ -85,10 +85,11 @@ func mode_name() -> String:
 func _scr() -> Vector2:
 	return get_viewport_rect().size
 
-func _target() -> Vector2:   # 0x825929c8: the player object position (a focused camera centres its focus point instead)
+func _target() -> Vector2:   # 0x825929c8 -> 0x824486b8: the player's point plus his draw offset (Soma's axe hop); a focused camera centres its focus point instead
 	if focus_pt != null:
 		return focus_pt
-	return get_parent().global_position
+	var p := get_parent()
+	return p.global_position + (p.draw_offset if "draw_offset" in p else Vector2.ZERO)
 
 func zoom_for(mode: int) -> float:   # 0x82598338 / fit 0x825989e8
 	if mode == OFF:   # mode -1 (0x82596ee8 from warpMirror): keep the current zoom, no fit
@@ -100,13 +101,18 @@ func zoom_for(mode: int) -> float:   # 0x82598338 / fit 0x825989e8
 	return f if f > 0.0 else 1.0
 
 func _clamp_off(o: Vector2, zz: float) -> Vector2:   # 0x82598780: keep the view inside the stage
-	var s := _scr(); var r := atlas * zz - s
-	o.x = clampf(o.x, 0.0, r.x) if r.x >= 0.0 else r.x * 0.5
-	o.y = clampf(o.y, 0.0, r.y) if r.y >= 0.0 else r.y * 0.5
-	return o
+	var r := atlas * zz - _scr()   # per axis: below 0 -> 0, else min(o, r), also when the stage is smaller than the view (r < 0)
+	return Vector2(0.0 if o.x < 0.0 else minf(o.x, r.x), 0.0 if o.y < 0.0 else minf(o.y, r.y))
 
 func _fit_off(zz: float) -> Vector2:   # 0x82598ac8: centre the whole stage
 	return (atlas * zz - _scr()) * 0.5
+
+## R3 pressed (0x8247bda0): only while the follow is on (state 2, not in the intro), no zoom runs (+0x11) and the local player is not locked (menu, stage end).
+func press_zoom() -> bool:
+	if intro_state != 6 or focus_pt != null or z_rate != 0.0 or GameInput.menu_mode != 0:
+		return false
+	next_zoom()
+	return true
 
 func next_zoom() -> void:   # R3, 0x82596f40: next non-Off slot (wraps over all 4)
 	for k in range(1, 5):
@@ -137,7 +143,7 @@ func _switch(mode: int, time: float) -> void:   # 0x825983c8
 ## move that centres `point` over `time`; the follow stays off until release().
 func focus(point: Vector2, mode: int, time: float) -> void:
 	focus_pt = point
-	look_amt = 0.0; look = Vector2.ZERO
+	look = Vector2.ZERO
 	_switch(mode, time)
 
 ## 0x825982c8 / 0x82598bb8 + 0x82598600 / 0x82598150 (warpFrame 0x823ad930, docs/gimmicks/warpFrame.md): camera mode -1 (no fit), the zoom set at once and the view centred
@@ -295,10 +301,10 @@ func _physics_process(dt: float) -> void:   # 0x82597678
 		_intro_step(dt)
 		_apply()
 		return
-	if not fit and focus_pt == null:
+	if not fit and focus_pt == null and GameInput.menu_mode == 0:
 		_update_look()
-	else:
-		look_amt = 0.0; look = Vector2.ZERO
+	else:   # no look this frame; the amount +0x58 stays, so the pan goes on where it was
+		look = Vector2.ZERO
 	if z_rate != 0.0:   # linear zoom; stop once the next step would not get closer
 		var nz := z + z_rate * dt
 		if absf(z_target - nz) < absf(z_target - z):
@@ -326,16 +332,23 @@ func _follow() -> void:   # 0x82597138: push box, no smoothing
 	elif p.y > tl.y + s.y - m.y: d.y = p.y - (tl.y + s.y - m.y)
 	off = _clamp_off((tl + d) * z, z)
 
-func _stick() -> Vector2:   # right stick after the XInput dead-zone remap of 0x8260fc50
-	var v := Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+func _raw_stick() -> Vector2:
+	return Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
+
+static func tilt(raw: Vector2) -> float:   # 0x825c3c28: how far the stick is pushed, from the raw axes, radial dead zone = length of (dead zone, dead zone)
+	var d := Vector2(RSTICK_DZ, RSTICK_DZ).length()
+	return clampf((raw.length() - d) / (1.0 - d), 0.0, 1.0)
+
+static func stick_dir(v: Vector2) -> Vector2:   # the direction: each axis after the XInput dead-zone remap of 0x8260fc50
 	for i in 2:
 		var a := absf(v[i])
 		v[i] = 0.0 if a <= RSTICK_DZ else signf(v[i]) * (a - RSTICK_DZ) / (1.0 - RSTICK_DZ)
 	return v
 
 func _update_look() -> void:   # "Adjust camera": right-stick tilt pans the view, eased per frame
-	var st := _stick()
-	var want := clampf((st.length() - LOOK_DEAD) * LOOK_GAIN, 0.0, 1.0)
+	var raw := _raw_stick()
+	var st := stick_dir(raw)
+	var want := clampf((tilt(raw) - LOOK_DEAD) * LOOK_GAIN, 0.0, 1.0)
 	look_amt = move_toward(look_amt, want, LOOK_STEP)
 	if look_amt <= 0.0:
 		look = Vector2.ZERO

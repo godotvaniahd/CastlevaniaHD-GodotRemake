@@ -217,7 +217,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 	if GameInput.menu_mode != 0:
 		return
 	if e is InputEventKey and e.pressed and e.keycode == KEY_C:
-		cam.next_zoom()
+		cam.press_zoom()
 	if not DebugTools.enabled():   # Esc quit, V colour variant, Tab next stage: debug build only
 		return
 	if e is InputEventKey and e.pressed and e.keycode == KEY_ESCAPE:
@@ -230,7 +230,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _input(e: InputEvent) -> void:
 	if e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_RIGHT_STICK:
-		cam.next_zoom()
+		cam.press_zoom()
 
 func _physics_process(_dt: float) -> void:
 	t += 1
