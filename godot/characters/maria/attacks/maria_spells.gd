@@ -12,7 +12,7 @@ const ROWS := 5
 const HYMN := 4
 const XUAN_WU := 3
 const KEY_DOVES := 1                  # re-hit key of the X hand (kind 0); the B slots use slot + 2
-const DOVES_REHIT := 20.0             # weapon row 77 o28 first byte 0x14 frames (INFERRED unit as the beasts)
+const DOVES_REHIT := 20.0             # weapon row 77 o28 first byte 0x14 frames (0x8246c910: byte x 1 frame; the second byte 0xff = none)
 const ANIM_DOVES := [0x49, 0x4a, 0x4b]
 const ANIM_BEAST := [0xef, 0xf0]
 const ANIM_HYMN := 0xde
@@ -151,6 +151,9 @@ func _cast_step(dt: float) -> void:
 
 func animation_completes_cast() -> bool:
 	return not hymn_cast
+
+func body_animation_loops() -> bool:   # 0xde SING: animmap mode 2, repeats for the whole state
+	return hymn_cast
 
 # dllMaria 0x834915d0 ends Hymn by state time, independently of its SING clip.
 func _cast_finished() -> bool:

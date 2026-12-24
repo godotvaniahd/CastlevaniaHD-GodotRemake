@@ -96,6 +96,7 @@ func _init() -> void:
 			peak = maxf(peak, Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 			for e in so.all_enemies():
 				if not is_instance_valid(e) or e.removed: continue
+				if e is EnemyLastBomb and e.state <= EnemyLastBomb.S_READY: continue   # unlaunched: invisible, no box, drifts on as in the original (LastBomb.md case 1)
 				var nm: String = e.get_script().resource_path.get_file()
 				if not e.position.is_finite() or e.position.x < -400 or e.position.y < -400 or e.position.x > hit.w * 16 + 400 or e.position.y > hit.h * 16 + 400:
 					if not said.has(nm): said[nm] = true; print("BAD far ", nm, " ", e.position, " state ", e.get("state"))

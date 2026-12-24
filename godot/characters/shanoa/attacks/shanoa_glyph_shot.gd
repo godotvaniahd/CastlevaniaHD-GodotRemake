@@ -605,28 +605,13 @@ func _dying(e: Node2D) -> bool:
 func _pick_target() -> Node2D:
 	if not targets_fn.is_valid():
 		return null
-	var list: Array = targets_fn.call()
-	var scoped: bool = hit != null and not hit.hit2.is_empty()
-	var rooms: Array = hit.hit_rooms(hit.room_px(Vector2(int(position.x), int(position.y)))) if scoped else [-1]   # 0x823c5098: own room, its .hit2 list, room 0
-	var best: Node2D = null
-	for k in range(1, 17):
-		for r in rooms:
-			for e in list:
-				if e == null or not is_instance_valid(e):
-					continue
-				for hb: Rect2 in _search_boxes(e):
-					if scoped and hit.room_px(Vector2(int(hb.get_center().x), int(hb.get_center().y))) != r:
-						continue
-					var q := Vector2(clampf(position.x, hb.position.x, hb.end.x), clampf(position.y, hb.position.y, hb.end.y))
-					if q.distance_to(position) <= 16.0 * float(k):
-						best = e
-						break
-				if best != null:
-					break
-			if best != null:
-				break
-		if best != null:
-			break
+	var regions: Array = []
+	for e in targets_fn.call():
+		if e != null and is_instance_valid(e):
+			for hb: Rect2 in _search_boxes(e):
+				regions.append([hb, e])
+	var c := RingSearch.pick(position, regions, hit)
+	var best: Node2D = null if c.is_empty() else c[1]
 	if best != null and _dying(best):
 		return null
 	return best

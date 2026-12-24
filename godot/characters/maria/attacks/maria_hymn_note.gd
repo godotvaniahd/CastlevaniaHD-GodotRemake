@@ -1,7 +1,7 @@
 ## One Hymn note (class 0x82529978, vtable 0x821ef0c8, update 0x82529c98; MARIA.md 3). Frame 7 / 8 / 9 of p_es00 (box 8 x 13 / 8 x 13 / 11 x 13), drifting 60 px/s along
 ## the cast facing with a vertical wave: vy = sin(angle) x speed, the angle rising at pi rad/s (0x8292d2e0) from 0 and the speed from 30 by 5 px/s per second. A touched
-## tile, a solid object or an enemy (slots +0x6c / +0x90 / +0x94) ends it: velocity 0, hit flag off, alpha falling by 2 per second, removed at 0. Lifetime cap 60 s
-## (the game also removes objects the camera has left: here 1000 px from where it came out, INFERRED: a logged note flew 492 px).
+## tile, a solid object or an enemy (slots +0x6c / +0x90 / +0x94) ends it: velocity 0, hit flag off, alpha falling by 2 per second, removed at 0. Lifetime cap 60 s;
+## no camera or room test (hymn.md).
 ## MEASURED (Xenia log maria_hymn3, 7 notes, MARIA.md 3c): drift 60 px/s, angle = pi x life and speed = 30 + 5 x life exactly; the note comes out at the feet + (0, -10.5)
 ## (x = the caster's); it stops on the first tick whose probe (7 px ahead) is inside a wall tile (no push-out), then alpha falls 2 / s (0.5 s) while the scale grows 0.5 / s.
 class_name MariaHymnNote extends MariaShot

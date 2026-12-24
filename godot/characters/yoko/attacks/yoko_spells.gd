@@ -122,6 +122,7 @@ func _push() -> Array:
 		s.setup_spirit(r, player.facing if "facing" in player else 1, spell_damage(id), cast_origin(), n, i)
 		s.follow = cast_origin            # the objects track the caster body centre (0x82448730)
 		s.targets_fn = _targets
+		s.shots_fn = func() -> Array: return stage.bones if stage != null else []
 		_add_shot(s, int(c.slot) + 2 + 16 * i, rehit_of(id))   # one damage source per object (key INFERRED)
 		out.append(s)
 	return out

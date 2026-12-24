@@ -1,5 +1,5 @@
 ## Maria's Doves (class 0x82588A88, vtable 0x821f3510, weapon row 77 = category 10 id 77; MARIA.md 2). One bird per cast, drawn from p_wpa5.opd (anim 0, then anim 1).
-## It is anchored to the caster (feet + (0, -24)) and flies a boomerang by offsets: phase 0 for 0.4 s with the velocity (dir x 360, 0) and the acceleration
+## It is anchored to the caster (body-rect bottom = feet - 1, then (0, -24): feet + (0, -25), 0x82448998) and flies a boomerang by offsets: phase 0 for 0.4 s with the velocity (dir x 360, 0) and the acceleration
 ## (-900 dir, -300) (the forward speed ends at 0 after 72 px, 24 px up), then phase 1 for 0.4 s with the velocity (0, -120) and the acceleration (-800 dir, +900)
 ## (back toward the caster, ending 8 px ahead at the anchor height), then it is removed (0.8 s). The offset never crosses behind the caster; when the caster crouches
 ## the anchor sinks up to 16 px (60 px/s). No tile or enemy slot: it flies through walls and enemies.

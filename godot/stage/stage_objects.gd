@@ -443,7 +443,10 @@ var shots: Array = []              # host: [{id, node, owner (enemy), sent}]
 var _shot_seq := 0
 var net_shots := {}                # client: shot id -> node
 
+const SHOT_OWNER := "shot_owner"   # meta: WeakRef of the enemy that fired it (+0xa4)
+
 func track_shot(s: Node, owner_enemy: Node) -> void:
+	s.set_meta(SHOT_OWNER, weakref(owner_enemy))
 	# Only shots that can hurt (`harmful`) and whose script has a file (an inner class such as the spray particles cannot be rebuilt by path: the
 	# client sees its own spray owner only) are streamed; cosmetic effects (the witch's sparkles: hundreds per second) stay local to the host.
 	# M5/34: also shots with a box but no `harmful` flag (Malachi's shot, the Specter's lantern: puppet_audit listed them host-only).

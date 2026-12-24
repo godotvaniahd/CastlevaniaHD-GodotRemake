@@ -166,10 +166,10 @@ func _init() -> void:
 	pk.setup_spirit(2, 1, 5.0, Vector2.ZERO, 2, 0)
 	pk.position = Vector2.ZERO
 	pk.targets_fn = func(): return [far, near]
-	th.check_eq("Holy Lightning picks the nearest living enemy inside 256 px (expanding-radius list 0x82533fa0)", pk._pick_target(), near)
+	th.check_eq("Holy Lightning picks the nearest living enemy inside 256 px (expanding-radius list 0x82533fa0)", _found(pk), near)
 	far.position = Vector2(400, 0)
 	near.hp = 0.0
-	th.check_eq("... none when the near one is dead and the other is beyond 256 px", pk._pick_target(), null)
+	th.check_eq("... none when the near one is dead and the other is beyond 256 px", _found(pk), null)
 	var hv := YokoShot.new()
 	hv.setup_spirit(1, 1, 5.0, Vector2(698.45, 2331.5), 4, 1)
 	hv.anchor += Vector2(YokoShot.ICE_DX, 0.0)
@@ -240,6 +240,10 @@ func _init() -> void:
 	th.check_eq("air cast of Holy Lightning accepted", [spells.request(YokoSpells.SLOT_UP), spells.cast_air], [true, true])
 	_clear_shots()
 	th.finish()
+
+func _found(b: YokoShot) -> Node2D:
+	b._search()
+	return b.target
 
 # Bounce of blade i of four (0 = 120, 2 = 180, 3 = 0 deg) flying at its real velocity.
 func _bounce_blade(i: int) -> Vector2:

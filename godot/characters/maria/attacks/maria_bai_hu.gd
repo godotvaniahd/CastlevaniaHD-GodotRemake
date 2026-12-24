@@ -2,7 +2,7 @@
 ## the velocity (speed dir, -50), speed = 15 x type + 120 px/s (type = level byte 0..8). State 0 is the pounce: gravity 588 px/s^2 (vy capped at 450); on the floor it
 ## runs (state 1) at the full speed, follows the floor and falls again off a ledge; a wall in front, a solid object or the 3.0 s lifetime end it (state 2: speed 0, hit
 ## flag off, then the 0.2 s fade). It pierces enemies. Sound 0x1ea every 0.2 s while it runs. Sprite p_mws00 anim 1 `RUN` (box 24 x 16, from the object point to the
-## right). MEASURED live (docs/MARIA.md 3): speed 120 (type 0), 3.0 s timeout, 0.2 s fade, floor wobble 1.3 px. The floor follow and the step height (16 px) are INFERRED from the garbled ground probe 0x823c2d80; there is no ribbon companion (BH-V1: the exe only plays the vanish anim).
+## right). MEASURED live (docs/MARIA.md 3): speed 120 (type 0), 3.0 s timeout, 0.2 s fade, floor wobble 1.3 px. Floor follow and step height (< 16 px) = the ground probe 0x823c2d80 (CONFIRMED 2026-11-21, bai-hu.md); there is no ribbon companion (BH-V1: the exe only plays the vanish anim).
 class_name MariaBaiHu extends MariaShot
 
 func _init() -> void:

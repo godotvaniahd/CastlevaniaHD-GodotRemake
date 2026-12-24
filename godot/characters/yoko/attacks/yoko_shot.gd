@@ -46,7 +46,6 @@ const BOLT_LIFE := 2.0          # 0x821d8f38
 const BOLT_FADE_RATE := 400.0   # 0x821eb7e0
 const BOLT_GROW := 3.0          # 0x821be748
 const BOLT_SEEK_AT := 0.2       # 0x82103d38
-const BOLT_SEEK_RANGE := 256.0  # 0x100 of 0x82533fa0
 const BOLT_STEER := 0.1         # 0x821037d8, falls to 0 from 1.0 s (INFERRED unit: per tick)
 const BOLT_BOX := Vector2(16, 16)   # ub12 frame boxes
 const BOLT_WALL_AHEAD := 50.0   # 0x821f8b40
@@ -87,6 +86,8 @@ var _flame_owner := Vector2.ZERO   # owner body centre one tick ago (Holy Flames
 var _spark_tick := 0
 var _puff_t := 0.0
 var room0 := -1                 # room id at the start (+0x38c)
+var seek := false               # +0x38e: search before the next update
+var shots_fn := Callable()      # () -> the stage's hittable objects (breakable enemy shots, HL-T1)
 var stage_hit: StageHit = null  # PC-O1: set by CharacterSpells._add_shot
 var launch_room := -1           # PC-O1: shell +0x15f, the room under the spawn point on the first update (before the state 0 wait)
 
@@ -415,6 +416,10 @@ func _bolt_wall_ends() -> bool:
 func _bolt_step(dt: float) -> void:
 	if launch_room < 0 and stage_hit != null:
 		launch_room = stage_hit.room_px(position)
+	var found := false
+	if seek:   # +0x38e: set by the last update, one search per set flag; the update that enters state 3 sets it once more, so that search has the last word
+		seek = false
+		found = _search()
 	if state == 0:
 		if follow.is_valid():
 			position = (follow.call() as Vector2) + Vector2(BOLT_DX * dir, BOLT_DY)
@@ -436,11 +441,11 @@ func _bolt_step(dt: float) -> void:
 		t += dt
 		speed = minf(speed + BOLT_ACCEL * dt, BOLT_SPEED)
 		scl = minf(scl + BOLT_GROW * dt, 1.0)
-		if state == 2 and t > BOLT_SEEK_AT:
-			target = _pick_target()
-			if target != null:
-				state = 3
-		if state == 3:
+		if state == 2:
+			seek = t > BOLT_SEEK_AT
+			if found:
+				state = 3   # no steering in this update
+		elif state == 3:
 			if _target_ok(target):
 				var want := (_target_point(target) - position).normalized()
 				var k := BOLT_STEER
@@ -568,27 +573,27 @@ func _bolt_end() -> void:   # after-hit 0x825456f8 and the wall rule 0x82545728:
 		state = 4
 		t = 0.0
 
-func _target_ok(e: Node2D) -> bool:
-	return e != null and is_instance_valid(e) and not e.removed and e.visible and e.hp > 0.0
+func _target_ok(e: Node2D) -> bool:   # 0x825455f0: the handle still resolves; no dying test, a dying enemy keeps its last aim point until it is gone
+	return e != null and is_instance_valid(e) and not e.removed
 
-func _target_point(e: Node2D) -> Vector2:
-	var bx: Array = e.hurt_boxes()
-	return (bx[0] as Rect2).get_center() if not bx.is_empty() else e.position
+func _target_point(e: Node2D) -> Vector2:   # 0x825455f0, a player's bolt (+0x38f): enemy +0xf37c / +0xf380
+	return EnemyAimPoint.of(e)
 
-# 0x82544108: the first enemy of the 256 px query list that is alive and in the bolt's room (nearest first, INFERRED order).
-func _pick_target() -> Node2D:
-	if not targets_fn.is_valid():
-		return null
-	var best: Node2D = null
-	var bd := BOLT_SEEK_RANGE
-	for e in targets_fn.call():
-		if not _target_ok(e):
-			continue
-		var d := _target_point(e).distance_to(position)
-		if d <= bd:
-			bd = d
-			best = e
-	return best
+## HL-T1 pre-step 0x82543ea8 -> 0x82544108: the ring search about the bolt with the launch room test. Regions: the enemies' hurt boxes (none once dying), then the
+## breakable enemy shots, whose target is the enemy that fired them (+0xa4). True when something was found.
+func _search() -> bool:
+	var regions: Array = []
+	for e in (targets_fn.call() if targets_fn.is_valid() else []):
+		if e != null and is_instance_valid(e) and not e.removed and e.visible and e.hp > 0.0:
+			for hb in e.hurt_boxes():
+				if hb is Rect2:
+					regions.append([hb, e])
+	for b in (shots_fn.call() if shots_fn.is_valid() else []):
+		if is_instance_valid(b) and b.has_meta(StageObjects.SHOT_OWNER) and b.has_method("take_player_hit") and b.has_method("hurt_rect") and not b.dead:
+			regions.append([b.hurt_rect(), b.get_meta(StageObjects.SHOT_OWNER).get_ref()])
+	var c := RingSearch.pick(position, regions, stage_hit, room0)
+	target = null if c.is_empty() else c[1]
+	return not c.is_empty()
 
 func _bolt_boxes() -> Array:
 	if not _bolt_alive_hit() or not visible:
