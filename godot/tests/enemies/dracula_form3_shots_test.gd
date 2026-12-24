@@ -359,7 +359,7 @@ func _run() -> void:
 	fd.hp = 0.0
 	fd._on_death()
 	fd._think(1.0 / 60.0)
-	th.check("death sub 0: camera focus on P, mode 0, over 0.5 s", calls.size() == 1 and calls[0][0] == "focus" and calls[0][1].is_equal_approx(Vector2(320, 500)) and calls[0][2] == 0 and calls[0][3] == 0.5, str(calls))
+	th.check("death sub 0: camera focus on P, mode 1 = 2x (HD TV), over 0.5 s", calls.size() == 1 and calls[0][0] == "focus" and calls[0][1].is_equal_approx(Vector2(320, 500)) and calls[0][2] == PlayerCamera.X2 and calls[0][3] == 0.5, str(calls))
 	th.check("nothing cleared before 1 s", not foe.removed and not stopped[0])
 	for i in 62:
 		fd._think(1.0 / 60.0)

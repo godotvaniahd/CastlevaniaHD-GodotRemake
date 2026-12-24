@@ -93,9 +93,8 @@ const BACK_HEAD_V := Vector2(-150.0, -500.0)   # DAT_821dc080, UNK_821f9640
 const BACK_BODY_V := Vector2(-500.0, 0.0)      # DAT_821dc8c8
 const BACK_SLOW_X := 2650.0    # UNK_821dc7d0: past it vx x 0.9
 const DOWN_TIME := 20.0        # 0x820f8cdc
-const SHAKE_T := 1.02            # camera shake duration (docs/CAMERA.md callers table: 0x822a3680 .. 0x822a6320 (10, 3), wake 0x822a2ab0 (3, 10); N 4..9)
-const SHAKE_AMP := Vector2(10, 3)
-const SHAKE_AMP_WAKE := Vector2(3, 10)
+const SHAKE_T := 1.02            # camera shake duration (docs/CAMERA.md callers table: all six calls (3, 10) = mainly up and down; N 4..9)
+const SHAKE_AMP := Vector2(3, 10)
 const Rumble := preload("res://input/rumble.gd")
 const DEBRIS_N := 15
 const BAND_K := 0.0030303029   # UNK_821dfeec
@@ -416,7 +415,7 @@ func _wake_step() -> void:   # 0x822a2ab0
 			if _ev == 5:
 				standing = true
 				_sound(SE_LAND)
-				_shake(SHAKE_AMP_WAKE)
+				_shake(SHAKE_AMP)
 			if _fin():
 				awake = true
 				_play(A_WAKE2)

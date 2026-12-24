@@ -37,7 +37,7 @@ func _enter_step(dt: float) -> void:
 			own.position.y += own.ent_vy * dt
 			if own.t >= 0.4:
 				own._se("SE_BS_PUPPET_TOUJOU1")
-				own._shake(0.3, Vector2(12, 6), 6, 10)   # listing 0x822b03f0: 0x82598c40(0.3, (12, 6), 6, 10)
+				own._shake(0.3, Vector2(6, 12), 6, 10)   # listing 0x822b03f0: 0x82598c40(0.3, (6, 12), 6, 10)
 				Rumble.push(1.0, 0.5, Rumble.RIGHT, Rumble.FADE_OUT)   # 0x822b040c
 				var h := own._view().size.y
 				own.ent_vy = -0.2 * h
@@ -67,7 +67,7 @@ func _enter_step(dt: float) -> void:
 				own.ent_vy = -own.ent_vy * 0.4
 				own.bounces = 1
 				own._se("SE_BS_PUPPET_TOUJOU2")
-				own._shake(0.6, Vector2(24, 10), 8, 12)   # listing 0x822b0a78: 0x82598c40(0.6, (24, 10), 8, 12)
+				own._shake(0.6, Vector2(10, 24), 8, 12)   # listing 0x822b0a78: 0x82598c40(0.6, (10, 24), 8, 12)
 				Rumble.push(1.0, 1.0, Rumble.LEFT, Rumble.FADE_OUT)   # 0x822b0a8c
 				own.body_ang = 0.0
 				own.ang_v = 0.0

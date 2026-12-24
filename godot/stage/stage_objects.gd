@@ -1185,6 +1185,7 @@ func begin_stage() -> void:
 	if stage_started:
 		return
 	stage_started = true
+	GameInput.menu_mode = 0   # 0x8247c3b0: player lock +0x94c = 0
 	var calls := _start_calls
 	_start_calls = []
 	for c in calls:

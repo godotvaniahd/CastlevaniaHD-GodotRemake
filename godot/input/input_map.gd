@@ -15,7 +15,10 @@ const ACTION_DZ := LSTICK_DZ   # Triggers are outside the traced gameplay-direct
 # Grimoire): at the switch back to 0 every action button already down is ignored until it is released (directions are not, so walking resumes).
 const SWALLOW := [&"soul", &"attack", &"attack2", &"guardian", &"jump", &"backdash", &"item", &"interact"]
 static var _swallowed := {}
+static var stage_lock := false   # `player+0x950` (0x8245cfa0): the stage result is set, so the mode is at least 1 until the stage is left (0x82446ad8)
 static var menu_mode := 0:
+	get:
+		return maxi(menu_mode, 1) if stage_lock else menu_mode
 	set(v):
 		if v == 0 and menu_mode != 0:
 			for a in SWALLOW:

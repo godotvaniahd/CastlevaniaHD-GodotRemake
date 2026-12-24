@@ -492,5 +492,7 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 func guard_factor() -> float:
 	return player.skill.damage_factor() if player.skill != null else 0.0
 
+var stage_over := false   # host +0x948: the stage result is set (0x8245cfa0), nothing touches the player any more (0x82451e70)
+
 func invincible() -> bool:   # host +0x9a0: set by the hit resolver 0x8244c694, cleared at 0x82447fac
-	return player.hurt_t > 0.0 or player.knock or post_inv > 0.0 or player.body_hidden or (player.skill != null and player.skill.invulnerable())   # skill: Alucard Mist (INFERRED)
+	return stage_over or player.hurt_t > 0.0 or player.knock or post_inv > 0.0 or player.body_hidden or (player.skill != null and player.skill.invulnerable())   # skill: Alucard Mist (INFERRED)

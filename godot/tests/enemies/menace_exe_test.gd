@@ -131,7 +131,7 @@ func _init() -> void:
 	th.check("vx = clamp(dx, +-400) x 0.625 x facing toward the player, vy -1000", is_equal_approx(e.jv.x, -400.0 * 0.625 * -1.0 * -1.0) or e.jv.x < 0.0 and e.jv.y <= -990.0, str(e.jv))
 	var x0 := e.position.x
 	th.check("lands on the ray, anim 6, 30 debris, shake cue 0x15e", _until(e, func(): return e.sub == 4, 600) and e.debris_n >= 30 and e.sounds.has(EnemyMenace.SE_LAND), str(e.sub, " ", e.position))
-	th.check("landing shakes the camera (1.02 s, amp (10, 3), N 4..9)", not shakes.is_empty() and shakes[0] == [1.02, Vector2(10, 3), 4, 9], str(shakes))
+	th.check("landing shakes the camera (1.02 s, amp (3, 10), N 4..9)", not shakes.is_empty() and shakes[0] == [1.02, Vector2(3, 10), 4, 9], str(shakes))
 	var puffs_now := 0
 	for c in root.get_children():
 		if c is AnimatedSprite2D:

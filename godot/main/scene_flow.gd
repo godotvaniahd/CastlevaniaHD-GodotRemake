@@ -31,6 +31,7 @@ func _ready() -> void:
 		go("title")   # logos disabled for now (V, 2026-10-24); re-enable with go("logos")
 
 func go(scene: String, args := {}) -> void:
+	GameInput.stage_lock = false
 	GameInput.menu_mode = 0
 	_stop_menu_music(scene)
 	if net != null and not (scene in ONLINE_KEEP):

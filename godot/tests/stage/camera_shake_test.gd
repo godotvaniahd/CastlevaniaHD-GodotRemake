@@ -6,15 +6,15 @@ const PlayerCameraScript := preload("res://stage/player_camera.gd")
 var th := TestHarness.new(self)
 # [label, duration s, amp (screen px x, y), n_min, n_max] from the decompiled xex (re/xe_decompiled.c, constants read from .rdata)
 const CALLERS := [
-	["sf_une Think, 0x822a2ab0", 1.02, Vector2(3, 10), 4, 9],
-	["sf_une Think, 0x822a3680", 1.02, Vector2(10, 3), 4, 9],
-	["sf_une Think, 0x822a4070", 1.02, Vector2(10, 3), 4, 9],
-	["sf_une Think, 0x822a53d8", 1.02, Vector2(10, 3), 4, 9],
-	["sf_une Think, 0x822a5af8", 1.02, Vector2(10, 3), 4, 9],
-	["sf_une Think, 0x822a6320", 1.02, Vector2(10, 3), 4, 9],
-	["buer Think, 0x822aff70 (a)", 0.3, Vector2(12, 6), 6, 10],
-	["buer Think, 0x822aff70 (b)", 0.6, Vector2(24, 10), 8, 12],
-	["puppet Think, 0x82288018", -1.0, Vector2.ZERO, 10, 10],   # amp not decoded (Ghidra drops the call block)
+	["last Think, 0x822a2ab0", 1.02, Vector2(3, 10), 4, 9],
+	["last Think, 0x822a3680", 1.02, Vector2(3, 10), 4, 9],
+	["last Think, 0x822a4070", 1.02, Vector2(3, 10), 4, 9],
+	["last Think, 0x822a53d8", 1.02, Vector2(3, 10), 4, 9],
+	["last Think, 0x822a5af8", 1.02, Vector2(3, 10), 4, 9],
+	["last Think, 0x822a6320", 1.02, Vector2(3, 10), 4, 9],
+	["puppet Think, 0x822aff70 (a)", 0.3, Vector2(6, 12), 6, 10],
+	["puppet Think, 0x822aff70 (b)", 0.6, Vector2(10, 24), 8, 12],
+	["DRA3 Think, 0x82288018", -1.0, Vector2.ZERO, 10, 10],   # amp not decoded (Ghidra drops the call block)
 ]
 
 func step(cam, secs: float) -> void:

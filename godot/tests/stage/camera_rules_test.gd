@@ -143,6 +143,49 @@ func _run() -> void:
 		_ticks(2)
 		await process_frame
 		th.check("damage digits at mode %d: %.3f world px per sprite px (want %.3f)" % [m[0], dn.screen_scale(), m[1]], absf(dn.screen_scale() - m[1]) < 0.01)
+	# 6. order, whole px, the sound camera mode (CAM-LAG1, CAM-INT1, CAM-SND1 / 2) and a pan without a zoom while the follow is on
+	_fresh(Vector2(4000, 2000))
+	th.check("the camera updates before the players", cam.process_physics_priority < p.process_physics_priority)
+	cam._switch(PlayerCamera.X3, 0.0)
+	p.position = Vector2(4000.37, 2000.21)
+	cam.off = p.position * 3.0 - cam._scr() * 0.5
+	_ticks(1)
+	th.check("the view stands on whole px of the picture: %s" % (cam.global_position * 3.0), (cam.global_position * 3.0).distance_to((cam.global_position * 3.0).round()) < 0.002)
+	cam._switch(PlayerCamera.ACTUAL, 0.0)
+	th.check_eq("sound camera at Actual Size", SePlayer.cam_mode, 9)
+	cam._switch(PlayerCamera.X3, 0.3)
+	_ticks(5)
+	th.check_eq("the sound camera changes when the zoom has ended: running", SePlayer.cam_mode, 9)
+	_ticks(20)
+	th.check_eq("... ended", SePlayer.cam_mode, 7)
+	cam.focus(Vector2(1000, 1500), PlayerCamera.X2, 0.0)
+	cam.set_view(1.2, Vector2(1000, 1500))
+	th.check_eq("a painting warp back at zoom 1.2: the sound camera follows", SePlayer.cam_mode, 9)
+	var wf := GimmickWarpFrame.new()   # its camera return centres on the body centre, not the feet (CAM-WF1, 0x82448730)
+	root.add_child(wf)
+	wf.set_physics_process(false)
+	wf.user = p
+	wf.cam_zoom = 1.0
+	wf.state = 9
+	wf.t = 0.2
+	wf._physics_process(1.0 / 60.0)
+	th.check("painting warp: the view returns to the body centre", absf(cam.off.y + cam._scr().y * 0.5 - p.target_point().y * cam.z) < 0.01, "%s %s" % [cam.off, cam.z])
+	wf.state = 1
+	wf.queue_free()
+	_fresh(Vector2(4000, 2000))
+	cam.start_intro(Vector2(1000, 1500), 0.5)
+	cam._switch(PlayerCamera.FULL, 0.0)
+	th.check_eq("intro on the map", SePlayer.cam_mode, 10)
+	while cam.intro_state < 2:
+		_ticks(1)
+	th.check_eq("intro on the boss at zoom 1", SePlayer.cam_mode, 9)
+	_fresh(Vector2(4000, 2000))
+	cam.focus(Vector2(1000, 1500), PlayerCamera.ACTUAL, 0.0)
+	cam.release(PlayerCamera.ACTUAL, 1.0)
+	_ticks(1)
+	th.check("release without a zoom: the player is on the box edge at once (%.0f)" % cam.off.x, absf(cam.off.x + 1920.0 * 0.55 - 4000.0) < 60.0)
+	_ticks(70)
+	th.check("... and centred in the end", cam.off.distance_to(Vector2(4000, 2000) - cam._scr() * 0.5) < 0.01)
 	_axis(0, 0)
 	main.free()
 	th.finish()

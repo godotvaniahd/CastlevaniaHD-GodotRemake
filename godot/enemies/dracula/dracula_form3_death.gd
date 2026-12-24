@@ -118,7 +118,7 @@ func _s_death(dt: float) -> void:
 				own.removable = true
 				own.sub = 7
 
-# ---- death camera 0x82596ee8(time, point, mode) + camera state +4 (DRA3.md "Death camera"): mode 0 (Actual Size; 1 = 2x under the HD layout flag [0x8291d94e], not built) centred on P over 0.5 s
+# ---- death camera 0x82596ee8(time, point, mode) + camera state +4 (DRA3.md "Death camera"): mode 1 = 2x centred on P over 0.5 s (0x82288018: the HD flag [0x8291d94e], fIsHiDef, picks the mode; 0 = Actual Size only on an SD TV)
 func _camera() -> PlayerCamera:
 	var c := own.get_viewport().get_camera_2d() if own.is_inside_tree() else null
 	return c as PlayerCamera
@@ -127,9 +127,9 @@ func _cam_focus() -> void:
 	var cam := _camera()
 	own.cam_mode_saved = cam.current_mode() if cam != null else 0
 	if own.focus_hook.is_valid():
-		own.focus_hook.call(own.position, 0, 0.5)
+		own.focus_hook.call(own.position, PlayerCamera.X2, 0.5)
 	elif cam != null:
-		cam.focus(own.position, PlayerCamera.ACTUAL, 0.5)
+		cam.focus(own.position, PlayerCamera.X2, 0.5)
 
 func _cam_release() -> void:
 	if own.release_hook.is_valid():

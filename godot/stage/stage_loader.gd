@@ -25,6 +25,7 @@ static func stage_dir(stage_id: String) -> String:
 
 # Builds the stage under `host` (children are added to it). `hard` is passed to the object loader (enemy hard flags).
 func build(host: Node2D, stage_id: String, specs: Array, local := 0, hard := false) -> void:
+	GameInput.menu_mode = 1   # every player is created locked (+0x94c = 1: 0x82479998 state 3, 0x8247b9d0); StageObjects.begin_stage unlocks when the intro has ended
 	if StageSession.survival():   # Survival always uses stage index 0 = stage00_00 (0x82593438, SURVIVAL.md "Arena"); its set file comes from StageObjects.load_data
 		stage_id = "00_00"
 	var dir := stage_dir(stage_id)
@@ -109,6 +110,7 @@ func build(host: Node2D, stage_id: String, specs: Array, local := 0, hard := fal
 	var hud_list: Array = players.slice(local, local + 1) + players.slice(0, local) + players.slice(local + 1)   # the HUD draws its first player as the local one
 	hud = Hud.create(hud_list, StageSession.survival())   # hud.gd (docs/HUD.md); Survival: 180 s clock
 	host.add_child(hud)
+	host.add_child(MapGauges.create(hud_list))   # the bars over the players in Full Screen (0x825b0d38)
 	session = StageSession.new()   # scores + death / clear / results flow (stage_session.gd)
 	session.stage_id = stage_id
 	session.local_slot = local

@@ -303,12 +303,13 @@ func _step_gauge(g: _Gauge, p, dt: float) -> void:
 func _draw_main(c: Node2D) -> void:
 	if players.is_empty():
 		return
-	_draw_local(c)
-	var slot := 0
-	for i in range(1, players.size()):
-		_draw_panel(c, i, slot)
-		slot += 1
-	_draw_clock(c)
+	if not MapGauges.shown_in(get_viewport()):   # Full Screen: no gauge, no panels, no clock (0x825a4860, 0x825a9f38); MapGauges draws over the players instead
+		_draw_local(c)
+		var slot := 0
+		for i in range(1, players.size()):
+			_draw_panel(c, i, slot)
+			slot += 1
+		_draw_clock(c)
 	if crown:
 		_draw_crown(c)
 
@@ -382,13 +383,14 @@ func _update_digits() -> void:
 			s.material = _font_mat
 		get_node("Root").add_child(s)
 		_digits.append(s)
+	var hidden := MapGauges.shown_in(get_viewport())
 	var n := 0
 	for r in rows:
 		var codes := _digit_codes(r[0])
 		for i in 4:
 			var s2: Sprite2D = _digits[n]
 			n += 1
-			if codes[i] < 0 or _font_frames[codes[i]] == null:
+			if hidden or codes[i] < 0 or _font_frames[codes[i]] == null:
 				s2.visible = false
 				continue
 			var f = _font_frames[codes[i]]
@@ -447,6 +449,7 @@ func _update_busts() -> void:
 			get_node("Root").add_child(s)
 			_busts[i] = s
 		var sp: Sprite2D = _busts[i]
+		sp.visible = not MapGauges.shown_in(get_viewport())
 		var sc := 2.0   # 0x821d8f38
 		sp.scale = Vector2(sc, sc)
 		var o: Vector2 = sp.get_meta("o")

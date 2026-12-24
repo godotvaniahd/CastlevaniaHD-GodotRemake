@@ -36,6 +36,8 @@ func _init() -> void:
 		th.check(tag + "F4 menu " + ("opens" if on == 1 else "does nothing"), DebugInventory.instance.open == (on == 1))
 		if DebugInventory.instance.open:
 			DebugInventory.instance._set_open(false)
+		main.cam.intro_state = 6   # the stage intro is over: the player lock goes, the debug keys work
+		await th.wait_until(func(): return GameInput.menu_mode == 0, 60, "player unlocked")
 		var v0: int = main.player.variant
 		var st: String = main.stage_id
 		var kv := InputEventKey.new()

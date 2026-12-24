@@ -149,6 +149,7 @@ func setup(player, so: StageObjects, p_hud: Hud) -> void:
 		so.session.free()
 	so.session = self
 	init_players(list)
+	GameInput.stage_lock = false   # a new stage
 	for e in so.all_enemies():
 		e.died.connect(_on_enemy_died)
 	if so.is_inside_tree():
@@ -414,6 +415,10 @@ func end(code: int) -> void:
 	if not is_host() and not _remote_end and not survival():
 		return   # online client: only the host ends a run (clear / time up / all dead / abort). Survival: every console computes its own result (0x825950b0)
 	result = code
+	GameInput.stage_lock = true   # 0x8245cfa0: every player +0x950 = 1 (no pad input any more) and +0x948 = 1 (untouchable)
+	for p in players:
+		if is_instance_valid(p) and p.get("damage") != null:
+			p.damage.stage_over = true
 	if hud:
 		hud.running = false
 	if code > 0 and not survival():   # Survival gives no No-Damage Bonus and no Time Bonus (0x82479998 state 18, mode != 2)

@@ -555,7 +555,7 @@ func _physics_process(dt: float) -> void:
 			t += dt
 			if cam != null and not cam_fit and user != null and is_instance_valid(user):
 				var e := minf(t * 2.0, 1.0)
-				cam.set_view(cam_zoom * e + (1.0 - e) * 2.0, user.position)
+				cam.set_view(cam_zoom * e + (1.0 - e) * 2.0, player_point(user))   # the body centre (0x82448730)
 			if t >= 0.5:
 				if cam != null and not cam_fit:
 					cam.release(cam_mode, 0.0)

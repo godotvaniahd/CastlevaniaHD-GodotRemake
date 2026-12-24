@@ -51,8 +51,7 @@ var intro_o0 := Vector2.ZERO; var intro_o1 := Vector2.ZERO; var intro_ofit := Ve
 var intro_hold := 0.0            # obj+0x30: how long state 2 holds on the focus (vt+0x7c's hold: 2.0 s base, Puppet Master 8.5 s)
 var intro_focus = null           # world position of the manager's focus object (+0x28c handle), or null
 # screen shake (camera +0x2c..+0x54; start 0x82598c40, update 0x82598ee8): offset in screen px added to the look offset
-var trans_left := 0.0            # a pan-only transition (same zoom): seconds left
-var trans_to := Vector2.ZERO
+var trans_to := Vector2.ZERO     # camera +0x14: where the view goes while off_vel is not zero
 var focus_pt = null              # Vector2 while a boss death holds the camera: camera state +4 = 1 (no follow, 0x82597678 skips 0x82597138)
 var shake_on := false
 var shake_dur := 0.0             # +0x30 (<0 = until stopped)
@@ -64,6 +63,7 @@ var shake_off := Vector2.ZERO    # +0x50
 func setup(atlas_size: Vector2) -> void:
 	atlas = atlas_size
 	top_level = true
+	process_physics_priority = -10   # before every player and object: the original's camera runs in the manager update, the players move after it (0x825c2280), so it follows the point of the update before
 	anchor_mode = ANCHOR_MODE_FIXED_TOP_LEFT
 	limit_left = -10000000; limit_top = -10000000; limit_right = 10000000; limit_bottom = 10000000
 	# 0x82597050: zoom 1.0, slot = first non-Off of slots 1..3
@@ -134,19 +134,16 @@ func next_zoom() -> void:   # R3, 0x82596f40: next non-Off slot (wraps over all 
 
 func _switch(mode: int, time: float) -> void:   # 0x825983c8
 	z_target = zoom_for(mode)
-	SePlayer.set_camera_zoom(z_target)   # every SetMode picks the sound camera mode from the target zoom (0x82598bb8)
 	fit = mode == FULL
 	var to := _fit_off(z_target) if fit else _clamp_off(_target() * z_target - _scr() * 0.5, z_target)
-	trans_left = 0.0
+	trans_to = to
 	if time <= 0.0:
-		z = z_target; z_rate = 0.0; off = to
+		z = z_target; z_rate = 0.0; off = to; off_vel = Vector2.ZERO
 	else:
 		z_rate = (z_target - z) / time
-		off_vel = (to - off) / time
-		if absf(z_rate) <= 0.0:
-			z_rate = 0.0
-			trans_left = time   # same zoom: the view still moves linearly over `time` (boss death focus)
-			trans_to = to
+		off_vel = (to - off) / time   # same zoom: the view still moves linearly over `time`
+	if z_rate == 0.0:
+		SePlayer.set_camera_zoom(z_target)   # the sound camera mode (0x82598bb8): at once without a zoom, else when the zoom ends
 	_apply()
 
 ## 0x82596ee8(time, point, mode) with camera state +4 = 1 (Dracula form 3 death sub 0, docs/enemies/DRA3.md "Death camera"): SetMode(mode) + a linear zoom / view
@@ -160,7 +157,8 @@ func focus(point: Vector2, mode: int, time: float) -> void:
 ## (clamped to the stage) on `centre`; the follow stays off while a focus is held (focus() / release()).
 func set_view(zoom: float, centre: Vector2) -> void:
 	fit = false
-	z = zoom; z_target = zoom; z_rate = 0.0; trans_left = 0.0
+	z = zoom; z_target = zoom; z_rate = 0.0; off_vel = Vector2.ZERO
+	SePlayer.set_camera_zoom(zoom)   # 0x823ad930 calls 0x82598bb8 with every zoom it sets
 	off = _clamp_off(centre * zoom - _scr() * 0.5, zoom)
 	_apply()
 
@@ -194,13 +192,14 @@ func _mode_zoom() -> void:   # 0x82596e80: SetMode(slot) = SetZoom(zoom of the s
 	var m: int = slots[slot]
 	if m == OFF:
 		return
-	z_target = zoom_for(m); z = z_target; z_rate = 0.0; fit = m == FULL
+	z_target = zoom_for(m); z = z_target; z_rate = 0.0; off_vel = Vector2.ZERO; fit = m == FULL
 	SePlayer.set_camera_zoom(z_target)   # 0x82598bb8
 	off = _fit_off(z) if fit else _clamp_off(off, z)
 
 func _intro_apply(e: float) -> void:   # mode -1 (no fit, no follow), SetZoom, SetOffset
 	fit = false; z_rate = 0.0
 	z = lerpf(intro_z0, intro_z1, e); off = intro_o0.lerp(intro_o1, e)
+	SePlayer.set_camera_zoom(z)   # 0x82478cd8 states 1, 3, 4
 
 func _intro_target(zz: float) -> Vector2:   # 0x82598600: player centred at zoom zz, clamped
 	return _clamp_off(_target() * zz - _scr() * 0.5, zz)
@@ -248,6 +247,7 @@ func _intro_step(dt: float) -> void:   # 0x82478ce8
 		else:          # in: fitted map -> player at the slot's zoom
 			var u := 1.0 - e
 			z = lerpf(intro_zfit, intro_z1, u); off = intro_ofit.lerp(intro_o1, u)
+		SePlayer.set_camera_zoom(z)
 		if intro_state == 6:
 			_mode_zoom()
 	elif intro_state == 5:   # SetMode(slot) every frame, hold 0.5 s
@@ -315,19 +315,19 @@ func _physics_process(dt: float) -> void:   # 0x82597678
 		_update_look()
 	else:   # no look this frame; the amount +0x58 stays, so the pan goes on where it was
 		look = Vector2.ZERO
-	if z_rate != 0.0:   # linear zoom; stop once the next step would not get closer
-		var nz := z + z_rate * dt
-		if absf(z_target - nz) < absf(z_target - z):
-			z = nz
-			off += off_vel * dt
-		else:
-			z = z_target; z_rate = 0.0
-			off = _fit_off(z) if fit else _clamp_off(off, z)
-	elif trans_left > 0.0:
-		trans_left -= dt
-		off = trans_to if trans_left <= 0.0 else off + off_vel * dt
-	elif not fit and focus_pt == null:
+	if not fit and focus_pt == null and z_rate == 0.0:   # the follow runs before the pan: a pan without a zoom starts from the box edge
 		_follow()
+	if z_rate != 0.0:   # linear zoom and view, each on its own: the exact target once the next step would not get closer
+		var nz := z + z_rate * dt
+		if absf(z_target - z) <= absf(z_target - nz):
+			nz = z_target; z_rate = 0.0
+			SePlayer.set_camera_zoom(z_target)
+		z = nz
+	if off_vel != Vector2.ZERO:
+		var no := off + off_vel * dt
+		if off.distance_to(trans_to) <= no.distance_to(trans_to):
+			no = trans_to; off_vel = Vector2.ZERO
+		off = no
 	_apply()
 
 func _follow() -> void:   # 0x82597138: push box, no smoothing
@@ -374,6 +374,6 @@ func _update_look() -> void:   # "Adjust camera": right-stick tilt pans the view
 func _apply() -> void:
 	var cz := z * canvas_k(get_viewport())
 	zoom = Vector2(cz, cz)
-	global_position = (off + look + shake_off) / z
+	global_position = Vector2(Vector2i(off + look + shake_off)) / z   # the renderer cuts the sum to whole px (0x82472740)
 	if is_current():   # the sound listener [0x82930b14] = the view centre (0x82596e30)
 		SePlayer.listener = global_position + _scr() * 0.5 / z

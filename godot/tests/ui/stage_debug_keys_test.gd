@@ -42,6 +42,10 @@ func _init() -> void:
 	for c in st.get_children():
 		if c is StageMenu:
 			sm = c
+	st.cam._mode_zoom()   # the stage intro is over: until then the player is locked and no menu opens (0x825ac310)
+	st.cam.intro_state = 6
+	for i in 5:
+		await physics_frame
 	var pm := sm.open_pause()
 	for i in 30:
 		await process_frame

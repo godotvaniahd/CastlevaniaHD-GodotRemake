@@ -54,6 +54,8 @@ func _init() -> void:
 	# the entrance starts at camera zoom 1.0 (true from the stage start: the camera is created at 1.0), with no player near
 	m.view_rect = func() -> Rect2: return Rect2(200, 180, 400, 240)   # a 400 x 240 view: pass-1 scale trunc(240 x 0.005618 + 0.5) = 1
 	m.cam_zoom = func() -> float: return 1.0
+	var shakes: Array = []
+	m.on_shake = func(d: float, a: Vector2, n0: int, n1: int) -> void: shakes.append([d, a, n0, n1])
 	th.check("entrance starts at camera zoom 1.0, no player needed", await _until(func(): return m.state == EnemyPuppet.S_ENTER, 10))
 	th.check("no fight start while no player is in his room", sig.start == 0, str(sig.start))
 	await _frames(2)
@@ -61,6 +63,7 @@ func _init() -> void:
 	th.check("pass-1 scale 1 at view height 240", m.p1_scale == 1.0, str(m.p1_scale))
 	th.check("bounces on the screen-centre line", await _until(func(): return m.sub == 5 and m.bounces >= 2, 300) and absf(m.position.y - 300.0) < 40.0, str(m.sub, m.position))
 	th.check("entrance ends in the wait state (first roll at once: +0xf66c = 0)", await _until(func(): return m.state == EnemyPuppet.S_WAIT, 2400), str(m.state, m.sub))
+	th.check_eq("entrance shakes: mainly up and down (0x822b03f0, 0x822b0a78)", shakes.slice(0, 2), [[0.3, Vector2(6, 12), 6, 10], [0.6, Vector2(10, 24), 8, 12]])
 	th.check("boss rests on the set.dat point", is_equal_approx(m.position.y, 300.0), str(m.position))
 	await _frames(120)
 	th.check("no attack before the fight start (+0xf664): he sways in state 3", m.state == EnemyPuppet.S_WAIT and sig.start == 0, str(m.state))
