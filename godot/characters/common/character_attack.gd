@@ -659,12 +659,41 @@ func _targets() -> Array:
 
 var _body_done := false   # body_contacts() already ran for this frame
 
+## DLL state 0x16 (dive kick) or 0xa (slide).
+func _kicking() -> bool:
+	return ("air" in player and player.air == Player.Air.KICK) or ("slide_t" in player and player.slide_t >= 0.0)
+
 ## Re-hit timers and the Spiked Mail region of this frame. The dive kick (Player._kick_touches) runs it first: 0x8244a450 registers the mail with box 0, the kick with
 ## box 1, and a query returns the first match. Returns true when the mail touched something.
 func body_contacts(dt: float) -> bool:
 	_body_done = true
 	tick_rehit(dt)
-	return _mail_contact()
+	var mail := _mail_contact()
+	_pose_contact()
+	return mail
+
+const POSE_REHIT := 0.5        # vt+0x3e4 out[2] for every anim but the dive kick
+const SLIDE_FLAG := 0x100000   # 0x8244a450: anim ids 0x17..0x1b
+## OPD box 1 of a body pose while no hand is in use (0x8244a450 -> DLL vt+0x3e4, e.g. Soma 0x830a63d0): the slide of everybody who has the box (Maria has none) and
+## the raised blade of Fuma's look-up pose (anim 6, 0x83641238). Power int((1 + 0.01 Spiked Boots, slide only) x (0.25 STR + 1)), blow 50 along the facing.
+func _pose_contact() -> void:
+	var p := player as Player
+	if p == null or p.attack != self or p.dead or attacking or not p.is_physics_processing() or p.spr == null:
+		return
+	var fuma := p.def != null and p.def.key == "Fuma" and not SkeletonForm.is_skeleton(p)
+	var slide := p.slide_t >= 0.0
+	if not slide and not (fuma and p.look_up and String(p.spr.animation) == "a%03d" % p.def.opd_of(6)):
+		return
+	var box: Variant = p.attack_rect()
+	if box == null:
+		return
+	var boots := 1.0 + 0.01 * float(p.equip_stat.get(3, 0)) if slide else 1.0
+	var pw := float(int(boots * (0.25 * strength + 1.0)))
+	var fl := (Player.FUMA_BODY_FLAGS if fuma else Player.KICK_FLAGS) | (SLIDE_FLAG if slide else 0)
+	var was := skip_pvp
+	skip_pvp = AttackReplay.record_body(p, pw, fl, POSE_REHIT)
+	hit_targets([box], {}, pw, fl, rehit_body, POSE_REHIT, true, null, p.position, Player.BODY_BLOW, Vector2(p.facing, 0))
+	skip_pvp = was
 
 ## The body is registered a second time with stat 32, even when no weapon
 ## is active and the wearer took no damage (0x8244ae68 / 0x8244afe8).
@@ -776,7 +805,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 				if _fresh(b, done, lst, timed):
 					_mark(b, done, lst, rehit_t, timed)   # Yorick's skull: 10 HP target (enemy_yorick_skull.gd, 0x824f97a8)
 					HitCheck.mark_attack(b, qpt, speed, direction)
-					b.take_player_hit(pw, fl, player.position, "air" in player and player.air == Player.Air.KICK)   # the kick sends the skull away first
+					b.take_player_hit(pw, fl, player.position, _kicking())   # the kick / slide sends the skull away first
 			elif "harmful" in b and b.harmful and not b.dead and (int(b.get("flags")) & 0x8) != 0 and b.has_method("hit_rects") and HitCheck.first(b.hit_rects(), bs[0]) != null:
 				touched = true   # a hit box with flag 8 and no HP of its own (the Axe Knight's axe): a contact target only
 	for e in _targets():

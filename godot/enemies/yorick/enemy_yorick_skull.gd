@@ -150,6 +150,8 @@ func take_player_hit(power: float, flags: int, from: Vector2, kick := false) -> 
 	if kick:
 		var d := position - from
 		vel = (d.normalized() if d != Vector2.ZERO else Vector2.RIGHT) * KICKED_SPEED
+		if (flags & 0x100000) != 0:   # DLL state 0xa (slide)
+			vel += SLIDE_LIFT
 		bounces = 0
 	_apply_knock(from)
 	var dmg := float(int(CvDamage.player_hits_enemy(power, flags, 0.0, HP_MAX, [])))
@@ -177,7 +179,7 @@ func _owner_kick(from: Vector2, kick: bool) -> float:
 		return 0.0
 	var d := position - from
 	vel = (d.normalized() if d != Vector2.ZERO else Vector2.RIGHT) * KICKED_SPEED
-	if slide and not kick:
+	if slide:
 		vel += SLIDE_LIFT
 	bounces = 0
 	kicked = true

@@ -118,6 +118,9 @@ func _init() -> void:
 		s6.take_player_hit(2.0, 0, s6.position + Vector2(-20, 0))
 		n += 1
 	th.check("breaks at 0 HP", s6.dead and s6.hp <= 0.0 and s6.hit_rects().is_empty(), "%d hits" % n)
+	var s6b := _skull(h, Vector2(500, FLOOR_Y - 5))
+	s6b.take_player_hit(2.0, 0x100000, s6b.position + Vector2(-20, 0), true)   # DLL state 0xa: the slide also adds (0, -50) (0x824f9ae0)
+	th.check("slide: v = direction x 150 + (0, -50)", s6b.vel.is_equal_approx(Vector2(150, -50)), str(s6b.vel))
 	# PS3-succ-2: SetDamage 0x824f97a8 adds normalize(attacker region direction) x attacker knock word to the velocity
 	var s7 := _skull(h, Vector2(500, FLOOR_Y - 5))
 	s7.vel = Vector2(10, -20)
