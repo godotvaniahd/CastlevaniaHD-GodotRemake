@@ -164,7 +164,7 @@ func _ready() -> void:
 	match row:
 		0:
 			sf_fire = OpdLoader.load_object(SPR_FIRE)
-			mat_fire = OpdLoader.make_material(SPR_FIRE)
+			mat_fire = OpdLoader.make_material(SPR_FIRE, OpdLoader.BLEND_ADD)   # start 0x825425b8: every part additive
 			for k in 2:
 				var s := StepSprite.new()
 				s.sprite_frames = sf_fire
@@ -181,7 +181,7 @@ func _ready() -> void:
 			_set_flame_frame(0)
 			_place_flames()
 		1:
-			mat_ice = OpdLoader.make_material(SPR_ICE)
+			mat_ice = OpdLoader.make_material(SPR_ICE, OpdLoader.BLEND_ADD)   # start 0x82540760
 			blade = Sprite2D.new()
 			blade.texture = load(SPR_ICE + "/frames/000.png")
 			blade.material = mat_ice
@@ -199,7 +199,7 @@ func _ready() -> void:
 			visible = false
 		2:
 			sf_ice = OpdLoader.load_object(SPR_ICE)
-			mat_ice = OpdLoader.make_material(SPR_ICE)
+			mat_ice = OpdLoader.make_material(SPR_ICE, OpdLoader.BLEND_ADD)   # start 0x82543d78
 			var s := StepSprite.new()
 			s.sprite_frames = sf_ice
 			s.material = mat_ice

@@ -101,11 +101,12 @@ func setup(dir_path: String, enemy_json: Dictionary, p_target: Node2D = null, is
 	_place(body_spr)
 	body.add_child(body_spr)
 	add_child(body)
+	var glow := OpdLoader.make_material(dir_path, OpdLoader.BLEND_ADD)   # Init 0x822c97d8: anim parts 0 (flames) and 1 (spark flare) vt+0xb8(1)
 	for i in FLAMES:
 		var n := Node2D.new()
 		var s := StepSprite.new()
 		s.sprite_frames = sf
-		s.material = spr.material
+		s.material = glow
 		s.centered = false
 		_attach(s)
 		n.add_child(s)
@@ -117,7 +118,7 @@ func setup(dir_path: String, enemy_json: Dictionary, p_target: Node2D = null, is
 		flame_nodes.append({"node": n, "spr": s})
 		rec.append({"pos": Vector2.ZERO, "rot": 0.0, "prev": 0.0, "w": 1.0, "on": true})
 	hib_spr.sprite_frames = sf
-	hib_spr.material = spr.material
+	hib_spr.material = glow
 	hib_spr.centered = false
 	_attach(hib_spr)
 	hib.add_child(hib_spr)
