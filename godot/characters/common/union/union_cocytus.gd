@@ -388,6 +388,7 @@ func _step_pieces(dt: float) -> void:   # 0x8251b580: 0.3 s, then a fade of 1 s
 	for p: Piece in pieces:
 		p.t += dt
 		p.spr.position += p.vel * dt
+		p.vel.y += 9.8 * p.t   # +0x106: the base gravity 0x824822b8, per update
 		p.spr.rotation += p.spin * dt
 		p.spr.modulate.a = clampf(1.3 - p.t, 0.0, 1.0)
 		if p.t >= 1.3:

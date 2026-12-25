@@ -67,56 +67,17 @@ var _saved_pos := Vector2.ZERO
 
 # The wpicture.model mesh (bottom-centre anchored, y flipped to screen), built once; null when the JSON is not baked (the 2D stand-in then draws).
 static func model_mesh() -> ArrayMesh:
-	if _mesh != null:
-		return _mesh
-	if not FileAccess.file_exists(MODEL):
-		return null
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MODEL))
-	var pos: Array = d.positions
-	var uv: Array = d.uv
-	var b: Dictionary = d.bounds
-	var sc := PX_UNIT
-	var v := PackedVector2Array()
-	var u := PackedVector2Array()
-	for i in int(d.vertices):
-		v.append(Vector2(float(pos[i * 3]) * sc, -(float(pos[i * 3 + 1]) - float(b.min[1])) * sc))
-		u.append(Vector2(float(uv[i * 2]), float(uv[i * 2 + 1])))
-	var idx := PackedInt32Array()
-	for k in d.indices:
-		idx.append(int(k))
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	arr[Mesh.ARRAY_TEX_UV] = u
-	arr[Mesh.ARRAY_INDEX] = idx
-	_mesh = ArrayMesh.new()
-	_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	if _mesh == null:
+		var d := ModelMesh.load_model(MODEL)
+		if not d.is_empty():
+			_mesh = ModelMesh.build(MODEL, PX_UNIT, 0.0, Vector2(0.0, float(d.bounds.min[1])))
 	return _mesh
 
 # The same mesh with the model origin at (0, 0) (part +0xf0 is placed at the swallowed sprite point by its model origin, y flipped to screen).
 static var _mesh_o: ArrayMesh = null
 static func model_mesh_origin() -> ArrayMesh:
-	if _mesh_o != null:
-		return _mesh_o
-	if not FileAccess.file_exists(MODEL):
-		return null
-	var d: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MODEL))
-	var pos: Array = d.positions
-	var v := PackedVector2Array()
-	var u := PackedVector2Array()
-	for i in int(d.vertices):
-		v.append(Vector2(float(pos[i * 3]), -float(pos[i * 3 + 1])) * PX_UNIT)
-		u.append(Vector2(float(d.uv[i * 2]), float(d.uv[i * 2 + 1])))
-	var idx := PackedInt32Array()
-	for k in d.indices:
-		idx.append(int(k))
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = v
-	arr[Mesh.ARRAY_TEX_UV] = u
-	arr[Mesh.ARRAY_INDEX] = idx
-	_mesh_o = ArrayMesh.new()
-	_mesh_o.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	if _mesh_o == null:
+		_mesh_o = ModelMesh.build(MODEL, PX_UNIT)
 	return _mesh_o
 
 class PicDraw extends Node2D:

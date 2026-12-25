@@ -56,6 +56,8 @@ func _spawn_blade() -> void:
 		CharacterSpells.wire_stage(k, hit)
 	parent.add_child(k)
 	k.set_physics_process(false)   # stepped by this object
+	if k.trail != null:
+		k.trail.set_meta(NetVisuals.LOCAL, true)   # its line trail is a node of its own beside it
 	blades.append(k)
 	spawned += 1
 

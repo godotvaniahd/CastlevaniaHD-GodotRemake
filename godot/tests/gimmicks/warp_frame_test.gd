@@ -53,7 +53,7 @@ func _run() -> void:
 	th.check("prompt text is the exe's 'Enter painting' (text 1137)", f0.prompt.text == "Enter painting")
 	var mesh := GimmickWarpFrame.model_mesh()
 	var mb := mesh.get_aabb() if mesh != null else AABB()
-	th.check("fix 9: wpicture.model mesh (214 vertices, 144 triangles) drives the frame and destination parts", mesh != null and mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() == 214 and mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() == 432 and f0._frame_draw.mesh == mesh and f0._dest_draw.mesh == mesh)
+	th.check("fix 9: wpicture.model mesh (214 vertices, 224 triangles: one strip) drives the frame and destination parts", mesh != null and mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX].size() == 214 and mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size() == 672 and f0._frame_draw.mesh == mesh and f0._dest_draw.mesh == mesh)
 	th.check("fix 9: mesh height = FRAME_SIZE.y, bottom-centre anchored (y up -> screen y up from 0), width 0.162 / 0.205 of the height", absf(mb.size.y - GimmickWarpFrame.FRAME_SIZE.y) < 0.1 and absf(mb.end.y) < 0.01 and absf(mb.position.x + mb.end.x) < 0.5 and absf(mb.size.x / mb.size.y - 0.1616 / 0.2048) < 0.002, str(mb))
 	# range (0x823ad9f0): standing, |dx| <= 30, floor - 64 <= y <= floor
 	pl.position = Vector2(f0.frame_pt.x + 31.0, f0.floor_pt.y)

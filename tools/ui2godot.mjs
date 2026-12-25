@@ -48,7 +48,10 @@ function kbf(kbfFile, ddsFile, outBase) {
   fs.writeFileSync(outBase + '.fnt', lines.join('\n') + '\n');
 }
 const arcs = (names, sub) => { for (const a of names) { const d = path.join(TMP, a); fs.rmSync(d, { recursive: true, force: true }); run('unarc.mjs', path.join(DATA, `arc/${a}.arc`), d);
-  for (const f of walk(d)) if (/\.dds$/i.test(f)) dds(f, path.join(OUT, sub, a, path.basename(f, '.dds') + '.png')); } };
+  for (const f of walk(d)) {
+    if (/\.dds$/i.test(f)) dds(f, path.join(OUT, sub, a, path.basename(f, '.dds') + '.png'));
+    if (/(sp00|wpicture)\.model$/i.test(f)) run('model2json.mjs', f, path.join(OUT, sub, a, path.basename(f, '.model') + '.json'));   // the two meshes the game draws (Holy Cross, warp picture)
+  } } };
 
 fs.mkdirSync(TMP, { recursive: true });
 tree(path.join(DATA, 'gimmick'), path.join(OUT, 'gimmicks'));

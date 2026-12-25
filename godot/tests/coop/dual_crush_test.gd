@@ -314,7 +314,7 @@ func _go() -> void:
 	th.finish()
 
 ## Holy Cross (docs/attacks/union/holy-cross.md): body-centre spawn, 8 orbs gather over the 4 s charge, then a 6-beam blast; own-clock lifetime, shared key 0x20, SE 0x183/0x1f/0xbe.
-func _holy(a: Player, w: CharacterAttack, e: Dummy) -> void:
+func _holy(a: Player, w: CharacterAttack, e: Dummy) -> void:   # the course and the crosses' paths: holy_cross_test
 	SePlayer.played.clear()
 	var lvl := Node2D.new()
 	root.add_child(lvl)
@@ -322,96 +322,29 @@ func _holy(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	th.check("Holy Cross: the factory makes UnionHolyCross", u != null)
 	u.setup(a, null, UnionTable.HOLY_CROSS, 0)
 	th.check("Holy Cross: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
-	th.check("Holy Cross: 8 orbs gather", u.orbs.size() == 8)
 	lvl.add_child(u)
 	u.set_physics_process(false)
-	th.check("Holy Cross: charge SE 0x183", SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_CHARGE)))
-	# an enemy on the first beam, past the short charge beams (<= 40 px) so it is only hit by the blast
-	var o: Vector2 = u.position + u.emit
-	var d := Vector2(cos(UnionHolyCross.ANGLES[0]), sin(UnionHolyCross.ANGLES[0]))
-	e.position = o + d * 150.0 + Vector2(0, 16)   # the hurt box's centre (pos + (0,-16)) sits on the beam at reach 150
+	e.position = u.position + Vector2(-60, 40)   # on the first swing to the left
 	e.hits = 0
 	w.enemies = [e]
 	u.rehit_list.clear()
 	u.done.clear()
-	# an enemy inside the short charge beam band is struck during the charge, but enemy contact never triggers the blast (+0x16d is host release only)
-	e.position = o + d * 10.0 + Vector2(0, 16)
-	var frames := 0
-	for _i in 90:
+	u.step(DT)
+	th.check("Holy Cross: charge SE 0x183", SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_CHARGE)))
+	while not u.dead and u.life < 1.2:
 		u.step(DT)
-		frames += 1
-	th.check("Holy Cross: the charge beam hits a dummy inside its band", e.hits >= 1 and (not u.done.is_empty() or not u.rehit_list.is_empty()), "%d hits" % e.hits)
-	th.check("Holy Cross: enemy contact during the charge does NOT trigger an early blast", u.phase == 0 and frames * DT < UnionHolyCross.CHARGE)
-	e.position = o + d * 150.0 + Vector2(0, 16)   # back past the short charge beams, on the blast's path
-	e.hits = 0
-	u.rehit_list.clear()
-	u.done.clear()
-	# the rest of the charge: no blast yet, no hit (the enemy is past the charge beams)
-	while u.phase == 0 and frames < 360:
+	th.check("Holy Cross: a cross hits with the union power and flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(0, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(0), "%d hits" % e.hits)
+	th.check("Holy Cross: cross SE 0x1f", SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_CROSS)))
+	u.request_release()
+	th.check("Holy Cross: request_release() waits for the next step", u.phase == 2 and not SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_BLAST)))
+	u.step(DT)
+	th.check("Holy Cross: then the light spreads (SE 0xbe)", u.phase == 3 and SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_BLAST)))
+	u.request_release()
+	var guard := 0
+	while not u.is_queued_for_deletion() and guard < 300:
 		u.step(DT)
-		frames += 1
-	th.check("Holy Cross: ~4.0 s charge, then the blast (phase 1)", u.phase == 1 and absf(frames * DT - UnionHolyCross.CHARGE) < 0.1, "%.3f s" % (frames * DT))
-	th.check("Holy Cross: no enemy hit during the charge", e.hits == 0)
-	th.check("Holy Cross: blast SE 0xbe", SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_BLAST)))
-	th.check("Holy Cross: orb SE 0x1f during the charge", SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_ORB)))
-	# the blast: the beams expand and hit the enemy with the union power / flags
-	while u.phase == 1 and frames < 500:
-		u.step(DT)
-		frames += 1
-	th.check("Holy Cross: the blast beams hit with the union power and flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(0, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(0), "%d hits" % e.hits)
-	th.check("Holy Cross: the 6 beams share one re-hit list (<= 2 hits over ~1.67 s)", e.hits <= int(UnionHolyCross.BLAST / UnionTable.rehit(0)) + 1, "%d hits" % e.hits)
-	th.check("Holy Cross: ends by its own clock (4.0 + 1.667 s), not o1a 4.0 s", u.dead and absf(frames * DT - (UnionHolyCross.CHARGE + UnionHolyCross.BLAST)) < 0.1, "%.3f s" % (frames * DT))
-	# PS3-holy-cross-4: the orbs outlive the removed parent, shrink 1-(3t')^2 over 1/3 s, then free themselves
-	th.check("Holy Cross: parent removed -> orbs not freed yet, shrink starts at full scale", not u.is_queued_for_deletion() and u.orb_shrink == 0.0 and UnionHolyCross.orb_scale(5.0, u.orb_shrink) == 1.0)
-	for _i in 10:
-		u.step(DT)   # 0.167 s into the shrink
-	th.check("Holy Cross: shrink ramp 1-(3t')^2 (0.75 at 1/6 s)", absf(UnionHolyCross.orb_scale(5.0, u.orb_shrink) - (1.0 - pow(3.0 * u.orb_shrink, 2.0))) < 1e-6 and u.orb_shrink > 0.16 and not u.is_queued_for_deletion())
-	for _i in 11:
-		u.step(DT)
-	th.check("Holy Cross: orbs self-remove after 1/3 s of shrink", u.is_queued_for_deletion())
-	# released orbs register their own attack quad while scale +0x18c >= 0.2 (0x82526e30, PS3-holy-cross-2)
-	th.check("Holy Cross: orb scale (3t)^2 grows to 1 at 1/3 s and holds; parent-removal shrink 1-(3t')^2 to 0 at 1/3 s (PS3-holy-cross-4)", UnionHolyCross.orb_scale(0.149) < 0.2 and UnionHolyCross.orb_scale(0.15) >= 0.2 and UnionHolyCross.orb_scale(0.34) == 1.0 and UnionHolyCross.orb_scale(0.9) == 1.0 and UnionHolyCross.orb_scale(0.9, 0.34) == 0.0 and absf(UnionHolyCross.orb_scale(0.9, 0.1) - 0.91) < 1e-6)
-	th.check("Holy Cross: emit point is 60 px DOWN (+y), x 0 (PS3-holy-cross-3)", u.emit == Vector2(0.0, 60.0))
-	var u3 := UnionObject.make(UnionTable.HOLY_CROSS) as UnionHolyCross
-	u3.setup(a, null, UnionTable.HOLY_CROSS, 0)
-	lvl.add_child(u3)
-	u3.set_physics_process(false)
-	u3.step(DT)   # first orb released, scale 0
-	var beams_only := u3.regions().size()
-	for _i in 10:
-		u3.step(DT)   # 0.167 s after release
-	th.check("Holy Cross: a released orb adds its quad once scale >= 0.2", u3.regions().size() == beams_only + 1 and u3.released == 1, "%d -> %d" % [beams_only, u3.regions().size()])
-	var oq: HitQuad = u3.regions()[-1]
-	var oc: Vector2 = u3.position + u3._orb_pos(u3.orbs[0])
-	th.check("Holy Cross: orb quad = x +-30, y -115..+15 about the orb", oq.pts[0].is_equal_approx(oc + Vector2(-30, -115)) and oq.pts[2].is_equal_approx(oc + Vector2(30, 15)))
-	for _i in 70:
-		u3.step(DT)   # 0.87 s after release: still full scale (no per-orb absorb timer)
-	th.check("Holy Cross: a released orb stays at full scale 0.87 s after release", u3.orbs[0].age > 0.85 and UnionHolyCross.orb_scale(u3.orbs[0].age, u3.orb_shrink) == 1.0)
-	u3.finish()
-	th.check("Holy Cross: orb quad still live right after parent removal", u3.regions().size() >= 1)
-	for _i in 18:
-		u3.step(DT)   # 0.3 s of shrink: scale 0.19 < 0.2
-	th.check("Holy Cross: an orb's quad ends once its scale falls below 0.2 after parent removal", u3.regions().is_empty())
-	u3.queue_free()
-	# host release (+0x16d = 1 via 0x824ce540 / vt+0x5c 0x8249c260): request_release() during charge blasts on the next step
-	SePlayer.played.clear()
-	var u2 := UnionObject.make(UnionTable.HOLY_CROSS) as UnionHolyCross
-	u2.setup(a, null, UnionTable.HOLY_CROSS, 0)
-	lvl.add_child(u2)
-	u2.set_physics_process(false)
-	for _i in 30:
-		u2.step(DT)
-	u2.request_release()
-	th.check("Holy Cross: request_release() during charge waits for the next step", u2.phase == 0 and not SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_BLAST)))
-	u2.step(DT)
-	th.check("Holy Cross: request_release() during charge blasts on the next step (phase 1, SE 0xbe)", u2.phase == 1 and SePlayer.played.has(SePlayer.cue(UnionHolyCross.SE_BLAST)))
-	u2.request_release()   # harmless in phase 1 and after finish()
-	var phase_after := u2.phase
-	for _i in int(UnionHolyCross.BLAST / DT) + 2:
-		u2.step(DT)
-	u2.request_release()
-	u2.step(DT)
-	th.check("Holy Cross: request_release() in blast / after finish is harmless", phase_after == 1 and u2.dead)
+		guard += 1
+	th.check("Holy Cross: over 1.67 s later, freed", u.dead and guard * DT > 1.6 and guard * DT < 2.1, "%.2f" % (guard * DT))
 	lvl.queue_free()
 
 ## Thor's Hammer (docs/attacks/union/thors-hammer.md): the hammer object takes weaponskillset id 124 (category 4 row 10) o08 = 100 knock; the bolts keep union row 149's knock 300.
