@@ -43,7 +43,7 @@ func _init() -> void:
 	# 1. spawn: Load moves the exe position 32 px up, no gravity / drop, body rect (-27, -25, 12, 32)
 	var z := _make(hit, Vector2(2800, 640), 1, p)
 	_step(z, 3)
-	th.check("Load lifts the exe position 32 px (608) and gravity (host default on) puts the feet (body rect bottom 31) back on the floor row: y 609", z.position.y == 609.0 and z.position.x == 2800.0, str(z.position))
+	th.check("Load lifts the exe position 32 px (608) and gravity (host default on) puts the feet (body rect bottom 31) back on the floor (probe = bottom - 1 on the pixel above the floor row): y 608", z.position.y == 608.0 and z.position.x == 2800.0, str(z.position))
 	th.check("gravity ON, body registered, idle anim 1, armoured", z.terrain.gravity_on and z.terrain.registered and z.state == EnemyDllPSberrigan.S_IDLE and z.spr.animation == "a001" and z.armor)
 	th.check("hp 113", absf(z.max_hp - 113.0) < 0.5, str(z.max_hp))
 	th.check("hurt box present", not z.hurt_boxes().is_empty())

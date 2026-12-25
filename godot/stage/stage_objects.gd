@@ -772,8 +772,8 @@ func _add_zone(z: Dictionary) -> void:
 	zones.append(zone)
 
 # Classes dropped by the generic first-frame drop (BodyProbe.exe_drop): class -> probe point y relative to the origin in Godot coordinates (= the
-# body box bottom, INFERRED +-1). syoku: bulb box bottom = frame 0 box (canvas y 20..52, pivot y 24) + the part offset (0, -28) (0x82921238) = 0 (the real OPD pivot since 2026-11-02; the old centred-on-the-box sprite placement gave +16);
-# succ: body box bottom + 3 (Init 0x82355b48) is already inside origin_shift (feet = body box bottom, INFERRED), so 0 here, else he hangs 3 px up; sakyu: rect 9 with y1 forced to 0 (Init 0x82347758) -> the origin.
+# registered foot probe + 1 = the body box bottom; tests/enemies/exe_drop_table_test.gd compares every row with the probes the class registers). syoku: bulb box bottom = frame 0 box (canvas y 20..52, pivot y 24) + the part offset (0, -28) (0x82921238) = 0 (the real OPD pivot since 2026-11-02; the old centred-on-the-box sprite placement gave +16);
+# succ: body box bottom + 3 (Init 0x82355b48) = 1 px below the Godot feet; sakyu: rect 9 with y1 forced to 0 (Init 0x82347758) -> the origin.
 # sf_une: Init 0x82354b68 = bud box (frame 0, canvas y 60..66, pivot 63) with y0 / y1 -1 -> y1 = 2 -> 0x82243b90 (probe = y1 - 1), no +0x11d write; origin_shift (-63, -63) = the frame pivot on the position, position.y = surface - 2 (the bud bottom row on the floor row).
 # eye: Init 0x822cc198 calls 0x82243b90 with the rect (-7, -7, 7, 7) only when the set.dat param != 2 (param 2 = wandering eye: no probes, no drop); no +0x11d write -> probe = box bottom 7 (the origin is the body box centre).
 # asyu: Init 0x8225ff18 registers frame 0x2b box 0 with the bottom - 1: rect (-6, -56, 6, -1) -> box bottom -1 (probe y -2); the wall objects keep their own 5 px floor search (EnemyAsyu._home).
@@ -782,18 +782,16 @@ func _add_zone(z: Dictionary) -> void:
 # ya_skl: Load sets +0x11d, Init 0x8236ce48 -> 0x82243b08(this, 0) = probe at body box 0 bottom - 1 = 1 px above the feet -> 0; the ray starts at the exe point (the pivot, 19 px above the feet), EXE_RAY_DY.
 # axe_am: Init 0x822f28d8 adds floor probes (0, 24) (-8, 24) (10, 24) with 0x82243ac0 (no +0x11d write): probe 24 below part 0 = 1 px above Godot's
 # feet (part 0 + 25) -> 0, like minoHD; the ray starts at the exe point (part 0), EXE_RAY_DY.
-const EXE_DROP := {"YA_SK7": 0.0, "mimi00": 0.0, "syoku": 0.0, "succ": 0.0, "sakyu": 0.0, "sf_une": 2.0, "eye": 7.0, "minoHD": 0.0, "axe_am": 0.0, "ya_skl": 0.0, "matan0": 0.0, "grasha": 0.0, "cyupa": 0.0, "snip0": 0.0, "fu_sg": 0.0, "halfh": 37.0, "buer": 22.0, "disk00": 0.0, "mum": 0.0, "evil": 39.0, "pros": 0.0, "frank": 0.0, "asyu": -1.0}
+const EXE_DROP := {"YA_SK7": 0.0, "mimi00": 0.0, "syoku": 0.0, "succ": 1.0, "sakyu": 0.0, "sf_une": 2.0, "eye": 7.0, "minoHD": 0.0, "axe_am": 0.0, "ya_skl": 0.0, "matan0": 0.0, "grasha": 0.0, "cyupa": 0.0, "snip0": 0.0, "fu_sg": 0.0, "halfh": 37.0, "buer": 23.0, "disk00": 1.0, "mum": 0.0, "evil": 40.0, "pros": 0.0, "frank": 0.0, "asyu": -1.0}
 # Classes whose exe point sits above the Godot position: the 100 px ray starts there (Godot y + value).
-const EXE_RAY_DY := {"axe_am": -25.0, "ya_skl": -19.0, "cyupa": -25.0, "fu_sg": -16.0}
+const EXE_RAY_DY := {"axe_am": -25.0, "ya_skl": -19.0, "cyupa": -25.0, "fu_sg": -16.0, "minoHD": -40.0, "succ": -19.0, "YA_SK7": -19.0}
 
 # Classes whose Init skips the probe call for some set.dat params (-> +0x1b0 = 0, no first-frame drop): class -> param value without the drop.
 const EXE_NO_DROP_PARAM := {"eye": 2}
 
-## Glasya's probe is one pixel above its origin. The floor correction
-## cancels that pixel on hits, but a missed ray has no floor correction.
 static func spawn_drop_y(stage_hit: StageHit, origin: Vector2, enemy_name: String) -> float:
 	var start: Vector2 = origin + Vector2(0, EXE_RAY_DY.get(enemy_name, 0.0))
-	return BodyProbe.exe_drop(stage_hit, start, EXE_DROP[enemy_name], 1.0 if enemy_name == "grasha" else 0.0)
+	return BodyProbe.exe_drop(stage_hit, start, EXE_DROP[enemy_name])
 
 static func exe_drops(en: Dictionary) -> bool:
 	return EXE_DROP.has(en.name) and not (EXE_NO_DROP_PARAM.has(en.name) and int(en.get("param", 0)) == EXE_NO_DROP_PARAM[en.name])

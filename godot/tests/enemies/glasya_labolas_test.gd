@@ -13,7 +13,7 @@ func _init() -> void:
 	g.hit = TestHarness.flat_floor(192)   # feet on the floor row (the base terrain step lands the hop)
 	th.check_eq("Glasya places feet on the first solid pixel", StageObjects.spawn_drop_y(g.hit, Vector2(400, 140), "grasha"), 192.0)
 	th.check_eq("Glasya retains the probe offset on a miss", StageObjects.spawn_drop_y(g.hit, Vector2(400, 40), "grasha"), 141.0)
-	th.check_eq("other drop rays keep their miss distance", StageObjects.spawn_drop_y(g.hit, Vector2(400, 40), "succ"), 140.0)
+	th.check_eq("every class keeps the probe offset on a miss (Sakyu)", StageObjects.spawn_drop_y(g.hit, Vector2(400, 40), "sakyu"), 141.0)
 	var block: int = (11 * g.hit.w + 29) * 2 + 1
 	g.hit.data[block] = 2
 	th.check("forward ray hits the cell at y - 8", not g.path_clear(1) and g.path_clear(0))

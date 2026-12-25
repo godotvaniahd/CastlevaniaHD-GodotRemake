@@ -66,7 +66,8 @@ func _init() -> void:
 			th.check("bone at %s: never more than 1 px inside the terrain (exe probes, 1:2 stair slopes solid)" % e.spawn_pos, buried == 0, "buried=%d" % buried)
 		else:
 			var g := _gap(hit, int(e.position.x), int(bottom))
-			th.check("%s at %s lands on the floor" % [key, e.position], g == 0, "gap=%d" % g)
+			# Yorick: Init 0x82355b48 moves the box 3 px down, so his feet point rests 1 px above the floor row (probe + 1 = feet + 1)
+			th.check("%s at %s lands on the floor" % [key, e.position], g == (1 if key == "yorick" else 0), "gap=%d" % g)
 	th.check("a bone crawls the 1:2 marble stairs in the slope state 5 (0x822fba48)", slope_seen)
 	for k in ["plant", "yorick", "succubus", "bone", "une"]:
 		th.check(k + " spawns in 00_01", seen.get(k, 0) > 0)

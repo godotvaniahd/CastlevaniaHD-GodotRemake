@@ -8,7 +8,7 @@
 # Terrain (2026-11-15): the base mover vt+0x74 before Think and the base collision 0x82243ea8 after it through EnemyTerrain, with the Init probes
 # foot (0, 22), walls (22, 0) and (14, 14), head (0, -22) (listing 0x822c97d8..0x822c9884); +0x115 (wall), +0x124 (slope) and +0x126 (airborne)
 # come from it. Think's landing / slope block 0x822ca190..0x822ca924 (listing): see _slope().
-# Hooks (stage_objects): hit (StageHit), is_solid (stage point probe, unit tests without a stage), staged (first-frame exe drop done there, EXE_DROP "buer" = 22).
+# Hooks (stage_objects): hit (StageHit), is_solid (stage point probe, unit tests without a stage), staged (first-frame exe drop done there, EXE_DROP "buer" = 23).
 class_name EnemyBuer extends EnemyBase
 
 const S_WAIT := 0
@@ -166,7 +166,7 @@ func _cue(n: String) -> void:
 	SePlayer.play_cue(n, position)
 
 # Init 0x822c97d8: f3bc = -1 when +0x78 < 0 else +1 (= the stage facing); wait frand(1, 4); five flame records; state 0. The base first-frame drop (no +0x11d
-# write): probe (0, 22) -> EXE_DROP 22.
+# write): probe (0, 22) -> EXE_DROP 23.
 func _init_state() -> void:
 	terrain.clear()
 	terrain.add_foot(Vector2(0.0, FEET))

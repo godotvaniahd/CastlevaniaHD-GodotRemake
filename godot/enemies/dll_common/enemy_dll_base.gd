@@ -225,7 +225,7 @@ func _first_drop() -> void:
 	if hit != null and terrain.registered and not drop_done:
 		terrain.in_air = true   # The first snap preserves the constructor latch.
 	if hit != null and terrain.gravity_on and terrain.n_feet != 0:
-		position.y = BodyProbe.exe_drop(hit, position, terrain.feet[0].y)
+		position.y = BodyProbe.exe_drop(hit, position, terrain.feet[0].y + 1.0)
 
 # ---- DLL boss music hook (CONFIRMED 2026-11-15, FACTS "DLL boss music"): the wrapper ctor stores the DLL +0x3d flag at host +0xec (`boss`), and the wrapper Update
 # 0x82252a68 of a boss-flagged object starts the boss cue (0x82599f08(0): BgmPlayer.boss_start) the first frame the DLL byte +0x3e (fight started: its pre-think latch

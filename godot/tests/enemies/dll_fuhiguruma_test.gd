@@ -93,7 +93,8 @@ func _init() -> void:
 	var h := _w(hit, Vector2(3100, 640), 1, p)
 	h._on_hit_alive()
 	_step(h, 1)
-	th.check("hit in state 0 -> state 1", h.state == EnemyDllFuHiguruma.S_WALK)
+	# The first Think runs 8 px inside the floor (the spawn drop step of vt+0x14), so the walk state may leave for the hop at once (step probe 0x891120b0): only state 0 is skipped.
+	th.check("hit in state 0 -> out of state 0, rolling at 150", h.state != EnemyDllFuHiguruma.S_NEW and absf(h.vel.x) == 150.0, "%d %s" % [h.state, h.vel])
 	# 8. death: hidden, gravity / probes off, effect spawned at (x, y - 8), frees itself, removed
 	var d := _w(hit, Vector2(3100, 640), 1, p)
 	_step(d, 4)

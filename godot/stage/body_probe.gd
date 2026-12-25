@@ -46,13 +46,12 @@ static func wall_side(solid: Callable, p: Vector2) -> bool:   # solid 1 px right
 # First-frame floor drop of the base update 0x82240cb0 (listing 0x82240e1c..0x82241124; docs/enemies/ENEMY_AI.md, FACTS.md): when +0x11d != 0 and the
 # probe count +0x1b0 != 0, a 100 px ray (0x823c37d0 mode 3: one-way, solid and slope cells all count) runs down from the ORIGIN. Hit: the floor
 # probe 0x823c2d80 at the hit point gives the surface and the probe point (box bottom - 1) goes on it. No hit: y += 100 - P.
-# `p_off` = the probe point's y relative to the origin in Godot coordinates. The +-1 px between "box bottom - 1 on the surface" and Godot's
-# "box bottom on the first solid row" is INFERRED (p_off is the Godot box bottom). Returns the new origin y.
-## A miss can use the native probe offset even when a hit already includes the floor correction.
-static func exe_drop(hit: StageHit, origin: Vector2, p_off: float, miss_adjust: float = 0.0) -> float:
+# `p_off` = the probe P + 1 (= the box bottom of 0x82243b90, whose P is bottom - 1), relative to the origin. The floor probe's result is the pixel ABOVE the first solid row T:
+# at the row r of a full cell it adds -1 - r, so hit y + result = T - 1 and P goes on T - 1 = p_off on T (exact, no rounding left). Returns the new origin y.
+static func exe_drop(hit: StageHit, origin: Vector2, p_off: float) -> float:
 	var h := hit.ray_cast(origin, origin + Vector2(0, 100), 3, true)
 	if h == Vector2.INF:
-		return origin.y + 100.0 - p_off + miss_adjust
+		return origin.y + 100.0 - (p_off - 1.0)
 	return _floor_surface(hit, h) - p_off
 
 # Placement ray 0x8224ecc8 (Dullahan, Final Guard driver Init): a ray of `length` px straight down from `origin` (0x823c37d0 mode 3). Hit: the point

@@ -4,7 +4,7 @@
 # at 80..120 px/s and each vanishes in a fire spark when it reaches the floor.
 # Position = the exe object point = the frame origin (pivot (0, 0)) at the feet: the body box is y -60..+1, mirror axis x = 0; the art faces LEFT, flip 2 = faces
 # right. set.dat flag is not read (Init picks the facing with rand(-10, 10) <= 0 -> right); set.dat param bit 0 = +0xf3b1 (a stationary thrower).
-# Hooks (stage_objects): is_solid, hit (StageHit), staged (first-frame exe drop: floor probe (0, 0) -> EXE_DROP 0), spawn_shot (the disc joins the stage's bones).
+# Hooks (stage_objects): is_solid, hit (StageHit), staged (first-frame exe drop: floor probe (0, 0) -> EXE_DROP 1), spawn_shot (the disc joins the stage's bones).
 class_name EnemyDiscArmor extends EnemyBase
 
 const S_IDLE := 0
