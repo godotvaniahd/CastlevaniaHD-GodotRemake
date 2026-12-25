@@ -8,7 +8,7 @@
 # - Follow (vt+0x14 0x824b18b8, player-owned, state != 7): origin = cast point 0x82448730 + (0, -16) + 32 x dir (0x821f8e70, 0x821f8ec0), every frame.
 #   The beam ends early (state 6) when the owner is blocked (+0xffd: DLL vt+0x9c / 0x82451df8, CONFIRMED: a hit on Soma, untouchable, or death) or the origin is
 #   inside terrain (0x823c2d80).
-# - States +0x164 (0x824b22b0): 0 start (SE_BS_GEGOS_VACUUM) -> 1 charge (width += dt up to the cap, +0x1a8 += dt; > 2.5 s, 0x821d4ac4) -> 2
+# - States +0x164 (0x824b22b0): 0 start (SE_BS_GEGOS_VACUUM) -> 1 charge (width += dt up to the cap; +0x1a8 += dt twice per update, 0x824b2428 and 0x824b7af0; > 2.5, 0x821d4ac4: 1.25 s) -> 2
 #   (stop the charge SE, SE_BS_GEGOS_NORMALBEAM) -> 3 grow (width += dt; > cap -> 4) -> 4 fire (counter advances twice per update) -> 5 shrink
 #   (width -= 2 dt; < 0 -> 6) -> 6 linger (+0x1a4 > 2.0 s) -> 7 removed. The beam (tracer 0x824b2b60) is built in states 3, 4, 5 only, as the
 #   band origin +- 24 x width (0x821d62b0 / 0x821cba90) along dir; vt+0x78 0x824b2020 registers each traced box with power int(+0x110) and the
@@ -26,7 +26,8 @@
 # (0x824b28e8, every 0.1 s along the beam) and the charge glow are not built.
 class_name SomaSoulGergoth extends Node2D
 const OFFSET := Vector2(32, -16)
-const CHARGE := 2.5
+const CHARGE := 2.5            # of the doubled counter
+const PARTICLES := 0.625       # same counter: no new charge particle after this (+0xffc cleared, 0x824b2470; boss mode 2.5)
 const FIRE_LIMIT: float = 2.0
 const BOSS_FIRE_LIMIT: float = 10.0
 const SHRINK_RATE := 2.0
@@ -268,8 +269,8 @@ func step(dt: float) -> void:
 			Player.attack_cue(self, "SE_BS_GEGOS_VACUUM", position)
 		1:
 			width = minf(width + dt, width_max)
-			charge_t += dt
-			if charge_t > (BOSS_CHARGE_CAP if boss else CHARGE) or (boss and start_flag):   # boss mode +0x1b4: 10 s or the owner's start flag +0x1b5
+			charge_t += 2.0 * dt
+			if charge_t > (BOSS_CHARGE_CAP if boss else CHARGE) or (boss and start_flag):   # boss mode +0x1b4: 10 (5 s) or the owner's start flag +0x1b5
 				state = 2
 		2:
 			state = 3
@@ -445,7 +446,7 @@ func _charge_step(dt: float) -> void:
 	for p in parts:
 		if not p.on:
 			p.wait -= dt
-			if p.wait < 0.0 and not p.done:
+			if p.wait < 0.0 and not p.done and charge_t <= (CHARGE if boss else PARTICLES):
 				p.on = true
 				p.age = 0.0
 				p.o = Vector2(_rand_sign() * rng.randf_range(50.0, 200.0), _rand_sign() * rng.randf_range(50.0, 200.0))

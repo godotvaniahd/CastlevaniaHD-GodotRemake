@@ -350,7 +350,7 @@ func _init() -> void:
 				last_harm[0] = t
 				var r: Rect2 = bm.hit_rects()[0]
 				if not heights.has(r.size.y): heights.append(r.size.y))
-		th.check("Gergoth L%d: harmless while charging 2.5 s" % lv, first_harm[0] > 2.5 and first_harm[0] < 2.58, str(first_harm[0]))
+		th.check("Gergoth L%d: harmless while charging 1.25 s (0x824b2428 + 0x824b7af0: the timer runs twice)" % lv, first_harm[0] > 1.25 and first_harm[0] < 1.33, str(first_harm[0]))
 		var want_len: float = 1.0 + bm.width_max / 2.0
 		th.check("Gergoth L%d: fires 1.0 s + shrink %.2f s" % [lv, bm.width_max / 2.0], absf(last_harm[0] - first_harm[0] - want_len) < 0.06, str(last_harm[0] - first_harm[0]))
 		th.check("Gergoth L%d: full band = 48 x width (%d px)" % [lv, int(48 * bm.width_max)], heights.max() == 48.0 * bm.width_max, str(heights.max()))
@@ -364,7 +364,7 @@ func _init() -> void:
 		atk.request(SomaSouls.SLOT_B)
 		_push_wait()
 		var bg: SomaSoulGergoth = _of(SomaSoulGergoth)[0]
-		_run(200)   # past the 2.5 s charge (state >= 3)
+		_run(100)   # past the 1.25 s charge (state >= 3)
 		var st_before: int = bg.state
 		if hit:
 			pl.damage.rehit_list[1] = 0.5

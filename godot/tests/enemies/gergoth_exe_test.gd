@@ -39,9 +39,9 @@ func _companion_lifetime(target: Node2D) -> void:
 	beam._physics_process(dt)
 	boss._on_death_now()
 	boss.position.x += 16.0
-	for tick: int in 320:
+	for tick: int in 160:
 		beam._physics_process(dt)
-	th.check("death during charge keeps following the mouth for ten seconds", beam.soul.state == 1 and beam.soul.position == boss._mouth() + Vector2(32 * beam.facing, 0))
+	th.check("death during charge keeps following the mouth for five seconds (the counter takes dt twice, 0x824b2428 + 0x824b7af0)", beam.soul.state == 1 and beam.soul.position == boss._mouth() + Vector2(32 * beam.facing, 0))
 	beam._physics_process(dt)
 	th.check("without start the next update ends charge", beam.soul.state == 2)
 	for tick: int in 2:
