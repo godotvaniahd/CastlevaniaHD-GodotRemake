@@ -131,6 +131,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	add_child(spr)
 	spr.frame_changed.connect(_place_sprite)
 	spr.animation_changed.connect(_place_sprite)
+	_place_sprite.call_deferred()   # the first picture: anim 0 is current from the start, so playing it changes no animation and no frame (before the first draw; also for online copies)
 	spawn_pos = position
 
 func param_record() -> Dictionary:   # the EnemyParam record of the stats JSON ({} without one)
@@ -246,6 +247,7 @@ func _ensure_init() -> void:   # Init runs once, on the first frame or the first
 	if _first:
 		_first = false
 		_init_state()
+		_place_sprite()
 
 func _physics_process(dt: float) -> void:   # vt+0x10 / vt+0x1c
 	dt = minf(dt, Player.DT_MAX)   # measured frame time clamped to 2/59.94 (exe 0x82222c08, roadmap M1/08)

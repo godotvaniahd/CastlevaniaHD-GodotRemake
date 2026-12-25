@@ -45,7 +45,28 @@ func _init() -> void:
 		await _walk("Astarte's cape, anim %d" % (a + 1), e.spr2, e.sf, e.facing != e.art_dir, 80, e._place_cape)
 	e.free()
 	_flips(w)
+	await _first_picture()
 	th.finish()
+
+# The first picture of a new enemy: the part starts on anim 0, so a class whose first anim is 0 changes nothing, and only the start itself can place the sprite
+# (Persephone on foot, set.dat param 0, waited 44 px too low; a rising zombie showed one picture beside its point).
+func _first_picture() -> void:
+	for n: String in ["pros", "zombi", "ya_skl", "axe_am", "nirus", "bat", "boosk"]:
+		var cls = StageObjects.CLASSES.get(n, StageObjects.STATIC_CLASSES.get(n, null))
+		if cls == null: continue
+		var e: EnemyBase = cls.new()
+		if n == "pros": e.param = 0
+		var d: String = StageObjects._enemy_dir(StageObjects.SPRITE_OF.get(n, n))
+		root.add_child(e)
+		e.position = Vector2(100, 100)
+		e.setup(d, JSON.parse_string(FileAccess.get_file_as_string(d + "/enemy.json")), null, false)
+		for k in 3:
+			await process_frame
+			var tex := e.spr.sprite_frames.get_frame_texture(e.spr.animation, e.spr.frame)
+			var o: Vector2 = e.sf.get_meta("offsets")[e.spr.animation][e.spr.frame] + e.origin_shift
+			var want := Vector2(SpriteFlip.mirror_x(o.x, tex.get_width(), e.facing != e.art_dir), o.y)
+			if k != 1: th.check("%s: %s picture at its place" % [n, "first" if k == 0 else "third"], e.spr.position == want, "%s, not %s" % [e.spr.position, want])
+		e.free()
 
 # Flip 2 mirrors a part about its point (0x823d2648): the scythe that forms, the hearts, the ground blade, the Fleaman soul and the rope tip, one frame each whose art is not centred.
 func _flips(w: Node2D) -> void:
