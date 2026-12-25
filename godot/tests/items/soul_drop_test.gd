@@ -46,17 +46,26 @@ func _init() -> void:
 	var got := []
 	var d := SoulDrop.spawn(world, Vector2(240, 260), 38, p, func(sid, who): got.append([sid, who]))
 	await physics_frame
-	# the orb copies are p_com00 anim 0, additive (0x8223a600); vt+0x38(5) is the render layer, not anim 5
-	var orbs: Array = d.get_children().filter(func(c): return c is AnimatedSprite2D)
-	th.check("orb copies: anim 0, additive shader", orbs.size() >= 1 and orbs.all(func(o): return o.animation == &"a000" and (o.material as ShaderMaterial).shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD]), str(orbs.size()))
+	# the parts (0x82239da0, 0x8223a600, 0x8223b5b0): body = frame 0x1fe, six additive copies of anim 0x20; palette row = table 0x821de128 as a shift of every pixel
+	await physics_frame
+	var fx: Array = world.get_children().filter(func(c): return c is SoulDrop.SoulFx)
+	th.check("spawn burst: 6 additive copies of anim 0x20", fx.size() == 6 and fx.all(func(o): return o.animation == &"a032" and (o.material as ShaderMaterial).shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD]), str(fx.size()))
+	th.check("body = p_com00 frame 510 in the kind's own row", d._orb.texture.resource_path.ends_with("510.png") and d._orb.material.get_shader_parameter("shift_all") == true and d._orb.material.get_shader_parameter("palette_offset") == 0)
 	th.check("drop is drawn in render layer 5", d.z_index == DrawOrder.FRONT)
 	var ticks := 0
 	var touch_tick := -1
 	var max_alpha := 0.0
+	var trail_n := 0
+	var pulled := 0
+	var ring := false
 	while ticks < 600 and got.is_empty():
 		await physics_frame
 		ticks += 1
 		if is_instance_valid(d) and d.state < 2: max_alpha = maxf(max_alpha, d.alpha)
+		if is_instance_valid(d) and d._trail != null and is_instance_valid(d._trail) and d.state == 1:
+			trail_n = d._trail.copies.filter(func(c): return c.visible).size()
+		pulled = maxi(pulled, world.get_children().filter(func(c): return c is SoulDrop.SoulFx and c.pull.is_valid()).size())
+		ring = ring or world.get_children().any(func(c): return c is SoulDrop.SoulRing)
 		if touch_tick < 0 and is_instance_valid(d) and d.state >= 2:
 			touch_tick = ticks
 	th.check("fades in to 192/255 (states 0-1)", absf(max_alpha - 192.0 / 255.0) < 0.01, "%.3f" % max_alpha)
@@ -65,6 +74,29 @@ func _init() -> void:
 	th.check("callback gets the soul and the player", not got.is_empty() and got[0][0] == 38 and got[0][1] == p)
 	await physics_frame
 	th.check("drop removed", not is_instance_valid(d))
+	th.check("trail of 24 copies, sparkles pulled into the player, closing ring", trail_n == 24 and pulled >= 5 and ring, "%d %d %s" % [trail_n, pulled, ring])
+	for i in 90: await physics_frame
+	th.check("no effect of the drop is left", world.get_children().filter(func(c): return c is SoulDrop.SoulFx or c is SoulDrop.DropTrail or c is SoulDrop.SoulRing).is_empty())
+
+	# Homing 0x82239eb0: first away from the player (+-45 deg) at 450 px/s, then dir turns by angle(dir -> dir (1 - k) + to k) x dt / T, k = 0.5, T = 0.4 s; from 600 px/s on
+	# k = 0.5 .. 1 over 3 s, T = 0.05 s
+	var away := true
+	for i in 40:
+		var q := SoulDrop.new()
+		q.position = Vector2(240, 260)
+		q.player = p
+		world.add_child(q)
+		q.set_physics_process(false)
+		q._home(1.0 / 60.0)
+		var to := (p.body_rect().get_center() - q.position).normalized()
+		if absf(q.dir.angle_to(-to)) > deg_to_rad(45.01) or q.speed != 450.0: away = false
+		q.free()
+	th.check("starts away from the player within 45 deg, 450 px/s", away)
+	var a1 := SoulDrop.steer(Vector2.UP, Vector2.RIGHT, 0.5, 0.4, 1.0 / 60.0)
+	th.check("90 deg off, first part: 45 deg / 0.4 s = 1.875 deg per frame", absf(rad_to_deg(Vector2.UP.angle_to(a1)) - 1.875) < 0.01, str(rad_to_deg(Vector2.UP.angle_to(a1))))
+	a1 = SoulDrop.steer(Vector2.UP, Vector2.LEFT, 0.5, 0.05, 1.0 / 60.0)
+	th.check("90 deg off, second part: 15 deg per frame", absf(rad_to_deg(Vector2.UP.angle_to(a1)) + 15.0) < 0.01, str(rad_to_deg(Vector2.UP.angle_to(a1))))
+	th.check("touch box 24 x 24 (0x8223a420)", SoulDrop.BOX == Vector2(24, 24))
 
 	# Session: a kill with a sure drop spawns a SoulDrop (not absorbed at once); the pick-up raises the level
 	var s := StageSession.new()
