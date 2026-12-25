@@ -47,6 +47,7 @@ func _go() -> void:
 	for i in 90: w.step(DT)
 	th.check("a ledge 5 px ahead ends it", w.ending, str(w.head))
 	w.queue_free()
+	await _ball_burst()
 	th.finish()
 
 func _shown(b: Node) -> int:
@@ -54,3 +55,30 @@ func _shown(b: Node) -> int:
 	for c in b.get_children():
 		if c is CanvasItem and c.visible: n += 1
 	return n
+
+## The cannonball's burst 0x824ccf18: three emitters (radius 1, 0.3 s, 5 objects): sparks 0x824cd1d0, smoke 0x824cd398, flames 0x824cd538.
+func _ball_burst() -> void:
+	var w := Node2D.new()
+	root.add_child(w)
+	var b := EnemyCreatureBall.launch(Vector2(100, 100), Vector2.RIGHT, 1.0)
+	w.add_child(b)
+	b.set_physics_process(false)
+	await process_frame
+	b.blast()
+	var seen := {}
+	for i in 24:
+		await physics_frame
+		for c in w.get_children():
+			if c is FxSprite and not seen.has(c.get_instance_id()):
+				seen[c.get_instance_id()] = {"a": String(c.animation), "v": c.vel.length(), "s": c.scale.x, "row": _row(c.material), "life": c.life}
+	var sp := seen.values().filter(func(e): return e.a in ["a006", "a007", "a008"])
+	var fl := seen.values().filter(func(e): return e.a == "a059")
+	var sm := seen.values().filter(func(e): return e.a == "a033")
+	th.check("5 sparks: up to 160 px/s, scale 1.8..2.2, palette row 0xab", sp.size() == 5 and sp.all(func(e): return e.v <= 160.0 and e.s >= 1.8 and e.s <= 2.2 and e.row == 0xab), str(sp))
+	th.check("5 flames: 70..170 px/s, scale 0.4..0.7, palette row 0x73", fl.size() == 5 and fl.all(func(e): return e.v >= 70.0 and e.v <= 170.0 and e.s >= 0.4 and e.s <= 0.7 and e.row == 0x73), str(fl))
+	th.check("5 smokes: 100..200 px/s, scale from 1.6..2, 0.3 s", sm.size() == 5 and sm.all(func(e): return e.v >= 100.0 and e.v <= 200.0 and e.s >= 1.6 and e.s <= 2.1 and is_equal_approx(e.life, 0.3)), str(sm))
+	w.queue_free()
+
+func _row(m: Material) -> int:
+	var v: Variant = (m as ShaderMaterial).get_shader_parameter("palette_offset")
+	return 0 if v == null else int(v)

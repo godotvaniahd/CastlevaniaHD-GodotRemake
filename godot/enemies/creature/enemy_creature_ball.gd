@@ -66,39 +66,39 @@ func blast() -> void:   # 0x824cce18
 	SePlayer.enemy_play(self, SE_BLAST, position)
 	_contact_bursts()   # 0x824ccf18: three particle bursts (sparks, smoke, flame)
 
-# 0x824ccf18 + 0x824cd1d0 / 0x824cd398 / 0x824cd538: three burst emitters on the contact (layer 5, each a different p_com00 object):
-# a spark (0x8222d5f8, anim 6..8), a smoke (0x8222dd18), a flame (0x82233840 anim 0x73). Values CONFIRMED 2026-11-02.
+# 0x824ccf18: three burst emitters on the contact (radius 1, 0.3 s, 5 objects, layer 5), read whole 2026-12-25: sparks 0x824cd1d0 (0x8222d5f8 type 0..2 = anim
+# 6..8, palette row 0xab, additive, up to 160 px/s, scale 1.8..2.2), smoke 0x824cd398 (0x8222dd18: 0.3 s, scale s = 1.6..2 -> 1.2 s, grey 0x999999, 100..200 px/s),
+# flames 0x824cd538 (anim 0x3b, palette row 0x73, additive, 70..170 px/s, scale 0.4..0.7, fading over the anim). Direction (sin a, -cos a), sprite angle a.
 func _contact_bursts() -> void:
 	var p := get_parent()
 	if p == null:
 		return
-	FxBurst.start(p, position, 5.0, 0.3, 3, func(q: Vector2) -> void:
-		var s := FxSprite.spawn(p, 6 + randi() % 3, q)   # spark 0x8222d5f8 type 0..2 -> anim 6..8
-		if s == null:
-			return
-		var a := randf_range(0.0, TAU)
-		s.vel = Vector2(cos(a), sin(a)) * randf_range(0.0, 80.0)
-		s.scale = Vector2.ONE * 2.0
-		s.material = FxSprite.spark_material(0)   # +0x5b = 1: additive
-		s.rotation = a)
-	FxBurst.start(p, position, 5.0, 0.3, 3, func(q: Vector2) -> void:
-		var s := FxSprite.spawn(p, 0x21, q, true)   # smoke
-		if s == null:
-			return
-		var a := randf_range(0.0, TAU)
-		s.vel = Vector2(cos(a), sin(a)) * randf_range(150.0, 200.0)
-		s.scale = Vector2.ONE * 2.0
-		s.life = 0.3
-		s.fade_out = true)
-	FxBurst.start(p, position, 5.0, 0.3, 3, func(q: Vector2) -> void:
-		var s := FxSprite.spawn(p, 0x3b, q)   # flame 0x82233840 anim 0x3b (gekka_hire_0, 0x824cd538 +0x66)
-		if s == null:
-			return
-		var a := randf_range(0.0, TAU)
-		s.vel = Vector2(cos(a), sin(a)) * randf_range(60.0, 90.0)
-		s.material = FxSprite.spark_material(0)   # +0x5b = 1: additive
-		s.life = 0.8
-		s.fade_out = true)
+	FxBurst.start(p, position, 1.0, 0.3, 5, func(q: Vector2) -> void:
+		var s := FxSprite.spawn(p, 6 + randi() % 3, q)
+		if s != null:
+			s.scale = Vector2.ONE * randf_range(1.8, 2.2)
+			s.material = FxSprite.spark_material(0xab)
+			_fly(s, 0.0, 160.0))
+	FxBurst.start(p, position, 1.0, 0.3, 5, func(q: Vector2) -> void:
+		var k := randf_range(1.6, 2.0)
+		var s := FxSprite.smoke(p, q, 0.3, k, k * 1.2, 0.0, 0xff, Color8(0x99, 0x99, 0x99))
+		if s != null:
+			s.z_index = DrawOrder.FRONT
+			_fly(s, 100.0, 200.0))
+	FxBurst.start(p, position, 1.0, 0.3, 5, func(q: Vector2) -> void:
+		var s := FxSprite.spawn(p, 0x3b, q)
+		if s != null:
+			s.scale = Vector2.ONE * randf_range(0.4, 0.7)
+			s.material = FxSprite.spark_material(0x73)
+			s.fade_out = true
+			for i in s.sprite_frames.get_frame_count(s.animation):   # the fade takes the anim's length (0x822338e0 with time 0)
+				s.life += s.sprite_frames.get_frame_duration(s.animation, i) / maxf(s.sprite_frames.get_animation_speed(s.animation), 0.001)
+			_fly(s, 70.0, 170.0))
+
+static func _fly(s: FxSprite, lo: float, hi: float) -> void:
+	var a := randf_range(-TAU, 0.0)
+	s.vel = Vector2(sin(a), -cos(a)) * randf_range(lo, hi)
+	s.rotation = -a
 
 func on_hit(_e: Node2D) -> void:
 	blast()
