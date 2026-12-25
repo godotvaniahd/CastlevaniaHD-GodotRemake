@@ -369,4 +369,11 @@ func _init() -> void:
 	rp.draw_offset = Vector2.ZERO
 	th.check("target top: draw offset off adds nothing", u._box_top(rp).distance_to(stand_top) < 0.01, str(u._box_top(rp)))
 	rp.queue_free()
+	# vt+0x9c 0x8232e238 takes the part's drawn point (position + bob / shake offset): the box moves with the picture
+	var bo := _make(p, 0)
+	bo._bob_offset = Vector2.ZERO
+	var b0: Rect2 = bo.boxes()[0]
+	bo._bob_offset = Vector2(0, 13)
+	th.check_eq("the box bobs with the body", (bo.boxes()[0] as Rect2).position - b0.position, Vector2(0, 13))
+	bo.queue_free()
 	th.finish()

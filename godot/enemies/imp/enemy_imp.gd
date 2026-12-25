@@ -280,6 +280,10 @@ func _place_sprite() -> void:
 	super()
 	spr.position += _bob_offset
 
+## vt+0x9c 0x8232e238: the frame box sits at the part's drawn point (vt+0x48 = position + offset), so it bobs and shakes with the body.
+func boxes() -> Array:
+	return super().map(func(b: Rect2) -> Rect2: return Rect2(b.position + _bob_offset, b.size))
+
 # State 4 (0x8232b910): attack clock first (min(t, 7) + dt). Farther than +0xf3dc -> pull in (acc = 1.2 d - v); |dx| >= +0xf3d8 -> brake
 # (acc = -5 v), acc.y = -150 while lower than 48 px above the target, pick when the clock is over 7 s; closer -> acc.x = +-150 away, and
 # acc.y -= 150 every frame while low (it accumulates; the 100 px/s cap holds the speed), else acc.y = -5 vy.
