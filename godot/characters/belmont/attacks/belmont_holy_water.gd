@@ -3,7 +3,7 @@
 ## slides on unseen at 80 px/s, lighting a flame (BelmontFlame, its own shot with the Holy Water damage) every 0.07 s on the floor below,
 ## for 0.5 + 0.0625 b s; no floor below or a wall ends the fire. A solid object stops it. Life cap 10 s.
 ## GAPS: wall vs floor is read from the contact normal in the game (x < -0.9 -> wall, VMX); here a contact counts as a wall when the
-## pixel above the probe point is solid too (INFERRED). The splash particles are not drawn.
+## pixel above the probe point is solid too (INFERRED).
 class_name BelmontHolyWater extends BelmontShot
 
 const SPAWN := Vector2(10, -8)

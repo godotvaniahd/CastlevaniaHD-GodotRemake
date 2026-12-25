@@ -33,7 +33,7 @@ func _init() -> void:
 	_eq("curse colour ffff00", PlayerStatusLook.COLOURS[2], Color(1, 1, 0))
 	_eq("additive material", l.material is ShaderMaterial or (l.material is CanvasItemMaterial and l.material.blend_mode == CanvasItemMaterial.BLEND_MODE_ADD), true)
 	if l.material is ShaderMaterial:
-		_eq("additive shader", (l.material as ShaderMaterial).shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD], true)
+		_eq("flat additive colour (sprite +0x5c = 3, +0x8c = 1)", (l.material as ShaderMaterial).shader == StatusLook.FLAT, true)
 	# fade: drive the object by hand
 	var m := PlayerStatusLook.new()
 	m.player = p

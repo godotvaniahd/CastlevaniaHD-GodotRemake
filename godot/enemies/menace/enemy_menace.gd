@@ -1,7 +1,7 @@
 # Menace ("last", boss of 00_02; vtable 0x821e2748, factory 0x8229dd60; docs/enemies/last.md). Built from the exe notes: Think 0x8229f598 with 24 states,
 # the picker 0x822a67d0, the three weak parts (hit 0x822a98a8), the pts8 boxes (0x822a81b8), death 0x822a6320. Drawn with the JNT2 skeleton (Last.jnt2
 # through JntPlayer); the anim ids are the skeleton's anim indices.
-# BUILT: states 0..0x16, opening script + picker (zone tree INFERRED), three weak parts with their own HP, DEF 0 and the x3 / x2 multipliers once awake,
+# BUILT: states 0..0x16, opening script + picker, three weak parts with their own HP, DEF 0 and the x3 / x2 multipliers once awake,
 # forced 1 damage elsewhere, wake by damage, knock-back / down / get-up (hammer hook), death, boxes from the pts8 records.
 # LastBomb children (5 created on the first update, launched by the 1 / 1000 roll, freed with Menace) and the draw overlays (weak-point glow parts with palette pulse,
 # flinch and burn fade, head frame parts with the tilt) are built 2026-11-12.
@@ -883,7 +883,7 @@ func _pick() -> void:
 		sub = 0
 	_to(s)
 
-func _pick_normal(dx: float, band: int) -> int:   # zone CONFIRMED (listing + vmx128 overlay); the per-zone side tests (player left / right of him, rect tests 0x8224eeb8) are only partly translated: INFERRED
+func _pick_normal(dx: float, band: int) -> int:   # 0x822a6b24..0x822a76f0, every branch compared with the listing 2026-12-25
 	# zone (+0xf4e8) from two body points (0x8229f598: A = object + joint 5 + facing x 150, B = object + joint 0 + facing x -50; the listing 0x822a6b24 compares A.x with the low limits and B.x with the high ones)
 	var ax := position.x + jp.joint_pos(5).x + float(facing) * 150.0
 	var bx := position.x + jp.joint_pos(0).x + float(facing) * -50.0

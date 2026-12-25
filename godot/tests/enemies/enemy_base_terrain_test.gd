@@ -56,13 +56,13 @@ func _init() -> void:
 	for i in 90:
 		m._physics_process(DT)
 	t.check("walls stop the walk before the wall column", m.position.x < 3408.0 and m.position.x > 3380.0, "x %.2f" % m.position.x)
-	# petrified: no collision response (the object falls through)
+	# petrified: no movement at all (the update 0x82241300 returns before the mover vt+0x74) and no collision response
 	var p := _mk(hit, Vector2(3250, 630))
 	p.petrified = true
 	p.vel = Vector2(0, 100)
 	for i in 30:
 		p._physics_process(DT)
-	t.check("petrified: collision skipped", p.position.y > 645.0, "y %.1f" % p.position.y)
+	t.check("petrified: stays where it is", p.position == Vector2(3250, 630), "y %.1f" % p.position.y)
 	# removed and not visible: probes cleared
 	var r := _mk(hit, Vector2(3250, 630))
 	r.removed = true

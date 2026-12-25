@@ -211,6 +211,7 @@ func _heal_zone(z: CharlotteHeal, healed: Dictionary) -> void:
 		var a := HEAL_AMOUNT * (2.0 if e.petrified else 1.0)
 		e.hp = minf(e.hp + a, e.max_hp)
 		DamageNumber.spawn(z.get_parent(), (HitCheck.first(e.hurt_boxes(), zone) as Rect2).get_center(), int(a), DamageNumber.ROW_HEAL, 1.0)
+		e.heal_look()
 	var p: Node = target
 	if get_parent() is StageObjects and (get_parent() as StageObjects).local_player() != null:
 		p = (get_parent() as StageObjects).local_player()

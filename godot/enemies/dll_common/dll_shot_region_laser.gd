@@ -62,7 +62,6 @@ var bar: Sprite2D = null
 var head: Sprite2D = null
 var _json = null
 var _mat: ShaderMaterial = null
-var _foff: Dictionary = {}
 
 # spec: {pos (the boss position at the spawn), power, flags, sat}
 static func make(spec: Dictionary) -> DllShotRegionLaser:

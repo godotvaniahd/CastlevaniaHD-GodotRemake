@@ -423,7 +423,7 @@ func _states(dt: float) -> void:
 			fade -= FADE_RATE * dt
 			if fade > 0.0:
 				modulate.a = fade / 255.0
-			else:   # gap: the death pieces (0x82346980 / 0x82346d28, 0.2 s spawns for 2.5 s) are not drawn
+			else:   # the death pieces (0x82346980 / 0x82346d28) are FxPieces
 				modulate.a = 0.0
 				visible = false
 				removed = true

@@ -88,7 +88,6 @@ var spawn_shot: Callable = Callable()   # stage: adds a shot node to the stage a
 var shots: Array = []            # shot nodes spawned (id 0x59 = DllShotFumaSoul)
 var tp_override := Vector2.INF
 var anim_speed_now := 1.0
-var _list_cache: Array = []
 
 func _init() -> void:
 	part_layer = 5; part_depth = 25000.0   # Init: part 0 record +0x18 = 5, depth u16 +0x43fe x 0.002 + 25000 (0x891b14ec); the other parts layer 3 / 5

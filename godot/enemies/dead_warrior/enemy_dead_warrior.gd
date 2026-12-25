@@ -133,6 +133,9 @@ func boxes() -> Array:
 		out.append(SpriteFlip.box(b, position, mirror, 0.0, origin_shift))
 	return out
 
+func look_sprite() -> AnimatedSprite2D:   # the lunge hides the animated part
+	return fp if fp_on else spr
+
 func _show_part(frame: int) -> void:
 	var n := _ensure_frame_anim(frame)
 	fp.animation = n

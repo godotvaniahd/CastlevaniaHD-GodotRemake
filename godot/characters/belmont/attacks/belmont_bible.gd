@@ -2,7 +2,7 @@
 ## 100 px/s, heading turning 2.3 pi rad/s (y down: forward, then down, back, up); a phase turning at the same rate wraps every 3pi/2, and in
 ## the part past pi/2 the speed grows 300 px/s^2. After 5 + int((b + 1) / 3) phases it fades over 0.5 s (no hit) and is gone. No tile or
 ## enemy response: it passes walls and pierces. Sound 0x17 at the start.
-## GAPS: `SE_SW_BIBLE` loops in the game until the Bible ends (handle +0x18c); here it plays once. The page trail is not drawn.
+## The sound loops until the Bible ends (handle +0x18c); flying pages: BiblePages.
 class_name BelmontBible extends BelmontShot
 
 const SPAWN := Vector2(15, -20)

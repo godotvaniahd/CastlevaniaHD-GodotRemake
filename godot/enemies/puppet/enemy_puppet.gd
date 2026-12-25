@@ -73,11 +73,7 @@ var maiden_points: Array = [] # [{pos, flag, node}] anchors (the stage's ironMai
 var _dolls: Array = []
 var _shards: Array = []       # {n: Sprite2D, v, delay, landed}
 var _burst: Array = []
-var _fall_v := 0.0
-var _bounces := 0
 var _dst_y := 0.0
-var _death_t := 0.0
-var _pending_fire := false
 var low_hp := false           # +0xf594: HP / max <= 0.75
 var s5_done := false          # +0xf595
 var has_target := false       # +0xf6fc valid

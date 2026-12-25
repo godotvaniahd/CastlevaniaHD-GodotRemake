@@ -51,7 +51,6 @@ var _fire_pending := false
 var _ghost_mat: ShaderMaterial = null
 var _started := false
 var _ink_slots: Array = []                   # 20 random numbers 0..999 (+0xf564..)
-var _quiet := 0.0
 var finished := false                        # +0x1d3 (set by OnDeath 0x8226af80: the stage's boss chest event)
 var ghosts_on := true                         # +0xf46e
 var _ghost_t := 0.0                          # +0xf3c0

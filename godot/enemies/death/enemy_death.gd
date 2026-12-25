@@ -112,7 +112,6 @@ var th_acc := 0.0
 var wisp_cd := 0.0
 var wisp_stop := false
 var scythe_a := 1.0
-var _init_done := false
 
 func _init() -> void:
 	art_dir = -1   # 0x822c57d8: every part flip mode 2 (mirrored) when f = 1 (facing right): the p_sgami00 art faces left (slam frame 91 lunges left)

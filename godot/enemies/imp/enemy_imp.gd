@@ -579,8 +579,8 @@ func _physics_process(dt: float) -> void:
 	if petrified and not removed:
 		_release()
 		state = S_CHASE
-	# draw 0x8232e0a8: a petrified imp draws its parts with vt+0xc (plain palette shader), a live one with vt+0x1c (optcam)
-	var want: Material = _plain_mat if petrified else _optcam_mat
+	# draw 0x8232e0a8: a petrified imp draws its parts with vt+0xc (the sprite's own shader +0x5c = 1, grey), a live one with vt+0x1c (optcam)
+	var want: Material = StoneLook.twin(_plain_mat) if petrified and _plain_mat != null else _optcam_mat
 	if want != null and spr.material != want:
 		spr.material = want
 

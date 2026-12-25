@@ -4,10 +4,10 @@
 #  state 1: frame 8 / 9 / 10 of p_ub05 for vy < -24 / -24..24 / > 24; a wall 5 px ahead (along the velocity) reverses vx; on the floor while
 #  falling: SE 0x9a, hop vy = frand(-5, 5) - 70 (randint(0, 336) < 192) else frand(-20, 20) - 220; per frame vy += 10 + 0.4 t^2
 #  (t = seconds since the hop, not dt-scaled), vy <= 300; pos += v dt. After 3.0 s: harmless, state 2.
-#  state 2: burn (fire effect 0x82228780, not drawn), alpha -= 4 per frame, SE 0xab every 5th frame, then removed.
+#  state 2: burn (fire effect 0x82228780, _burn_fx), alpha -= 4 per frame, SE 0xab every 5th frame, then removed.
 #  Damage 0x82533878(0, 0x1f, Soma, type) = soul damage (init 0x8257d328 overwrites the summon's type-0 value); box = OPD frame box 8x18
 #  (frames 6..10, centred on the sprite, INFERRED anchor). Hit response 0x8257dd08: only a guard box (0x10) reverses vx; enemy hurt boxes
-#  do nothing, so it passes through and re-hits by the re-hit list. Gaps: floor/wall probe points INFERRED (host is_solid), burn effect.
+#  do nothing, so it passes through and re-hits by the re-hit list. Gaps: floor/wall probe points INFERRED (host is_solid).
 class_name SomaSoulFleaman extends Node2D
 const SPR_DIR := "res://assets/fx/skill/ub/ub05"
 const LIFE := 3.0             # 0x821be748

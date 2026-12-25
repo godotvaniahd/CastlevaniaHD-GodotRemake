@@ -28,7 +28,6 @@ var radius := 0.0                     # orbit radius R +0x33c
 var rspeed := 0.0                     # radial speed +0x340
 var disc_r := 0.0                     # +0x350
 var disc: Node2D
-var _se_started := false
 
 func start_offset() -> Vector2:
 	return START

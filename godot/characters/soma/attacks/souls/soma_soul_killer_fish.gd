@@ -26,7 +26,6 @@ var target: Node2D = null
 var cast_pt := Vector2.ZERO
 var water_at := Callable()      # (Vector2) -> bool; default = the stage water tile
 var _puff_t := 0.0
-var _run_started := false
 
 func _init() -> void:
 	box_mode = BoxMode.QUAD   # SO-G5: the DLL calls vt+0x17c once

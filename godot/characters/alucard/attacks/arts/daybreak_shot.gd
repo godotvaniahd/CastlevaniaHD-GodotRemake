@@ -29,7 +29,6 @@ var target_pt := Vector2.ZERO
 var probe := Vector2.ZERO
 var _atk: WeakRef = null
 var _puff_t := 0.0
-var _room0 := 0
 
 func setup_shot(p_kind: int, facing: int, at: Vector2, point: Callable) -> void:
 	setup_cast(facing, point, at)

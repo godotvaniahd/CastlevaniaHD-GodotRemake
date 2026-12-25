@@ -93,7 +93,6 @@ var turn_n := 0.0               # +0xf7f8 (turn step counter)
 var turn_flag := false          # +0xf7fc: the sprite was mirrored when the turn started
 var loop_pass := false          # +0x4a == 0: the body anim finished a pass this frame
 var puff_t := 0.0               # +0xf7f4 death puff timer
-var _in_window := false
 var _sound_t := 0.0
 var shots := 0                 # for tests
 var burst: Array = []          # +0xf830 16 arrow handles (state 9)

@@ -1,6 +1,6 @@
 # The Creature's cannonball (vtable 0x821ebe58, 0x180 B, base 0x82481d60; docs/enemies/frank.md "Cannonball"): P_FRANK anim 22 (frames 79 / 80).
 # Made held on +0xf421 (state 0x824ccc70), launched by the driver along the cannon aim (state 0x824ccce8: SE 0x84, speed from 0 up by
-# 300 px/s^2, sprite turned to the heading); a tile or a hit ends it in an explosion (0x824cce18: SE 0x7d, particles not drawn, a box growing
+# 300 px/s^2, sprite turned to the heading); a tile or a hit ends it in an explosion (0x824cce18: SE 0x7d, three particle bursts, a box growing
 # from 5 to 35 px over 0.3 s, then removed). Power = owner ATK x 1.25 (0x821c866c).
 class_name EnemyCreatureBall extends CharlotteSpellObj
 

@@ -47,7 +47,18 @@ var hit_at := Vector2.INF               # feedback point of the coming hit (HitC
 var removed := false                # +0x1d2 as this port uses it: set when the class's own removal / death end runs
 var killed := false                   # +0x1d2 as the exe sets it: at the killing blow (0x82246df0 / Kill 0x822404d8); the zone manager (0x82249ef8) starts the 3..5 s respawn wait when it sees it
 var zone_wait_from_kill := false      # opt-in (classes that never free themselves, e.g. mum): the zone wait starts at `killed`, not at `removed`
-var petrified := false                # +0x220
+var petrified := false:               # +0x220: no Think, no movement, every part held on its frame in grey
+	set(v):
+		if v == petrified:
+			return
+		petrified = v
+		if v:
+			_stone_parts = StoneLook.on(self)
+		else:
+			StoneLook.off(_stone_parts)
+			_stone_parts = []
+var _stone_parts: Array = []
+var status_look: EnemyStatusLook = null   # +0x224
 var poison_t := 0.0                   # +0x20c flag / +0x210 30 s timer (ailment 0x4000)
 var poison_tick := 0.0                # +0x214 time to the next bite (1 s period)
 var curse_t := 0.0                    # +0x218 flag / +0x21c 30 s timer (ailment 0x2000): ATK/DEF halved
@@ -236,6 +247,8 @@ func _physics_process(dt: float) -> void:   # vt+0x10 / vt+0x1c
 		return
 	_think_gated(dt)
 	_update_scatter(dt)
+	if petrified:   # the update 0x82241300 returns before the mover vt+0x74
+		return
 	if wall_stop and hit != null:
 		position = Vector2(_step_x(vel.x * dt), position.y + vel.y * dt)
 	elif not own_move and active:   # the whole routine is gated on +0x117 (0x82241f10 line 23969)
@@ -263,7 +276,8 @@ func _terrain_frame(dt: float) -> void:
 	exe_terrain.pos = o
 	exe_terrain.vel = vel
 	exe_terrain.movable = active   # 0x82241f10 gates the capped mover on +0x117.
-	exe_terrain.move(dt)
+	if not petrified:   # the update 0x82241300 returns before the mover on +0x220
+		exe_terrain.move(dt)
 	position = exe_terrain.pos - exe_pt
 	_think_gated(dt)
 	if removed:
@@ -468,18 +482,33 @@ func _hit_feedback(d: float, flags: int) -> void:
 
 # Hit handler 0x82247194..0x822473d0 (CONFIRMED): each ailment bit that lands (resist rec+0x40/42/44 = resist[8..10], COMBAT.md:
 # 0x2000 -> [8], 0x8000 -> [9], 0x4000 -> [10]) and is not already active starts it. 0x4000 poison 30 s (0x821bfa84); 0x2000 curse 30 s,
-# ATK and DEF x0.5 (0x82247398); 0x8000 stone: DEF = 0, +0x220 set (Think skipped, x2 damage). Ailment effect object (0x8222c8f8, size 0xa8)
-# not drawn (GAP). Bosses have resist 0 = never.
+# ATK and DEF x0.5 (0x82247398); 0x8000 stone: DEF = 0, +0x220 set (Think skipped, x2 damage). Poison and curse show the look
+# 0x8222c8f8 for the length of the timer (_show_look). Most bosses have resist 0 = never.
 func _apply_ailments(flags: int) -> void:
 	if flags & 0x4000 and poison_t <= 0.0 and CvDamage.ailment_lands(resist[10], rng):
 		poison_t = 30.0
+		_show_look(1, poison_t)
 	if flags & 0x2000 and curse_t <= 0.0 and CvDamage.ailment_lands(resist[8], rng):
 		curse_t = 30.0
+		_show_look(2, curse_t)
 		atk *= 0.5
 		def *= 0.5
 	if flags & 0x8000 and not petrified and CvDamage.ailment_lands(resist[9], rng):
 		petrified = true
 		def = 0.0
+
+# A look that still lives takes the new colour and fades in again (its life stays), else a new one is made.
+func _show_look(type: int, seconds: float) -> void:
+	if status_look != null and is_instance_valid(status_look) and not status_look.is_queued_for_deletion():
+		status_look.restart(type)
+	else:
+		status_look = EnemyStatusLook.spawn(self, type, seconds)
+
+func heal_look() -> void:   # a negative damage (0x82246df0, 0x822bb528): type 0 for 1.5 s (0x821c67c8)
+	_show_look(0, 1.5)
+
+func look_sprite() -> AnimatedSprite2D:   # 0x8222cfa0: animated part 0 (list +0x108) while shown, else still part 0 (list +0xf8); classes with such a part override it
+	return spr
 
 # Tick 0x822417e0 (CONFIRMED, ENEMY_AI.md): poison -1 HP each 1 s with a damage number, death via vt+0x5c; curse end restores ATK/DEF.
 func _tick_ailments(dt: float) -> void:
@@ -507,6 +536,9 @@ func clear_ailments() -> void:   # OnDeath 0x82247990 / reset
 	poison_t = 0.0
 	curse_t = 0.0
 	petrified = false
+	if status_look != null and is_instance_valid(status_look):
+		status_look.queue_free()
+	status_look = null
 
 func kill() -> void:   # vt+0x5c
 	hp = 0.0

@@ -270,6 +270,9 @@ func _slope() -> void:
 			var base := SPEED_ROLL if state == S_ROLL else SPEED_FAST
 			vel = vel.normalized() * base * SLOPE_K
 
+func look_sprite() -> AnimatedSprite2D:
+	return body_spr
+
 # Exe order (base update 0x82241300 / tick 0x822417e0, as the Fleaman): the mover vt+0x74 (step capped at 8 px per 1/60 s) before Think, the resolve
 # 0x82243ea8 after it. The object point is the ball centre (the Godot position).
 func _physics_process(dt: float) -> void:

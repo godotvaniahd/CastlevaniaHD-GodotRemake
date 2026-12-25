@@ -44,7 +44,6 @@ var rate_rec := [0.0, 0.0, 0.0, 0.0]   # +0x198
 var timer := 0.0
 var rng := RandomNumberGenerator.new()
 var asset_dir := ""
-var _tex_box := Rect2(-4, -15, 9, 24)
 
 static func make(dir_path: String, at: Vector2, p_target: Node2D, p_atk: float, p_life := LIFE) -> PuppetDoll:
 	var d := PuppetDoll.new()

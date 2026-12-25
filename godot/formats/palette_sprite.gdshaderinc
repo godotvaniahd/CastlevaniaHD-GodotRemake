@@ -32,6 +32,8 @@ void fragment() {
 #ifdef OPD_CONSTCOLOR
 	// OPD selector 3 uses resolved alpha only to decide whether to draw the vertex colour.
 	COLOR = p.a > 0.0 ? tint : vec4(0.0);
+#elif defined(OPD_GRAYSCALE)
+	COLOR = vec4(vec3(dot(p.rgb * tint.rgb, vec3(0.299, 0.587, 0.114))), p.a * tint.a);
 #else
 	COLOR = p * tint;
 #endif

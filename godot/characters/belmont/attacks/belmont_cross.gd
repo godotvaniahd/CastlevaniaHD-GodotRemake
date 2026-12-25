@@ -3,7 +3,7 @@
 ## back at 300 until 120 px behind the spawn x, then fades over 0.5 s (still hurting). After the outward leg the thrower catches it by
 ## touching it (gone). A tile or a solid object bounces it (80 against its motion, -120 up, no hit, falls, fades 0.5 s). Spins 6pi rad/s
 ## (x1.3 in the slow part of the turn); sound 0x13 every 0.2 s. Pierces. Damage also scales with Staurolite (BelmontSubweapons).
-## GAPS: the afterimages (every 0.04 s) are not drawn.
+## Afterimages every 0.04 s: BelmontCrossGhost.
 class_name BelmontCross extends BelmontShot
 
 func _init() -> void:

@@ -41,7 +41,6 @@ var tex: Texture2D
 var _mat: ShaderMaterial
 
 static var _gsf: SpriteFrames = null
-static var _gmat: ShaderMaterial = null
 
 static func spawn(parent: Node, at: Vector2, p_kind: int, p_flip: bool, p_seed: int) -> EnemyMazeSpell:
 	var s := EnemyMazeSpell.new()
