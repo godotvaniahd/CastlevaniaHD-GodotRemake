@@ -29,7 +29,6 @@ const HOVER_HOME := 0.15              # pull toward the spawn point (0x821f9790)
 const MELEE_SE_TICK := 20             # SE 0x3c `SE_EN_ARIORU_TAME` at tick 20 ...
 const MELEE_HIT_TICK := 60            # ... orb at tick 60 (anim 3)
 const MELEE_AT := Vector2(-10, -10)   # orb at the body + (dir x -10, -10) (0x821c123c, vector 0x821f8a60; listing 0x82332120..)
-const CAST_READY := 1.0               # 0x82334790: timer >= 1
 const SIGIL_TICK := 25                # spell object at anim tick > 25 (0x821bd494)
 const SIGIL_AT := Vector2(0, 32)      # spell object 0x82334fb8 at (x, y + 32)
 const ABSORB_R := 400.0               # 0x82334a50: |player body centre - part 0| < 400 (0x821eb7e0) and the player absorbs glyphs (DLL vt+0x254)
@@ -337,8 +336,12 @@ func _cast(dt: float) -> void:   # state 4
 			phase = 0.0
 			sub = 1
 		1:
-			phase += dt
-			if phase >= CAST_READY and _in_box():
+			# the check 0x82334790 needs a timer >= 1 that nothing advances here (it serves the online copies): with a target the state just goes on (0x823331b0), without one it is called off
+			if target == null:
+				_show_body(0)
+				sub = 0
+				state = S_HOVER
+			else:
 				sub = 2
 		2:
 			if _tick() > SIGIL_TICK or not spr.is_playing():

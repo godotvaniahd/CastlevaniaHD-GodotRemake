@@ -287,7 +287,7 @@ func _think(dt: float) -> void:
 				_go(S_MATERIALISE)
 				speed = 2.0
 				cloth_on = true   # +0xf7fe = 1
-				play(3, false)
+				play(3, true)
 		S_MATERIALISE:   # 0x822ee94c: step = (0,-1) * speed px/frame, speed 2 - 0.03/frame. V-OBSERVED: it drops a little in mid-air while
 			# fading in, so the exe -1 lane is screen-down here (y-up vector, INFERRED; the entrance path sign is left as read)
 			# alpha (vt+0x54) = frames x 0.02 + +0xf818, +0xf818 += 0.03 per update while <= 1 (2026-11-07: was frames x 0.02 alone)
@@ -304,7 +304,7 @@ func _think(dt: float) -> void:
 			spr.self_modulate.a = alpha * _flick
 			position.y += speed * df
 			speed = maxf(speed - 0.03 * df, 0.0)
-			if frames > 50.0 and anim_finished():   # 0x821c4524 = 50 and the body anim flag +0x4a clear
+			if frames > 50.0 and loop_pass:   # 0x821c4524 = 50 and the body anim flag +0x4a clear: the second pass of the 35 ticks
 				spr.self_modulate.a = 1.0
 				play(0, true)
 				_go(S_DRIFT if param_flag else S_APPROACH)
@@ -348,7 +348,7 @@ func _think(dt: float) -> void:
 				_go(S_SHOOT)
 				bow_played = false
 				shot_fired = false
-				play(2, false)
+				play(2, true)
 		S_AIM:   # 6 = turn around (0x822efb50): body tilt 5 deg / step for 10 steps, the sprite flips at count 10, ~0 by count 20
 			if sub == 0:
 				turn_flag = facing != art_dir
@@ -395,8 +395,8 @@ func _think(dt: float) -> void:
 				if frames > 52.0 and not shot_fired:
 					shot_fired = true
 					_fire()
-				if anim_finished() and shot_fired:
-					play(1, false)
+				if loop_pass and shot_fired:
+					play(1, true)
 					sub = 1
 					t = 0.0
 			elif t >= 1.0:
@@ -411,7 +411,7 @@ func _think(dt: float) -> void:
 					frames = 0.0
 			elif sub == 1:   # anim 5, spawn 16 held arrows (0x822f0fc0 x16), sub 2
 				spr.rotation = 0.0
-				play(5, false)
+				play(5, true)
 				_spawn_burst()
 				sub = 2
 				frames = 0.0
@@ -442,10 +442,10 @@ func _think(dt: float) -> void:
 							ring_r[i] += df
 						a.position = burst_centre + ring_off[i]
 						a.visible = frames > 50.0 + i
-				if frames > 120.0 and anim_finished():   # sub 3 frame 0 arms them (+0x199 = 1) with dir (-sin, -cos)(i * 22.5 deg)
+				if frames > 120.0 and loop_pass:   # sub 3 frame 0 arms them (+0x199 = 1) with dir (-sin, -cos)(i * 22.5 deg)
 					for a in burst:   # handles stay in +0xf830 until the next burst or OnDeath (0x822f2490)
 						if is_instance_valid(a): a.release()
-					play(3, false)
+					play(3, true)
 					sub = 3
 					frames = 0.0
 					burst_wings.visible = false   # body part 1 hidden
@@ -464,7 +464,7 @@ func _think(dt: float) -> void:
 				if gf3 * 0.2 < 1.0:   # 0x82103d38
 					_glow_scale(gf3 * 0.2 + 1.0)
 				if frames > 30.0:
-					play(1, false)
+					play(1, true)
 					sub = 4
 					frames = 0.0
 			elif frames > 60.0:   # sub 4: 60 frames -> anim 0, state 5
@@ -479,7 +479,9 @@ func _think(dt: float) -> void:
 				glow_front.visible = false
 				glow_back.visible = false
 				arrow_spr.visible = false
-				play(3, false)
+				spr.stop()
+				play(3, true)
+				spr.pause()   # sprite +0x4c = 0 (0x822f0900): the first picture of anim 3 is held
 				spin_v = 180.0
 				sub = 1
 			spr.rotation = clampf(spr.rotation + 4.5 * dt * facing, -PI, PI)
@@ -519,6 +521,8 @@ func _think(dt: float) -> void:
 	if trail.shown:
 		trail.record(global_position + origin_shift, facing != art_dir, -origin_shift.x)
 	_place_sprite()   # the tilt rotates about part 0
+	if loop_pass and state >= S_MATERIALISE and state <= S_DEATH and state != S_SPIN:   # tail 0x822f0f10: a pass ended and no new anim was started this frame
+		_snd(SE_WING)
 	loop_pass = false
 
 # Cloth 0x822f1128 (read 2026-11-07, listing + VMX overlay): runs while +0xf7fe. Node 0 = part 0, its phase += dt. For i = 1..9: d = normalize(node i -
@@ -665,11 +669,14 @@ func _spawn_burst() -> void:
 			a.free()
 	burst = burst.filter(func(x): return is_instance_valid(x))
 
-# Anim loop: wing sound (states 3..11 except 9); in state 5 roll for spin / reposition.
+func play(anim: int, loop := true, speed := -1.0) -> void:
+	if spr.animation != "a%03d" % anim or not spr.is_playing():   # a start sets +0x4a again (0x8225cec0)
+		loop_pass = false
+	super.play(anim, loop, speed)
+
+# A pass of the body anim ended (+0x4a == 0): in state 5 roll for spin / reposition.
 func _on_loop() -> void:
 	loop_pass = true
-	if state >= S_MATERIALISE and state <= S_DEATH and state != S_SPIN:
-		_snd(SE_WING)
 	if state == S_APPROACH:
 		# state 5 head: the sprite is mirrored against the player's side (flag +0xf81c vs dx) on a finished pass -> state 6 (turn)
 		if target and ((facing > 0 and _tp().x < position.x) or (facing < 0 and _tp().x > position.x)):
@@ -679,6 +686,7 @@ func _on_loop() -> void:
 			_go(S_SPIN)
 		elif rng.randi_range(0, 15) == 0 and target and position.y - _tp().y > 96.0:
 			_go(S_REPOSITION)
+			play(1, true)   # 0x822ef8f0
 
 func boxes() -> Array:   # +0x9c: no boxes before state 4
 	return [] if state < S_DRIFT or state >= S_DEATH else super.boxes()

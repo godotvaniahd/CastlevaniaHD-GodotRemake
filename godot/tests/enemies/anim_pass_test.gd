@@ -10,6 +10,9 @@ class Target extends Node2D:
 	func body_rect() -> Rect2: return Rect2(position + Vector2(-4, -39), Vector2(8, 39))
 
 func _init() -> void:
+	create_timer(100.0, true, true).timeout.connect(func() -> void:
+		print("FAIL watchdog")
+		quit(1))
 	_go.call_deferred()
 
 func _still(e: EnemyBase, cond: Callable, n: int) -> Array:   # [frames seen in the state, longest standstill]
@@ -70,6 +73,66 @@ func _go() -> void:
 		if i > 90: steps[k.spr.frame] = true
 	th.check("Moldy Corpse: the stand (anim 5) goes on while nobody is near", k.state == EnemyMoldyCorpse.S_STAND and steps.size() > 1, "%d %s" % [k.state, steps])
 	k.queue_free()
+	await _sniper(tg)
+	await _succubus(tg)
+	await _aliorumnas(tg)
 	tg.queue_free()
 	await physics_frame
 	th.finish()
+
+func _make(e: EnemyBase, id: String, at: Vector2, tg: Node2D) -> void:
+	e.position = at
+	root.add_child(e)
+	e.setup("res://assets/enemies/" + id, JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/%s/enemy.json" % id)), tg)
+
+func _sniper(tg: Node2D) -> void:   # Think 0x822ee1f8 / driver 0x822ed590: every start has loop = 1
+	var e := EnemySniper.new()
+	var ids := []
+	e.on_sound = func(id: int, _p: Vector2) -> void: ids.append(id)
+	e.spawn_shot = func(a) -> void: root.add_child(a)
+	_make(e, "amala", tg.position + Vector2(-150, -120), tg)
+	for i in 400:
+		await physics_frame
+		if e.state >= EnemySniper.S_MATERIALISE: break
+	var r: Array = await _still(e, func(): return e.state == EnemySniper.S_MATERIALISE, 200)
+	th.check("Sniper materialises for two passes of anim 3 (70 ticks)", r[0] >= 66 and r[0] <= 74, str(r))
+	e._go(EnemySniper.S_SHOOT); e.bow_played = false; e.shot_fired = false
+	e.play(2, true)
+	r = await _still(e, func(): return e.state == EnemySniper.S_SHOOT and e.sub == 1, 200)
+	th.check("Sniper moves in the second after the shot", r[0] > 50 and r[1] <= 4, str(r))
+	e._go(EnemySniper.S_SPIN)
+	r = await _still(e, func(): return e.state == EnemySniper.S_SPIN and e.sub == 2, 300)
+	th.check("Sniper's burst pose (anim 5) keeps alternating", r[0] > 110 and r[1] <= 10, str(r))
+	e.receive_hit(99999.0)
+	await physics_frame
+	await physics_frame
+	var f0 := e.spr.frame
+	for i in 40: await physics_frame
+	th.check("Sniper dies on the held first picture of anim 3", e.spr.animation == &"a003" and f0 == 0 and e.spr.frame == 0, "%s %d" % [e.spr.animation, e.spr.frame])
+	e.queue_free()
+
+func _succubus(tg: Node2D) -> void:   # 0x8234a314: anim 6 looped
+	var e := EnemySuccubus.new()
+	_make(e, "sakyu", tg.position + Vector2(-400, -20), tg)
+	await physics_frame
+	e._go(EnemySuccubus.KISS, 6)
+	e.sub = 1
+	e.held = null
+	e.kisses = 99
+	var r: Array = await _still(e, func(): return e.state == EnemySuccubus.KISS and e.sub == 1, 60)
+	th.check("Succubus bites on for the whole hold", r[0] > 40 and r[1] <= 10, str(r))
+	e.queue_free()
+
+func _aliorumnas(tg: Node2D) -> void:   # state 4 sub 1 (0x82333194..0x82333230) lasts one frame; the spell object comes at anim tick > 25
+	var e := EnemyAliorumnas.new()
+	_make(e, "maze", tg.position + Vector2(-900, -400), tg)
+	await physics_frame
+	e.state = EnemyAliorumnas.S_CAST
+	e.sub = 0
+	e.spell = 0
+	var n := 0
+	while e.sigil == null and n < 200:
+		await physics_frame
+		n += 1
+	th.check("Aliorumnas: the spell object comes about 26 ticks after the cast starts, wherever the player is", n >= 24 and n <= 32, str(n))
+	e.queue_free()

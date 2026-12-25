@@ -160,7 +160,7 @@ func _init() -> void:
 	e.facing = -1
 	e._go(EnemySniper.S_SHOOT)
 	e.bow_played = false; e.shot_fired = false
-	e.play(2, false)
+	e.play(2, true)
 	var w := 0.0
 	while arrows.is_empty() and w < 3.0:
 		await physics_frame; w += 1.0 / 60.0

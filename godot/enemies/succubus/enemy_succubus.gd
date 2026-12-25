@@ -104,7 +104,7 @@ func _go(s: int, anim := -1, speed := 1.0) -> void:
 	t = 0.0
 	if anim >= 0:
 		var n := "a%03d" % anim
-		sf.set_animation_loop(n, anim in [1, 8])
+		sf.set_animation_loop(n, true)   # every start of the class passes loop = 1; the states end by the anim time
 		spr.stop()
 		frozen = false   # a new anim play (FUN_8225cec0) starts running
 		anim_speed = speed
