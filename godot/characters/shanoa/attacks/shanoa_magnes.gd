@@ -9,6 +9,7 @@ class_name ShanoaMagnes extends CharacterSkill
 
 enum Phase { NONE, PULL, FLIGHT }
 
+const SE_LATCH := 0x1f2      # SE_PL_MAGNET, pushed by the DLL at the latch Enter 0x832525a8
 const GRAB_R2 := 4096.0     # 0x83242d14: d^2 <= 4096 (64 px) latches
 const BREAK_R2 := 6400.0    # 0x83242d20: d^2 > 6400 (80 px) lets go
 const SPRING := 6.0         # 0x832421e0
@@ -177,6 +178,7 @@ func begin(m: Vector2) -> void:
 	mag = m
 	offset = Vector2.ZERO
 	phase = Phase.PULL
+	p.se(SE_LATCH)
 	# Magnet Enter clears the current damage kind. Keep the host's re-hit timers.
 	if p.damage != null:
 		p.damage.hit_type = 0

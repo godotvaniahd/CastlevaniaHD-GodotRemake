@@ -6,6 +6,8 @@ class_name MariaXuanWu extends CharacterSkill
 const ANIM_STAND := 0xd9
 const ANIM_CROUCH := 0xea
 const ANIM_AIR := 0xeb
+const SE_CROUCH := 0x1e5              # SE_PL_GENBU01: crouch Enter 0x83491c40 (not when it comes from the air hold)
+const SE_LAND := 0x1e7                # SE_PL_GENBU03: the air hold lands, 0x83491f50. The stand and air Enters push no sound
 const FLAG_TIME := 0.5                # 0x83482144: the state timer at which the stand Update clears the flag
 const STAND_TICKS := 44.0             # 22 steps x 2 t of OPD 33 (measured from the sprite when loaded)
 
@@ -92,6 +94,7 @@ func _skill_update(dt: float) -> bool:
 		if in_air:   # the air state turns into the crouch state on landing (0x27 -> 0x26)
 			in_air = false
 			crouched = true
+			player.se(SE_LAND)
 	elif not in_air:
 		in_air = true
 		_stop_air()
@@ -108,6 +111,8 @@ func _enter() -> void:
 	player.slide_t = -1.0
 	if in_air:
 		_stop_air()
+	elif crouched:
+		player.se(SE_CROUCH)
 	_stop()
 
 func _stop_air() -> void:
