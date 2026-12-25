@@ -83,7 +83,7 @@ func _init() -> void:
 			q.free()
 	# 4. death: parts hidden, body frame slides (x 0.9 per update), 10 puffs, fades over 0.8 s, removed, effects free
 	var d := _make(hit, Vector2(320, 240), 1, p)
-	var fx0 := root.get_children().filter(func(q): return q is FxSprite).size()
+	var fx0 := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	_step(d, 3)
 	d.kill()
 	_step(d, 2)
@@ -91,20 +91,16 @@ func _init() -> void:
 	_step(d, 10)
 	th.check("slides with speed x 0.9 per update", d.speed < 59.94 * 0.9 * 0.9 * 0.9 and d.vel.length() > 1.0, str(d.speed))
 	_step(d, 40)
-	var fx1 := root.get_children().filter(func(q): return q is FxSprite).size()
-	var flipped := 0
-	for q in root.get_children():
-		if q is FxSprite and (q.flip_x or q.flip_y):
-			flipped += 1
-	th.check("puff flip = the effect record [6] = rand(0, 6) bits (0x88791f60): some of the 10 puffs are mirrored", flipped >= 1 and flipped <= 10, str(flipped))
-	th.check("10 faint fire puffs after the slide", d.puffs == 10 and fx1 - fx0 >= 10, "%d %d" % [d.puffs, fx1 - fx0])
+	var fx1 := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
+	# record [1] = kind = rand(0, 6) (0x88791f60: the word at +4 of the record), not the flip word [10]: dll_effect_record_test
+	th.check("10 puffs after the slide", d.puffs == 10 and fx1 - fx0 >= 10, "%d %d" % [d.puffs, fx1 - fx0])
 	_step(d, 20)
 	th.check("body frame fading", d.b_alpha < 0.8, str(d.b_alpha))
 	_step(d, 40)
 	th.check("removed after the fade", d.removed and not d.body_b.visible)
 	for i in 400:
 		await physics_frame
-	var left := root.get_children().filter(func(q): return q is FxSprite).size()
+	var left := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	th.check("effects free themselves", left == 0, str(left))
 	# online puppet (M5/34): no Init / Update runs there; the snapshot + net_extra must face its parts and flicker its glow
 	var hz2 := _make(hit, Vector2(320, 240), -1, p)

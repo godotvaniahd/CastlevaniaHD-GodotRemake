@@ -422,15 +422,13 @@ func _alpha(i: int, a: float) -> void:
 	var n: CanvasItem = L[i].node
 	n.modulate.a = clampf(a, 0.0, 1.0)
 
-func _puffs(i: int) -> void:   # three p_com00 anim 1 effects at the limb point + the limb's random box (host spawner 0x822592e8), SE 0x38 at the boss
+func _puffs(i: int) -> void:   # three effect records {type 0, kind 1, blend 1, layer 2} (p_com00 anim 1, additive) at the limb point + the limb's random box (host spawner 0x822592e8), SE 0x38 at the boss
 	var par := get_parent()
 	if par != null:
 		var pb: Array = TAB[i].puff
 		for k in 3:
 			var at: Vector2 = position + L[i].off + Vector2(rng.randf_range(pb[0], pb[1]), rng.randf_range(pb[2], pb[3]))
-			var fx := FxSprite.spawn(par, 1, at)
-			if fx != null:
-				fx.z_index = band(TAB[i].depth)
+			DllPuff.record(par, 0, 1, at, 0, band(TAB[i].depth))
 	_se(0x38)
 
 func _se(id: int) -> void:

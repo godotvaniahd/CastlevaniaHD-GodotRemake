@@ -22,7 +22,7 @@ func _step(s: Node, n: int) -> void:
 		s._physics_process(DT)
 
 func _fx() -> int:
-	return root.get_children().filter(func(q): return q is FxSprite).size()
+	return root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 
 func _init() -> void:
 	SePlayer.enabled = false
@@ -65,7 +65,7 @@ func _init() -> void:
 	# 6. effects free themselves
 	for i in 400:
 		await physics_frame
-	var left := root.get_children().filter(func(q): return q is FxSprite).size()
+	var left := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	th.check("no FxSprite left after 6 s", left == 0, str(left))
 	# 7. owner: the fish launches it through spawn_shot; it needs no owner link (frees itself)
 	var fish := EnemyDllPSfishh.new()

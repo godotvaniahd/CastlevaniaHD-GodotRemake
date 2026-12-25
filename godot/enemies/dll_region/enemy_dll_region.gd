@@ -217,11 +217,8 @@ func se_at(id: int, at: Vector2) -> void:   # SE record pushed with a position (
 	if on_se.is_valid():
 		on_se.call(id, at)
 
-func puff(at: Vector2, pal := 0, anim := "a007") -> void:   # 100-byte effect record type 1 kind 1: p_com00 anim 7, palette shift pal
-	var e := spawn_effect(COM_DIR, anim, at)
-	if e != null and pal != 0 and e.material is ShaderMaterial:
-		(e.material as ShaderMaterial).set_shader_parameter("palette_offset", pal)
-		(e.material as ShaderMaterial).set_shader_parameter("shift_all", true)
+func puff(at: Vector2, pal := 0) -> void:   # 100-byte effect record type 1 kind 1, blend 1: p_com00 anim 7, additive, palette row pal
+	DllPuff.record(get_parent(), 1, 1, at, pal)
 
 func _place_sats() -> void:
 	for k in N_SAT:

@@ -24,7 +24,6 @@ const GLOW_ALPHA := 0x80
 const FLAGS_BODY := 0x40000009
 const SHOT_FLAGS := 0x4000010a
 const SHOT_POWER_K := 1.2
-const PUFF_ALPHA := 32.0 / 255.0  # death puff colour 0xffffff20
 const SE_PUFF := 0x38
 
 var sub := 0
@@ -264,20 +263,14 @@ func _die(dt: float) -> bool:    # 0x88791f60
 			return true
 	return false
 
-func _burst() -> void:           # 10 p_com00 puffs (type 1, anim 6 + rand(0..3)), colour alpha 0x20, at x + frand(-10, 10), y + frand(-10, 10), SE 0x38
+func _burst() -> void:           # 10 effect records {type 0, kind rand(0, 6), blend 1} (the colour word 0xffffff20 is not used for type 0, 0x822592e8) at x + frand(-10, 10), y + frand(-10, 10), SE 0x38
 	var par := get_parent()
 	if par == null:
 		return
 	for i in 10:
 		var px := rng.randf_range(-10.0, 10.0) + position.x
 		var py := rng.randf_range(-10.0, 10.0) + position.y
-		var fx := FxSprite.spawn(par, 6 + rng.randi_range(0, 3), Vector2(px, py))
-		var flip := rng.randi_range(0, 5)   # record [6] = the host rand(0, 6) callback (0x88791f60): effect object +0x5a = the draw's flip argument (0x822337d8 -> 0x823d2648): bit 1 x, bit 0 y
-		if fx != null:
-			fx.modulate.a = PUFF_ALPHA
-			fx.flip_x = (flip & 2) != 0
-			fx.flip_y = (flip & 1) != 0
-			fx._place()
+		DllPuff.record(par, 0, rng.randi_range(0, 5), Vector2(px, py))   # [1] kind = the host rand(0, 6) callback (0x88791f60): p_com00 anims 0..5
 		puffs += 1
 	SePlayer.play(SE_PUFF, position)
 

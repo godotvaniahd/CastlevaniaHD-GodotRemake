@@ -317,16 +317,14 @@ func _die(dt: float) -> bool:    # 0x88d923b8
 			burst_t = 0.0
 	return false
 
-const PUFF_ANIM := 5   # record type 0, kind 5: fixed anim (ctor table 0x8222d4d0 {0,1,2,3,4,5,10,11}, death puffs 0x88d923b8)
-
-func _burst() -> void:           # 3 p_com00 fire puffs (record type 0, kind 5 = anim 5) at x + frand(-28, 28), y + frand(-28, 28), SE 0x38
+func _burst() -> void:           # 3 effect records {type 0, kind 5, blend 1} (0x88d923b8: p_com00 anim 5, additive) at x + frand(-28, 28), y + frand(-28, 28), SE 0x38
 	var par := get_parent()
 	if par == null:
 		return
 	for i in 3:
 		var px := rng.randf_range(-28.0, 28.0) + position.x
 		var py := rng.randf_range(-28.0, 28.0) + position.y
-		FxSprite.spawn(par, PUFF_ANIM, Vector2(px, py))
+		DllPuff.record(par, 0, 5, Vector2(px, py))
 	SePlayer.play(SE_PUFF, position)
 
 func boxes() -> Array:

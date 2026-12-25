@@ -289,14 +289,14 @@ func _die(dt: float) -> bool:    # 0x88e122a8
 			burst_timer = 0.0
 	return false
 
-func _burst() -> void:           # 3 p_com00 fire puffs (type 1 = ctor 0x8222d5f8, anim 6 + rand(0..3)) at x + frand(-40, 40), y + frand(-60, 0), SE 0x38 at the object
+func _burst() -> void:           # 3 effect records {type 0, kind 4, blend 1} (default 0x88e1.. initialiser: p_com00 anim 4, additive) at x + frand(-40, 40), y + frand(-60, 0), SE 0x38 at the object
 	var par := get_parent()
 	if par == null:
 		return
 	for i in 3:
 		var px := rng.randf_range(-40.0, 40.0) + position.x
 		var py := rng.randf_range(-60.0, 0.0) + position.y
-		FxSprite.spawn(par, 6 + rng.randi_range(0, 3), Vector2(px, py))
+		DllPuff.record(par, 0, 4, Vector2(px, py))
 	SePlayer.play(SE_DEATH, position)
 
 func boxes() -> Array:

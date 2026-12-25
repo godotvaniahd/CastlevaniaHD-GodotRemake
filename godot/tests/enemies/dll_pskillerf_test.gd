@@ -95,6 +95,6 @@ func _init() -> void:
 	th.check("gone after 0.8 s", d.removed and not d.spr.visible)
 	for i in 90:
 		await physics_frame
-	var left := root.get_children().filter(func(c): return c is FxSprite and is_instance_valid(c) and not c.is_queued_for_deletion())
+	var left := root.get_children().filter(func(c): return (c is FxSprite or c is DllPuff) and is_instance_valid(c) and not c.is_queued_for_deletion())
 	th.check("puffs free themselves", left.is_empty(), str(left.size()))
 	th.finish()

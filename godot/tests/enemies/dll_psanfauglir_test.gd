@@ -123,20 +123,20 @@ func _init() -> void:
 
 	# 6. death: anim 11 from 2.5 s, fade 1 s with bursts every 0.1 s, then removed
 	var d := _make(hit, Vector2(2900, 640), 1, p)
-	var fx_before := root.get_children().filter(func(c): return c is FxSprite).size()
+	var fx_before := root.get_children().filter(func(c): return (c is FxSprite or c is DllPuff)).size()
 	_step(d, 3)
 	d.kill()
 	_step(d, 2)
 	th.check("death: anim 11, hurt box gone", d.state == EnemyDllPSanfauglir.S_DYING and d.spr.animation == "a011" and d.hurt_boxes().is_empty())
 	th.check("death anim starts 2.5 s in (not frame 0)", d.spr.frame >= 1, str(d.spr.frame))
 	_step(d, 20)
-	var fx_now := root.get_children().filter(func(c): return c is FxSprite).size()
+	var fx_now := root.get_children().filter(func(c): return (c is FxSprite or c is DllPuff)).size()
 	th.check("bursts of 3 fire puffs every 0.1 s", fx_now - fx_before >= 3, str(fx_now - fx_before))
 	_step(d, 50)
 	th.check("fades out within 1 s then removed", d.removed and not d.spr.visible, str(d.clock))
 	for i in 400:
 		await physics_frame
-	var left := root.get_children().filter(func(c): return c is FxSprite).size()
+	var left := root.get_children().filter(func(c): return (c is FxSprite or c is DllPuff)).size()
 	th.check("effects free themselves", left == 0, str(left))
 	th.check("death voice VX_EN_ANFAUGLIR decoded from the DLC bank (se.json)", SePlayer.stream(EnemyDllPSanfauglir.VOICE) != null)
 	th.finish()

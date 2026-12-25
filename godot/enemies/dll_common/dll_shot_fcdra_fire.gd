@@ -3,7 +3,7 @@
 # facing right. Init: speed cap = |spec velocity|, acceleration parameter = (word 8 & 0xffff) / 256 x 25, type B when word 8 bit 31, dir = +1 for facing flag 0 else -1.
 # Update: life 1.5 s -> pop; type A: vx += parameter x dir x dt, type B: vy -= parameter x dt, speed clamped to the cap; "armed" once it has passed its start x along dir (A) or risen
 # above its start y with vy < 0 (B); a tile contact pops it only when armed. Rule 9: BREAKABLE NO (flags 0x40020102 bit 3 clear, no player-hit slot, CONFIRMED).
-# INFERRED: the hit box is the OPD frame box of the fireball (the DLL sets none: the host default region); a player contact pops it like a tile contact (host shell default unread).
+# Hit box = the host's frame-box walk (0x824844b8, plain mode); a player contact does nothing (vt+0x44 is blr).
 class_name DllShotFcDraFire extends DllShotBase
 const COMMON_DIR := "res://assets/enemies_dlc/02/dll_fccommon/fccommon"
 const ANIM := "a001"

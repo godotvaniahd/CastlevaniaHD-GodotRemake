@@ -241,11 +241,7 @@ func _blocked_fx(dt: float, o) -> void:
 			se_t = 0.2
 			SePlayer.enemy_play(self, 0xab, origin)
 		for i in 5:
-			var e := FxSprite.spawn(get_parent(), 7, _ray_pt + Vector2(randf_range(-24.0, 24.0), randf_range(-24.0, 24.0)))
-			if e != null and e.material is ShaderMaterial:
-				e.material = e.material.duplicate()
-				(e.material as ShaderMaterial).set_shader_parameter("palette_offset", 5)
-				(e.material as ShaderMaterial).set_shader_parameter("shift_all", true)
+			DllPuff.record(get_parent(), 1, 1, _ray_pt + Vector2(randf_range(-24.0, 24.0), randf_range(-24.0, 24.0)), 5)   # blend 1, palette row 5
 		return   # SE 0xab every 0.2 s, 5 puffs (p_com00 anim 7, palette shift 5) at the ray hit point +-24 per update
 	se_t -= dt
 	if se_t <= 0.0:

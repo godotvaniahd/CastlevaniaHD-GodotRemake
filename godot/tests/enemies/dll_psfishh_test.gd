@@ -124,7 +124,7 @@ func _init() -> void:
 	th.check("another fish at the point: gravity off", not a.terrain.gravity_on)
 	# 7. death: parts: A0 hidden, three pieces shown, pieces 2 / 3 sink 3 px, 0.2 s, then puffs and a 0.8 s fade, removed, effects free
 	var d := _make(hit, Vector2(1600, 640), 1, p)
-	var fx0 := root.get_children().filter(func(q): return q is FxSprite).size()
+	var fx0 := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	_step(d, 3)
 	d.kill()
 	_step(d, 3)
@@ -132,7 +132,7 @@ func _init() -> void:
 	_step(d, 25)
 	th.check("pieces sink 3 px", d.piece_sink == 3.0, str(d.piece_sink))
 	_step(d, 30)
-	var fx1 := root.get_children().filter(func(q): return q is FxSprite).size()
+	var fx1 := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	th.check("puffs while fading", d.puffs >= 1 and fx1 - fx0 >= 1, "%d %d" % [d.puffs, fx1 - fx0])
 	_step(d, 70)
 	th.check("removed after the 0.8 s fade", d.removed and not d.pieces[0].visible, str(d.state))
@@ -141,6 +141,6 @@ func _init() -> void:
 			q.queue_free()
 	for i in 400:
 		await physics_frame
-	var left := root.get_children().filter(func(q): return q is FxSprite).size()
+	var left := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	th.check("effects free themselves", left == 0, str(left))
 	th.finish()

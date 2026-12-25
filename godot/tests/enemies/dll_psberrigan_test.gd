@@ -120,19 +120,19 @@ func _init() -> void:
 	th.check("armour off: walk anim 9, speed 71.928", b.state == EnemyDllPSberrigan.S_CHASE and b.spr.animation == "a009" and absf(absf(b.vel.x) - 47.952 * 1.5) < 0.01, "%s %s" % [b.spr.animation, b.vel])
 	# 8. death: fade 1 s with x scale 1 - t, bursts of fire puffs, removed, effects free themselves
 	var d := _make(hit, Vector2(2800, 640), 1, p)
-	var fx0 := root.get_children().filter(func(q): return q is FxSprite).size()
+	var fx0 := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	_step(d, 3)
 	d.kill()
 	_step(d, 2)
 	th.check("death: anim 13, hurt box gone, armour piece flies", d.state == EnemyDllPSberrigan.S_DYING and d.spr.animation == "a013" and d.hurt_boxes().is_empty() and d.piece_on, d.spr.animation)
 	_step(d, 20)
 	th.check("scale x shrinks, rgb darkens", d.scale_x < 0.9 and d.spr.modulate.r < 0.9, str(d.scale_x))
-	var fx1 := root.get_children().filter(func(q): return q is FxSprite).size()
+	var fx1 := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	th.check("bursts of 3 fire puffs", fx1 - fx0 >= 3, str(fx1 - fx0))
 	_step(d, 100)
 	th.check("removed after the fade and the piece", d.removed, str(d.state))
 	for i in 400:
 		await physics_frame
-	var left := root.get_children().filter(func(q): return q is FxSprite).size()
+	var left := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	th.check("effects free themselves", left == 0, str(left))
 	th.finish()

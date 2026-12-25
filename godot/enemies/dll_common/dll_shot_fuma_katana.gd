@@ -11,7 +11,7 @@
 #   part blinks (visible toggles every update) for 2.0 s, then timer 0, visible, state 2.   2 armed: ready byte = 1 (the owner's scheduler waits for it), hit box ON, palette row
 #   cycles 9..15 every update (table 0x85281d10), hit flags | 0x10, position follows owner + anchor, the slot's go word == 1 -> timer 0, ready 0, state 3.   3 wind-up: 0.6 s
 #   (UNK 0x85281d6c), then anim 1 (the straight blade) restarted, dir = slot side (< 0 -> -1, flip 0, else +1, flip 2), v = (dir x 150, 0), state 4.   4 slash: acceleration x = dir x
-#   14 (UNK 0x85281cf8) while it flies; tile contact (vt+0x38, state 4 only) -> hit off, v = 0, burst flag.   Burst flag -> 7: hit off, one effect record {type 1, layer 5} at the
+#   14 (UNK 0x85281cf8) while it flies; tile contact (vt+0x38, state 4 only) -> hit off, v = 0, burst flag.   Burst flag -> 7: hit off, one effect record {sprite list 1, anim 5, layer 5} at the
 #   point, hidden, slot active byte 0, -> 8; 8: removed.   6 orphan (slot byte +8 = the owner is dying, set while state < 6): hit off, blinks 2.0 s, then hidden, active 0, 8.
 #   Host sync every update (vt+0x20): slot active (+9) <- this active byte, slot ready (+0x15) <- the ready byte, ready 0 -> slot go word cleared, then the whole slot record is
 #   copied into the shot (+0x33c: anchor, +0x344 dying, +0x348 go, +0x34c side, +0x350 index); not once the owner is dying.
@@ -20,10 +20,11 @@
 # Rule 9 (CLAUDE.md): NOT breakable. Spec flags 0x400010a2 have bit 3 clear and the player-attack slot vt+0x48 is the empty stub (CONFIRMED). The katana passes through the player
 #   (no contact slot): its hit box damages through the normal player-damage path.
 # The spec's "life 5" is NOT a lifetime (host 0x82485f88 hands the int to every hit region's vt+0xb0): the shot lives by its own states (a 30 s cap on the flight is an engineering
-#   safety that never triggers in a room). INFERRED (host unread): the spec facing for the spin flip (the DLL reads shell +0x54 in state 2); effect type 1 = the p_com00
-#   fire puff (anim 6 + rand(0..3)) as the other classes; the slot sync runs once at construction too (so the index is known at state 0); position integration pos += v dt, v += a dt.
+#   safety that never triggers in a room). INFERRED (host unread): the spec facing for the spin flip (the DLL reads shell +0x54 in state 2); the burst record (vt+0x4ac, 0x85292828
+#   / 0x852923e8) = sprite list 1 (DLL_fumacom) anim 5, layer 5 (0x824956d0); the slot sync runs once at construction too (so the index is known at state 0); position integration pos += v dt, v += a dt.
 class_name DllShotFumaKatana extends DllShotBase
 const DIR := "res://assets/enemies_dlc/03/dll_kyokotsu/kyokotsu"
+const BURST_DIR := "res://assets/enemies_dlc/03/dll_fumacom/fumacom"
 const ANIM_SPIN := "a002"
 const ANIM_BLADE := "a001"
 const SPEED := 150.0              # UNK 0x85281cf4
@@ -120,7 +121,7 @@ func _ready() -> void:
 func _build() -> void:
 	if spr != null or dead:
 		return
-	z_index = DrawOrder.SHOT
+	z_index = DrawOrder.FRONT   # the DLL gives part 0 layer 5
 	piv = Node2D.new()
 	add_child(piv)
 	_sf = OpdLoader.load_object(DIR)
@@ -318,7 +319,7 @@ func _burst() -> void:   # state 7: hit box off, one effect record at the point,
 	harmful = false
 	var par := get_parent()
 	if par != null and rng != null:
-		FxSprite.spawn(par, 6 + rng.randi_range(0, 3), position)
+		DllPuff.spawn(par, BURST_DIR, "a005", position, z_index)
 	puffs += 1
 	_set_visible(false)
 	active_byte = false

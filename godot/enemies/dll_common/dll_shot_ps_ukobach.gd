@@ -11,8 +11,8 @@
 #   Contacts (tile, player contact, player attack, vt+0x44): state != 2 -> hit box off, state 1 (the flame shrinks away).
 # Rule 9 (CLAUDE.md): BREAKABLE. Spec flags 0x4000010a have bit 3 (8) set and the DLL binds the shrink handler to the player-attack slot vt+0x48 (CONFIRMED). The flame also goes out
 #   when it touches the player (vt+0x40) or a tile (vt+0x38).
-# The spec's "life 5" is NOT a lifetime (host 0x82485f88 passes the int to every hit region's vt+0xb0): the flame lives its own 10 s. INFERRED (host unread): the part scale applies to the
-#   hit box; tile contact = the shot point inside a solid tile; power -> contact damage `atk`.
+# The spec's "life 5" is NOT a lifetime (host 0x82485f88 passes the int to every hit region's vt+0xb0): the flame lives its own 10 s. The hit box is on
+#   only at scale 1 (state 0), so the host's plain box mode needs no scaling; tile contact = one point test after the move (0x824823a0 -> 0x82490b28).
 class_name DllShotPsUkobach extends DllShotBase
 const DIR := "res://assets/enemies_dlc/04/dll_psukobach/ukback"
 const ANIM := "a003"
@@ -52,7 +52,7 @@ func _ready() -> void:
 func _build() -> void:
 	if spr != null:
 		return
-	z_index = DrawOrder.SHOT
+	z_index = DrawOrder.FRONT   # the DLL gives part 0 layer 5
 	piv = Node2D.new()
 	add_child(piv)
 	_sf = OpdLoader.load_object(DIR, true)   # per-frame pivot (39, 54) subtracted from offsets and boxes, as the Ukobach itself

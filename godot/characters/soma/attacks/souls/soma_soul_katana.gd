@@ -3,9 +3,8 @@
 # katana k while k < [0, 0, 0, 1, 1, 1, 1, 1, 3][rank] (1 katana at levels 1..3, 2 at 4..8, 4 at level 9). p_kyokotsu anim 2 ("katana kaiten") looped, hidden at first, flip x when
 # dir >= 0, layer 5 depth 25000. State 0: anim 2 restarted -> 1; state 1 (0.3 s): box off, the shown byte toggles every update; state 2 (2.0 s): box ON, palette row cycles
 # [9 .. 15] every update (rows 0 otherwise), meta flags = row flags | 0x10 (counts as a guard region while it spins), follows P; then anim 1 ("katana", the straight blade), v (300 dir,
-# 0), state 4 (the shell tile test 14 dir ahead; after 1.0 s or a tile it stops: v = 0, box off) -> state 7: hidden + p_com00 anim 5 puff -> removed. Pierces enemies; no guard or
+# 0), state 4 (the shell tile test 14 dir ahead; after 1.0 s or a tile it stops: v = 0, box off) -> state 7: hidden + DLL_fumacom anim 5 (record vt+0x4ac: sprite list 1) -> removed. Pierces enemies; no guard or
 # contact reaction. Flags 0x800010a2 (row), knock 100, re-hit 20 f. Rule 9: BREAKABLE NO (no hurt record). No SE in the player mode.
-# INFERRED: the end effect record's sprite list [0] = 1 is read as p_com00 (the enemy-side katana's puff), anim 5 as written in the doc.
 class_name SomaSoulKatana extends SomaDllShot
 const FLAGS := 0x800010a2
 const NEXT_COUNT := [0, 0, 0, 1, 1, 1, 1, 1, 3]
@@ -107,7 +106,7 @@ func _update(dt: float) -> void:
 				shown = false
 				var host := get_parent()
 				if host != null:
-					SomaDllShot.puff(host, position, 5)
+					SomaDllShot.puff(host, position, 5, SomaDllLife.FUMACOM)   # record vt+0x4ac {sprite list 1 = DLL_fumacom, anim 5}
 		7:
 			state = 8
 		8:

@@ -157,7 +157,7 @@ func _ready() -> void:
 func _build() -> void:
 	if spr != null or dead:
 		return
-	z_index = DrawOrder.SHOT
+	z_index = DrawOrder.FRONT   # the DLL gives part 0 layer 5
 	var info: Array = ANIMS.get(mode, [5, 0])
 	var dir_path: String = DIR_LISTS[int(info[1])]
 	_sf = OpdLoader.load_object(dir_path)

@@ -160,12 +160,12 @@ func _physics_process(dt: float) -> void:
 	if room_at.is_valid() and room_at.call(position) != home_room:   # the room edge kills it
 		_die()
 
-func _puff(at: Vector2) -> void:   # 100-byte effect record type 0, kind 0: p_com00 anim 0, palette 0
+func _puff(at: Vector2) -> void:   # 100-byte effect record type 0, kind 0, blend 1: p_com00 anim 0, palette 0
 	puffs += 1
 	var host := get_parent()
 	if host == null:
 		return
-	DllPuff.spawn(host, COM_DIR, "a000", at, DrawOrder.SHOT)   # an enemy-script node: the co-op world source streams it
+	DllPuff.record(host, 0, 0, at, 0, DrawOrder.SHOT)   # blend 1 = additive; an enemy-script node: the co-op world source streams it
 
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED vt+0x3c 0x838922d0): the shot touched Alucard's guard region.
 func on_guarded() -> void:   # the other region has 0x10: state 2 (death)

@@ -13,8 +13,7 @@
 #   Contacts: tile (vt+0x38) bursts only a NORMAL shot (an enraged shot flies through terrain); player contact and player attack (vt+0x40 / 0x44 / 0x48) burst either (hit box
 #     off, state 1).
 # Rule 9 (CLAUDE.md): normal shot BREAKABLE (spec flags 0x4000010a bit 3 set), enraged shot NOT (0x40000102 bit 3 clear): the attack slot is bound for both, the host's hit-box
-#   flag gates which one it is called for. INFERRED (host unread): the enraged hit box scales with the part scale; the puff anim 6 + rand; the +0x20a byte (vt+0x1b0) set for a
-#   normal shot (unread effect); power -> contact damage `atk`.
+#   flag gates which one it is called for. vt+0x1b0 (+0x20a) set for a normal shot = the shell's tile-hit effect byte (DLC_ENEMIES.md "Tile-hit effect byte").
 class_name DllShotPsGaibon extends DllShotBase
 const DIR := "res://assets/enemies_dlc/01/dll_psgaibon/gyaibo"
 const ANIM_NORMAL := "a009"
@@ -41,7 +40,7 @@ var state := 0
 var clock := 0.0                     # +0x320
 var life := LIFE_NORMAL              # +0x324
 var alpha := 1.0                     # +0x330
-var scl := SCALE_START               # +0x32c
+var scl := 1.0                       # part scale: only the enraged fire starts at 0.2 (Init 0x84d91b78 calls vt+0x264 in the enraged branch)
 var pal := 0                         # +0x31c
 var pal_t := 0.0                     # +0x334
 var puffs := 0
@@ -64,6 +63,7 @@ static func make(at: Vector2, face_left: bool, p_enraged: bool, p_atk: float, p_
 	s.vel = Vector2(s.dir * SPEED.x, SPEED.y)
 	s.pal = p_rng.randi_range(0, PAL_ROWS - 1)   # vt+0x4cc(0, 5)
 	s.life = LIFE_ENRAGED if p_enraged else LIFE_NORMAL
+	s.scl = SCALE_START if p_enraged else 1.0
 	s._anim = ANIM_ENRAGED if p_enraged else ANIM_NORMAL
 	return s
 
@@ -76,7 +76,7 @@ func _ready() -> void:
 func _build() -> void:
 	if spr != null:
 		return
-	z_index = DrawOrder.SHOT
+	z_index = DrawOrder.FRONT   # the DLL gives part 0 layer 5
 	piv = Node2D.new()
 	add_child(piv)
 	_sf = OpdLoader.load_object(DIR)
@@ -105,32 +105,29 @@ func _place() -> void:   # part 0: OPD offset of the frame, flip 2 when dir >= 0
 		return
 	SpriteFlip.place(spr, _sf.get_meta("offsets")[spr.animation][spr.frame], dir >= 0.0, 0.0)
 
-func box_local() -> Rect2:   # the OPD box of the part 0 frame, mirrored with the sprite, rotated / scaled with the part (bounds of the rotated rect)
+# The host's frame-box walk 0x824844b8: the boxes of the shown frame, mirrored with the part, never turned; the enraged fire sets vt+0x178(1) = scaled with the part (0x823d3700),
+# the normal one keeps the plain rect (0x823d34e0) (DLC_ENEMIES.md "Frame-box mode of a DLL shot").
+func box_local() -> Rect2:
 	_build()
-	var bs := HitCheck.frame_boxes(_sf, _anim, 0)
-	if bs.is_empty():
-		return Rect2(-4, -4, 8, 8)
+	var bs := HitCheck.frame_boxes(_sf, _anim, spr.frame)
+	if bs.is_empty():   # frame 41 of the fireball has no box: nothing is registered for its 3 ticks
+		return Rect2()
 	var b := Rect2(bs[0].x, bs[0].y, bs[0].w, bs[0].h)
 	if dir >= 0.0:
 		b.position.x = -(b.position.x + b.size.x)
-	var t := piv.transform
-	var pts := [t * b.position, t * (b.position + Vector2(b.size.x, 0)), t * (b.position + b.size), t * (b.position + Vector2(0, b.size.y))]
-	var r := Rect2(pts[0], Vector2.ZERO)
-	for p in pts:
-		r = r.expand(p)
-	return r
+	return Rect2(b.position * scl, b.size * scl) if enraged else b
 
 func hit_rects() -> Array:
 	if dead or not harmful or state != 0:
 		return []
 	var b := box_local()
-	return [Rect2(position + b.position, b.size)]
+	return [Rect2(position + b.position, b.size)] if b.has_area() else []
 
 # Rule 9: only the normal shot (flags 0x4000010a bit 3) is breakable; the enraged one (0x40000102) has no hurt box.
 func hurt_rect() -> Rect2:
 	if enraged:
 		return Rect2()
-	return box_rect()
+	return box_rect() if box_local().has_area() else Rect2()
 
 func take_player_hit(_power: float, _flags: int, _from: Vector2, _kick := false) -> float:
 	if not enraged:
@@ -173,16 +170,14 @@ func _physics_process(dt: float) -> void:
 		_burst()
 		return
 	if not enraged and _shell_tile_hit(position):   # AT-P3-3: one point test at the final position (no sweep)
-		_contact()   # tile contact vt+0x38: normal shot only; the host response is unread: burst at the contact point (INFERRED)
+		_contact()   # tile contact vt+0x38: normal shot only (host shell 0x82490b28)
 		return
-
-const PUFF_ANIM := 7   # record type 1, kind 1: fixed anim from the ctor table 0x8222d5f8 {6,7,8,9} (wrapper 0x822592e8)
 
 func _burst() -> void:   # Update state 1: one type 1 record (if alpha > 0.1) + SE 0x37, removed
 	if alpha > PAL_STEP:
 		var par := get_parent()
 		if par != null:
-			FxSprite.spawn(par, PUFF_ANIM, position)
+			DllPuff.record(par, 1, 1, position, 0, z_index)   # record {type 1, kind 1, blend 1}, its layer = the part's
 		puffs = 1
 		SePlayer.enemy_play(self, SE_BURST, position)
 	dead = true

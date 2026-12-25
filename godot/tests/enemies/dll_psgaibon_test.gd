@@ -112,16 +112,16 @@ func _init() -> void:
 	th.check("normal burst built 5 breakable DllShotPsGaibon", s.shots.size() == 5 and s.shots.all(func(q): return q is DllShotPsGaibon and not q.enraged and (q.flags & 8) != 0 and absf(q.atk - s.atk * 1.2) < 0.001))
 	# 7. death: 3 s fade (a, a, a, a), falls (v.y += 59.94 dt), puffs every 0.1 s, removed, effects free themselves
 	var d := _make(Vector2(500, 300), 1, p)
-	var fx0 := root.get_children().filter(func(q): return q is FxSprite).size()
+	var fx0 := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	_step(d, 3)
 	d.kill()
 	_step(d, 2)
 	th.check("death: anim 3, hurt box gone", d.state == EnemyDllPSgaibon.S_DYING and d.spr.animation == "a003" and d.hurt_boxes().is_empty(), d.spr.animation)
 	_step(d, 30)
 	th.check("falls and darkens / fades", d.vel.y > 20.0 and d.spr.modulate.r < 0.95 and d.spr.modulate.a < 0.95, "%s %s" % [d.vel, d.spr.modulate])
-	var fx1 := root.get_children().filter(func(q): return q is FxSprite).size()
+	var fx1 := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 	th.check("bursts of 3 fire puffs", fx1 - fx0 >= 3, str(fx1 - fx0))
-	var puffs: Array = root.get_children().filter(func(q): return q is FxSprite)
+	var puffs: Array = root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff))
 	th.check("death puffs are the fixed anim 5 (ctor table 0x8222d4d0)", puffs.size() > 0 and puffs.all(func(q): return q.animation == "a005"))
 	_step(d, 160)
 	th.check("removed after 3 s", d.removed, str(d.state))
@@ -130,6 +130,6 @@ func _init() -> void:
 			q.queue_free()
 	for i in 600:
 		await physics_frame
-	var left := root.get_children().filter(func(q): return q is FxSprite or q is DllShotPsGaibon).size()
+	var left := root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff) or q is DllShotPsGaibon).size()
 	th.check("effects free themselves", left == 0, str(left))
 	th.finish()

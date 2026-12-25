@@ -70,7 +70,7 @@ func _init() -> void:
 	_step(p, 1)
 	var fx: Node = null
 	for k in holder.get_children():
-		if k is FxSprite:
+		if (k is FxSprite or k is DllPuff):
 			fx = k
 	th.check("burst spawns a p_com00 puff in the stage", fx != null)
 	for i in 120:

@@ -8,7 +8,7 @@
 #     p_com00 fire puff, anim 6 + rand(0..3), as the knight's death bursts), SE 0x37, removed (vt+0x158) in the same update. The host moves the shot by v dt (mode 0).
 # Rule 9 (CLAUDE.md): BREAKABLE. Evidence: spec flags 0x4000010a have bit 3 (8) set, and the DLL binds its burst handler to vt+0x48 (the player-attack slot, the slot the breakable Fuma
 # fragments use) as well as the tile / contact slots. A broken spear bursts like a contact (one puff, SE 0x37).
-# INFERRED (host unread): the puff anim (6 + rand) and the record type 1 = p_com00 as in the knight's own death code; tile contact = burst at the first solid sample of the move; the
+# The burst record = {type 1, kind 1, blend 1} (DllPuff.record); tile contact = one point test after the move (0x824823a0 -> 0x82490b28); the end
 # (no host life: the 300 s clock, a contact or a tile ends it; PS3-dll-ryukotsu-1); power -> contact damage `atk`.
 class_name DllShotPsBerrigan extends DllShotBase
 const DIR := "res://assets/enemies_dlc/01/dll_psberrigan/beriga"
@@ -64,7 +64,7 @@ func _ready() -> void:
 func _build() -> void:
 	if spr != null:
 		return
-	z_index = DrawOrder.SHOT
+	z_index = DrawOrder.FRONT   # the DLL gives part 0 layer 5
 	_sf = OpdLoader.load_object(DIR, true)
 	_sf.set_animation_loop(ANIM, true)
 	spr = StepSprite.new()
@@ -127,13 +127,13 @@ func _physics_process(dt: float) -> void:
 		_burst()
 		return
 	if _shell_tile_hit(position):   # AT-P3-3: one point test at the final position (no sweep)
-		_contact()   # tile contact (vt+0x38); the host response is unread: burst at the contact point (INFERRED)
+		_contact()   # tile contact (vt+0x38) (host shell 0x82490b28)
 		return
 
 func _burst() -> void:   # Update state 1 (0x84b91d08): one type 1 record at the point, SE 0x37, removed
 	var par := get_parent()
 	if par != null:
-		FxSprite.spawn(par, 6 + rng.randi_range(0, 3), position)
+		DllPuff.record(par, 1, 1, position, 0, z_index)   # record {type 1, kind 1, blend 1}, its layer = the part's
 	puffs = 1
 	SePlayer.enemy_play(self, SE_BURST, position)
 	_remove()

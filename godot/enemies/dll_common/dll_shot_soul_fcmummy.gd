@@ -13,7 +13,7 @@
 #     Life: clock > 3.0 s (UNK 0x84381d54) in states < 3, not yet burst: v = 0, hit box off, pending. Pending -> state 3: part 0 hidden, part 1 shown -> state 4 waits for the part 1
 #     anim end -> state 5 -> removed (vt+0x158). No host life (PS3-dll-ryukotsu-1).
 # Rule 9 (CLAUDE.md): BREAKABLE. Evidence: spec flags 0x4000000a have bit 3 set, and the DLL binds its burst handler to the player-attack slot vt+0x48. A broken orb pops like a contact.
-# INFERRED (host unread): the host moving v (zeroed), tile contact = pop at the first solid sample of the move, damage = ATK x 1.2.
+# Tile contact = one point test after the move (0x824823a0 -> 0x82490b28); damage = ATK x 1.2 (the spec's power word).
 class_name DllShotSoulFcMummy extends DllShotBase
 const OWN_DIR := "res://assets/enemies_dlc/02/dll_fcmummy/fcmummy"
 const COMMON_DIR := "res://assets/enemies_dlc/02/dll_fccommon/fccommon"
@@ -76,7 +76,7 @@ func _ready() -> void:
 func _build() -> void:
 	if spr != null:
 		return
-	z_index = DrawOrder.SHOT
+	z_index = DrawOrder.FRONT   # the DLL gives part 0 layer 5
 	_sf = OpdLoader.load_object(OWN_DIR)
 	_sf.set_animation_loop(ANIM, true)
 	spr = StepSprite.new()
@@ -152,7 +152,7 @@ func _update(dt: float) -> void:   # 0x84391e08
 			origin += move * dt
 			var np := Vector2(origin.x, origin.y + wave)
 			if is_solid.is_valid() and is_solid.call(np):
-				_contact()   # tile contact (vt+0x38); the host response is unread: pop at the contact (INFERRED)
+				_contact()   # tile contact (vt+0x38) (host shell 0x82490b28)
 				return
 			position = np
 		3:

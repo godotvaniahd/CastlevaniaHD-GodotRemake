@@ -32,7 +32,7 @@ func _step(s: Node, n: int) -> void:
 		s._physics_process(DT)
 
 func _fx() -> int:
-	return root.get_children().filter(func(q): return q is FxSprite).size()
+	return root.get_children().filter(func(q): return (q is FxSprite or q is DllPuff)).size()
 
 func _init() -> void:
 	SePlayer.enabled = false

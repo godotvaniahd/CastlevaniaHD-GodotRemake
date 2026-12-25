@@ -2,7 +2,7 @@
 # left: x mirror, + y flip facing left) made at the cast point - 14 y. Water test at the CAST point (stage water tile, 0x823c2340): in water it fades in 0.5 s (alpha 2 t) then
 # runs 269.73 px/s for life = clamp(1 + 0.125 rank, 1, 2) s, homing 0.15 rad per update on the nearest enemy within 300 px (the heading turns the short way); out of water it
 # stays harmless (hit off) and only does the end arc. End (1 s fade, alpha 1 - t): cast in water -> speed x1.85 per update along the heading; out of water -> the heading
-# turns 0.015 rad per update (+ facing right, - left), runs 269.73, a puff every 0.05 s (p_com00 anim 1 at +-4) and SE 0x37. A tile / guard region while running -> end; pierces.
+# turns 0.015 rad per update (+ facing right, - left), runs 269.73, a puff every 0.05 s (p_com00 anim 6, additive, at +-4) and SE 0x37. A tile / guard region while running -> end; pierces.
 # Level 9 (rank > 7): afterimage trail from the run start, released 0.5 s into the end state. Flags 0x800000a2 (row), knock 0, re-hit 16 f.
 # Rule 9: BREAKABLE NO (no hurt record). Water test (SO-G10): the host callback 0x823c2340 = the player's in-water Callable (sluice colliders + tile bit 0x08); the tile-only test is the fallback without a stage.
 class_name SomaSoulKillerFish extends SomaDllShot
@@ -120,7 +120,9 @@ func _update(dt: float) -> void:
 					_puff_t -= PUFF_EVERY
 					var jit := Vector2(randf_range(-4, 4), randf_range(-4, 4))
 					if get_parent() != null:
-						SomaDllShot.puff(get_parent(), position + jit, 1)
+						var fx := AttackFx.fx_sprite(get_parent(), 6, position + jit)   # record {type 1, kind 0, blend 1} of 0x84811dd0
+						if fx != null:
+							fx.material = FxSprite.spark_material(0)
 					Player.attack_se(self, SE_PUFF, position)
 			trail_move()
 			if end_t >= END_T:

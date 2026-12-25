@@ -2,7 +2,7 @@
 # "Shots"): the ring shots of Dracula's spiral emitter. FCcommon OPD anim 0 `hitmark`. Init: direction = unit(spec velocity), speed starts 50, cap = |spec velocity|, tile contact
 # enabled when word 8 bit 31 is clear. Update: speed += 400 x dt up to the cap, life 3.0 s then removed; a tile contact removes it.
 # Rule 9: BREAKABLE NO (flags 0x40021002 bit 3 clear, no player-hit slot, CONFIRMED).
-# INFERRED: the hit box is the OPD frame box of `hitmark` (fallback 8 x 8); a player contact removes it (host shell default unread).
+# Hit box = the host's frame-box walk (0x824844b8, plain mode) of `hitmark`; a player contact does nothing (vt+0x44 is blr).
 class_name DllShotFcDraMaku extends DllShotBase
 const COMMON_DIR := "res://assets/enemies_dlc/02/dll_fccommon/fccommon"
 const ANIM := "a000"

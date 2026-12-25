@@ -3,7 +3,7 @@
 # straight at 280 px/s (spec velocity); the hit box is on until its tile contact (0x83811e18: velocity 0, box off, fade 0.2 s).
 # Rule 9: BREAKABLE NO (spec flags 0x40000102 bit 3 clear, no attack slot): no hurt_rect.
 # Pass 3 (2026-11-13): hit square = point +- 7 x (1 + g) (g += 0.6 dt, cap 1; vt+0x434), random rotation rand(-pi, pi), anim speed 0.3 not looped; pre-update: life > 10 s or
-# 200 px from the start while active -> box off + fade 0.2 s (alpha = int(timer x 5 x 255)); a tile contact stops it the same way. INFERRED: a player contact acts like a tile contact.
+# 200 px from the start while active -> box off + fade 0.2 s (alpha = int(timer x 5 x 255)); a tile contact stops it the same way. A player contact does nothing (vt+0x44 is blr).
 class_name DllShotRegionFire extends DllShotBase
 const DIR := "res://assets/fx/common/com00"
 const SPEED := 280.0

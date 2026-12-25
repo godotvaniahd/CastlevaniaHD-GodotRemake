@@ -69,7 +69,7 @@ func _ready() -> void:
 func _build() -> void:
 	if spr != null:
 		return
-	z_index = DrawOrder.SHOT
+	z_index = DrawOrder.FRONT   # the DLL gives part 0 layer 5
 	_sf = OpdLoader.load_object(OWN_DIR)
 	_sf.set_animation_loop(ANIM, true)
 	spr = StepSprite.new()

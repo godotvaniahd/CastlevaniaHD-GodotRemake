@@ -4,8 +4,7 @@
 # DLL code: Init 0x83a11ab8: v = unit(spec v) x 150 (UNK 0x83a01cf8), dir = +1 when vx >= 0; spec v = 0 -> (150 dir, 0) from the facing flag (word 6).
 #   Update 0x83a11e88: life += dt; life > 3 s (UNK 0x83a01d64) -> v = 0, hit box off (vt+0x19c(0)), next update state 2 = pop (part 0 hidden, part 1 shown),
 #   state 3 waits for the part 1 anim end, state 4 removed (vt+0x158).
-# CONFIRMED from the DLL. Not read (host 0x82482ac0 / 0x82490cf0, as for DllShotBone): tile contact and player hit responses; Godot removes it on a tile contact and
-# pops it on a player hit (INFERRED). Not used by the owners built: the +25 dir / -4 start offset (only when host flag vt+0x578 = the owner's object flag bit 1,
+# CONFIRMED from the DLL; contacts: host shell (DLC_ENEMIES.md "Shot hit slots"). Not used by the owners built: the +25 dir / -4 start offset (only when host flag vt+0x578 = the owner's object flag bit 1,
 # set by 0x8248db90; enemies INFERRED 0) and the extra shots by the rank byte +0x204 (table 0x83a01d00, 0 for rank 0).
 class_name DllShotFireball extends DllShotBase
 const COMMON_DIR := "res://assets/enemies_dlc/02/dll_fccommon/fccommon"
@@ -45,7 +44,7 @@ func _ready() -> void:
 func _build() -> void:
 	if spr != null:
 		return
-	z_index = DrawOrder.SHOT
+	z_index = DrawOrder.FRONT   # the DLL gives part 0 layer 5
 	_sf = OpdLoader.load_object(COMMON_DIR)
 	_sf.set_animation_loop(ANIM, true)
 	spr = StepSprite.new()
@@ -78,7 +77,7 @@ func hit_rects() -> Array:
 	var b := box_local()
 	return [Rect2(position + b.position, b.size)]
 
-# Rule 9: breakable (spec flags 0x4000010a have bit 3). The host response to a player attack is not read; the fireball pops (INFERRED).
+# Rule 9: breakable (spec flags 0x4000010a have bit 3). A player attack reaches vt+0x48 (host 0x82484918 message 1): it pops.
 func hurt_rect() -> Rect2:
 	return box_rect()
 

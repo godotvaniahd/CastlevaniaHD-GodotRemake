@@ -17,8 +17,8 @@ func _init() -> void:
 	bg.position = Vector2(-2000, -2000)
 	bg.z_index = -4000
 	root.add_child(bg)
-	stage.scale = Vector2(2, 2)
-	stage.position = Vector2(-60 * 2, -60 * 2)
+	root.canvas_transform = Transform2D(0.0, Vector2(2, 2), 0.0, Vector2(-120, -120))
+
 	root.add_child(stage)
 	pl.position = Vector2(5000, 100)
 	stage.add_child(pl)

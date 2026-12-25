@@ -285,7 +285,7 @@ func _die(dt: float) -> bool:    # 0x88692080
 				return true
 	return false
 
-func _puff() -> void:            # p_com00 puff (record type 1, anim 6 + rand(0..3)) at (x + dir x 8 + slot x 8 + frand(-4, 4), y + frand(-2, 2)), slot = counter % 3 (2 -> -1), SE 0x38
+func _puff() -> void:            # effect record {type 0, kind 5, blend 1} (p_com00 anim 5, additive) at (x + dir x 8 + slot x 8 + frand(-4, 4), y + frand(-2, 2)), slot = counter % 3 (2 -> -1), SE 0x38
 	var par := get_parent()
 	if par == null:
 		return
@@ -294,7 +294,7 @@ func _puff() -> void:            # p_com00 puff (record type 1, anim 6 + rand(0.
 		slot = -1
 	var px := dir * 8.0 + float(slot) * 8.0 + rng.randf_range(-4.0, 4.0) + position.x
 	var py := rng.randf_range(-2.0, 2.0) + position.y
-	FxSprite.spawn(par, 6 + rng.randi_range(0, 3), Vector2(px, py))
+	DllPuff.record(par, 0, 5, Vector2(px, py))
 	puffs += 1
 	SePlayer.play(SE_PUFF, position)
 

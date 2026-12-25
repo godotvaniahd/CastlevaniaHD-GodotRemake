@@ -139,7 +139,7 @@ func _make_sprite(list: int, anim: int, loop: bool) -> AnimatedSprite2D:
 func _build() -> void:
 	if spr != null or dead:
 		return
-	z_index = DrawOrder.SHOT
+	z_index = DrawOrder.FRONT   # the DLL gives part 0 layer 5
 	spr = _make_sprite(_list, _anim, true)
 	_sf = spr.sprite_frames
 	add_child(spr)
