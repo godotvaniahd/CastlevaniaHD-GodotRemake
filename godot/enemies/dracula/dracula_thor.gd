@@ -34,6 +34,39 @@ var bolts: Array = []
 var hammer: DraculaThorHammer = null
 var is_solid: Callable = Callable()
 var spawn_shot: Callable = Callable()
+# The ball of lightning at the point (draw 0x8254c038 -> 0x8254c0d8, update 0x8254be40; read 2026-12-25): 48 x 48 px x size, sp05_02 drawn twice and sp05_03 once, additive, layer 3.
+const BALL_HALF := 24.0
+const BALL_CELL := 0.375             # 0x821f0614: cells (0, 0), (0.375, 0), (0, 0.375)
+const BALL_TICK := [0.02, 0.04]
+var ball_size := 0.0                 # +0x1c4 = 1 - delay while the delay runs, then it stays
+var ball_alpha := 0.8                # +0x1a4: rand(0.7, 0.9) every update, a little up before, a little down after the last 0.5 s of the delay; sp05_03 + 0.1
+var ball_cell := [0, 0]
+var ball_t := [0.0, 0.0]
+var _ball: Array = []
+
+func _ready() -> void:
+	z_index = DrawOrder.EFFECT_ORTHO
+	material = DraculaFx.add_material()
+	_ball = [DraculaFx.tex("sp05_02"), DraculaFx.tex("sp05_03")]
+
+func _step_ball(dt: float) -> void:
+	for i in 2:
+		ball_t[i] += dt
+		if ball_t[i] > BALL_TICK[i]:
+			ball_t[i] = 0.0
+			ball_cell[i] = randi() % 3
+	ball_alpha = clampf(randf_range(0.7, 0.9) + (dt if delay > 0.5 else -dt), 0.0, 1.0)
+	queue_redraw()
+
+func _draw() -> void:
+	var h := BALL_HALF * ball_size
+	for i in [0, 0, 1]:
+		if i < _ball.size() and _ball[i] != null and h != 0.0:
+			var c := Vector2(BALL_CELL if ball_cell[i] == 1 else 0.0, BALL_CELL if ball_cell[i] == 2 else 0.0)
+			var uv := Rect2(c, Vector2(BALL_CELL, BALL_CELL))
+			var a := Color(1, 1, 1, minf(ball_alpha + 0.1 * i, 1.0))
+			draw_primitive(PackedVector2Array([Vector2(-h, -h), Vector2(h, -h), Vector2(h, h), Vector2(-h, h)]), PackedColorArray([a, a, a, a]),
+				PackedVector2Array([uv.position, Vector2(uv.end.x, uv.position.y), uv.end, Vector2(uv.position.x, uv.end.y)]), _ball[i])
 
 func hit_rects() -> Array:
 	return []
@@ -81,6 +114,7 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	life += dt
+	_step_ball(dt)
 	if life > BOLTS_END:
 		for b in bolts:
 			if is_instance_valid(b):
@@ -102,6 +136,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if delay > 0.0:
 		delay -= dt
+		ball_size = 1.0 - delay
 		return
 	if not fired:
 		fired = true
@@ -200,13 +235,19 @@ class DraculaThorBolt extends Node2D:
 		var o := position
 		var d := Vector2(facing, 0.0)
 		hit_wall = false
-		var dist := 0.0
-		while dist < 5000.0:
-			dist += 4.0
-			if _solid(o + d * dist):
-				hit_wall = true
-				break
-		end_pt = o + d * minf(dist, 5000.0)
+		var sh: Variant = boss.get("hit") if boss != null and is_instance_valid(boss) else null
+		if sh is StageHit:   # 0x823c37d0 mode 3: every cell with a floor or wall bit (jump-through floors, whole slope cells) and room objects
+			var h: Vector2 = (sh as StageHit).ray_cast(o, o + d * 5000.0, 3, true)
+			hit_wall = h != Vector2.INF
+			end_pt = Vector2(h.x, o.y) if hit_wall else o + d * 5000.0
+		else:
+			var dist := 0.0
+			while dist < 5000.0:
+				dist += 4.0
+				if _solid(o + d * dist):
+					hit_wall = true
+					break
+			end_pt = o + d * minf(dist, 5000.0)
 		var length := int(absf(end_pt.x - o.x))
 		if hit_wall and (length >> 5) <= MAX_SEG:
 			seg_n = length >> 5

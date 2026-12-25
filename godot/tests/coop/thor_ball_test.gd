@@ -1,0 +1,42 @@
+# Headless test: godot --headless --path godot --script res://tests/coop/thor_ball_test.gd
+# Thor's Hammer (0x8254b470, docs/enemies/DRA3.md): its ball of lightning grows with the delay (0x8254be40), the bolts end at a jump-through floor's cell (line probe 0x823c37d0 mode 3).
+extends SceneTree
+var th := TestHarness.new(self)
+
+class Caster extends Node2D:
+	var hit: StageHit = null
+
+func _init() -> void:
+	_go.call_deferred()
+
+func _go() -> void:
+	var sh := StageHit.new()
+	sh.w = 100
+	sh.h = 40
+	sh.data.resize(sh.w * sh.h * 2)
+	for y in sh.h:
+		for x in sh.w:
+			sh.data[(y * sh.w + x) * 2] = 1
+			if x == 0 or x == 99:
+				sh.data[(y * sh.w + x) * 2 + 1] = 3
+	sh.data[(20 * sh.w + 60) * 2 + 1] = 1   # a thin ledge at x 960, y 320
+	var c := Caster.new()
+	c.hit = sh
+	root.add_child(c)
+	var t := DraculaThor.new()
+	t.boss = c
+	t.is_solid = sh.point
+	t.delay = 1.0
+	t.position = Vector2(400, 328)
+	root.add_child(t)
+	var sizes: Array = []
+	for i in 80:
+		await physics_frame
+		sizes.append(t.get("ball_size") if "ball_size" in t else 0.0)
+	th.check("the ball grows to full size over the delay", sizes[10] > 0.05 and sizes[10] < 0.25 and sizes[35] > 0.45 and sizes[35] < 0.65 and absf(sizes[75] - 1.0) < 0.03, "%s %s %s" % [sizes[10], sizes[35], sizes[75]])
+	th.check("with its two pictures", "_ball" in t and t._ball.size() == 2 and not t._ball.has(null))
+	th.check("four bolts", t.bolts.size() == 4)
+	if t.bolts.size() == 4:
+		th.check("the middle bolt ends at the ledge", t.bolts[0].hit_wall and t.bolts[0].end_pt.x >= 960.0 and t.bolts[0].end_pt.x < 976.0, str(t.bolts[0].end_pt))
+		th.check("one that circles 32 px off runs to the wall", t.bolts.slice(1).any(func(b): return b.end_pt.x > 1500.0))
+	th.finish()
