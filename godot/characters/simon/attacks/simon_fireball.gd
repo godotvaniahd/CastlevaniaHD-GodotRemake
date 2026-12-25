@@ -19,6 +19,9 @@ var phase := 0   ## 0 flying, 2 fire end playing
 ## Mirror of the part now shown (part flip 2 in the exe): the flying part when dir > 0, the fire end at random.
 var mirror := false
 
+func _init() -> void:
+	dll_shell = true
+
 func setup_fireball(facing: int, dmg: float, at: Vector2, lvl: int) -> void:
 	base_dir = "res://assets/players/"
 	whip_level = clampi(lvl, 0, 2)

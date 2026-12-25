@@ -18,6 +18,7 @@ var index := 0
 
 func _init() -> void:
 	base_dir = DIR
+	dll_shell = true
 
 func _start() -> void:
 	set_anim(SET, 2)

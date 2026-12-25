@@ -363,7 +363,7 @@ func _b15() -> void:
 		th.check("B2-15 spear made at cast - 8 y, v (700 dir, -200), facing %d" % fc, s.position.is_equal_approx(Vector2(500, 292)) and s.vel.is_equal_approx(Vector2(700.0 * fc, -200.0)))
 		th.check("B2-15 y flip only facing left, flags 0x80020082 knock 200", s.flip_y == (fc < 0) and s.get_meta("hit_flags") == 0x80020082 and s.get_meta("knock_speed") == 200.0)
 		s.step(DT)
-		th.check("B2-15 gravity 1280", absf(s.vel.y - (-200.0 + 1280.0 * DT)) < 0.01, str(s.vel.y))
+		th.check("B2-15 gravity 1280, then 600 px/s at most", s.vel.is_equal_approx(Vector2(700.0 * fc, -200.0 + 1280.0 * DT).limit_length(600.0)), str(s.vel))   # DLC-CAP: the host shell limits it to 600 px/s
 	_fresh()
 	var s2: SomaSoulSlogra = _mk(SomaSoulSlogra, 1, 1, Vector2(300, 300), true)
 	var foe := Dummy.new()

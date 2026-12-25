@@ -16,6 +16,9 @@ enum { FLY, STUCK, FADE }
 var state := FLY
 var t := 0.0
 
+func _init() -> void:
+	dll_shell = true
+
 func _start() -> void:
 	set_frame("uy00", 18 if b >= 8 else 17)
 	vel = Vector2(SPEED.x * dir, SPEED.y)

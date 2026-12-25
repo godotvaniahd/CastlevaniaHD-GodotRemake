@@ -195,6 +195,7 @@ func _physics_process(dt: float) -> void:
 			return
 		PLAYER_STATE:
 			vel.y += PLAYER_GRAVITY * dt
+			vel = shell_cap(vel)
 	if state == 5:   # vt+0x158: removed
 		dead = true
 		queue_free()

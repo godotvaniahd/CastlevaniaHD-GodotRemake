@@ -24,6 +24,8 @@ var probe := Vector2.ZERO    ## tile probe offset +0x34 / +0x38
 ## Shell byte +0x15e = 1 (SO-P6-2): a tile contact counts only after the forward room trace (ShotTilePrecheck, contact check 0x82482ac0). The subclass ctor sets it;
 ## `launch_room` (+0x15f) = the room id under the spawn point, recorded on the first update before the move (0x82482128). Solid objects (+0x90) are not checked.
 var tile_precheck := false
+## Shot DLL behind the host shell (retro subweapons, Javelin, Fuma, Simon): speed limit 600 px/s (0x82490310). The exe's own subweapons have none.
+var dll_shell := false
 var launch_room := -1
 ## Hooks the thrower fills (BelmontSubweapons / CharacterSpells._add_shot).
 var is_solid: Callable = Callable()      ## Vector2 -> bool (stage.hit.point)
@@ -171,6 +173,8 @@ func step(dt: float) -> void:
 		launch_room = stage_hit.room_px(position)
 	position += vel * dt
 	_update(dt)
+	if dll_shell:
+		vel = DllShotBase.shell_cap(vel)
 	if trail != null and trail_on:
 		trail.feed(position)
 	if dead:

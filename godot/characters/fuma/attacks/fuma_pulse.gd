@@ -16,6 +16,9 @@ const REHIT := 1.0 / 59.94
 var index := 0
 
 ## Pulses of one swing: whip level + 1.
+func _init() -> void:
+	dll_shell = true
+
 static func count_for(level: int) -> int:
 	return clampi(level, 0, 2) + 1
 

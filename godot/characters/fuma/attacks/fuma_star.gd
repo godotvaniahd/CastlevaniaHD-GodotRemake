@@ -12,6 +12,9 @@ const ANIM := 31
 var index := 0
 var count := 3
 
+func _init() -> void:
+	dll_shell = true
+
 static func count_for(level: int) -> int:
 	var lb := clampi(level, 1, 9) - 1
 	return 3 if lb < 4 else (4 if lb < 8 else 5)

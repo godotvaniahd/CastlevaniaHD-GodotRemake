@@ -172,6 +172,7 @@ func _update(dt: float) -> void:   # 0x84311d28 (the host moved the shot by its 
 			return
 		1:   # fall
 			vel.y += GRAVITY * dt
+			vel = shell_cap(vel)
 			if _wall_on_move_side():   # a wall on the move side pops it, also while falling
 				_contact()
 			else:

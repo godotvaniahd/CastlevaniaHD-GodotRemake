@@ -19,6 +19,9 @@ var burst_done := false
 ## A probe touched in the last update: the bomb bursts in the next one (state 1, FU-H2).
 var probe_hit := false
 
+func _init() -> void:
+	dll_shell = true
+
 static func count_for(level: int) -> int:
 	return FumaStar.count_for(level)
 

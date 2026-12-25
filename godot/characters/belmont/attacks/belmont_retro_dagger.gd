@@ -27,6 +27,7 @@ static func spawn_points(cast: Vector2, facing: int, level: int) -> Array:
 
 func _init() -> void:
 	base_dir = DIR
+	dll_shell = true
 
 func _start() -> void:
 	set_frame(SET, 0)

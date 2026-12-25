@@ -176,6 +176,7 @@ func _physics_process(dt: float) -> void:
 		_pop()
 		return
 	vel.y += GRAVITY * dt
+	vel = shell_cap(vel)
 	_spin(dt)
 	if _shell_tile_hit(position):
 		_pop()

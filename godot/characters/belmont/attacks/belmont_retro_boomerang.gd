@@ -25,6 +25,7 @@ var anchor := 0.0           ## y of the throw relative to the thrower
 
 func _init() -> void:
 	base_dir = DIR
+	dll_shell = true
 
 func _start() -> void:
 	set_anim(SET, 0)

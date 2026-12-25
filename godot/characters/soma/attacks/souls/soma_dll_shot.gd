@@ -49,6 +49,7 @@ var z_shift := 0
 var body_mover := false          # SO-G1: the DLL's vt+0x150(1): the shell body mover 0x82484eb0 runs after every position step
 var body_rect := Vector4.ZERO    # vt+0x148 rect (r0 x of the vertical probes, r1 vertical half, r2 side half width, r3 side probe y)
 var airborne := true             # shell byte +0x10c copied into the DLL getter vt+0x214: set when the floor test under the body fails
+var dll_shell := true            # the host shell limits the speed to 600 px/s (0x82490310); false = an exe shot class built on this base
 var self_step := true         # false: the host (SomaGuardian) steps it
 var dtrail: SoulTrail = null     # SO-G6: the DLL's afterimage record (vt+0x488 / 0x494 make, move, release), a child node
 var _trail_move := false
@@ -374,6 +375,8 @@ func step(dt: float) -> void:
 	_update(dt)
 	if dead:
 		return
+	if dll_shell:
+		vel = DllShotBase.shell_cap(vel)
 	if _search_age >= 0:
 		_search_age += 1
 	if body_mover:

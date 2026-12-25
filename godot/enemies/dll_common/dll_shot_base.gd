@@ -34,6 +34,12 @@ func _shell_tile_hit(p: Vector2) -> bool:
 		return false
 	return true
 
+## Host shell update 0x82490310, after the DLL update: DLL vt+0x544 (byte +0x2f5, 1 from every shot DLL's ctor, never cleared) -> |v| at most 600 px/s
+## (v2 > 360000 -> unit(v) x 600), falling shots too. The frame's move already used the previous v.
+const SHELL_SPEED_MAX := 600.0
+static func shell_cap(v: Vector2) -> Vector2:
+	return v.limit_length(SHELL_SPEED_MAX)
+
 func _remove() -> void:
 	dead = true
 	harmful = false

@@ -33,6 +33,7 @@ var orphan := false   # owner lookup failed (caster gone): see the header
 var tether: Node2D = null
 
 func _init() -> void:
+	dll_shell = false   # own exe class 0x825219f8, no host shell
 	sheet = SHEET
 	frame = FRAME
 	spawn_offset = Vector2(0, -16)

@@ -18,6 +18,7 @@ var spread := false
 
 func _init() -> void:
 	base_dir = FC_DIR
+	dll_shell = true
 
 func _start() -> void:
 	z_index = DrawOrder.FRONT   # layer 5

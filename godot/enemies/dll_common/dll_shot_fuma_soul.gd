@@ -257,12 +257,14 @@ func _physics_process(dt: float) -> void:
 			_palette_cycle()
 			if state == 2:
 				vel.y += vsign * dt * ACCEL
+				vel = shell_cap(vel)
 			_end_states()
 		2:
 			_hold()
 			_life_check(dt)
 			if state == 4:
 				vel.y += vsign * dt * ACCEL
+				vel = shell_cap(vel)
 			_end_states()
 		3:
 			_hold()

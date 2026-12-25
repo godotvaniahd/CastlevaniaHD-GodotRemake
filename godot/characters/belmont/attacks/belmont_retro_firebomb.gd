@@ -26,6 +26,7 @@ var popping := false   ## the guard end / 30 s cap: p_FCcommon anim 2 `fire smal
 
 func _init() -> void:
 	base_dir = DIR
+	dll_shell = true
 
 func _start() -> void:
 	set_frame(SET, 1)

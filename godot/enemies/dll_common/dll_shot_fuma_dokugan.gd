@@ -376,6 +376,7 @@ func _update_frag(dt: float) -> void:   # 0x852126e8
 	match state:
 		4:
 			vel.y += dt * GRAVITY
+			vel = shell_cap(vel)
 		7:
 			vel = Vector2.ZERO
 			spr.visible = false
@@ -414,6 +415,7 @@ func _update_rain(dt: float) -> void:   # 0x85212978
 	match state:
 		6:
 			vel.y += dt * GRAVITY
+			vel = shell_cap(vel)
 		7:
 			vel = Vector2.ZERO
 			spr.visible = false

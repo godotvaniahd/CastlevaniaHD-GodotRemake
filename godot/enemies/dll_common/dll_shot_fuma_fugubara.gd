@@ -172,6 +172,7 @@ func _update(dt: float) -> void:   # 0x84f11c30
 			probe_y = PROBE_FALL
 		1:
 			vel.y += dt * GRAVITY
+			vel = shell_cap(vel)
 			if vel.y < 0.0:
 				return
 			var s := _surface(position + Vector2(0.0, probe_y))

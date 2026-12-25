@@ -11,6 +11,9 @@ const ANIM := 30
 const SPAWN := Vector2(6, -4)
 const BIG_SCALE := 2.0
 
+func _init() -> void:
+	dll_shell = true
+
 func setup_fuma(r: int, lvl: int, facing: int, dmg: float, at: Vector2) -> void:
 	base_dir = "res://assets/players/"
 	setup(r, lvl, facing, dmg, at)
