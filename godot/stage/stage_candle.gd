@@ -12,14 +12,15 @@ var rects: Array = []        # the static hit rects of 0x82382268, local Rect2s,
 var drop_pt := Vector2.ZERO  # drop point +0x144 / +0x148, local: the centre of the single rect, or of box 0 (0x823c66d8)
 var mirrored := false        # b4 bit 1
 signal broke(candle)
-# Glow (draw 0x82381c10, CONFIRMED values): b5 quads (1 or 3) of candle_light.dds, half-size b6 px (20/30/50), quads 1 and 2 shifted -9 px;
+# Glow (draw 0x82381c10, CONFIRMED values): b5 quads (1 or 3) of candle_light.dds, half-size b6 px (20/30/50), quads 1 and 2 shifted 9 px down (0x821d62a8 = -9, y up);
 # colour 0xffb440 + alpha byte = (sin(phase) * 0.05 + 0.4) * 255 (0x821df804, 0x821c06c4, 0x821ddf30), phase += 2*pi*15*dt wrapped to 2*pi (0x82381638).
 # Start phase +0x160 = frand(-1, 1) x pi (Load 0x823812a0). Drawn in front of the candle sprite (depth - 6.5536): children added after the sprite.
-# INFERRED: x extent of the quad (VMX code) = +-b6, centre = object origin, RGBA byte order.
+# Centre = the drop point +0x144 / +0x148 (the draw's translation (x, -y)), the middle of the hit rect, not the object origin at the foot (CONFIRMED 2026-12-26).
+# INFERRED: x extent of the quad (VMX code) = +-b6.
 # Blend: packet +0x198 |= 4 with +0x170 = 0x82931b60 (RB_BLENDCONTROL 0x00010106) = additive; |= 0x1c0 = alpha test / Z test / Z write off
 # (0x82382184, docs/EFFECTS.md "Blend modes"; CONFIRMED 2026-11-08).
 const GLOW_COLOR := Color8(0xff, 0xb4, 0x40)
-const GLOW_SHIFT := -9.0
+const GLOW_SHIFT := 9.0
 const BREAK_SE := [264, 414, 413, 415]   # b7 -> 0x108 / 0x19e / 0x19d / 0x19f sound ids via 0x82250ad8 (SHOKUDAI_HAKAI / WOOD / GLASS / STONE)
 const SPEED_LO := 80.0       # piece speed range of a power-0 hit (0x821d64d0 / 0x821d7aa4); a hit with power: power x 0.5 .. power x 1.2 (0x82103838 / 0x821c0710)
 const SPEED_HI := 200.0
@@ -95,7 +96,7 @@ func build() -> void:
 			var g := Sprite2D.new()
 			g.texture = tex
 			g.scale = Vector2(half * 2.0, half * 2.0) / Vector2(tex.get_size())
-			g.position = Vector2(0, GLOW_SHIFT if i == 1 or i == 2 else 0.0)
+			g.position = drop_pt + Vector2(0, GLOW_SHIFT if i == 1 or i == 2 else 0.0)
 			g.modulate = Color(GLOW_COLOR, glow_alpha())
 			g.material = OpdLoader.blend_material(OpdLoader.BLEND_ADD)
 			add_child(g)   # after the sprite: in front of it

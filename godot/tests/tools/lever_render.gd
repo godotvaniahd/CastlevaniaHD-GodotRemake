@@ -3,10 +3,10 @@
 extends SceneTree
 var f := 0
 var so := StageObjects.new()
-so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 var pre := "user://lever"
 
 func _init() -> void:
+	so.begin_stage()   # no HUD / intro camera here: the gimmick stage-start hook fires at once
 	SePlayer.enabled = false
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0: pre = args[0]

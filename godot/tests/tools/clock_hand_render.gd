@@ -10,8 +10,9 @@ class Outline extends Node2D:
 		for k in 2:
 			var is_hour := k == 0
 			if (is_hour and c.hour_platform) or (not is_hour and c.min_platform):
-				var seg := c._hand(is_hour)
-				draw_line(seg[0], seg[1], Color(1, 0, 0), 1.0)
+				var q := c.quad(is_hour)
+				for i in 4: q[i] -= c.position
+				draw_polyline(q + PackedVector2Array([q[0]]), Color(1, 0, 0), 1.0)
 
 func _init() -> void:
 	SePlayer.enabled = false

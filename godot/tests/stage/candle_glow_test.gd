@@ -15,7 +15,7 @@ func _init() -> void:
 	th.check("b5=1: one glow", c.glows.size() == 1)
 	th.check("b6=30: glow 60 px square", c.glows[0].texture.get_size() * c.glows[0].scale == Vector2(60, 60))
 	var c3 := _mk([0x00, 0x09, 0x04, 0x12, 0x00, 0x03, 0x14, 0x02])
-	th.check("b5=3: three glows, 1 and 2 shifted -9", c3.glows.size() == 3 and c3.glows[0].position.y == 0.0 and c3.glows[1].position.y == -9.0 and c3.glows[2].position.y == -9.0)
+	th.check("b5=3: three glows, 1 and 2 shifted 9 px down (y up in the exe: -9)", c3.glows.size() == 3 and c3.glows[0].position == c3.drop_pt and c3.glows[1].position == c3.drop_pt + Vector2(0, 9) and c3.glows[2].position == c3.glows[1].position)
 	th.check("glow drawn additive (packet +0x170 = 0x82931b60)", c3.glows.all(func(g): return g.material is CanvasItemMaterial and g.material.blend_mode == CanvasItemMaterial.BLEND_MODE_ADD))
 	var c0 := _mk([0x00, 0x09, 0x01, 0x08, 0x00, 0x00, 0x00, 0x02])
 	th.check("b5=0: no glow", c0.glows.is_empty())

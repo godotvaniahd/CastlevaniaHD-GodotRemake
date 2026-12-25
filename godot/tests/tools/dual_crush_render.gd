@@ -1,4 +1,4 @@
-# Debug render (not headless): godot --path godot/godot --script res://tests/tools/dual_crush_render.gd -- <out prefix>
+# Debug render (not headless): godot --path godot/godot --script res://tests/tools/dual_crush_render.gd -- <out prefix> [screen 0..2]
 # Dual Crush union objects (roadmap M5/14, docs/COOP.md "Dual Crush"): Demonic Megiddo (DRA3 dome, ctor radius 96), Thor's Hammer (joiner: mirrored kind 1),
 # Thunder Cross (4 bolts), Holy Cross (8 orbs gather 4 s, then a 6-beam blast) and Cocytus (a ground ice field); then Aura Blast (both sides: initiator and joiner) in a 00_00 room, tiles drawn grey, each owned by a stand-in player; snapshots through their lifetimes, region outlines in red; 5 s after the last one ends
 # nothing may be left (prints the count), and freeing an owner frees its object.
@@ -45,6 +45,7 @@ func _init() -> void:
 	SePlayer.enabled = false
 	var a := OS.get_cmdline_user_args()
 	if a.size() > 0: pre = a[0]
+	if a.size() > 1: stage.position.x = -1280.0 * int(a[1])   # the eight moves stand 420 px apart: 0, 1 or 2 screens to the right
 	var bg := ColorRect.new()
 	bg.color = Color(0.35, 0.35, 0.4)
 	bg.size = Vector2(4000, 2000)
@@ -98,7 +99,7 @@ func _snap(n: String) -> void:
 	root.get_texture().get_image().save_png("%s_%s.png" % [pre, n])
 
 func _left() -> int:
-	return stage.get_children().filter(func(c): return c is UnionObject or c is DraculaMegiddo or c is DraculaThor or c is DraculaThorHammer or c is DraculaThor.DraculaThorBolt or c is UnionAuraBlast.Ray or c is UnionThunderCross.Bolt or c is UnionThousandBlades.Blade or c is DraculaThorSpark).size()
+	return stage.get_children().filter(func(c): return c is UnionObject or c is DraculaMegiddo or c is DraculaThor or c is DraculaThorHammer or c is DraculaThor.DraculaThorBolt or c is UnionAuraBlast.Ray or c is UnionThunderCross.Bolt or c is BelmontKnife or c is DraculaThorSpark).size()
 
 func _physics_process(_d: float) -> bool:
 	f += 1
