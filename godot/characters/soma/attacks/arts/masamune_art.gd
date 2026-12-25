@@ -53,6 +53,8 @@ static func euler_basis(yaw: float, pitch: float, roll: float) -> Transform2D:
 class Slash extends Node2D:
 	const LIFE := 0.2
 	const SPIN := 15.708
+	const SIZE := 0.95       # on-load slot vt+0x40 0x82571ef0: additive (sprite +0x8c = 1), scale 0.95 (0x821ca2b4), SE 0x1d at its place
+	const SE := 0x1d         # SE_PL_ATK_SWORD, one per copy
 	var n := 1
 	var f := 1
 	var yaw := 0.0
@@ -63,7 +65,7 @@ class Slash extends Node2D:
 
 	## `pal` >= 0: a fixed palette row (the katana wave's `+0x194`, AL-I-8), else the cycle 148 + ((count - 1) & 7).
 	static func make(count: int, facing: int, at: Vector2, pal := -1) -> Slash:
-		var sp := AlucardCastObject.com00_sprite(MasamuneArt.FRAME, facing, pal if pal >= 0 else 148 + ((count - 1) & 7))
+		var sp := AlucardCastObject.com00_sprite(MasamuneArt.FRAME, facing, pal if pal >= 0 else 148 + ((count - 1) & 7), true)
 		if sp == null:
 			return null
 		if sp.material is ShaderMaterial:
@@ -81,8 +83,12 @@ class Slash extends Node2D:
 		s._apply()
 		return s
 
+	func _ready() -> void:
+		Player.attack_se(self, SE, position)
+
 	func _apply() -> void:
-		transform = Transform2D(MasamuneArt.euler_basis(yaw, pitch, roll).x, MasamuneArt.euler_basis(yaw, pitch, roll).y, position)
+		var basis := MasamuneArt.euler_basis(yaw, pitch, roll)
+		transform = Transform2D(basis.x * SIZE, basis.y * SIZE, position)
 		spr.modulate.a = clampf(1.0 - 5.0 * age, 0.0, 1.0)
 
 	func step(dt: float) -> void:
