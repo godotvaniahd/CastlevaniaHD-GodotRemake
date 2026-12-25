@@ -71,11 +71,11 @@ func _ready() -> void:
 		return
 	z_index = DrawOrder.WEAPON
 	part_anim = make_part(SPR, ANIM_APPEAR, false)
-	part_anim.spr.flip_h = flipped
+	flip_part(part_anim, flipped)
 	part_spin = make_part(SPR, ANIM_APPEAR, false)
 	part_spin.t = APPEAR_T     # parked on the last step = frame 16
 	_show(part_spin, APPEAR_T)
-	part_spin.spr.flip_h = flipped
+	flip_part(part_spin, flipped)
 	part_spin.spr.visible = false
 	Player.attack_se(self, SE_APPEAR, position)
 

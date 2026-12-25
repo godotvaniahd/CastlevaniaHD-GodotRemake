@@ -384,6 +384,7 @@ func _build_sprites() -> void:
 		s.centered = false
 		s.texture = load(dir + "/" + str(f.png))
 		s.offset = Vector2(float(f.ox), float(f.oy))
+		s.set_meta("ox", float(f.ox))
 		s.material = mat
 		_layer.add_child(s)
 		_sprites.append(s)
@@ -401,3 +402,4 @@ func _place_rope() -> void:
 	for i in _sprites.size():
 		_sprites[i].position = h + Vector2(pos[i].x * player.facing, pos[i].y)
 		_sprites[i].flip_h = player.facing < 0
+		_sprites[i].offset.x = SpriteFlip.mirror_x(_sprites[i].get_meta("ox"), _sprites[i].texture.get_width(), player.facing < 0)   # the tip's art lies 1 px off its point

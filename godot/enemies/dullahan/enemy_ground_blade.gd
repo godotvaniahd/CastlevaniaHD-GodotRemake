@@ -55,7 +55,7 @@ func _ready() -> void:
 	p0 = make_part(SPR, 8, false)
 	p1 = make_part(SPR, 12, false)
 	for p in [p0, p1]:
-		p.spr.flip_h = dir > 0   # +0x170: 0 left / 2 right; the art faces left
+		flip_part(p, dir > 0)   # +0x170: 0 left / 2 right; the art faces left
 
 func _anim_done(p: Dictionary) -> bool:
 	var total := 0.0

@@ -45,7 +45,13 @@ func _show(p: Dictionary, t: float) -> void:
 	var f = p.frames[fr]
 	var s: Sprite2D = p.spr
 	s.texture = load(p.dir + "/" + f.png) if f.png != null else null   # an empty OPD frame draws nothing
-	s.offset = Vector2(f.ox, f.oy)
+	s.offset = Vector2(SpriteFlip.mirror_x(float(f.ox), float(f.w), s.flip_h), f.oy)   # flip 2 mirrors about the part point
+
+## The part flip vt+0x70(0 / 2): the picture shown is mirrored about the part point at once.
+func flip_part(p: Dictionary, on: bool) -> void:
+	p.spr.flip_h = on
+	p.cur = -1
+	_show(p, p.t)
 
 ## Advances a part by dt seconds (anims count native 60.0 Hz ticks).
 func tick_part(p: Dictionary, dt: float) -> void:

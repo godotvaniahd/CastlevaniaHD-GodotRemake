@@ -59,7 +59,7 @@ static func make(at: Vector2, h: Vector2, target: Vector2, wave_power: float, bo
 func _ready() -> void:
 	part = make_part(SPR, ANIM)
 	part.spr.visible = false
-	part.spr.flip_h = heading.x < 0.0   # vt+0x70(0 / 2) by the direction sign (0x824fbdb0)
+	flip_part(part, heading.x < 0.0)   # vt+0x70(0 / 2) by the direction sign (0x824fbdb0)
 
 func release() -> void:
 	if state == WAIT:

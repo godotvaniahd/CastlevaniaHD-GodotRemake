@@ -6,7 +6,7 @@
 #  (t = seconds since the hop, not dt-scaled), vy <= 300; pos += v dt. After 3.0 s: harmless, state 2.
 #  state 2: burn (fire effect 0x82228780, _burn_fx), alpha -= 4 per frame, SE 0xab every 5th frame, then removed.
 #  Damage 0x82533878(0, 0x1f, Soma, type) = soul damage (init 0x8257d328 overwrites the summon's type-0 value); box = OPD frame box 8x18
-#  (frames 6..10, centred on the sprite, INFERRED anchor). Hit response 0x8257dd08: only a guard box (0x10) reverses vx; enemy hurt boxes
+#  (frames 6..10), picture and box about the frame pivot (75, 50). Hit response 0x8257dd08: only a guard box (0x10) reverses vx; enemy hurt boxes
 #  do nothing, so it passes through and re-hits by the re-hit list. Gaps: floor/wall probe points INFERRED (host is_solid).
 class_name SomaSoulFleaman extends Node2D
 const SPR_DIR := "res://assets/fx/skill/ub/ub05"
@@ -50,7 +50,6 @@ func _ready() -> void:
 		_pngs = data.frames.map(func(fr): return fr.png)
 	spr = Sprite2D.new()
 	spr.material = OpdLoader.make_material(SPR_DIR)
-	spr.flip_h = s < 0
 	add_child(spr)
 	_set_frame(_frame_for(vel.y))
 	z_index = 5
@@ -63,7 +62,7 @@ static func _frame_for(vy: float) -> int:
 func _set_frame(f: int) -> void:
 	frame = f
 	if spr and f < _pngs.size():
-		spr.texture = load(SPR_DIR + "/" + _pngs[f])
+		ShotSprite.place(spr, SPR_DIR, f, s < 0)   # about the frame pivot, as its box
 
 func _solid(p: Vector2) -> bool:
 	return is_solid.is_valid() and is_solid.call(p)

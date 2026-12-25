@@ -44,7 +44,33 @@ func _init() -> void:
 		e.pair(a, true)
 		await _walk("Astarte's cape, anim %d" % (a + 1), e.spr2, e.sf, e.facing != e.art_dir, 80, e._place_cape)
 	e.free()
+	_flips(w)
 	th.finish()
+
+# Flip 2 mirrors a part about its point (0x823d2648): the scythe that forms, the hearts, the ground blade, the Fleaman soul and the rope tip, one frame each whose art is not centred.
+func _flips(w: Node2D) -> void:
+	var c := CharlotteDeathscythe.new()
+	c.flipped = true
+	w.add_child(c)
+	_about_point("forming scythe", c.part_anim.spr, c.part_anim.frames[c.part_anim.cur], Vector2.ZERO)
+	var h := AsyuHeart.new()
+	h.heading = Vector2(-1, 0)
+	w.add_child(h)
+	_about_point("Astarte's heart flying left", h.part.spr, h.part.frames[h.part.cur], Vector2.ZERO)
+	for f in [8, 9, 10]:
+		for sd in [1.0, -1.0]:
+			var s := SomaSoulFleaman.new()
+			s.s = sd
+			w.add_child(s)
+			s._set_frame(f)
+			var fr: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SomaSoulFleaman.SPR_DIR + "/object.json")).frames[f]
+			_about_point("Fleaman soul frame %d facing %d" % [f, sd], s.spr, fr, Vector2(fr.px, fr.py))
+
+func _about_point(what: String, s: Sprite2D, f: Dictionary, pivot: Vector2) -> void:
+	var x := float(f.ox) - pivot.x
+	var want := Vector2(-(x + float(f.w)) if s.flip_h else x, float(f.oy) - pivot.y)
+	var got := s.offset - (s.texture.get_size() * 0.5 if s.centered else Vector2.ZERO)
+	th.check(what + " mirrored about its point", got == want, "%s, not %s" % [got, want])
 
 func _enemy(cls: String, dir: String) -> Node2D:
 	var c = StageObjects.CLASSES.get(cls, StageObjects.STATIC_CLASSES.get(cls, null))
