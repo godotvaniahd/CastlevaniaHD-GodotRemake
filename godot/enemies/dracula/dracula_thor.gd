@@ -71,9 +71,6 @@ func _draw() -> void:
 func hit_rects() -> Array:
 	return []
 
-func _owner_gone() -> bool:
-	return boss == null or not is_instance_valid(boss) or boss.get("removed") == true
-
 func _spawn(n: Node) -> void:
 	if spawn_shot.is_valid():
 		spawn_shot.call(n)
@@ -82,7 +79,7 @@ func _spawn(n: Node) -> void:
 
 func _make_bolt(i: int) -> DraculaThorBolt:
 	var b := DraculaThorBolt.new()
-	b.boss = boss
+	b.boss = boss if is_instance_valid(boss) else null
 	b.atk = atk
 	b.flags = flags
 	b.facing = sgn
@@ -104,15 +101,6 @@ func _physics_process(delta: float) -> void:
 	var dt := minf(delta, Player.DT_MAX)
 	if dead:
 		return
-	if _owner_gone():
-		dead = true
-		for b in bolts:
-			if is_instance_valid(b):
-				b.queue_free()
-		if is_instance_valid(hammer):
-			hammer.queue_free()
-		queue_free()
-		return
 	life += dt
 	_step_ball(dt)
 	if life > BOLTS_END:
@@ -127,7 +115,7 @@ func _physics_process(delta: float) -> void:
 		first = false
 		SePlayer.enemy_play_cue(self, SE_HAMMER, position)
 		var h := DraculaThorHammer.new()   # the hammer object 0x82568508 at the point + (0, 24) + (5 x dir, 0)
-		h.boss = boss
+		h.boss = boss if is_instance_valid(boss) else null
 		h.position = position + Vector2(0.0, 24.0) + Vector2(5.0 * sgn, 0.0)
 		h.set_union_power(atk)
 		h.spawn_shot = spawn_shot
@@ -289,7 +277,7 @@ class DraculaThorBolt extends Node2D:
 				var par := get_parent()
 				if not _toggle and par != null:   # every second 0.08 s tick (+0x1b1): the wall spark object 0x8254ec18, harmless
 					var sp := DraculaThorSpark.new()
-					sp.boss = boss
+					sp.boss = boss if is_instance_valid(boss) else null
 					sp.position = end_pt
 					par.add_child(sp)
 				_toggle = not _toggle
@@ -323,10 +311,6 @@ class DraculaThorBolt extends Node2D:
 	func _physics_process(delta: float) -> void:
 		var dt := minf(delta, Player.DT_MAX)
 		if dead:
-			return
-		if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-			dead = true
-			queue_free()
 			return
 		step(dt)
 		harmful = w >= 0.25

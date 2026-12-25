@@ -168,7 +168,7 @@ func _think(dt: float) -> void:  # Update 0x88d91850
 func _idle(dt: float) -> bool:   # 0x88d91b28
 	if sub == 0:
 		vel = Vector2.ZERO
-		if _anim_id() != 0:
+		if _anim_id() != 0 or not spr.is_playing():
 			_set_anim(0, true)
 		sub = 1
 	elif sub == 1:

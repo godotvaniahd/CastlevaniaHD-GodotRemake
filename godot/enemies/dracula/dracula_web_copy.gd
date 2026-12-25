@@ -16,9 +16,6 @@ func _physics_process(delta: float) -> void:
 	var dt := minf(delta, Player.DT_MAX)
 	if dead:
 		return
-	if DraculaWeb.gone(boss):
-		end()
-		return
 	age += dt
 	s = maxf(s - COPY_SHRINK * dt, 0.0)
 	a += COPY_SPIN * dt

@@ -126,7 +126,7 @@ func _room(p: Vector2) -> int:
 
 func _anim(a: int, speed: float) -> void:   # part record +0x00 (anim id) and +0x10 (anim speed; the record default is 1.0)
 	var n := "a%03d" % a
-	if spr.animation != n:
+	if spr.animation != n or not spr.is_playing():   # a sprite set selects its first animation without starting it: anim 0 of Load (vt+0x388(0, 1, 0)) never ran
 		sf.set_animation_loop(n, true)
 		spr.play(n)
 	spr.speed_scale = speed

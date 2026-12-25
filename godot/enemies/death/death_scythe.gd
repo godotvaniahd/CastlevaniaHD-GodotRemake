@@ -113,10 +113,6 @@ func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
 	if dead:
 		return
-	if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-		dead = true
-		queue_free()
-		return
 	if state >= 1 and state <= 3:
 		w = minf(w + SPIN_ACC * dt, SPIN_MAX)
 		var r := w * dt * 60.0 * (-1.0 if flipped else 1.0)   # 0x824f0360: exe angle + w (flipped - w)

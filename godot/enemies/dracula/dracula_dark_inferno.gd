@@ -1,5 +1,5 @@
 # Dark Inferno shot of Dracula (+0xf479): the shared Dracula-soul object 0x824beaf0 (vtable 0x821eb540, sprite es05) with an enemy owner: power ATK x 1.25 (+0x110),
-# contact flags 0x40000001-style (never bit 8: NOT breakable, rule 9; SHOT_FLAGS.md scan). Motion / puffs = AlucardDarkInferno. Frees itself when its owner is removed.
+# contact flags 0x40000001-style (never bit 8: NOT breakable, rule 9; SHOT_FLAGS.md scan). Motion / puffs = AlucardDarkInferno. Outlives its owner (no owner test in the class).
 class_name DraculaDarkInferno extends AlucardDarkInferno
 
 var boss: Node = null
@@ -12,8 +12,4 @@ func _ready() -> void:
 	z_index = DrawOrder.FRONT
 
 func _physics_process(delta: float) -> void:
-	if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-		dead = true
-		queue_free()
-		return
 	super._physics_process(delta)

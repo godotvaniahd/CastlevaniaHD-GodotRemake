@@ -38,9 +38,6 @@ var life := LIFE_MAX
 var _acc := 0.0
 var copies := 0
 
-static func gone(b) -> bool:
-	return b == null or not is_instance_valid(b) or b.get("removed") == true
-
 ## `p` = P, `tips` = the three claw tips (the + (0, 8) is added here).
 func place(p: Vector2, tips: Array) -> void:
 	position = p
@@ -109,7 +106,7 @@ func _fire() -> void:   # slot +0x64: point list = the targets' body points; the
 		var d: Vector2 = (pts[idx] as Vector2) - position
 		dir = d.normalized() if d.length() > 0.001 else Vector2.DOWN
 	var c := DraculaWebCopy.new()
-	c.boss = boss
+	c.boss = boss if is_instance_valid(boss) else null
 	c.atk = atk
 	c.flags = flags
 	c.position = position
@@ -127,9 +124,6 @@ func _fire() -> void:   # slot +0x64: point list = the targets' body points; the
 func _physics_process(delta: float) -> void:
 	var dt := minf(delta, Player.DT_MAX)
 	if dead:
-		return
-	if gone(boss):
-		end()
 		return
 	age += dt
 	if age > life:

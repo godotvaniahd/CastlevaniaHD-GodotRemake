@@ -5,7 +5,7 @@
 #   DraculaMegiddo                                  S7 Demonic Megiddo (union object 0x8251ddb8): dome + three circle regions
 #   DraculaThor                                     S9 Hard Thor's Hammer (union object 0x8254b470) + its lightning bolts
 #   DraculaGust                                     S4 / S5 wing gust effect 0x8228dbd0 (no box)
-# Rule 9 (SHOT_FLAGS.md scan + pass 4 per class): NONE is breakable (no bit-8 writer, no HP, only the base hit slots); every shot frees itself when its owner is removed.
+# Rule 9 (SHOT_FLAGS.md scan + pass 4 per class): NONE is breakable (no bit-8 writer, no HP, only the base hit slots); only the charm ring and its hearts look at the owner; the other shots outlive DRA3 and end by their own clocks (2026-12-25).
 class_name DraculaShots extends RefCounted
 
 static func gone(boss) -> bool:

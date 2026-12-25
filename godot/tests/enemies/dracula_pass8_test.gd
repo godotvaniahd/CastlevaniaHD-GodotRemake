@@ -158,5 +158,10 @@ func _run() -> void:
 	boss.removed = true
 	await physics_frame
 	await physics_frame
-	th.check("bolts and the Thor object free themselves when the owner is removed", not is_instance_valid(b) and not is_instance_valid(thor))
+	th.check("bolts and the Thor object outlive the owner", is_instance_valid(b) and is_instance_valid(thor))
+	b.ending = true   # its Thor object does this at 3 s
+	for i in 420:
+		await physics_frame
+		if not is_instance_valid(b) and not is_instance_valid(thor): break
+	th.check("  and free themselves by their own clocks", not is_instance_valid(b) and not is_instance_valid(thor))
 	th.finish()

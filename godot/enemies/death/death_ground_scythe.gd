@@ -91,10 +91,6 @@ func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
 	if dead:
 		return
-	if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-		dead = true
-		queue_free()
-		return
 	match state:
 		0:
 			heading = (aim - position).normalized()

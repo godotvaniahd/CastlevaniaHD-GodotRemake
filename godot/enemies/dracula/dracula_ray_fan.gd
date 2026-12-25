@@ -68,9 +68,6 @@ func _ready() -> void:
 func hit_rects() -> Array:
 	return []   # the fan itself has no region; its rays hurt
 
-func _owner_gone() -> bool:
-	return boss == null or not is_instance_valid(boss) or boss.get("removed") == true
-
 func _spawn(n_: Node) -> void:
 	if spawn_shot.is_valid():
 		spawn_shot.call(n_)
@@ -90,13 +87,13 @@ func _warn(step: int) -> void:
 func _ray(step: int) -> void:
 	for a in step_angles(step):
 		var r := DraculaRayFan.FanRay.new()
-		r.boss = boss
+		r.boss = boss if is_instance_valid(boss) else null
 		r.atk = atk
 		r.flags = flags
 		r.position = position
 		r.angle = a
 		r.is_solid = is_solid
-		if boss != null and boss.get("hit") is StageHit:
+		if is_instance_valid(boss) and boss.get("hit") is StageHit:
 			r.stage_hit = boss.get("hit")
 		r.z_index = DrawOrder.EFFECT_ORTHO
 		rays.append(r)
@@ -107,10 +104,6 @@ func _live_rays() -> int:
 	return rays.size()
 
 func step(dt: float) -> void:
-	if _owner_gone():
-		_clear()
-		dead = true
-		return
 	for p in parts:
 		tick_part(p, dt)
 	var p2: Dictionary = parts[2]
@@ -370,9 +363,6 @@ class FanRay extends CharlotteSpellObj:
 		return shapes().any(func(s): return HitCheck.overlap(r, s))
 
 	func step(dt: float) -> void:
-		if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-			dead = true
-			return
 		rt += dt
 		if rt > DraculaRayFan.RAY_LIFE:
 			dead = true

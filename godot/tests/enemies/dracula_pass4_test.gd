@@ -86,7 +86,7 @@ func _run() -> void:
 	nc.start()
 	nc._physics_process(0.016)
 	th.check("no ceiling within 1024 px: no column", not nc.has_ceiling)
-	# freeing with the owner
+	# the pillar does not look at its owner (0x824c11c0)
 	var nflames := d.flames.filter(func(f): return is_instance_valid(f.node)).size()
 	boss.set("removed", true)
 	boss.set_meta("x", 1)
@@ -94,7 +94,12 @@ func _run() -> void:
 	d._physics_process(0.016)
 	await physics_frame
 	await physics_frame
-	th.check("pillar frees itself (and its flames) when the owner is gone", not is_instance_valid(d) and nflames == 3, str(nflames))
+	th.check("pillar and its flames outlive the owner", is_instance_valid(d) and nflames == 3, str(nflames))
+	for i in 1100:   # 15 s of fire
+		if not is_instance_valid(d) or d.is_queued_for_deletion(): break
+		d._physics_process(1.0 / 60.0)
+	await physics_frame
+	th.check("  and it frees itself by its own clock", not is_instance_valid(d))
 
 	# ---- boss stat floats (item 4): Hard 00_08 = 2 / 2 / 2 per form
 	var forms := [[DraculaForm1, "res://assets/enemies/boss_x1dr00", 800.0, 52.0, 2.0], [DraculaForm2, "res://assets/enemies/boss_x1dr01", 1500.0, 58.0, 9.0], [DraculaForm3, "res://assets/enemies/boss_dra3", 1200.0, 64.0, 6.0]]

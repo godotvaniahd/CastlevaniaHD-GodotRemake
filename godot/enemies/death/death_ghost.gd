@@ -113,10 +113,6 @@ func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
 	if dead:
 		return
-	if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-		dead = true
-		queue_free()
-		return
 	clock += dt
 	if skull.visible and clock > 2.0:   # DAT_821d8f38 / DAT_821be748: alpha (3.0 - t) x 255, hidden once it is <= 1
 		skull_alpha = clampf(3.0 - clock, 0.0, 1.0)

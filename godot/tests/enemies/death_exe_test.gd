@@ -482,7 +482,7 @@ func _run() -> void:
 	th.check("ghost angle 0 is straight above, clockwise on screen", gp._pt(0.0, 48.0).is_equal_approx(Vector2(0, -48)) and gp._pt(PI / 2.0, 48.0).is_equal_approx(Vector2(48, 0)))
 	gp.free()
 	r3.queue_free()
-	# ---- effects free themselves with the owner
+	# ---- no class of his shots looks at the owner (updates 0x824f0360, 0x824ebd50, 0x824ad6b0): they outlive him and end by their own clocks
 	var m2 := _make(tg)
 	await _frames(2)
 	shots.clear()
@@ -498,8 +498,14 @@ func _run() -> void:
 	var n_alive := shots.filter(func(s): return is_instance_valid(s)).size()
 	m2.queue_free()
 	await _frames(20)
-	var left := shots.filter(func(s): return is_instance_valid(s)).size()
-	th.check("owner removed: scythes, ground scythes, ghosts, crescent and wisps all free themselves", n_alive >= 6 and left == 0 and not is_instance_valid(cre2), "%d -> %d %s" % [n_alive, left, shots.filter(func(s): return is_instance_valid(s)).map(func(s): return s.get_script().resource_path.get_file())])
+	var stay := shots.filter(func(s): return is_instance_valid(s)).size()
+	th.check("owner removed: his shots fly on", n_alive >= 6 and stay == n_alive, "%d -> %d" % [n_alive, stay])
+	var left := stay
+	for i in 1500:
+		await physics_frame
+		left = shots.filter(func(s): return is_instance_valid(s)).size()
+		if left == 0: break
+	th.check("  and all free themselves by their own clocks, crescent and wisps too", left == 0 and not is_instance_valid(cre2), "%d -> %d %s" % [n_alive, left, shots.filter(func(s): return is_instance_valid(s)).map(func(s): return s.get_script().resource_path.get_file())])
 	await _tile_checks()
 	th.finish()
 

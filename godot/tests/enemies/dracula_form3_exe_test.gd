@@ -351,7 +351,7 @@ func _run() -> void:
 	while not c.finished and float(Engine.get_physics_frames() - tk1) / 30.0 < 25.0:
 		await physics_frame
 	th.check("the controller dies with the last form (finished / killed / removed)", c.finished and c.killed and c.removed)
-	# effects free with the owner
+	# only the charm ring and its hearts end with the owner
 	_clear()
 	var o := _make(tg)
 	o.latch = "web"
@@ -366,8 +366,14 @@ func _run() -> void:
 	var before := shots.filter(func(s): return is_instance_valid(s)).size()
 	o.queue_free()
 	await _frames(6)
-	var left := shots.filter(func(s): return is_instance_valid(s) and not (s is FinalGuardShot)).size()
-	th.check("every shot frees itself when form 3 is removed", before > 0 and left == 0, str(before, " -> ", left))
+	var stay := shots.filter(func(s): return is_instance_valid(s) and s is DraculaMegiddo).size()
+	th.check("Megiddo outlives form 3", before > 0 and stay == 1, str(before, " -> ", stay))
+	var left := -1
+	for i in 900:
+		await physics_frame
+		left = shots.filter(func(s): return is_instance_valid(s) and not (s is FinalGuardShot)).size()
+		if left == 0: break
+	th.check("  and every shot frees itself by its own clock", left == 0, str(before, " -> ", left))
 	_bt7_checks(tg)
 	_ps3_split(tg)
 	th.finish()

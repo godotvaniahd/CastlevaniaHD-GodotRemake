@@ -209,7 +209,7 @@ func _run() -> void:
 		t_end = float(Engine.get_physics_frames() - tk0) / 30.0
 	th.check("handover only after the voice, anim 4, the 2 s morph and the glow fade", f.handover and t_end > 4.5, str(t_end))   # RE pass 5: the glow fade compounds (~0.38 s), not 2 s
 	th.check("S7 voices + SE hensin", SePlayer.played.has("VX_DRA_CHANGE1") and SePlayer.played.has("VX_DRA_CHANGE5") and SePlayer.played.has(SePlayer.cue(0x164)))
-	# effects free themselves when the owner is removed
+	# no shot class looks at its owner (0x824bfcc0, 0x824c11c0, 0x824c30f8, 0x824c3610): they outlive him and end by their own clocks
 	var owner := _make(tg)
 	owner.active = true
 	owner.latch_hell = true
@@ -223,6 +223,12 @@ func _run() -> void:
 		return is_instance_valid(shot) and shot.get_parent() == root and shot.get("boss") == owner)
 	owner.queue_free()
 	await _frames(4)
-	var left: int = owned.filter(func(shot: Variant) -> bool: return is_instance_valid(shot)).size()
-	th.check("every shot frees itself when Dracula is removed", not owned.is_empty() and left == 0, str(owned.size(), " -> ", left))
+	var stay: int = owned.filter(func(shot: Variant) -> bool: return is_instance_valid(shot)).size()
+	th.check("the shots outlive a removed Dracula", not owned.is_empty() and stay > 0, str(owned.size(), " -> ", stay))
+	var left := stay
+	for i in 1500:
+		await physics_frame
+		left = owned.filter(func(shot: Variant) -> bool: return is_instance_valid(shot)).size()
+		if left == 0: break
+	th.check("  and free themselves by their own clocks", left == 0, str(owned.size(), " -> ", left, " ", owned.filter(func(s): return is_instance_valid(s))))
 	th.finish()

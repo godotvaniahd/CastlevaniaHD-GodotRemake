@@ -42,11 +42,8 @@ func set_union_power(p: float) -> void:   # the union overwrites the object's po
 func hit_rects() -> Array:
 	return boxes
 
-func _owner_gone() -> bool:
-	return boss == null or not is_instance_valid(boss) or boss.get("removed") == true
-
 func _spawn(n: Node) -> void:
-	if boss is Player:
+	if is_instance_valid(boss) and boss is Player:
 		n.set_meta(NetVisuals.LOCAL, true)
 	if spawn_shot.is_valid():
 		spawn_shot.call(n)
@@ -97,12 +94,6 @@ func _make_spark() -> void:
 func _physics_process(delta: float) -> void:
 	var dt := minf(delta, Player.DT_MAX)
 	if dead:
-		return
-	if _owner_gone():
-		dead = true
-		harmful = false
-		boxes = []
-		queue_free()
 		return
 	boxes = []
 	harmful = false

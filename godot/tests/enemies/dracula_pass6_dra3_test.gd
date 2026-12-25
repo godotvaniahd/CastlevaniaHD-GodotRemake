@@ -79,7 +79,7 @@ func _run() -> void:
 				n._physics_process(dt)
 	await physics_frame
 	th.check("arcs freed after 0.05 s", made.all(func(n): return not is_instance_valid(n)))
-	# owner removed frees the hammer
+	# the hammer does not look at DRA3 (0x82568508)
 	var h2 := DraculaThorHammer.new()
 	h2.boss = b
 	h2.spawn_shot = _spawn
@@ -89,7 +89,11 @@ func _run() -> void:
 	b.removed = true
 	h2._physics_process(dt)
 	await physics_frame
-	th.check("hammer freed when DRA3 is removed", not is_instance_valid(h2))
+	th.check("hammer outlives DRA3", is_instance_valid(h2) and not h2.dead)
+	for i in 90:
+		if is_instance_valid(h2) and not h2.dead: h2._physics_process(dt)
+	await physics_frame
+	th.check("  and ends by its own clock", not is_instance_valid(h2))
 	# Thor object spawns the hammer on its first update at P + (0, 24) + (5 x dir, 0)
 	made.clear()
 	bh.removed = false
@@ -107,7 +111,9 @@ func _run() -> void:
 	bh.removed = true
 	thor._physics_process(dt)
 	await physics_frame
-	th.check("Thor frees its hammer with DRA3", not is_instance_valid(hm[0]))
+	th.check("Thor and its hammer outlive DRA3", is_instance_valid(thor) and is_instance_valid(hm[0]))
+	thor.queue_free()
+	hm[0].queue_free()
 	# wall spark
 	bh.removed = false
 	var sp := DraculaThorSpark.new()
@@ -122,7 +128,8 @@ func _run() -> void:
 	sp2.boss = bh
 	root.add_child(sp2)
 	bh.removed = true
-	sp2._physics_process(dt)
+	for i in 40:
+		if is_instance_valid(sp2) and not sp2.dead: sp2._physics_process(dt)
 	await physics_frame
-	th.check("wall spark freed with DRA3", not is_instance_valid(sp2))
+	th.check("wall spark ends by its own clock without DRA3", not is_instance_valid(sp2))
 	th.finish()

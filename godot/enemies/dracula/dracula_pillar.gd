@@ -42,7 +42,7 @@ func wallcast(p: Vector2, sg: float, dist: float) -> Vector2:   # 0x824c0a90
 
 func _pillar(at: Vector2) -> DraculaPillar:
 	var d := DraculaPillar.new()
-	d.boss = boss
+	d.boss = boss if is_instance_valid(boss) else null
 	d.base_pt = at
 	d.atk = atk
 	d.is_solid = is_solid
@@ -59,12 +59,6 @@ func _room(p: Vector2) -> int:
 
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
-	if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-		for p in pillars:
-			if is_instance_valid(p):
-				p.queue_free()
-		queue_free()
-		return
 	mt += dt
 	match mode:
 		1:
@@ -224,11 +218,6 @@ class DraculaPillar extends Node2D:
 	func _physics_process(delta: float) -> void:
 		var dt := minf(delta, Player.DT_MAX)
 		if dead:
-			return
-		if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-			dead = true
-			_stop_fire()
-			queue_free()
 			return
 		match state:
 			1:   # ceiling ray from the base up to base.y - 1024 (INFERRED: no ceiling -> the region spans base - 1024, no column)

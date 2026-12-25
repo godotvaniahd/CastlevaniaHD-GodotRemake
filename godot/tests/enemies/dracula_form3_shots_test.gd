@@ -389,7 +389,7 @@ func _run() -> void:
 	for i in 70:
 		pc._physics_process(1.0 / 60.0)
 	th.check("PlayerCamera.release: follow on again, back on the player", pc.focus_pt == null and pc.off.is_equal_approx(pc._clamp_off(Vector2(100, 900) * pc.z - pc._scr() * 0.5, pc.z)))
-	# ---- nothing breakable, all freed with the owner
+	# ---- nothing breakable; only the charm ring looks at the owner (0x824c4c80)
 	var boss2 := _mk(BOSS)
 	var objs := []
 	var wb := DraculaWeb.new()
@@ -429,14 +429,20 @@ func _run() -> void:
 	_step(objs, 2.5)
 	var before := objs.filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion()).size()
 	boss2.removed = true
+	var burst: bool = is_instance_valid(cr) and cr.state != 5
+	_step([cr], 0.1)
+	th.check("the charm ring breaks up when its owner is removed", burst and (not is_instance_valid(cr) or cr.dead or cr.state == 5))
 	_step(objs, 0.1)
-	await physics_frame
-	await physics_frame
+	var stay := objs.filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion()).size()
+	th.check("the other shots stay", before >= 5 and stay >= before - 1, str(before, " -> ", stay))
+	_step(objs, 9.0)
+	for i in 300:
+		await physics_frame
 	var left := objs.filter(func(o): return is_instance_valid(o) and not o.is_queued_for_deletion()).size()
 	var kids := 0
 	for ch in root.get_children():
 		if ch is DraculaHeart or ch is DraculaRayFan.FanRay or ch is DraculaThor.DraculaThorBolt:
 			if ch.get("boss") == boss2 and not ch.is_queued_for_deletion():
 				kids += 1
-	th.check("every shot frees itself when its owner is removed", left == 0 and kids == 0 and before >= 5, str(before, " -> ", left, " kids ", kids))
+	th.check("  and free themselves by their own clocks", left == 0 and kids == 0 and before >= 5, str(before, " -> ", left, " kids ", kids))
 	th.finish()

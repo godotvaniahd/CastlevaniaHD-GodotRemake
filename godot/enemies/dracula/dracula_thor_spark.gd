@@ -38,10 +38,6 @@ func _physics_process(delta: float) -> void:
 	var dt := minf(delta, Player.DT_MAX)
 	if dead:
 		return
-	if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-		dead = true
-		queue_free()
-		return
 	clock += dt
 	if clock > REROLL:
 		clock -= REROLL

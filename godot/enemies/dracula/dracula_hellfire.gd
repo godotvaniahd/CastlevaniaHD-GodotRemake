@@ -56,7 +56,7 @@ func fire() -> void:   # 0x824c2fa8
 	SePlayer.enemy_play(self, SE_FIRE, position)
 	for i in count:
 		var f := DraculaFireball.new()
-		f.boss = boss
+		f.boss = boss if is_instance_valid(boss) else null
 		f.start = base
 		f.index = i
 		f.count = count
@@ -73,9 +73,6 @@ func fire() -> void:   # 0x824c2fa8
 
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
-	if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-		queue_free()
-		return
 	match state:
 		0:
 			if not spr.is_playing():
@@ -183,10 +180,6 @@ class DraculaFireball extends Node2D:
 		var dt := minf(delta, Player.DT_MAX)
 		var k := dt * 60.0
 		if dead:
-			return
-		if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
-			dead = true
-			queue_free()
 			return
 		if state == 0:
 			position = start
