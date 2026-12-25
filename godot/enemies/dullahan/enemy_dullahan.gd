@@ -653,12 +653,6 @@ func armor_weapon_feedback(attacks: Array, index: int, _flags: int) -> void:
 	if attack == null: return
 	_armor_feedback(HitCheck.contact_point(attack, shapes[index]))
 
-func _armor_feedback(at: Vector2) -> void:
-	# 82246df0 reflection branch ->82228d38 mode2: text0, spark5, cue31.
-	GuardText.spawn(get_parent(), at)
-	FxSprite.spawn(get_parent(), 0x3e, at)
-	SePlayer.play(0x31, at)
-
 var hit_part := -1
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:

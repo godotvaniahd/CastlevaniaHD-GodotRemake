@@ -312,7 +312,7 @@ func _step_x(dx: float) -> float:
 # NOTE 2026-11-05 (gergoth.md "Closing pass 2" item 2): the listing reads lane 0 of 0x821c497c = 0.8 (x 0.5), i.e. 0.4 T^2, not pi; fix pending
 # for all enemies (roadmap M4/ENEMY_ROUTINES "Base fall"); Gergoth already uses the exe value through EnemyTerrain.
 static func fall_step(vy: float, t: float, dt: float) -> float:
-	return vy + 600.0 * dt + PI * t * t * dt * 60.0
+	return vy + 600.0 * dt + 0.4 * t * t   # 0x82244bbc: + 0.8 x T^2 x 0.5 per update
 
 # OPD box rule for enemies (0x82245af8, PLAYER_PHYSICS.md "Hitboxes", CONFIRMED): 1 box = body AND contact; 2+ boxes = box 0 body only,
 # box 1 contact only (boxes beyond index 1 are never read).
@@ -429,6 +429,23 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 	return d
 
 # The hit feedback of 0x82246df0 for a damaging hit: damage number, Grimoire damage record, element hit sound, blood or hit spark.
+## A hit on a protected enemy (+0x221: 0x82246df0 -> 0x82228d38 mode 2): GUARD text, guard spark (p_com00 anim 0x3e) and SE 0x31 at the contact point, no damage.
+func _armor_feedback(at: Vector2) -> void:
+	if get_parent() == null:
+		return
+	GuardText.spawn(get_parent(), at)
+	FxSprite.spawn(get_parent(), 0x3e, at)
+	SePlayer.enemy_play(self, 0x31, at)
+
+## The point of the hit that a protected enemy is refusing now: the attack walk's contact point, else the centre of hurt box 0.
+func _refused_hit_point() -> Vector2:
+	var at := hit_at
+	hit_at = Vector2.INF
+	if at.is_finite():
+		return at
+	var hb := hurt_boxes()
+	return hb[0].get_center() if not hb.is_empty() else position + Vector2(0, -40)
+
 func _hit_feedback(d: float, flags: int) -> void:
 	flags = CvDamage.hit_look(flags, resist)   # a resisted hit looks and sounds neutral
 	var hb := hurt_boxes()

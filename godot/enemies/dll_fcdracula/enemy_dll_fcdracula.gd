@@ -39,6 +39,7 @@ var running := false            # +0x44d1
 var pick_t := PICK_WAIT         # +0x44d4
 var latch := false              # +0x44dc head-off latch
 var other_room := false         # +0x44dd
+var far_pt := Vector2.ZERO      # +0x44de / +0x44e0: the player's point while he was in the other room
 var col := 0                    # +0x44e4
 var dir_byte := 1               # +0x44e8: 1 = the target is to the right
 var target_x := 0.0             # +0x44ec
@@ -269,6 +270,8 @@ func _run(dt: float) -> void:
 	if not awake and tr == _room(position):
 		awake = true
 	other_room = tr != _room(position)
+	if other_room:
+		far_pt = _tp()
 	_blink_tick(dt)
 	_head_physics(dt)
 	_spiral(dt)

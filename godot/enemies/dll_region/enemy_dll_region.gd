@@ -433,12 +433,6 @@ func _se(id: int) -> void:
 	if on_se.is_valid():
 		on_se.call(id, position)
 
-func _any_shell_alive() -> bool:
-	for k in N_SAT:
-		if regions_broken & (1 << k) == 0:
-			return true
-	return false
-
 func _all_broken() -> bool:
 	return regions_broken == 0x1ff
 
@@ -467,7 +461,7 @@ func _start(s: int) -> void:
 func _end_state() -> void:
 	state = S_IDLE
 	idle_started = true
-	idle_t = IDLE_T_SHELL if _any_shell_alive() else IDLE_T
+	idle_t = IDLE_T if _all_broken() else IDLE_T_SHELL
 
 func _facing_region() -> int:   # 0x8bf13908: the octant of the target around the boss, rotated by half an octant (0 = down)
 	var d := _tp() - position
@@ -481,7 +475,7 @@ func _idle(dt: float) -> void:   # idle pick 0x8bf12d78
 		return
 	if not idle_started:   # idle sub 0: the wait timer is set at the first idle frame after the wake: 3.0 s (2.0 when all are broken)
 		idle_started = true
-		idle_t = IDLE_T_SHELL if _any_shell_alive() else IDLE_T
+		idle_t = IDLE_T if _all_broken() else IDLE_T_SHELL
 	if not _all_broken():
 		_human_idle(dt)   # sub 1: the idle human spawner runs while the wait runs (not when all nine are broken)
 	if idle_t > 0.0:

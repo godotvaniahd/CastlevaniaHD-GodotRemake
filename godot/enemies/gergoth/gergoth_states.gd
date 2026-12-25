@@ -99,6 +99,7 @@ func _slide_step(dt: float, landed: bool) -> void:
 			if own.anim_finished():
 				own.play(EnemyGergoth.A_SLIDE[1], true)
 				own.cmag = EnemyGergoth.SLIDE_V_HARD if own.hard else EnemyGergoth.SLIDE_V
+				SePlayer.enemy_play_cue(own, "SE_BS_GEGOS_SLIUDE", own.position)   # 0x82297dcc (sic)
 				own.sub = 2
 				own._rumble(EnemyGergoth.SLIDE_SHAKE, EnemyGergoth.Rumble.RIGHT)   # 0x82297d70
 		2:

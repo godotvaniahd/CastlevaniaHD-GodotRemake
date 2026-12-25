@@ -26,11 +26,11 @@ func _pick1() -> void:   # 0x8bf149b8
 	if p == EnemyDllFcDracula.S_APPEAR or p == EnemyDllFcDracula.S_DASH:
 		_go_cape()
 	elif p == EnemyDllFcDracula.S_CAPE:
-		var c := clampi(own.rng.randi_range(-2, own.cols + 2), 0, own.cols - 1)
+		var c := clampi(own.rng.randi_range(-2, own.cols + 1), 0, own.cols - 1)
 		if c < 4 or c >= own.cols - 4:
-			own.dir_byte = own._to_right()
+			own.dir_byte = 1 if c < 4 else 0   # an edge column: into the arena, whatever side the target is on
 		else:
-			own.dir_byte = 1 if float(c) * 16.0 + own.left < own._tp().x else 0
+			own.dir_byte = 1 if clampf(float(c) * 16.0 + own.left, own.left + 16.0, own.right - 16.0) <= own._tp().x else 0
 		own.col = c
 		own.target_x = own._col_x(c)
 		own._go(EnemyDllFcDracula.S_TELEPORT)
@@ -79,12 +79,13 @@ func _pick2() -> void:   # 0x8bf14c58
 	else:
 		_generic2(p)
 
-func _generic2(p: int) -> void:   # p = min(2000 + |dx| x 15.625, 9500): r2 >= p -> turn (7), else hops (6), never hops twice in a row (-> spiral)
+func _generic2(p: int) -> void:   # 0x8bf14dd0: p = min(2000 + |dx| x 15.625, 9500): r < p -> the big jump at the target (7), else small hops (6); the state he is in now -> spiral (8)
 	var pr := minf(2000.0 + absf(own._dx()) * 15.625, 9500.0)
-	if float(own.rng.randi_range(0, 9999)) >= pr:
-		own._go(EnemyDllFcDracula.S_TURN)
-	elif p == EnemyDllFcDracula.S_HOPS:
+	var s := EnemyDllFcDracula.S_TURN if float(own.rng.randi_range(0, 9999)) < pr else EnemyDllFcDracula.S_HOPS
+	if s == p:
 		own._go(EnemyDllFcDracula.S_SPIRAL)
+	elif s == EnemyDllFcDracula.S_TURN:
+		own._go(s)
 	else:
 		own.hop_i = own.rng.randi_range(0, 4)
 		own._go(EnemyDllFcDracula.S_HOPS)

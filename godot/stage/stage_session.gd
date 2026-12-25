@@ -618,7 +618,7 @@ func _start_jingle() -> void:
 	_jingle_len = ogg.get_length()
 	jingle = AudioStreamPlayer.new()
 	jingle.stream = ogg
-	jingle.volume_db = -80.0 if BgmPlayer.muted else StageBgm.gain_db(jingle_cue)
+	jingle.volume_db = -80.0 if BgmPlayer.muted else StageBgm.gain_db(jingle_cue) + SoundVolume.offset_db(SoundVolume.Group.MUSIC)   # the XACT category of every BGM cue
 	add_child(jingle)
 	jingle.play()
 

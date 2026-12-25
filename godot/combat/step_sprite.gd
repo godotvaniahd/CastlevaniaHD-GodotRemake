@@ -47,7 +47,7 @@ func _physics_process(dt: float) -> void:
 		_look_up(f0)
 	if _cd > 0.0 and speed_scale > 0.0 and not backwards:
 		var c := _cd * frame_progress + minf(dt, Player.DT_MAX) * _cr * speed_scale
-		if c < _cd:
+		if c < _cd - PlayerBodyAnim.EPS:
 			frame_progress = c / _cd
 			_walk.completed = false
 			return

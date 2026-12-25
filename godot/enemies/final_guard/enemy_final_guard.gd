@@ -710,6 +710,9 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 	hit_part = -1
 	if part >= 0 and part < _guard_n:
 		return 0.0
+	if guarding and not removed and hp > 0.0:   # the guard pose: +0x221 (0x82312bc8), the whole body refuses
+		_armor_feedback(_refused_hit_point())
+		return 0.0
 	return super.receive_hit(power, flags, dragon_helm, berserker)
 
 # vt+0x84 0x8230f358 (PS3 Final::ShanoaTalk): once, at <= 50 % HP, when the attacker is Shanoa (character id 6) and (rand >> 3) % 16 == 0:

@@ -175,9 +175,11 @@ func _run() -> void:
 	f.active = true
 	var hp0 := f.hp
 	var type_a_flags := 0x20
+	SePlayer.played.clear()
 	var plain_flags := 0x0
 	var blocked: bool = (f.imm_a and f.receive_hit(10.0, type_a_flags) == 0.0) or (f.imm_b and f.receive_hit(10.0, plain_flags) == 0.0)
 	th.check("immunity nullifies the matching attack type", blocked and f.hp == hp0)
+	th.check("... with the guard clang SE 0x31", SePlayer.played.has(SePlayer.cue(0x31)))
 	th.check("VX_DRA_NODAMAGE plays and has a 10 s cooldown", f.nd_cd > 9.0)
 	f.imm_t = 0.0
 	f.imm_a = false

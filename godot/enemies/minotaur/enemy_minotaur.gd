@@ -613,13 +613,11 @@ func contact_boxes() -> Array:   # 0x8233a008: box 0 is 0x40000009 (contact too)
 	var bs := boxes()
 	return bs.slice(0, 2) if hit_active else bs.slice(0, 1)
 
-# Guard (+0x221): the hit handler 0x82246df0 only sets the hit direction and spawns a type-2 spark (0x82228d38), no damage.
+# Guard (+0x221): the hit handler 0x82246df0 does no damage: 0x82228d38 mode 2 = GUARD text, guard spark, SE 0x31.
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
 	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
 	if no_damage and not removed and hp > 0.0:
-		var hb := hurt_boxes()
-		if get_parent() != null:
-			HitSpark.spawn(get_parent(), hb[0].get_center() if not hb.is_empty() else part0(), 0)
+		_armor_feedback(_refused_hit_point())
 		return 0.0
 	return super.receive_hit(power, flags, dragon_helm, berserker)
 

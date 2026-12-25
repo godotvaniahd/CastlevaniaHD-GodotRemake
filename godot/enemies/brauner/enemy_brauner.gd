@@ -22,6 +22,8 @@ var param := 0
 var players: Array = []
 var spawn_shot: Callable = Callable()
 var room_at: Callable = Callable()           # stage hook: room id at a world point (the curse ghosts fade outside the start room, 0x823c3150)
+signal boss_fight_started            # state 0 (0x8226b14c): 0x82599f08(0) = the boss cue (BgmPlayer.watch)
+signal boss_music_stop               # OnDeath 0x8226af80: [0x8291d9d0]+0x24 = 1
 var on_start: Callable = Callable()          # boss UI + event 5 (state 0 sub 2)
 var on_picture: Callable = Callable()        # notification only: the picture object is fired (variant, x); the object itself is `picture` (BraunerPicture)
 var spr2 := StepSprite.new()           # +0x108 part 1
@@ -166,6 +168,7 @@ func _on_hit_alive() -> void:   # vt+0x84 0x82270e88: 20 % (rand(0, 10000) / 100
 		_se("VX_BRN_DAM1" if (r & 1) == 0 else "VX_BRN_DAM2")
 
 func _on_death() -> void:   # vt+0x88 0x8226af80: cue WAZA_G; in state 2 the dead flag lets the flight finish, else state 7; +0x1d3 = 1 (finished: the boss chest)
+	boss_music_stop.emit()
 	_se("VX_BRN_WAZA_G")
 	finished = true
 	if state == S_FLY:
@@ -279,7 +282,7 @@ func _picker() -> void:   # 0x8226ad30
 			_go(S_CURSE + r)
 		2:
 			picker = 0
-			if rng.randi_range(0, 2) == 0:
+			if rng.randi_range(0, 1) == 0:   # rand(0, 2), upper bound excluded: 1 in 2
 				side_pt = Vector2(3696.0, 550.0) if position.x <= CENTER.x else Vector2(3281.0, 550.0)   # 0x8291f54c / 0x8291f554: the opposite side
 				_go(S_FLY)
 			else:
@@ -297,6 +300,7 @@ func _s_wait(dt: float) -> void:   # 0x8226b0b0
 				for p in players:
 					if is_instance_valid(p) and ARENA.has_point(_pt_of(p)):
 						_started = true
+						boss_fight_started.emit()
 						if on_start.is_valid():
 							on_start.call()
 						sub = 3

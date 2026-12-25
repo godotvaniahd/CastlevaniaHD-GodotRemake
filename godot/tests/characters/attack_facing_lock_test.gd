@@ -72,7 +72,7 @@ func _run(cid: int) -> void:
 			steps["a999"] = [steps[p.spr.animation][0]]
 		p.soul._start_cast(); p.soul.cast_opd = 999; p.soul.cast_ticks = 12.0
 		var locked := true
-		for tick in 12:
+		for tick in 11:   # a 12-tick anim ends at total - 1 = 11 updates (0x823d3460)
 			p.script_in = Vector3(-1, 0, 0)
 			p._physics_process(Player.DT)
 			locked = locked and p.facing == 1

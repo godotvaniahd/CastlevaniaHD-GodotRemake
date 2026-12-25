@@ -136,9 +136,3 @@ func _on_shot_hit(s: Node2D, _e: Node2D) -> void:   # every enemy hit adds use-c
 		save.add_glyph_points(SHANOA, int(s.get_meta("glyph")), hit_points())
 
 ## SH-U1: use-counter points of one enemy hit (0x8245d008): max(1, int(F0 x int(1 + Master Rings))).
-func hit_points() -> int:
-	var ring := float(player.equip_stat.get(0x0c, 0)) if "equip_stat" in player else 0.0
-	var f0 := 1.0
-	if stage != null and stage.data.has("statScale"):
-		f0 = float(stage.data["statScale"].get("normal", [1.0])[0])
-	return maxi(1, int(f0 * float(int(1.0 + ring))))

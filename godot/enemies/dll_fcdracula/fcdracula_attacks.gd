@@ -102,7 +102,7 @@ func _st_cast(dt: float) -> void:   # 0x8bf145f0
 		1:
 			own.timer += dt
 			if own.timer >= 0.5:
-				var tp := own._tp()
+				var tp: Vector2 = own.far_pt   # stays where it was when he comes back into the room during the wind-up
 				_spiral_start(2, 0, Vector2(tp.x, tp.y - 48.0))
 				own.phase = 2
 		2:

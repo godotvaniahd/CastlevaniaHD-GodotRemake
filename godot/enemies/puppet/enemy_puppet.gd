@@ -23,6 +23,7 @@ const S_CRAWL := 5
 const S_DOLLS := 6
 const S_SWITCH := 7
 const S_DEATH := 8
+const S_WIN := 9          # every player dead: the win laugh (0x822b5188)
 const D2R := 0.01745329
 
 # Limb build table (0x829038f4 + set * 0x80 + limb * 0x20): [offx, offy, len01, ang0, len12, ang1, min1, max1] (degrees; limits in rad)
@@ -272,6 +273,7 @@ func _think(dt: float) -> void:
 		S_CRAWL: _crawl_step(dt)
 		S_SWITCH: _switch_step(dt)
 		S_DEATH: _death_step(dt)
+		S_WIN: _win_step()
 		_: _wait(dt)
 	if state != S_SWITCH:
 		_hand_poll()
@@ -375,15 +377,35 @@ func _wait(_dt: float) -> void:
 
 # ---- chooser 0x822af728 (offline host). Read from the listing / decompile 2026-11-05: the roll result lives in +0xf670 and is retried EVERY frame
 # while the ready flag is set (the roll itself only every +0xf66c s); a state 7 pick with no limb in reach just returns and tries again next frame.
+func _all_players_dead() -> bool:
+	var seen := false
+	for p in touch_players if not touch_players.is_empty() else [target]:
+		if p != null and is_instance_valid(p):
+			seen = true
+			if not ("dead" in p) or not p.dead:
+				return false
+	return seen
+
+func _win_step() -> void:
+	if sub == 0:
+		sub = 1
+		parts_hidden = false
+		play(0, true)
+		_se("VX_PAPET_WIN")
+	rdy = dying   # nothing follows but his own death
+
 func _chooser(dt: float) -> void:
 	if not rdy:
 		return
 	if dying:
 		_enter(S_DEATH)
 		return
+	if state != S_WIN and state != S_ENTER and state != S_DEATH and _all_players_dead():   # 0x8245cf08
+		_enter(S_WIN)
+		return
 	if not low_hp and hp / max_hp <= 0.75:   # DAT_82103380, latched
 		low_hp = true
-	if state == S_ENTER or state == S_DEATH or state == S_DOLLS or state == S_SWITCH:
+	if state == S_ENTER or state == S_DEATH or state == S_DOLLS or state == S_SWITCH or state == S_WIN:
 		return
 	# state 5 (crawl) once per anchor point: +0xf595 is cleared when a new point is picked and when a state 7 starts
 	if low_hp and not s5_done and has_target and sw_count == 0:

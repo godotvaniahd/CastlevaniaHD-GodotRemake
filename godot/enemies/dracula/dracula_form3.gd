@@ -657,6 +657,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		if nd_cd <= 0.0:
 			nd_cd = 10.0
 			_cue("VX_DRA_NODAMAGE")
+		_armor_feedback(_refused_hit_point())
 		return 0.0
 	return super.receive_hit(power, flags, dragon_helm, berserker)
 

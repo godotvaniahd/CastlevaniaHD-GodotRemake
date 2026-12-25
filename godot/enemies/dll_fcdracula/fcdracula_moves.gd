@@ -135,15 +135,17 @@ func _st_transform(dt: float) -> void:   # 0x8bf135b8
 				own._blink_in("demon", 1.0, 2)   # the demon box comes on at the end of the blink-in (mode 2)
 				own.sparkles.clear()
 				for i in 6:
-					var a := TAU * float(i) / 6.0
+					var side := 1.0 if i % 2 == 1 else -1.0   # three pairs: (+-0.707 r, -0.707 r), (+-r, 0), (+-0.707 r, +0.707 r), the right-hand ones mirrored
+					var dir := Vector2(side, 0.0) if i / 2 == 1 else Vector2(side, -1.0 if i / 2 == 0 else 1.0) * sqrt(0.5)
 					var s := Sprite2D.new()
 					s.texture = load("res://assets/enemies_dlc/02/dll_fcdracula/fcdracula/frames/013.png")
 					s.centered = false
 					s.offset = Vector2(-8, -8)
 					s.z_as_relative = false
 					s.z_index = DrawOrder.FRONT   # layer 5 depth 25000
+					s.flip_h = side > 0.0
 					own.add_child(s)
-					own.sparkles.append({"node": s, "a": a})
+					own.sparkles.append({"node": s, "dir": dir})
 				own.sparkle_t = 0.0
 				own.phase = 2
 				own.timer = 0.0
@@ -152,12 +154,12 @@ func _st_transform(dt: float) -> void:   # 0x8bf135b8
 			own.sparkle_t += dt
 			for s in own.sparkles:
 				var rad := 20.0 + 200.0 * own.sparkle_t
-				s.node.position = Vector2(cos(s.a), sin(s.a)) * rad + Vector2(0.0, -32.0)
+				s.node.position = s.dir * rad + Vector2(0.0, -32.0)
 			if own.sparkle_t >= 0.5:
 				for s in own.sparkles:
 					s.node.queue_free()
 				own.sparkles.clear()
-			if own.timer >= 1.0:
+			if own.timer >= 0.5:   # the update after the sparkles are gone
 				own.form = 2
 				own._end()
 

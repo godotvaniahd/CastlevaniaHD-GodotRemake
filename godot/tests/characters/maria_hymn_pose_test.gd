@@ -35,6 +35,6 @@ func _init() -> void:
 	th.check("the state lasts 4.727 s (about 284 ticks)", absi(n - 284) <= 3, str(n))
 	th.check_eq("the 50 tick hold (step 5) is up at tick 80", steps[80], 5)
 	# 90 ticks later the same step again; in between the short steps have run once more
-	th.check_eq("ticks 95 .. 130: the loop's steps 0 .. 4 play again", range(95, 130).map(func(i: int) -> int: return steps[i]).reduce(func(a: Array, v: int) -> Array: return a if v in a else a + [v], []), [0, 1, 2, 3, 4])
+	th.check_eq("ticks 95 .. 122: the loop's steps 0 .. 4 play again", range(95, 122).map(func(i: int) -> int: return steps[i]).reduce(func(a: Array, v: int) -> Array: return a if v in a else a + [v], []), [0, 1, 2, 3, 4])
 	th.check_eq("and hold again at tick 170", steps[170], 5)
 	th.finish()

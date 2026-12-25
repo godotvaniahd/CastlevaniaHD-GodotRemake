@@ -235,6 +235,43 @@ func _on_swing_start() -> void:
 	if p.cast:
 		_cast()
 
+## Swing length per weapon (0x8244a068, only Alucard's DLL asks for it: vt+0x384 = obj+0x18): the record's o44..o4e are the extra ticks of steps 0, 1, 2 of the body
+## swing anim, the first three on the ground, the last three in the air. A mace or rod raises 7 ticks longer, so body and weapon strike together. The sprite's own frame
+## durations carry them (his SpriteFrames belong to this player alone) until the swing is over.
+var _stretched := {}   # anim -> its own first durations
+
+func _stretch_body() -> void:
+	_unstretch_body()
+	var d: ItemDef = hand_defs[kind] if kind < hand_defs.size() else null
+	if d == null or not ("spr" in player) or player.spr == null or player.spr.sprite_frames == null:
+		return
+	var f: SpriteFrames = player.spr.sprite_frames
+	var n := "a%03d" % _opd(body_id)
+	if not f.has_animation(n):
+		return
+	var own: Array = []
+	var add := false
+	for i in mini(3, f.get_frame_count(n)):
+		own.append(f.get_frame_duration(n, i))
+		var x := int(d.row.get("o%x" % (0x44 + 2 * (i + (3 if air else 0))), 0))
+		if x != 0:
+			f.set_frame(n, i, f.get_frame_texture(n, i), float(own[i]) + x)
+			add = true
+	if add:
+		_stretched[n] = own
+
+func _unstretch_body() -> void:
+	for n in _stretched:
+		var f: SpriteFrames = player.spr.sprite_frames if is_instance_valid(player) and player.spr != null else null
+		if f != null and f.has_animation(n):
+			for i in _stretched[n].size():
+				f.set_frame(n, i, f.get_frame_texture(n, i), float(_stretched[n][i]))
+	_stretched.clear()
+
+func _measure_body() -> float:
+	_stretch_body()
+	return super._measure_body()
+
 func _cast() -> void:   # 0x83012070: cooldown obj+0x1f8[kind], then the push (category 1)
 	cooldowns[kind] = maxf(cooldowns[kind], float(CAST_COOLDOWN.get(weapon_row, 0.0)))
 	match weapon_row:
@@ -421,6 +458,7 @@ func _step() -> int:
 	return r
 
 func _end(ran_out := false) -> void:
+	_unstretch_body()
 	lunge = false
 	super._end(ran_out)
 

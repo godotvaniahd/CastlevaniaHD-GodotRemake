@@ -251,6 +251,11 @@ func _init() -> void:
 	m._go(EnemyFinalGuard.S_GUARD)
 	var up := await _until(func(): return m.guarding and m.jp.anim == 14, 200)
 	th.check("guard: anim 7 then anim 14 held", up)
+	hp = m.hp
+	SePlayer.played.clear()
+	m.hit_part = -1
+	m.receive_hit(10.0, 0)
+	th.check("guard pose: a body hit does nothing but clang (+0x221)", m.hp == hp and SePlayer.played.has(SePlayer.cue(0x31)), "%s -> %s" % [hp, m.hp])
 
 	# PS3-final-1: Shanoa voice 0x46, once, <= 50 % HP, only for Shanoa, 1 in 16
 	var sh := _voice_stub("Shanoa")

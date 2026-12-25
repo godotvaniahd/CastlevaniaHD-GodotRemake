@@ -93,7 +93,8 @@ func _init() -> void:
 	p.mp = 100.0
 	var d1 := 10.0
 	th.check_eq("Qing Long level 1 damage: 10 + (10/64 + 0.25) x INT 6", snappedf(spells.spell_damage(2211), 0.001), snappedf(d1 + (d1 / 64.0 + 0.25) * 6.0, 0.001))
-	save.set_count(2213, 9)
+	save.set_count(2213, 1)
+	save.add_use_points(9, 2213, 99999)   # level 9 by the use counter (SPL-1)
 	var d9 := 9.0 + (72.0 - 9.0) * 0.125 * 8.0
 	th.check_eq("Bai Hu level 9 damage: type 8", snappedf(spells.spell_damage(2213), 0.001), snappedf(d9 + (d9 / 64.0 + 0.25) * 6.0, 0.001))
 	th.check_eq("Side+B Qing Long: 10 MP, pose OPD 19, pushed at the Enter", [spells.request(MariaSpells.SLOT_SIDE), p.mp, spells.cast_opd, spells.shots.size()], [true, 90.0, 19, 1])

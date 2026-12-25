@@ -28,7 +28,7 @@ static func entries(save: SaveData, char_id: int, id: int) -> Array:
 				var hp := d.soul_enchant_stat() == 0x29
 				out.append({"part": 0 if hp else 1, "label": "%s%+d" % ["HP" if hp else "MP", int(sv)], "value": null})
 		ItemDef.KIND_SUBWEAPON, 9, 10, 11:
-			out.append({"part": 0, "label": "LV. %d" % save.subweapon_level(char_id, id), "value": null})   # not owned: LV. 0
+			out.append({"part": 0, "label": "LV. %d" % save.skill_level(char_id, id), "value": null})   # not owned: LV. 0
 		ItemDef.KIND_USE:
 			var t := "/TIME" if d.use_period() > 0 else ""
 			if d.use_type() in [0, 2]:

@@ -428,6 +428,29 @@ func use_counter(char_id: int, id: int) -> int:
 		return 0
 	return _r32(O_CHAR_WORDS + 4 * (_ci(char_id) * WORDS_PER_CHAR + local))
 
+## 0x8245d008: points of a hit on the counter of a kind 5, 9, 10 or 11 item (subweapon, glyph, spirit, beast).
+func add_use_points(char_id: int, id: int, points: int) -> void:
+	var k := ItemCatalog.kind(id)
+	var local: int = id - ItemCatalog.THRESHOLDS[k - 1] if k >= 1 else -1
+	if local >= 0 and local < WORDS_PER_CHAR:
+		_w32(O_CHAR_WORDS + 4 * (_ci(char_id) * WORDS_PER_CHAR + local), clampi(use_counter(char_id, id) + points, 0, COUNTER_MAX))
+
+## Level 0..9 of a skill (0x823ca6d8): 0 while not owned; subweapons, glyphs, spirits and beasts (kinds 5, 9, 10, 11) by the use counter, souls, dark magic and
+## learned spells (6, 7, 8) by the copies held.
+func skill_level(char_id: int, id: int) -> int:
+	var n := count(id)
+	var k := ItemCatalog.kind(id)
+	if n <= 0 or k < 5 or k > 11:
+		return 0
+	if k >= 6 and k <= 8:
+		return mini(n, 9)
+	var c := use_counter(char_id, id)
+	var lv := 1
+	for t in LEVEL_THRESHOLDS:
+		if c >= t:
+			lv += 1
+	return lv
+
 func subweapon_counter(char_id: int, id: int) -> int:
 	var local := id - SUBWEAPON_BASE
 	if local < 0 or local >= WORDS_PER_CHAR:

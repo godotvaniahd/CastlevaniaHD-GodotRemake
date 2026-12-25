@@ -429,8 +429,20 @@ static func candle_contact(s: Node2D, c: Node2D) -> void:
 		s.on_hit(c)
 
 ## Virtual: shot `s` has just hit enemy `e` (use counters).
-func _on_shot_hit(_s: Node2D, _e: Node2D) -> void:
-	pass
+func _on_shot_hit(s: Node2D, _e: Node2D) -> void:
+	if s.has_meta("skill_id") and save != null and "def" in self:   # Yoko's spirits, Maria's beasts: the use counter of their row (0x82534b38 -> 0x8245d008)
+		save.add_use_points(int(get("def").char_id), int(s.get_meta("skill_id")), hit_points())
+
+## F0, the stage's set.dat float 0 (STAGES.md; chapter 1 normal = 1). `stage.data` is the `_set_hard.dat` file in Hard, so F0 is 4..4.5 there (docs/HARD_MODE.md).
+func stage_float() -> float:
+	if stage != null and stage.data.has("statScale"):
+		return float(stage.data["statScale"].get("normal", [1.0])[0])
+	return 1.0
+
+## Use-counter points of one enemy hit (`0x8245d008`): max(1, int(F0 x int(1 + Master Rings))).
+func hit_points() -> int:
+	var ring := float(player.equip_stat.get(0x0c, 0)) if player != null and "equip_stat" in player else 0.0
+	return maxi(1, int(stage_float() * float(int(1.0 + ring))))
 
 ## 0x8224ae48 (target Tick): every entry counts down by dt and is cleared at <= 0. Runs before the hit checks, as the enemy Tick runs before
 ## the frame's hit queries; an entry of one frame (Merman) therefore allows a hit on the next frame.

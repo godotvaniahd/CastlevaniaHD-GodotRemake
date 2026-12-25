@@ -122,8 +122,10 @@ func _init() -> void:
 	await _wait(0.5)
 	th.check("guard: anim 9, held, no damage", l.state == EnemyMinotaur.S_GUARD and l.spr.animation == "a009" and l.no_damage and not l.spr.is_playing(), "%s nd=%s" % [l.spr.animation, l.no_damage])
 	var hp0 := l.hp
+	SePlayer.played.clear()
 	l.receive_hit(50.0, 0x40000009)
 	th.check("guard: a hit does no damage (+0x221)", l.hp == hp0, "%.1f -> %.1f" % [hp0, l.hp])
+	th.check_eq("... it clangs (SE 0x31) and says GUARD", [SePlayer.played.has(SePlayer.cue(0x31)), l.get_parent().get_children().any(func(c): return c is GuardText)], [true, true])
 	await _wait(1.0)
 	th.check("guard: still held before 2 s", l.state == EnemyMinotaur.S_GUARD and l.no_damage)
 	await _wait(1.2)

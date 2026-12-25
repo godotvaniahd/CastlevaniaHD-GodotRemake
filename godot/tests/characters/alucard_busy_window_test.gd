@@ -43,19 +43,21 @@ func _init() -> void:
 	a.set_hands(ItemDef.of(51 + 65), null)
 	p.script_in = Vector3.ZERO
 	th.check("mace: swing accepted", a.request(0))
-	th.check("mace: body 0x79 = OPD 47, 27 ticks", a.body_anim() == "a047" and absf(a.body_ticks - 27.0) < 0.01, "%s %.1f" % [a.body_anim(), a.body_ticks])
+	th.check("mace: body 0x79 = OPD 47, 27 ticks + 7 of the weapon record (WEP-1)", a.body_anim() == "a047" and absf(a.body_ticks - 34.0) < 0.01, "%s %.1f" % [a.body_anim(), a.body_ticks])
 	th.check("mace: busy window = weaponset byte +0x27 = 11, weapon anim 13 steps", a.busy_steps == 11 and a._w_steps == 13, "%d %d" % [a.busy_steps, a._w_steps])
 	var frames := 0
 	var opened := false
+	var open_at := -1
 	var strike := []
 	while a.attacking and frames < 120:
 		await physics_frame
 		frames += 1
-		opened = opened or a.idle_cancel_open()
+		if open_at < 0 and a.idle_cancel_open():
+			open_at = frames
 		if a.attacking and a._step() == 4:
 			strike.append(int(a.tick))
-	th.check("mace: swing ends with the body anim (27 frames)", frames >= 26 and frames <= 28, str(frames))
-	th.check("mace: never cancellable before its end", not opened)
+	th.check("mace: swing ends with the body anim (34 ticks)", frames >= 32 and frames <= 35, str(frames))
+	th.check("mace: the busy window opens with the last weapon step (tick 29 of 34)", open_at >= 28 and open_at <= 32, str(open_at))
 	th.check("mace: strike frame 4 held ticks 5..12 (exe data, body already in 212 / 213)", strike.size() >= 7 and strike[0] <= 6 and strike[-1] >= 11, str(strike))
 	# Holy Rod
 	for i in 10:

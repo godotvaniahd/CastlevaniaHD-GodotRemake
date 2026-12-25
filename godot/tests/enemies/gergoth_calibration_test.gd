@@ -200,6 +200,7 @@ func _jump_back_slide() -> void:
 	for m in [SLIDE_A, SLIDE_B]:
 		var name := "jump back + slide (facing %d)" % m.dir
 		_put(m.x0, m.dir, EnemyGergoth.S_SLIDE)
+		SePlayer.played.clear()
 		var n := 0
 		var launch := -1
 		var vx := 0.0
@@ -213,6 +214,8 @@ func _jump_back_slide() -> void:
 			if launch < 0 and g.sub == 1:
 				launch = n
 				vx = g.vel.x
+			if t_slide < 0 and g.sub == 2:
+				th.check(name + ": the slide sound starts with the slide", SePlayer.played.count("SE_BS_GEGOS_SLIUDE") == 1)
 			if t_crouch < 0 and g.sub == 4:
 				t_crouch = n
 				land_x = g.position.x

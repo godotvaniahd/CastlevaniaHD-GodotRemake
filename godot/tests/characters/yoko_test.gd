@@ -97,7 +97,8 @@ func _init() -> void:
 	# --- spirit casts
 	p.mp = 100.0
 	th.check_eq("Holy Flames level 1 damage: 10 + (10/64 + 0.25) x INT 8", snappedf(spells.spell_damage(2161), 0.001), snappedf(10.0 + (10.0 / 64.0 + 0.25) * 8.0, 0.001))
-	save.set_count(2162, 9)
+	save.set_count(2162, 1)
+	save.add_use_points(8, 2162, 99999)   # level 9 by the use counter (SPL-1)
 	var d9 := 9.0 + (72.0 - 9.0) * 0.125 * 8.0
 	th.check_eq("Blue Splash level 9 damage: type 8", snappedf(spells.spell_damage(2162), 0.001), snappedf(d9 + (d9 / 64.0 + 0.25) * 8.0, 0.001))
 	SePlayer.played.clear()

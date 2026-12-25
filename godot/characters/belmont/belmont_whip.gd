@@ -32,8 +32,6 @@ var def: CharacterDef
 var save: SaveData = null
 ## Weapon anim of the running lash: 0 horizontal, 1 diagonal down.
 var stroke := 0
-var _skill_ids: Array = []
-var _skill_ids_read := false
 
 ## The held whip (BelmontHeldWhip) that takes over when X is still down at the end of a lash; null in tests without it.
 var held_whip: BelmontHeldWhip = null
@@ -123,57 +121,13 @@ func body_names() -> Array:   # every lash and recovery anim: they play once
 			out.append("a%03d" % _opd(i))
 	return out
 
-## Global item ids of the character's skill list (the base record's id list): player_default.def for the base characters, the DLC
-## player_<name>.def (dlc_characters.json) for the DLC ones.
+## Global item ids of the character's skill list.
 func skill_ids() -> Array:
-	if not _skill_ids_read and def != null:
-		_skill_ids_read = true
-		var dir := ItemCatalog.json_dir if ItemCatalog.json_dir != "" else ItemCatalog.default_json_dir()
-		var data = _json(dir, "player_default.json")
-		if data != null:
-			for c in data.chars:
-				if str(c.name) == def.key:
-					_skill_ids = c.ids.duplicate()
-		if _skill_ids.is_empty():
-			var dlc = _json(dir, "dlc_characters.json")
-			if dlc != null:
-				for c in dlc.characters:
-					var dd = c.get("defData", null)
-					if dd != null and str(dd.get("name", "")) == def.key:
-						for e in dd.get("skillIds", []):
-							_skill_ids.append(int(e.id))
-	return _skill_ids
+	return WeaponGrowth.skill_ids(def.char_id) if def != null else []
 
-# A decoded table from the json folder, else from the repo's assets/json (the packaged copy holds only the tables the game reads at run time).
-static func _json(dir: String, file: String):
-	for d in [dir, ProjectSettings.globalize_path("res://").path_join("../assets/json")]:
-		var path: String = d.path_join(file)
-		if FileAccess.file_exists(path):
-			return JSON.parse_string(FileAccess.get_file_as_string(path))
-	return null
-
-## Sum of the skill levels (use-counter levels, 0 while not owned) over 9 x count (0..1): the weapon ATK mastery.
+## Sum of the skill levels over 9 x count (0..1): the weapon ATK growth.
 func mastery() -> float:
-	var ids := skill_ids()
-	if ids.is_empty() or save == null:
-		return 0.0
-	var sum := 0
-	for id in ids:
-		sum += mini(save.subweapon_level(def.char_id, int(id)), MAX_LEVEL)
-	return float(sum) / (ids.size() * MAX_LEVEL)
-
-## Weapon ATK = min + (max - min) x mastery, then the player ATK formula (COMBAT.md).
-func power() -> float:
-	return _atk(atk_min, atk_max)
-
-func hand_power(k: int) -> float:
-	var d: ItemDef = hand_defs[k]
-	if d == null:
-		return 0.0 if k == 1 else power()
-	return _atk(float(d.row.get("o1c", 0)), float(d.row.get("o1e", 0)))
-
-func _atk(lo: float, hi: float) -> float:
-	return weapon_power(lo + (hi - lo) * mastery())
+	return WeaponGrowth.share(save, def.char_id) if def != null else 0.0
 
 func _physics_process(dt: float) -> void:
 	if attacking and held_whip != null and not held_whip.x_held():

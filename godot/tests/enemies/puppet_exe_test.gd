@@ -148,6 +148,19 @@ func _init() -> void:
 	th.check("second switch starts", picked)
 	th.check("caught: the doll appears and falls", await _until(func(): return m.doll_spr.visible, 1500), str(m.sub))
 	th.check("doll lands, move ends in wait", await _until(func(): return m.state == EnemyPuppet.S_WAIT, 900) and not m.doll_spr.visible, str(m.state))
+	# every player dead: state 9, the win laugh once
+	var gone := GDScript.new()
+	gone.source_code = "extends Node2D\nvar dead := true\n"
+	gone.reload()
+	var dead_p: Node2D = gone.new()
+	root.add_child(dead_p)
+	dead_p.position = p.position
+	m.target = dead_p
+	SePlayer.played.clear()
+	th.check("all players dead: state 9", await _until(func(): return m.state == EnemyPuppet.S_WIN, 900), str(m.state))
+	await _frames(30)
+	th.check_eq("... laughs once (VX_PAPET_WIN)", [SePlayer.played.count("VX_PAPET_WIN"), m.state], [1, EnemyPuppet.S_WIN])
+	m.target = p
 	# death
 	m.kill()
 	th.check("death: state 8", await _until(func(): return m.state == EnemyPuppet.S_DEATH, 10))

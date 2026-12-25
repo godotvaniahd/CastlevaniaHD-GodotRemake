@@ -68,6 +68,9 @@ static func beast(id: int) -> Dictionary:
 static func cost_of(id: int) -> float:
 	return float(beast(id).get("o24", 0))
 
+func level_of(id: int) -> int:   # 0x823ca6d8 kind 11: the use counter
+	return 1 if save == null else clampi(save.skill_level(MARIA, id), 1, 9)
+
 func type_of(id: int) -> int:
 	return maxi(level_of(id) - 1, 0)
 
@@ -92,7 +95,7 @@ static func rehit_of(id: int) -> float:
 		return float(ItemCatalog.row(AXE_ID).get("o14", 0)) * TargetRehit.FRAME_S   # category 1: subweaponset o14 (Axe 25 f)
 	return float(beast(id).get("o28", 0)) * TargetRehit.FRAME_S
 
-## Doves damage: the weapon's ATK at mastery 0 (row 77, 1 / 38) plus the STR term; the weapon skill growth is the shared host code, not wired (INFERRED).
+## Doves damage: the weapon's ATK (row 77, 1 / 38, grown by her four beasts, WeaponGrowth) plus the STR term.
 func doves_damage() -> float:
 	return attack.power() if attack != null else 1.0 + (1.0 / 64.0 + 0.25) * def.str_stat
 
@@ -167,11 +170,15 @@ func _end() -> void:
 func cast_origin() -> Vector2:
 	return player.position + Vector2(0.0, MariaShot.CAST_DY - MariaShot.HOST_UP)
 
-func _hooks(s: MariaShot, key: int, rt: float) -> void:
+func _hooks(s: MariaShot, key: int, rt: float, id := -1) -> void:
 	s.thrower = player
-	s.add_shot = Callable(self, "_late_add").bind(key, rt)   # a bound method: invalid once the caster's host is freed (a lambda stayed valid and called a freed self)
+	if id >= 0:
+		s.set_meta("skill_id", id)
+	s.add_shot = Callable(self, "_late_add").bind(key, rt, id)   # a bound method: invalid once the caster's host is freed (a lambda stayed valid and called a freed self)
 
-func _late_add(c: Node2D, key: int, rt: float) -> void:
+func _late_add(c: Node2D, key: int, rt: float, id := -1) -> void:
+	if id >= 0:
+		c.set_meta("skill_id", id)
 	_add_shot(c, key, rt)
 
 func _push() -> Array:
@@ -200,26 +207,26 @@ func _push() -> Array:
 		0:
 			var q := MariaQingLong.new()
 			q.setup_qing_long(facing, t, dmg, at)
-			_hooks(q, key, rt)
+			_hooks(q, key, rt, id)
 			_add_shot(q, key, rt)
 			out.append(q)
 		ZHU_QUE:
 			for f in [1, 0]:
 				var b := MariaZhuQue.new()
 				b.setup_bird(f, t, dmg, at)
-				_hooks(b, key, rt)
+				_hooks(b, key, rt, id)
 				_add_shot(b, key, rt)
 				out.append(b)
 		2:
 			var h := MariaBaiHu.new()
 			h.setup_bai_hu(facing, t, dmg, at)
-			_hooks(h, key, rt)
+			_hooks(h, key, rt, id)
 			_add_shot(h, key, rt)
 			out.append(h)
 		_:
 			var m := MariaHymn.new()
 			m.setup_hymn(facing, t, dmg, at)
-			_hooks(m, key, rt)
+			_hooks(m, key, rt, id)
 			_add_shot(m, key, rt)
 			out.append(m)
 	return out

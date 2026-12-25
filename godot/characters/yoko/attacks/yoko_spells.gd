@@ -1,5 +1,5 @@
 ## Yoko's spirits on the four B slots (B, Up+B, Side+B, Down+B; equip words 8..11): the shared cast host (CharacterSpells) with the spirit rows of the save, the cast
-## pose by row (0xef Holy Flames, 0xde Blue Splash, 0xdf Holy Lightning, stand and air alike, OPD 23 / 24 / 25), the MP cost, the level from the copies held and the
+## pose by row (0xef Holy Flames, 0xde Blue Splash, 0xdf Holy Lightning, stand and air alike, OPD 23 / 24 / 25), the MP cost, the level from the use counter and the
 ## spirit damage (YOKO.md 3 / 4). The cast is pushed at the Enter (queue entry {row, type 7, 0, 0}); the host builds the objects (YokoShot). No charge, no held cast,
 ## no RB.
 class_name YokoSpells extends CharacterSpells
@@ -56,6 +56,9 @@ static func spirit(id: int) -> Dictionary:
 ## MP cost: spiritset `o24` (8 / 12 / 15).
 static func cost_of(id: int) -> float:
 	return float(spirit(id).get("o24", 0))
+
+func level_of(id: int) -> int:   # 0x823ca6d8 kind 10: the use counter
+	return 1 if save == null else clampi(save.skill_level(YOKO, id), 1, 9)
 
 func type_of(id: int) -> int:
 	return maxi(level_of(id) - 1, 0)
@@ -123,6 +126,7 @@ func _push() -> Array:
 		s.follow = cast_origin            # the objects track the caster body centre (0x82448730)
 		s.targets_fn = _targets
 		s.shots_fn = func() -> Array: return stage.bones if stage != null else []
+		s.set_meta("skill_id", id)
 		_add_shot(s, int(c.slot) + 2 + 16 * i, rehit_of(id))   # one damage source per object (key INFERRED)
 		out.append(s)
 	return out

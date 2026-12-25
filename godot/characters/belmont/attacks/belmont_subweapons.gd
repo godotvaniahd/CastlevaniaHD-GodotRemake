@@ -103,14 +103,14 @@ func level_of(id: int) -> int:
 	return clampi(save.subweapon_level(def.char_id, id), 1, 9)
 
 ## Shot damage of subweapon `id` at `level` (`0x82533878`, category 1): o0a + (o0c - o0a) x 0.125 x (level - 1), x Brilliant Mail (x Staurolite
-## for the Cross), then + (d/64 + 0.25) x INT.
+## for the Cross and the R. Boomerang), then + (d/64 + 0.25) x INT.
 func damage_of(id: int, level: int) -> float:
 	var r := row_of(id)
 	var lo := float(r.get("o0a", 0))
 	var hi := float(r.get("o0c", 0))
 	var d := lo + (hi - lo) * 0.125 * float(clampi(level, 1, 9) - 1)
 	d *= 1.0 + 0.01 * _stat(STAT_SHOT_DAMAGE)
-	if id == CROSS:
+	if id == CROSS or id == RETRO_BOOMERANG:   # rows 3 and 0xd
 		d *= 1.0 + 0.01 * _stat(STAT_CROSS_DAMAGE)
 	return d + (d / 64.0 + 0.25) * intel()
 
@@ -136,16 +136,6 @@ static func flags_of(id: int) -> int:
 
 func _stat(t: int) -> float:
 	return float(player.equip_stat.get(t, 0)) if "equip_stat" in player else 0.0
-
-## F0, the stage's set.dat float 0 (STAGES.md; chapter 1 normal = 1). `stage.data` is the `_set_hard.dat` file in Hard, so F0 is 4..4.5 there (docs/HARD_MODE.md).
-func stage_float() -> float:
-	if stage != null and stage.data.has("statScale"):
-		return float(stage.data["statScale"].get("normal", [1.0])[0])
-	return 1.0
-
-## Use-counter points of one enemy hit (`0x8245d008`): max(1, int(F0 x int(1 + Master Rings))).
-func hit_points() -> int:
-	return maxi(1, int(stage_float() * float(int(1.0 + _stat(STAT_MASTER_RING)))))
 
 ## A shot of subweapon `id` hit an enemy: its counter gains the points. A hit counts once, kills do not matter.
 func add_points(id: int) -> void:

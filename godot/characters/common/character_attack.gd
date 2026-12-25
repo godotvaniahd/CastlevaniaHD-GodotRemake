@@ -95,10 +95,13 @@ func setup(p: Node2D, dir: String, rec: Dictionary, str_stat: float, foes: Array
 
 ## The PlayerOverrides record of this character (what its DLL overrides in the generic systems).
 func overrides() -> Dictionary:
+	return PlayerOverrides.of(_char_id())
+
+func _char_id() -> int:
 	var id := char_id
 	if id == 0 and "def" in self and get("def") != null:
 		id = int(get("def").char_id)
-	return PlayerOverrides.of(id if id != 0 else PlayerOverrides.SOMA)
+	return id if id != 0 else PlayerOverrides.SOMA
 
 ## Sets the type of the loaded weapon (a default weapon that is not read from a record).
 func set_weapon_type(t: int) -> void:
@@ -274,9 +277,15 @@ func body_names() -> Array:
 
 var hit_partner: Node2D = null   # second attacker of the running target walk (Dual Crush object +0xa8), else null
 
-## Weapon ATK (COMBAT.md 0x8245d178, mastery 0) and player ATK.
+## Weapon ATK with its growth (WeaponGrowth, 0x8245d178) and player ATK.
 func power() -> float:
-	return weapon_power(atk_min)
+	return weapon_power(_grown(weapon_row, atk_min, atk_max))
+
+func _grown(row: int, lo: float, hi: float) -> float:
+	var sv: Variant = get("save") if "save" in self else null
+	if sv == null and player != null:
+		sv = player.get("save")
+	return WeaponGrowth.atk(sv as SaveData, _char_id(), row, lo, hi)
 
 ## Player ATK of a weapon ATK w, the same for every character (0x824519c8): w + (w/64 + 0.25) * STR + the Miser Ring bonus.
 func weapon_power(w: float) -> float:
@@ -638,7 +647,7 @@ func hand_power(k: int) -> float:
 	var d: ItemDef = hand_defs[k]
 	if d == null:
 		return 0.0 if k == 1 else power()
-	return weapon_power(float(d.row.get("o1c", 0)))
+	return weapon_power(_grown(d.local_index(), float(d.row.get("o1c", 0)), float(d.row.get("o1e", 0))))
 
 func _targets() -> Array:
 	var out := enemies.duplicate()

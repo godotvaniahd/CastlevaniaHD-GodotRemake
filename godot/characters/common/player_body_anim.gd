@@ -5,6 +5,8 @@ class_name PlayerBodyAnim extends RefCounted
 ## The AnimatedSprite2D stays the frame store (frames, offsets, frame_changed, speed_scale as the rate); it is kept paused and this class
 ## walks it. `speed_scale` keeps its meaning (0 holds, 1.5 = faster). A non-looping anim holds at the native clock endpoint, total ticks minus one.
 
+const EPS := 0.001     # ticks: the sprite keeps the position inside a step as a float32 share, so a step of 11, 12, 19 .. ticks came out a hair short of its end and lasted one update too long
+
 var spr: AnimatedSprite2D
 var _pending := false
 var _pending_anim: StringName
@@ -53,7 +55,7 @@ func _advance(dt: float, publish: bool) -> void:
 		_advance_back(sf, anim, clock - step_t, end, publish)
 		return
 	clock += step_t
-	if clock >= end:
+	if clock >= end - EPS:
 		completed = true
 		if sf.get_animation_loop(anim):
 			# Native clock subtracts its period once per update, rather than replaying
@@ -82,11 +84,11 @@ func _publish(sf: SpriteFrames, anim: StringName, clock: float, publish: bool) -
 	var prog := 1.0
 	for i in last + 1:
 		var duration := sf.get_frame_duration(anim, i)
-		if clock < duration or i == last:
+		if clock < duration - EPS or i == last:
 			frame = i
 			prog = clampf(clock / duration, 0.0, 1.0) if duration > 0.0 else 0.0
 			break
-		clock -= duration
+		clock = maxf(clock - duration, 0.0)
 	if publish:
 		spr.set_frame_and_progress(frame, prog)
 	else:
