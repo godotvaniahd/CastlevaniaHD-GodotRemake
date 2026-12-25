@@ -1,4 +1,5 @@
-## Cast object of the no-swing weapon rows 0x11 (Valmanway) and 0x8b: one slash of a chain of four. Each stage fades and shrinks over 0.1 s,
+## Cast object of the no-swing weapon rows 0x11 (Valmanway) and 0x8b: one slash of a chain of four. Each stage flies forward, fades and
+## flattens (the height only) over 0.1 s,
 ## hits with two boxes for 0.09 s and, after 0.08 s, asks for the next stage at the owner's current cast point (next_requested).
 ## Facts and addresses: ATTACK_AND_CANDLES.md 3b and "Code notes: WeaponSlash".
 class_name WeaponSlash extends Node2D
@@ -11,7 +12,8 @@ const LIFE := 0.1
 const HIT_END := 0.09
 const CHAIN_DELAY := 0.08
 const OFFSET_X := -24.0
-const SPRITE_SHIFT := Vector2(-20.0, -25.0)   # frame 0 box centre (75, 25) -> box 1 centre (55, 0)
+const SPEED := 640.0          # 0x821df6f0: velocity x at the start 0x8258f3f0
+const SE := 0x1d              # every stage, at the start
 
 var dir := 1
 var stage := 0
@@ -25,6 +27,7 @@ var cur_scale := 1.0
 var dead := false
 var done: Dictionary = {}     # candles / bones hit by this slash (once)
 var spr: Sprite2D = null
+var pivot: Node2D = null      # the part point: the height scale and the flips turn about it
 
 static func place_x(cast_x: float, p_dir: int) -> float:
 	return cast_x + OFFSET_X * float(p_dir)
@@ -40,21 +43,21 @@ func _ready() -> void:
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
 	var fr = data.frames[0]
 	spr = Sprite2D.new()
-	spr.material = OpdLoader.make_material(SPR_DIR)
+	spr.material = OpdLoader.make_material(SPR_DIR, OpdLoader.BLEND_ADD)   # vt+0xb8(1)
 	spr.texture = load(SPR_DIR + "/" + fr.png)
-	spr.centered = true
-	spr.flip_h = dir < 0
-	spr.flip_v = (stage & 1) == 1
-	var c := Vector2(float(fr.ox) + float(fr.w) * 0.5, float(fr.oy) + float(fr.h) * 0.5) + SPRITE_SHIFT
-	spr.position = Vector2(c.x * dir, -c.y if (stage & 1) == 1 else c.y)
-	add_child(spr)
+	spr.centered = false
+	spr.offset = Vector2(float(fr.ox) - float(fr.px), float(fr.oy) - float(fr.py))   # the frame's own pivot, no draw offset (vt+0xa0(0, 0))
+	pivot = Node2D.new()
+	pivot.add_child(spr)
+	add_child(pivot)
+	SePlayer.play(SE, position)
 	z_index = DrawOrder.WEAPON
 	_apply()
 
 func _apply() -> void:
 	if spr == null:
 		return
-	spr.scale = Vector2(cur_scale, cur_scale)
+	pivot.scale = Vector2(float(dir), cur_scale * (-1.0 if (stage & 1) == 1 else 1.0))   # vt+0x58 = the height only; flips: vt+0x70 bit 1 left, bit 0 odd stages
 	spr.modulate.a = 1.0 - clampf(t / LIFE, 0.0, 1.0) if state == 0 else 0.0
 
 # One update (0x8258f690): returns nothing; the chain request fires from here.
@@ -65,6 +68,7 @@ func step(dt: float) -> void:
 		dead = true
 		queue_free()
 		return
+	position.x += SPEED * float(dir) * dt   # base step 0x824823a0 before the class update
 	t += dt
 	if t >= LIFE:
 		cur_scale = scale1

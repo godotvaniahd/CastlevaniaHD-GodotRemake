@@ -73,5 +73,21 @@ func _init() -> void:
 	th.check("faded at 0.105 s", s.state == 1 and is_equal_approx(s.cur_scale, 0.3))
 	s.step(0.01)
 	th.check("removed the next frame", s.dead)
+	# look and flight, start 0x8258f3f0: 640 px/s forward, frame 0 on its own pivot, additive, only the HEIGHT shrinks (vt+0x58), about the slash point
+	for side in [1, -1]:
+		var w := WeaponSlash.new()
+		w.setup(side, 0)
+		world.add_child(w)
+		w.set_physics_process(false)
+		if w.spr == null: w._ready()   # no frame has run yet
+		w.position = Vector2(300, 100)
+		var at0: Rect2 = w.hit_rects()[0]
+		w.step(0.05)
+		th.check("flies 640 px/s forward (%d), boxes with it" % side, is_equal_approx(w.position.x, 300.0 + 32.0 * side) and is_equal_approx(w.hit_rects()[0].get_center().x - at0.get_center().x, 32.0 * side), str(w.position))
+		var q: Transform2D = w.global_transform.affine_inverse() * w.spr.global_transform
+		var tl: Vector2 = q * (w.spr.offset if not w.spr.centered else w.spr.offset - Vector2(32, 32))
+		th.check("frame 0 at (11, -39) from the slash point, height x 0.65 only", is_equal_approx(tl.x, 11.0 * side) and is_equal_approx(tl.y, -39.0 * 0.65) and is_equal_approx(absf(q.x.x), 1.0) and is_equal_approx(q.y.y, 0.65), str([tl, q]))
+		var cm = w.spr.material
+		th.check("additive", cm is ShaderMaterial and cm.shader == (OpdLoader.make_material(WeaponSlash.SPR_DIR, OpdLoader.BLEND_ADD) as ShaderMaterial).shader)
 	world.queue_free()
 	th.finish()
