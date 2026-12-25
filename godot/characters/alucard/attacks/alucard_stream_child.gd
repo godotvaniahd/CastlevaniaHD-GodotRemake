@@ -114,5 +114,5 @@ func _spawn_fx() -> void:
 	_fx = AttackFx.fx_sprite(get_parent(), FLAME_FRAME_ANIM, position)
 	if _fx != null:
 		_fx.scale = Vector2.ONE * 0.5
-		_fx.material = FxSprite.spark_material(0x9d)   # additive, vt+0x6c(0x9d) (0x82585708)
+		_fx.material = FxSprite.spark_material(0)   # additive (0x82585708). The exe also sets palette row 0x9d, which is the plain green marker row in c_com00.col: own row kept until V says what the original shows (docs/attacks/cast-object/laevatain.md)
 		_fx.flip_x = dir < 0
