@@ -23,7 +23,8 @@ class Dummy extends Node2D:
 func dt_f() -> float:
 	return 1.0 / 60.0
 
-func _init() -> void:
+func _initialize() -> void:
+	await process_frame
 	var p := TestPlayerStub.new()
 	var world := Node2D.new()
 	root.add_child(world)
@@ -37,6 +38,7 @@ func _init() -> void:
 	var g := SomaGuardian.new()
 	root.add_child(g)
 	g.setup(p, world, souls)
+	g.set_physics_process(false)
 	var dt := 1.0 / 60.0
 	g.frame(dt, false)
 	th.check("no press: inactive", not g.active)
@@ -60,7 +62,7 @@ func _init() -> void:
 		g.frame(dt, false)
 	g.frame(dt, true)
 	th.check("RB again 0.3 s after switching off: stays off (vt+0x234, 0.5 s)", not g.active)
-	for i in 23:
+	for i in 50:   # the fade: 6 up and 10 down per update (about 63 updates)
 		g.frame(dt, false)
 	th.check("bats faded out and removed", g.bats.is_empty() and bats_before.all(func(b): return not is_instance_valid(b) or b.dead))
 	p.mp = 0.5
@@ -128,13 +130,13 @@ func _init() -> void:
 	var first: SomaSoulGhost = g.bats[0]
 	for i in 10:
 		g.frame(dt, false)
-	th.check("ghost fades in at +400/s", absf(first.alpha - 400.0 * 11.0 / 60.0) < 8.0 or first.alpha == 255.0, "%.1f" % first.alpha)
+	th.check("ghost fades in 6 per update from its third update on (byte alpha)", first.alpha == 6.0 * 9.0, "%.1f" % first.alpha)
 	for i in 1800:
 		g.frame(dt, false)
 	th.check("ghost hit the enemy within 30 s", e2.got.size() > 0, str(e2.got.size()))
 	th.check("ghost attack speed capped at 80", first.speed <= SomaSoulGhost.ATTACK_MAX + 0.01 or first.state == 2)
 	g.frame(dt, true)
-	for i in 40:
+	for i in 70:
 		g.frame(dt, false)
 	th.check("ghosts fade out and are removed", g.bats.is_empty())
 	# Bat / Ghost steering and the Bat attack states (0x82579c00, 0x8257b6e0; 0x8224ee38 turn step, SOULS.md "Guardian souls (RB)")
@@ -169,9 +171,9 @@ func _init() -> void:
 	var gturn := 0.0
 	th.check("ghost speed starts 0", gh.speed == 0.0)
 	for i in 600:
-		var hg: float = gh.heading.angle()
+		var hg: float = gh.heading
 		gh.step(dt_f())
-		gturn = maxf(gturn, absf(wrapf(gh.heading.angle() - hg, -PI, PI)))
+		gturn = maxf(gturn, absf(wrapf(gh.heading - hg, -PI, PI)))
 	th.check("ghost turns at most 0.03 rad per update", gturn <= SomaSoulGhost.TURN + 1e-5, "%.4f" % gturn)
 	th.check("ghost search radius 210, bat 300", SomaSoulGhost.RANGE == 210.0 and SomaSoulBat.RANGE == 300.0)
 	# hit boxes = OPD frame boxes placed with the frame pivot (box getter 0x823d34e0), mirrored about the position when flying left
@@ -188,6 +190,8 @@ func _init() -> void:
 	gr = gh.hit_rects()
 	th.check("ghost box mirrored when flying left: (-8, -8)", gr.size() == 1 and gr[0] == Rect2(gh.position + Vector2(-8, -8), Vector2(14, 14)), str(gr))
 	b.alpha = 255.0
+	b.state = 3
+	b.sub = 2   # the only state with a box (0x8257add0)
 	b.mirror = false
 	b.spr.play("a002")
 	b.spr.frame = 0

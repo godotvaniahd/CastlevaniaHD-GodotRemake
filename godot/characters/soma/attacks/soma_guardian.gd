@@ -144,6 +144,8 @@ func _start(id: int) -> void:
 		var b: Node2D = SomaSoulGhost.new() if ghost else SomaSoulBat.new()
 		b.owner_point = _owner_point
 		b.targets = _targets
+		b.owner_facing = func() -> int: return player.facing if "facing" in player else 1
+		b.stage_hit = stage.hit if stage != null else null
 		b.setup_bat(i + 1, count, facing, dmg, _owner_point())
 		_world_add(b)
 		bats.append(b)

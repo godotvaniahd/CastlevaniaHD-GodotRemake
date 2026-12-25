@@ -7,17 +7,17 @@ const STEP := 16.0
 const RINGS := 16
 
 ## `regions`: [[box, target], ...] in registration order. `launch_room` >= 0 (Holy Lightning, +0x38c): the candidate's room must be that one, else the NEXT CIRCLE is
-## tried, not the next region: an enemy in another room hides one farther away. Returns the region's entry, [] when no circle gives one.
-static func pick(at: Vector2, regions: Array, hit: StageHit, launch_room := -1) -> Array:
+## tried, not the next region: an enemy in another room hides one farther away. `radius` = the 4th argument of 0x82533fa0 (a rest under 16 px is one more circle). Returns the region's entry, [] when no circle gives one.
+static func pick(at: Vector2, regions: Array, hit: StageHit, launch_room := -1, radius := STEP * RINGS) -> Array:
 	var scoped: bool = hit != null and not hit.hit2.is_empty()
 	var rooms: Array = hit.hit_rooms(hit.room_px(Vector2(int(at.x), int(at.y)))) if scoped else [-1]
 	var near: Array = []   # [ring, room, entry] of every region the largest circle meets, list order
 	for g: Array in regions:
 		var hb: Rect2 = g[0]
 		var d := Vector2(clampf(at.x, hb.position.x, hb.end.x), clampf(at.y, hb.position.y, hb.end.y)).distance_to(at)
-		if d <= STEP * RINGS:
+		if d <= radius:
 			near.append([maxi(ceili(d / STEP), 1), hit.room_px(Vector2(int(hb.get_center().x), int(hb.get_center().y))) if scoped else -1, g])
-	for k in range(1, RINGS + 1):
+	for k in range(1, ceili(radius / STEP) + 1):
 		var c: Array = _first(near, rooms, k)
 		if c.is_empty():
 			continue
