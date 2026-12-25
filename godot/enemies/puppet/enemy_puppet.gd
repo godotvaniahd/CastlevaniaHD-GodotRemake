@@ -9,8 +9,10 @@
 # frame of +0x116 against the stage intro (live read).
 class_name EnemyPuppet extends EnemyBase
 # Local part ranks 2..30 represent small native depth differences, not jumps
-# across the player/projectile bands. Keep the front body at the enemy base.
+# across the draw bands.
 const PART_DEPTH_MAX := 30
+# Init 0x822ace58: vt+0xb0(5) on every part = render layer 5: he hangs in front of the players. The ranks 2..30 on top of this z end below DrawOrder.DEBRIS.
+const LAYER_Z := DrawOrder.FRONT + 8 - PART_DEPTH_MAX
 
 signal boss_fight_started   # driver 0x822ad018, fight start (+0xf664 0 -> 1): 0x82599f08(0) = boss cue (BgmPlayer.boss_start); 0x82224210(5, 0) = online presence
 signal boss_music_stop      # death sub 0: sound manager [0x8291d9d0]+0x24 = 1 (BgmPlayer.stop_music: the boss music fades out)
@@ -182,7 +184,7 @@ func _draw() -> void:
 # ---- lifecycle
 func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard := false) -> void:
 	super.setup(dir, enemy_json, p_target, is_hard)
-	z_index = DrawOrder.ENEMY - PART_DEPTH_MAX
+	z_index = LAYER_Z
 	_dst_y = position.y
 	_build_limbs()
 	_make_parts()

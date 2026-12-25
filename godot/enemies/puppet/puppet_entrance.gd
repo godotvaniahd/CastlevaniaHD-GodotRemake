@@ -15,7 +15,7 @@ func _enter_step(dt: float) -> void:
 			own.position = Vector2(v.position.x + v.size.x * 0.5, v.position.y - h * 0.5)
 			own.p1_scale = maxf(floorf(h * 0.005618 + 0.5), 1.0)
 			own.scale = Vector2.ONE * own.p1_scale
-			own.z_index = DrawOrder.ENEMY + 5 - own.PART_DEPTH_MAX   # pass 1 depth + 5000 - 65.536 = 14934 in the enemy layer: in front of the other enemies (10000 + index), behind the player (15000)
+			own.z_index = own.LAYER_Z + 1   # pass 1 depth + 5000 - 65.536 = 14934 in his layer 5: in front of its other enemies (10000 + index)
 			own.fall_a = h * 0.5 * 12.5
 			own.ent_vy = 0.0
 			own.bounces = 0
@@ -118,7 +118,7 @@ func _enter_step(dt: float) -> void:
 				own.p1_grow = own.p1_scale * 1.5
 				_make_ghost()
 				own.scale = Vector2.ONE
-				own.z_index = DrawOrder.ENEMY - own.PART_DEPTH_MAX
+				own.z_index = own.LAYER_Z
 				own.strings = false
 				own.queue_redraw()
 				own.t = 0.0

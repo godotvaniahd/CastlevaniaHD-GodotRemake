@@ -74,6 +74,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	spr.animation_finished.connect(func() -> void: _wrapped = true)
 
 func _init_state() -> void:   # state 0 (0x822cd528)
+	z_index = DrawOrder.FRONT   # Init 0x822cc198: vt+0xb0(5) on every part = render layer 5, in front of the players
 	exe_terrain.clear()
 	if param != 2:   # Init 0x822cc198: 0x82243b90 with the rect (-7, -7, 7, 7) unless param 2; +0x11d stays 1 (a dormant eye falls to its floor)
 		exe_terrain.register_rect(-7, -7, 7, 7)

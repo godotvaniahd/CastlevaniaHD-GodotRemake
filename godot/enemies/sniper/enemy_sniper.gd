@@ -222,6 +222,7 @@ func _go(s: int) -> void:
 	park_t = 0.0
 
 func _init_state() -> void:
+	z_index = DrawOrder.FRONT   # Init 0x822ed3f0: vt+0xb0(5) on every part = render layer 5, in front of the players
 	param_flag = param != 0   # param slot 0x822ed0b0
 	_build_parts()
 	if not _dat_read:   # +0x78 keeps the set.dat facing; the body list starts unmirrored (Init 0x822ed3f0 sets depths only)

@@ -53,6 +53,7 @@ func _tp() -> Vector2:   # +0x60: the target player's body middle
 # Init 0x822c7fe0: search for the ceiling. Loop i = 0..99: the position goes up i px from where the previous round left it (so the total is
 # i (i + 1) / 2: 0, 1, 3, 6, ...); the ceiling probe 0x823c29c8 at the new point returns > 0 inside a ceiling cell: position += that, done.
 func _init_state() -> void:
+	z_index = DrawOrder.FRONT   # Init 0x822c7fe0: vt+0xb0(5) on every part = render layer 5, in front of the players
 	if hit != null:
 		for i in 100:
 			position.y -= i

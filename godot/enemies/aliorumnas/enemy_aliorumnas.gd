@@ -165,6 +165,7 @@ func _pivot_x() -> float:   # the exe mirrors the body about the frame pivot = t
 	return 0.0
 
 func _init_state() -> void:
+	z_index = DrawOrder.FRONT   # Init 0x82331670: vt+0xb0(5) on every part = render layer 5, in front of the players
 	apply_param()
 	home = position
 	phase = rng.randf_range(0.0, PI / 2.0)

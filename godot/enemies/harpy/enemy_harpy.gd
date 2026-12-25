@@ -95,6 +95,7 @@ func _on_hit_alive() -> void:
 		state = S_HOVER
 
 func _init_state() -> void:   # load 0x822d2b40
+	z_index = DrawOrder.FRONT   # Init 0x822d2b40: vt+0xb0(5) on every part = render layer 5, in front of the players
 	home_room = room_at.call(position) if room_at.is_valid() else 0
 	go_right = facing > 0
 	var k := int((position.x + position.y) * 0.1)   # +0x58 + +0x5c (position x + y); the start direction is (cos a, sin a), a = pi / (k % 55 + 1): 0x82755460 = cos, 0x82755380 = sin (0x822d2b40, CONFIRMED)
