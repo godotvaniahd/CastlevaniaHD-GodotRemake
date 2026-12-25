@@ -16,6 +16,7 @@ const HALF_H := 20.0
 const WOBBLE := 20.0
 const ROLL := 0.5235988
 const FADE := 0.1
+const ALPHA := 144.0 / 255.0   # part colour 0xffffff90 (Load 0x82500ea8); the fade is (1 - 10 t) x 144
 const FLAGS := 0x40020001
 const SE_END_A := 0x12e
 const SE_END_B := 0x12f
@@ -42,6 +43,8 @@ static func make(at: Vector2, h: Vector2, owner_atk: float) -> AsyuWhirl:
 
 func _ready() -> void:
 	part = make_part(SPR, ANIM)
+	if part.get("spr") != null:
+		part.spr.modulate.a = ALPHA
 
 func release() -> void:
 	waiting = false
@@ -62,7 +65,7 @@ func step(dt: float) -> void:
 		if fade_t >= FADE:
 			dead = true
 			return
-		part.spr.modulate.a = 1.0 - fade_t / FADE
+		part.spr.modulate.a = ALPHA * (1.0 - fade_t / FADE)
 		return
 	t += dt
 	if t >= LIFE:

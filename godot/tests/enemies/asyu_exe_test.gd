@@ -318,6 +318,7 @@ func _init() -> void:
 	rel = _kids(AsyuWhirl).filter(func(c): return not c.waiting).size()
 	th.check("all five whirl pieces released within 0.5 s", rel == 5, str(rel))
 	th.check("whirl power = ATK x 1.25", absf(_kids(AsyuWhirl)[0].atk - m.atk * 1.25) < 0.01)
+	th.check("whirl drawn at alpha 144 of 255 (0xffffff90, 0x82500ea8)", absf(_kids(AsyuWhirl)[0].part.spr.modulate.a - 144.0 / 255.0) < 0.001, str(_kids(AsyuWhirl)[0].part.spr.modulate.a))
 	await _until(func(): return m.state == EnemyAsyu.S_HUB, 200)
 	th.check("sweep box off after the swing", m.contact_flags() == 0x40000009)
 	for c in _kids(AsyuWhirl): c.queue_free()
