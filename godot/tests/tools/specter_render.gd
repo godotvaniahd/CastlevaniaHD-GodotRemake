@@ -67,6 +67,8 @@ func _physics_process(_d: float) -> bool:
 			es[0].facing = 1
 			es[1].facing = -1
 			for e in es: e.home_range = 10000.0
+			es[0].position.x = 200.0
+			es[1].position.x = 450.0
 		10, 40, 70, 100, 130, 160, 190, 220: _snap("drift%d" % f)
 		240:
 			# put both players near their specter -> they chase the player

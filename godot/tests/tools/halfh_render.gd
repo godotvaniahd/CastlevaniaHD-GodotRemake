@@ -12,7 +12,7 @@ var es: Array = []
 var pls: Array = []
 var stage := Node2D.new()
 var pre := "user://halfh"
-const FLOOR_Y := 302.0
+const FLOOR_Y := 304.0
 
 func _init() -> void:
 	SePlayer.enabled = false
@@ -33,6 +33,13 @@ func _init() -> void:
 	floor_r.size = Vector2(1000, 100)
 	floor_r.z_index = -10
 	stage.add_child(floor_r)
+	var h := StageHit.new()   # without a terrain grid he never falls back after the lunge
+	h.w = 64
+	h.h = 40
+	h.data.resize(64 * 40 * 2)
+	for x in 64:
+		for y in 40:
+			h.data[(y * 64 + x) * 2 + 1] = 3 if y >= 19 else 0
 	var gs := GDScript.new()
 	gs.source_code = STUB
 	gs.reload()
@@ -44,7 +51,8 @@ func _init() -> void:
 		var e := EnemyDeadWarrior.new()
 		e.position = Vector2(200 if i == 0 else 700, FLOOR_Y - EnemyDeadWarrior.FEET)
 		e.facing = -1 if i == 0 else 1     # set.dat flag 0 = faces right, flag 1 = left
-		e.is_solid = func(q: Vector2) -> bool: return q.y >= FLOOR_Y
+		e.hit = h
+		e.is_solid = h.point
 		e.staged = true
 		stage.add_child(e)
 		e.setup("res://assets/enemies/halfh", JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/halfh/enemy.json")), pl)
@@ -69,7 +77,11 @@ func _physics_process(_d: float) -> bool:
 		50, 54, 58, 64, 70, 80, 100, 110, 120: _snap("turn%d" % f)  # the skid at the range limit (anim 2, dust), the flip and the start again
 		300: _lunge()
 		312, 322, 330, 336, 342, 350, 360, 372, 384, 400: _snap("lunge%d" % f)
-		500: for e in es: e.receive_hit(9999.0)
+		500:
+			for i in 2:   # bring both back into view for the death
+				es[i].position.x = 200.0 + 350.0 * i
+				pls[i].position.x = es[i].position.x + 1000.0
+				es[i].receive_hit(9999.0)
 		502, 506, 512, 520, 530, 545, 560, 580, 620, 700: _snap("dead%d" % f)
 		900:
 			var left := stage.get_children().filter(func(c): return not (c is ColorRect or c in pls or c is EnemyDeadWarrior))
