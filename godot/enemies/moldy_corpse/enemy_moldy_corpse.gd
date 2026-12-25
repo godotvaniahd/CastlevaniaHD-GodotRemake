@@ -204,7 +204,7 @@ func _walkable() -> bool:
 		return false
 	return _walk_ray_clear(position + Vector2(0, WALL_Y), walk_dir * EDGE_AHEAD)
 
-func _spores() -> void:   # vt+0x6c 0x8232ebd0: burst 0x824dac28 at pos + (10 dir, -30), type 2; damage = owner ATK (0x82533878, INFERRED as for the bone)
+func _spores() -> void:   # vt+0x6c 0x8232ebd0: burst 0x824dac28 at pos + (10 dir, -30), type 2; damage = owner ATK (0x82533878 returns +0xa8 for an enemy owner)
 	var at := position + Vector2(SPORE_AT.x * facing, SPORE_AT.y)
 	var burst := CharlottePoisonSpores.make_burst(facing, atk, at - Vector2(CharlottePoisonSpores.OFFSET.x * facing, CharlottePoisonSpores.OFFSET.y), SPORE_TYPE, EnemyMoldSpore)
 	for s in burst:

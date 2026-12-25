@@ -1,6 +1,6 @@
 # Harpy feathers: the same blade object as Charlotte's Featherblades (0x824d6d88, vtable 0x821ec2e8; CHARLOTTE.md "Featherblades",
 # docs/enemies/harpy.md "Feathers"), made by the Harpy's vt+0x6c with n = 3, index i, owner flag 0 (enemy). Owned by the enemy, so it hurts
-# players through stage.bones (harmful, dead, atk, flags, hit_rects()). Power = owner ATK (INFERRED, as the other enemy-owned spell objects).
+# players through stage.bones (harmful, dead, atk, flags, hit_rects()). Power = owner ATK (CONFIRMED: 0x82533878 returns +0xa8 for an enemy owner, whatever the row).
 class_name EnemyFeatherblade extends CharlotteFeatherblades
 
 var atk := 0.0

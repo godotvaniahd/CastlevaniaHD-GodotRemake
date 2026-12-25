@@ -1,6 +1,6 @@
 # Moldy Corpse spore: the same burst object as Charlotte's Poison Spores (0x824dac28, docs/enemies/matan0.md "Spores"), owned by the enemy,
 # so it hurts players through stage.bones (player_damage.gd reads harmful, dead, atk, flags, hit_rects()).
-# Damage = owner ATK (0x82533878(8, 0xf, owner), INFERRED as for the bone shot); flags: the spore's element bits 0x82533088(8, 0xf) are not decoded (INFERRED plain hit).
+# Damage = owner ATK (0x82533878(8, 0xf, owner) returns +0xa8 for an enemy owner); flags 0x82533088(8, 0xf): poison (below).
 class_name EnemyMoldSpore extends CharlottePoisonSpores
 
 var atk := 0.0

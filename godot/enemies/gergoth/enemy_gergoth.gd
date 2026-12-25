@@ -155,9 +155,7 @@ const STOMP_SHAKE := Vector2(1.0, 0.5)      # stomp, floor crack, fall landing: 
 const SLIDE_SHAKE := Vector2(0.75, 0.2)     # slide start: right motor
 const RUN_STEPS := [2, 5]
 const DUST_PERIOD := 10.0 / 60.0   # charge and slide: a dust effect every 10 frames (docs)
-const DUST_TINT := Color8(0xcc, 0x66, 0x00, 0x99)   # +0x54 = 0xCC660099 written by 0x8229a038 after the ctor (RGBA, as the Minotaur's 0xffffff80 / 0x0000ff80): brown dust
 const DUST_X := 16.0               # 0x8229a038 makes three puffs per call: at the point, +16 and -16 px (CONFIRMED 2026-11-03; each call also has its own random life / scale, state-dependent)
-const DUST_SPREAD := 24.0          # INFERRED x spread of a landing burst
 const BUBBLE_T := 0.5              # +0x10124: one sleep bubble every 0.5 s
 const BUBBLE_N := 4                # sprite ids 0x197..0x19a; after the 4th the set is cleared and restarts
 const BUBBLE_HEAD := Vector2(24, 0)      # 0x8229ad58: bubble k at joint 10 + (24 s, 0) (0x821cba90) + (8 s, -8) x (k + 1) (0x821c0328, 0x821f8e40), frame 0x197 + k
@@ -344,8 +342,6 @@ func _rumble(v: Vector2, motor: int) -> void:   # 0x8229c2b0 from the object poi
 var _fx := GergothFx.new(self)   # M10 P4: gergoth_fx.gd
 func _dust3(at: Vector2) -> void:
 	_fx._dust3(at)
-func _dust(at: Vector2, n: int, spread := 0.0) -> void:
-	_fx._dust(at, n, spread)
 func _sleep_bubbles(dt: float) -> void:
 	_fx._sleep_bubbles(dt)
 func _clear_bubbles() -> void:

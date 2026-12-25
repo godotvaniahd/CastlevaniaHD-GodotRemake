@@ -11,7 +11,7 @@
 # Launch 0x824f95d8(skull, v, mode): the velocity is replaced (truncated to whole px/s) only when the skull has bounced since the last launch
 # (bounces > 0; the ctor starts at 1); bounces = 0, spin = +-0.1 rad/frame by sign(vx), mode stored (+0x164); mode 2: spin +-1, extra gravity reset.
 # Hit box (vt+0x78 0x824f8e28): pos +- 3 (0x821be748 x scale +0x1b4 = 1); damage flag bit 0x2 only while mode is 1 or 2 (kick), so a toss
-# (mode 0) never hurts; mode drops to 0 when slower than 10 px/s (0x82103b00). Power = +0x110 = owner ATK (0x82533878 cat 0x14, INFERRED as cat 9).
+# (mode 0) never hurts; mode drops to 0 when slower than 10 px/s (0x82103b00). Power = +0x110 = owner ATK (0x82533878 returns +0xa8 for an enemy owner).
 # Look: one sprite part, OPD frame 19 (0x824838c8(obj, 0x13), pivot (69, 77) = its 6 x 6 box centre), rotated by +0x1bc -= spin per frame
 # (vt+0x64 of the part; radians, Godot sign INFERRED: clockwise when rolling right).
 # Mover note: 0x82484eb0 (4.3 KB) is ported as box push-out + floor lift (StageHit types, one-way floors landed on from above); its exact

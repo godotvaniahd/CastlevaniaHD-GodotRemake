@@ -1,7 +1,4 @@
-# Grey dust puffs and the Gergoth sleep bubbles (docs/enemies/gergoth.md "Dust and bubbles").
-# Puff: the attackBreakWall particle (class 0x8222dd18, p_com00 ani_smoke02 = anim 0x21, colour 0xcccccc, life rand(0.5, 1.5) s fading out,
-# scale rand(0.5, 0.8) growing by rand(0.2, 1.0), rising rand(2, 16) px/s; docs/gimmicks/attackBreakWall.md). The same particle is used here for
-# every Gergoth / fafniFloor dust effect (the effect class 0x823b47c0 itself is not decoded): INFERRED look, per-effect puff counts INFERRED.
+# Shared p_com00 sprites: the Gergoth sleep bubbles, the debris frames and the palette-shift materials (docs/enemies/gergoth.md "Dust and bubbles"; his dust is GergothDust).
 # Bubble: the exe uses sprite ids 0x197..0x19a = frames 407..410 of p_com00 (CONFIRMED by eye, 2026-10-27: the four "z" glyphs growing from a small z to a big Z;
 # frame ids are the OPD frame indices, no anim uses them). Placement above the head stays INFERRED.
 class_name Dust extends RefCounted
@@ -20,45 +17,6 @@ static func _load() -> bool:
 	_sf = OpdLoader.load_object(DIR)
 	_mat = OpdLoader.make_material(DIR)
 	return true
-
-static func _sprite(anim: int, pos: Vector2) -> AnimatedSprite2D:
-	var n := "a%03d" % anim
-	var offs: Array = _sf.get_meta("offsets")[n]
-	var s := StepSprite.new()
-	s.sprite_frames = _sf
-	s.material = _mat
-	s.centered = false
-	s.offset = offs[0]
-	s.frame_changed.connect(func(): s.offset = offs[s.frame])
-	s.position = pos
-	s.z_index = DrawOrder.FRONT
-	s.play(n)
-	return s
-
-# n puffs at pos, spread +-spread px in x (INFERRED); returns the nodes.
-# drift: the fafniFloor dust (0x823b47c0) moves with velocity (frand(-120, 120), frand(-120, -30)) px/s (role of the init values INFERRED)
-static func puffs(parent: Node, pos: Vector2, n: int, spread := 0.0, tint := Color8(0xcc, 0xcc, 0xcc), drift := false) -> Array:
-	var out := []
-	if parent == null or not _load():
-		return out
-	for i in n:
-		var s := _sprite(ANIM, pos + Vector2(randf_range(-spread, spread), 0))
-		s.self_modulate = tint
-		var life := randf_range(0.5, 1.5)
-		var s0 := randf_range(0.5, 0.8)
-		s.scale = Vector2.ONE * s0
-		parent.add_child(s)
-		var tw := s.create_tween()
-		tw.set_parallel()
-		tw.tween_property(s, "modulate:a", 0.0, life)
-		tw.tween_property(s, "scale", Vector2.ONE * (s0 + randf_range(0.2, 1.0)), life)
-		if drift:
-			tw.tween_property(s, "position", s.position + Vector2(randf_range(-120.0, 120.0), randf_range(-120.0, -30.0)) * life, life)
-		else:
-			tw.tween_property(s, "position:y", s.position.y - randf_range(2.0, 16.0) * life, life)
-		tw.chain().tween_callback(s.queue_free)
-		out.append(s)
-	return out
 
 # p_com00 material with a palette shift on every pixel (sprite +0x54, set by the holder's vt+0x6c; maze.md / frdm.md, `shift_all`).
 static var _shift_mats := {}

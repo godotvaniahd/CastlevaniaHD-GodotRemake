@@ -1,7 +1,7 @@
 # Dracula form 1 Hellfire: the spawner (class vtable 0x821eb878, update 0x824c30f8, fire 0x824c2fa8) and the fan fireballs (vtable 0x821eb7e8, update 0x824c3610,
 # room exit 0x824c4098, hit 0x824c4240 / 0x824c4070 / 0x824c41d0), docs/enemies/x1dr00.md "Shots". Read 2026-11-09 (Opus), built 2026-11-10.
 # Rule 9: the fireball is BREAKABLE (bit 8 set at spawn; vt+0x7c / vt+0x30 send it to the burst state): hurt_rect() + take_player_hit(). The spawner is not hittable.
-# Power: the base default from the owner (INFERRED = ATK). Units: the exe's per-update steps are scaled by dt x 60.
+# Power: the base default from the owner (= ATK, CONFIRMED: 0x82481d60, +0x110 = owner +0xa8). Units: the exe's per-update steps are scaled by dt x 60.
 class_name DraculaHellfire extends Node2D
 
 const ANIM_FLASH := 8

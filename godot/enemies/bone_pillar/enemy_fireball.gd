@@ -1,7 +1,7 @@
 # Bone Pillar fireball: shot class "honeb" (vtable 0x821ec4e0, update 0x824da3b0), docs/enemies/honeb.md "Fireball".
 # Same interface as EnemyBone for player_damage.gd (harmful, dead, atk, flags, hit_rects()).
 # Speed 300 px/s straight along the facing, lives up to 10 s (0x82103b00), step cap 8 px (CONFIRMED constants, 300 = px/s INFERRED).
-# Sprite = p_honeb anim 5 (frames 17..20, 64x16, INFERRED from the frame shapes). Damage = owner ATK (INFERRED: shots get their power
+# Sprite = p_honeb anim 5 (frames 17..20, 64x16, INFERRED from the frame shapes). Damage = owner ATK (CONFIRMED: base shot ctor 0x82481d60, +0x110 = owner +0xa8; shots get their power
 # from the owner: setup vt+0x08 0x824da258 stores +0x110 = 0x82533878(owner) = owner ATK, CONFIRMED; it also picks anim 5, CONFIRMED).
 # Update 0x824da3b0 (traced 2026-10-18): state 0 plays cue SE_EN_HONEBASHIRA_KAENDAN at the shot (0x825993b0, string 0x821ec4c0)
 # and sets vx = 300*facing; state 1 spawns a fire effect (0x824d9eb0 -> burst emitter 0x82228780 of 2 flame blobs, FxBlob.fire_trail) every 0.1 s at

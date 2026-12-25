@@ -1,6 +1,6 @@
 # The Witch's orb: the same object as Charlotte's Energy Flow (0x82507830(8, 0x14), docs/enemies/majo.md, CHARLOTTE.md 3c), owned by the
 # enemy, so it homes on players and hurts them through stage.bones (player_damage.gd reads harmful, dead, atk, flags, hit_rects()).
-# Damage = owner ATK (INFERRED, as the other enemy-owned spell objects).
+# Damage = owner ATK (CONFIRMED: 0x82533878 returns +0xa8 for an enemy owner, whatever the row).
 class_name EnemyEnergyFlow extends CharlotteEnergyFlow
 
 var atk := 0.0

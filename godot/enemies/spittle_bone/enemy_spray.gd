@@ -9,7 +9,7 @@
 # (0x82103838 / 0x821d8f38), start scale 0.01 (0x821c8af0), end scale frand(0.6, 1) (0x821c5144 / 0x82102fdc), colour 0xffffff80,
 # rise frand(16, 24) (0x821bdd38 / 0x821cba90), type 2}, depth 65535, then its velocity is set to dir x 25 (0x821f89c0; the rise is
 # overwritten); two more frand calls (0.1..0.4, -10..10) are made and dropped.
-# INFERRED: speed unit px/s; damage = owner ATK.
+# Damage = owner ATK (CONFIRMED, 0x82533878). INFERRED: speed unit px/s.
 # Same interface as EnemyBone for player_damage.gd (harmful, dead, atk, flags, hit_rects()).
 class_name EnemySpray extends Node2D
 var interval_frames := 4.0      # +0x198 (Spittle Bone sets 4; ctor default 2; Frozen Shade 2)

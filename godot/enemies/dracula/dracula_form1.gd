@@ -3,7 +3,7 @@
 # 6 fire pillars 0x822752c8, 7 death / morph 0x822756d8, 8 intro 0x822759c0. P (the position) is the HEAD pivot; the feet are ~74 px below. Frames are baked pivot-relative
 # (DraculaFx.frames1), the art faces left (flip 0), mirrored about P when facing right.
 # Hurt: only the head box (box 0, 0x40000009); the other boxes are contact only; none while alpha < 255. The shots live in dracula_hellfire / _pillar / _dark_inferno.
-# INFERRED stand-ins (docs/enemies/x1dr00.md "Known gaps"): fireball power = ATK, online packs. The warp masks (dchd_mask cut-out) and the morph (Bezier grid, snapshots, compounding glow fade) follow RE pass 5.
+# INFERRED stand-ins (docs/enemies/x1dr00.md "Known gaps"): online packs (the fireball power = ATK is CONFIRMED, 0x82481d60). The warp masks (dchd_mask cut-out) and the morph (Bezier grid, snapshots, compounding glow fade) follow RE pass 5.
 class_name DraculaForm1 extends EnemyBase
 
 signal boss_fight_started

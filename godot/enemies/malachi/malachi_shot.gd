@@ -4,7 +4,7 @@
 # inherited from CharlotteNightmare (p_evil frame 44). Damage = the owner's ATK (power / atk).
 # Rule 9: NOT breakable (vtable slots +0x7c / 0x80 / 0x84 / 0x88 / 0x94 are the stub 0x825f4170: no reaction to a player attack, evil.md "Shots"); it passes
 # through the player and flies on. Only +0x90 0x824c90d0 (the guard region) reacts: while flying, hit off, velocity 0, state 2 (fade out). It is not tracked by the owner
-# (outlives the Malachi). The hit flags are the category 8 row 0 builder value (0x82533088, nightmare.md "Hit flags"), INFERRED the same for an enemy owner.
+# (outlives the Malachi). The hit flags are the category 8 row 0 builder value (0x82533088, nightmare.md "Hit flags"), the same element bits for every owner (only the side bit differs, CONFIRMED).
 class_name MalachiShot extends CharlotteNightmare
 
 const AUX_OFFSET := 24.0                 # 0x821cba90 (right) / 0x821d62b0 (left)

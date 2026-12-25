@@ -1,6 +1,6 @@
 # Harpy death feather (docs/enemies/harpy.md "Death feathers"): effect class 0x822d64a0, vtable 0x821e3190, base effect 0x822334a8.
 # The game loads `data/opd/skill/harpy/p_harpy.opd` (a file the game data lacks) and sets +0x60 = 0x19 (frame 25); Godot draws the
-# enemy OPD's frame 25 (a 24 x 8 feather, INFERRED stand-in). Start (vt+0x40 0x822d6588): angle frand(-pi, pi) wrapped, speed
+# enemy OPD's frame 25 (a 24 x 8 feather; the registry resolves the missing file to the enemy OPD, harpy.md, CONFIRMED). Start (vt+0x40 0x822d6588): angle frand(-pi, pi) wrapped, speed
 # rand(30, 60) x 0.1 (rotation rate, decaying), drift direction = the argument, phase frand(2500, 3000) x 0.1 (drift magnitude,
 # decaying), sway frand(20, 80) x period rand(5, 10) x 0.1 (constant y drift), damping rand(93, 98) x 0.01, fade start frand(0, 5)
 # x 0.1 and fade end +0.5. Update (vt+0xc 0x822d6800): layer 5, angle += speed dt, speed x (damping + 0.01) and phase x damping per

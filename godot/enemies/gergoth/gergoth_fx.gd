@@ -35,9 +35,6 @@ func _dust3(at: Vector2) -> void:
 		g.dust_n += 1
 		GergothDust.spawn(g.get_parent(), Vector2(x, at.y), Vector2(vx, vy), b, e, sp)
 
-func _dust(at: Vector2, n: int, spread := 0.0) -> void:
-	g.dust_n += n
-	Dust.puffs(g.get_parent(), at, n, spread, g.DUST_TINT)
 # While asleep: one bubble per 0.5 s, 4 in a row, then the set is cleared and restarts (0x8229ad58).
 func _sleep_bubbles(dt: float) -> void:
 	g.bubble_t += dt

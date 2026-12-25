@@ -1,6 +1,6 @@
 # Harpy knife: object 0x19c, vtable 0x821ec378 (docs/enemies/harpy.md "Knife"): init 0x824d78e0, update 0x824d7a60, room probe vt+0x6c
 # 0x824d7f68, hit 0x824d8138. Sprite: the harpy OPD (load 0x824d7858 asks `skill/harpy/p_harpy.opd`, which the game files do not have;
-# Godot draws harpy frame 17, the 16 x 24 feather knife with a 10 x 10 box, INFERRED). Owned by the enemy: hurts players through
+# Godot draws harpy frame 17, the 16 x 24 feather knife with a 10 x 10 box: load index 0x11, the registry resolves the missing file to the enemy OPD, CONFIRMED). Owned by the enemy: hurts players through
 # stage.bones (harmful, dead, atk, flags, hit_rects()).
 # State 0: sprite angle = heading angle. State 1: v = heading x 600 (+0x188, VMX listing 0x824d7e2c), the sprite spins 0.5 rad per frame;
 # after 10 s it fades (alpha -= int(480 dt) per frame) and goes at 0. A tile contact (vt+0x6c) with another room 40 px ahead -> state 3: hit off,
