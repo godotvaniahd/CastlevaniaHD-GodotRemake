@@ -46,15 +46,20 @@ func _ready() -> void:
 func _beam_origin() -> Vector2:
 	return position + Vector2(0.0, BEAM_Y)
 
-## Distance to the first blocking tile along the beam (every 8 px, up to MAX_REACH).
+## Distance to the face of the first blocking cell along the beam (0x825626d0, every 8 px from the origin, up to MAX_REACH): any floor or wall bit counts, so a jump-through floor
+## stops it too (half cells do not), and room objects.
 func _wall_distance(o: Vector2) -> float:
 	if terrain == null:
 		return MAX_REACH
 	var d := 0.0
+	var y := int(o.y + 0.5)
 	while d < MAX_REACH:
+		var x := int(o.x + d * dir)
+		var t := terrain.tile_px(x, y)
+		if ((t & 0xc4) != 0 or (t & 0x20) == 0) and ((t & 3) != 0 or terrain.floor_ofs(x, y, false, true) != 0 or terrain.edge_r(x, y, true) != 0):
+			var face := x + (terrain.edge_r(x, y, true) if dir > 0 else terrain.edge_l(x, y, true))
+			return maxf((face - o.x) * dir, 0.0)
 		d += PROBE
-		if terrain.solid(int(o.x + d * dir), int(o.y)):
-			return d
 	return MAX_REACH
 
 ## Distance to the first enemy body (hurt box) crossing the beam line.

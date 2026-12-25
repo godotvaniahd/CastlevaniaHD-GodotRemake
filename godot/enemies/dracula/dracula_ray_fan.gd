@@ -96,6 +96,8 @@ func _ray(step: int) -> void:
 		r.position = position
 		r.angle = a
 		r.is_solid = is_solid
+		if boss != null and boss.get("hit") is StageHit:
+			r.stage_hit = boss.get("hit")
 		r.z_index = DrawOrder.EFFECT_ORTHO
 		rays.append(r)
 		_spawn(r)
@@ -218,6 +220,7 @@ class FanRay extends CharlotteSpellObj:
 	var flags := 0x40000102
 	var angle := 0.0                 # y-up
 	var is_solid: Callable = Callable()
+	var stage_hit: StageHit = null
 	var q := Vector2.ZERO            # start (world)
 	var e := Vector2.ZERO            # end (world)
 	var rt := 0.0
@@ -256,7 +259,58 @@ class FanRay extends CharlotteSpellObj:
 	func _solid(p: Vector2) -> bool:
 		return is_solid.is_valid() and bool(is_solid.call(p))
 
-	func _march() -> void:   # state 0: 16 px steps along the angle to the first solid tile, then snapped to its edge
+	static func _blocks(t: int) -> bool:   # the march's stop test (0x8250ac98 state 0)
+		return (t & 0xc0) != 0 or ((t & 2) != 0 and not ((t & 8) != 0 and (t & 1) == 0))
+
+	static func _slope_angle(t: int) -> float:   # surface tilt of a slope tile (y-up): atan(1), atan(1/2), atan(1/4), mirrored by bit 4
+		var kind := (t & 0xff) >> 6
+		if kind == 0:
+			return 0.0
+		return (1.0 if (t & 4) != 0 else -1.0) * atan(1.0 / float([1, 2, 4][kind - 1]))
+
+	## State 0 of 0x824bce28 (Dracula) and 0x8250ac98 (Aura Blast), the same code twice: 16 px steps on the major axis to the first blocking tile, then the exe's probes snap the end to the surface.
+	## Sets e (end) and normal_a (the end sprite's angle, Godot y-down).
+	func _march() -> void:
+		e = q
+		if stage_hit == null:
+			_march_points()
+			return
+		var d := DraculaRayFan.dir_of(angle)
+		var vertical := absf(cos(angle)) <= 1e-5
+		var step_v := Vector2(0.0, 16.0 * signf(d.y))
+		if not vertical:
+			step_v = Vector2(16.0 * signf(d.x), 16.0 * d.y / absf(d.x))
+			if absf(step_v.y) > 16.0:
+				step_v = Vector2(16.0 * d.x / absf(d.y), 16.0 * signf(d.y))
+		var at := q
+		var t := 0
+		for _i in 2048:   # the map border reads as solid, so the march always ends
+			at += step_v
+			t = stage_hit.tile_px(int(at.x), int(at.y))
+			if _blocks(t):
+				break
+		var x := int(at.x)
+		var y := int(at.y)
+		var up := step_v.y <= 0.0
+		var surface := 0.0   # y-up: 0 = floor, PI = ceiling, +-PI/2 = walls
+		if vertical:
+			e = Vector2(at.x, at.y + float(stage_hit.ceil_ofs(x, y, true) if up else stage_hit.floor_ofs(x, y, false, true)))
+			surface = (PI if up else 0.0) + _slope_angle(t)
+		else:
+			var ofs := stage_hit.edge_l(x, y, true) if step_v.x <= 0.0 else stage_hit.edge_r(x, y, true)
+			e = Vector2(at.x + ofs, at.y + float(ofs) / step_v.x * step_v.y)
+			if (t & 0xc0) != 0:
+				surface = (PI if (t & 2) != 0 else 0.0) + _slope_angle(t)
+			elif _blocks(stage_hit.tile_px(int(e.x) - 1, int(e.y))) == _blocks(stage_hit.tile_px(int(e.x) + 1, int(e.y))):
+				# both sides alike: a floor or ceiling, not a wall
+				var v := stage_hit.ceil_ofs(x, y, true) if up else stage_hit.floor_ofs(x, y, false, true)
+				e = Vector2(at.x + (float(v) / step_v.y * step_v.x if step_v.y != 0.0 else 0.0), at.y + v)
+				surface = PI if up else 0.0
+			else:
+				surface = PI * 0.5 if step_v.x > 0.0 else -PI * 0.5
+		normal_a = -surface
+
+	func _march_points() -> void:   # without a stage grid (tests): 16 px steps to the first solid point, then bisected
 		var d := DraculaRayFan.dir_of(angle)
 		var prev := q
 		var cur := q
@@ -293,16 +347,27 @@ class FanRay extends CharlotteSpellObj:
 			return []
 		return [Rect2(q, Vector2.ZERO).expand(e).grow(1.0)]
 
+	## 0x824bdd90 / 0x8250bb38: the beam while the ray's clock <= 0.2 s, and the end sprite's frame box whenever the frame has one.
+	func shapes() -> Array:
+		var out := []
+		if dead:
+			return out
+		if rt <= DraculaRayFan.HIT_LIFE:
+			var l := e - q
+			if minf(absf(l.x), absf(l.y)) > 4.0:
+				var n := Vector2(-l.y, l.x).normalized()
+				out.append(HitQuad.new(PackedVector2Array([q + n, e + n, e - n, q - n])))
+			else:
+				out.append(Rect2(q, Vector2.ZERO).expand(e).grow(1.0))
+		if not impact.is_empty() and impact.spr.visible and impact.cur >= 0 and impact.cur < impact.frames.size():
+			var xf := Transform2D(impact.spr.rotation, impact.spr.scale, 0.0, e)
+			for b in impact.frames[impact.cur].boxes:
+				var r := Rect2(b.x, b.y, b.w, b.h)
+				out.append(HitQuad.new(PackedVector2Array([xf * r.position, xf * Vector2(r.end.x, r.position.y), xf * r.end, xf * Vector2(r.position.x, r.end.y)])))
+		return out
+
 	func hits_rect(r: Rect2) -> bool:
-		if dead or rt > DraculaRayFan.HIT_LIFE:
-			return false
-		if DraculaGeo.seg_hits_rect(q, e, 1.0, r):
-			return true
-		if not impact.is_empty() and impact.cur >= 0 and impact.cur < impact.frames.size():
-			for b in impact.frames[impact.cur].boxes:   # the impact part's frame box (type 3)
-				if HitCheck.overlap(Rect2(e + Vector2(b.x, b.y), Vector2(b.w, b.h)), r):
-					return true
-		return false
+		return shapes().any(func(s): return HitCheck.overlap(r, s))
 
 	func step(dt: float) -> void:
 		if boss == null or not is_instance_valid(boss) or boss.get("removed") == true:
@@ -329,6 +394,8 @@ class FanRay extends CharlotteSpellObj:
 						cur_step = i
 						break
 				impact.spr.scale = Vector2.ONE * (1.0 + float(cur_step) / fc)
+				if tot > 0.0:   # it turns from back along the ray to the surface over its anim
+					impact.spr.rotation = lerp_angle(-(angle + PI * 0.5), normal_a, clampf(impact.t / tot, 0.0, 1.0))
 		# 0x824bce28 state 1: the frame-part sparks move only while the impact anim plays; afterwards they stay where they stopped, shown, until the ray ends (1.2 s)
 		var moving: bool = not impact.is_empty() and impact.spr.visible
 		_acc += dt

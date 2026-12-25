@@ -132,7 +132,14 @@ func _floor_dist() -> float:   # px from the feet to the floor (256 = none)
 			return float(i)
 	return 256.0
 
-func _wall_dist(from: Vector2, s: float) -> float:   # tile ray 2048 px; 2048 = no wall
+func _wall_dist(from: Vector2, s: float) -> float:   # tile ray 2048 px (0x823c37d0 mode 3); 2048 = no wall
+	if hit != null:
+		var o := Vector2(int(from.x), int(from.y))
+		var h := hit.ray_cast(o, o + Vector2(s * 2048.0, 0), 3, true)
+		if h == Vector2.INF:
+			return 2048.0
+		var edge := hit.edge_r(int(h.x), int(h.y), true) if s > 0.0 else hit.edge_l(int(h.x), int(h.y), true)
+		return absf(h.x + edge - from.x)
 	var x := 0.0
 	while x < 2048.0:
 		if _solid(from + Vector2(s * x, 0)):

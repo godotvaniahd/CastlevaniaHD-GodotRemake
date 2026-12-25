@@ -125,89 +125,9 @@ func _draw() -> void:
 
 # ---- one ray 0x8250a8f0
 class Ray extends DraculaRayFan.FanRay:
-	var stage_hit: StageHit = null
 	func _ready() -> void:
 		super._ready()
 		var z := DrawOrder.layer_depth(3, UnionAuraBlast.RAY_PART_DEPTH)   # impact and spark parts sit in front of the beam (0x8250ab78)
 		impact.spr.z_index = z
 		for s in sparks:
 			s.part.spr.z_index = z
-
-	static func _blocks(t: int) -> bool:   # the march's stop test (0x8250ac98 state 0)
-		return (t & 0xc0) != 0 or ((t & 2) != 0 and not ((t & 8) != 0 and (t & 1) == 0))
-
-	static func _slope_angle(t: int) -> float:   # surface tilt of a slope tile (y-up): atan(1), atan(1/2), atan(1/4), mirrored by bit 4
-		var kind := (t & 0xff) >> 6
-		if kind == 0:
-			return 0.0
-		return (1.0 if (t & 4) != 0 else -1.0) * atan(1.0 / float([1, 2, 4][kind - 1]))
-
-	## State 0 of 0x8250ac98: 16 px steps on the major axis to the first blocking tile, then the exe's probes snap the end to the surface.
-	## Sets e (end) and normal_a (the end sprite's angle, Godot y-down).
-	func _march() -> void:
-		e = q
-		if stage_hit == null:
-			return
-		var d := DraculaRayFan.dir_of(angle)
-		var vertical := absf(cos(angle)) <= 1e-5
-		var step_v := Vector2(0.0, 16.0 * signf(d.y))
-		if not vertical:
-			step_v = Vector2(16.0 * signf(d.x), 16.0 * d.y / absf(d.x))
-			if absf(step_v.y) > 16.0:
-				step_v = Vector2(16.0 * d.x / absf(d.y), 16.0 * signf(d.y))
-		var at := q
-		var t := 0
-		for _i in 2048:   # the map border reads as solid, so the march always ends
-			at += step_v
-			t = stage_hit.tile_px(int(at.x), int(at.y))
-			if _blocks(t):
-				break
-		var x := int(at.x)
-		var y := int(at.y)
-		var up := step_v.y <= 0.0
-		var surface := 0.0   # y-up: 0 = floor, PI = ceiling, +-PI/2 = walls
-		if vertical:
-			e = Vector2(at.x, at.y + float(stage_hit.ceil_ofs(x, y, true) if up else stage_hit.floor_ofs(x, y, false, true)))
-			surface = (PI if up else 0.0) + _slope_angle(t)
-		else:
-			var ofs := stage_hit.edge_l(x, y, true) if step_v.x <= 0.0 else stage_hit.edge_r(x, y, true)
-			e = Vector2(at.x + ofs, at.y + float(ofs) / step_v.x * step_v.y)
-			if (t & 0xc0) != 0:
-				surface = (PI if (t & 2) != 0 else 0.0) + _slope_angle(t)
-			elif _blocks(stage_hit.tile_px(int(e.x) - 1, int(e.y))) == _blocks(stage_hit.tile_px(int(e.x) + 1, int(e.y))):
-				# both sides alike: a floor or ceiling, not a wall
-				var v := stage_hit.ceil_ofs(x, y, true) if up else stage_hit.floor_ofs(x, y, false, true)
-				e = Vector2(at.x + (float(v) / step_v.y * step_v.x if step_v.y != 0.0 else 0.0), at.y + v)
-				surface = PI if up else 0.0
-			else:
-				surface = PI * 0.5 if step_v.x > 0.0 else -PI * 0.5
-		normal_a = -surface
-
-	## 0x8250bb38: the beam while the ray's clock <= 0.2 s, and the end sprite's frame box whenever the frame has one.
-	func shapes() -> Array:
-		var out := []
-		if dead:
-			return out
-		if rt <= DraculaRayFan.HIT_LIFE:
-			var l := e - q
-			if minf(absf(l.x), absf(l.y)) > 4.0:
-				var n := Vector2(-l.y, l.x).normalized()
-				out.append(HitQuad.new(PackedVector2Array([q + n, e + n, e - n, q - n])))
-			else:
-				out.append(Rect2(q, Vector2.ZERO).expand(e).grow(1.0))
-		if not impact.is_empty() and impact.spr.visible and impact.cur >= 0 and impact.cur < impact.frames.size():
-			var xf := Transform2D(impact.spr.rotation, impact.spr.scale, 0.0, e)
-			for b in impact.frames[impact.cur].boxes:
-				var r := Rect2(b.x, b.y, b.w, b.h)
-				out.append(HitQuad.new(PackedVector2Array([xf * r.position, xf * Vector2(r.end.x, r.position.y), xf * r.end, xf * Vector2(r.position.x, r.end.y)])))
-		return out
-
-	func step(dt: float) -> void:
-		super.step(dt)
-		if dead or impact.is_empty() or not impact.spr.visible:
-			return
-		var total := 0.0
-		for st in impact.steps:
-			total += float(st.dur)
-		if total > 0.0:   # the end sprite turns from back along the ray to the surface over its anim
-			impact.spr.rotation = lerp_angle(-(angle + PI * 0.5), normal_a, clampf(impact.t / total, 0.0, 1.0))
