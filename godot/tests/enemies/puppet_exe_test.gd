@@ -166,6 +166,19 @@ func _init() -> void:
 	th.check("death: state 8", await _until(func(): return m.state == EnemyPuppet.S_DEATH, 10))
 	await _frames(2)
 	th.check("death sub 0: boss music fades ([0x8291d9d0]+0x24) and FINISH1 / 2 voice", sig.stop == 1 and (sig.voice == 0x10 or sig.voice == 0x11) and sig.start == 1, str(sig))
+	var n13 := -1
+	var changes := 0
+	var last_f := -1
+	for i in 400:
+		if m.spr.animation == &"a013" and n13 < 0:
+			n13 = i
+		if m.spr.animation == &"a012" and m.spr.frame != last_f:
+			changes += 1
+			last_f = m.spr.frame
+		if m.sub >= 3:
+			break
+		await physics_frame
+	th.check("death: the head shivers (%d frame changes) and falls apart after 1.0 s (anim 13 at tick %d)" % [changes, n13], changes >= 10 and n13 >= 56 and n13 <= 66)
 	th.check("death removes the boss", await _until(func(): return m.removed, 1500), str(m.sub))
 	await _frames(3)
 	th.check("dolls cancelled with the owner", m._dolls.is_empty())

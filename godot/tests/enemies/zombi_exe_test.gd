@@ -52,11 +52,14 @@ func _init() -> void:
 	z.timer = 0.0
 	await _frames(2)
 	th.check("rises: anim 0 deru, past the transient rise state", z.spr.animation == &"a000" and z.state == EnemyZombie.S_RISING, str(z.state, z.spr.animation))
+	await _until(func(): return z.hurt_boxes().size() == 1, 120)   # the first steps of the rise have no box
+	th.check_eq("rising: he can be hit, touching him does no harm (0x40000008)", [z.state, z.hurt_boxes().size(), z.contact_boxes().size()], [EnemyZombie.S_RISING, 1, 0])
 	th.check("faces the target (right)", z.facing > 0)
 	th.check("visible while rising", z.visible)
 
 	# ---- rising -> walk
 	var walked := await _until(func(): return z.state == EnemyZombie.S_WALK, 120)
+	th.check_eq("walking: his one box hurts too", [z.hurt_boxes().size(), z.contact_boxes().size()], [1, 1])
 	th.check("rising -> walk (anim 1 aruki, vx 30)", walked and z.spr.animation == &"a001" and absf(z.vel.x) == 30.0, str(z.state, z.spr.animation, z.vel))
 
 	# ---- 10 s walk timer -> sink

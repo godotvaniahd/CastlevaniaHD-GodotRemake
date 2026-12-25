@@ -60,8 +60,12 @@ func _owner_point() -> Vector2:
 func cost() -> float:
 	return souls.bullet_cost(souls.guardian)
 
-func can_act() -> bool:   # vt+0x238 (INFERRED): not dead
-	return not ("dead" in player and player.dead)
+const REUSE_OFF := 0.5     # vt+0x234 from 0x824501d0: switched off with RB (0x82103838)
+const REUSE_EMPTY := 1.5   # ... ended because the MP ran out (0x821c67c8)
+var reuse_t := 0.0         # dllSoma obj+0x304, counted down every update
+
+func can_act() -> bool:   # vt+0x238 0x830a54b0: the reuse timer is 0
+	return reuse_t <= 0.0 and not ("dead" in player and player.dead)
 
 # One frame of 0x824501d0: the RB press (toggle), then the drain of an active effect.
 func frame(dt: float, pressed: bool) -> void:
@@ -69,6 +73,7 @@ func frame(dt: float, pressed: bool) -> void:
 		_owner_gone()
 		return
 	var id := souls.guardian
+	reuse_t = maxf(reuse_t - dt, 0.0)
 	if drives(id):
 		var c := cost() * dt
 		if pressed:
@@ -80,19 +85,28 @@ func frame(dt: float, pressed: bool) -> void:
 						last_open = id
 			else:
 				_stop()
+				reuse_t = REUSE_OFF
 		if active:
 			if c <= player.mp_available():
 				player.spend_mp(c)
 			else:
 				_stop()
+				reuse_t = REUSE_EMPTY
 	elif active:
 		_stop()
 	_state_frame(dt, id)
 	_step_bats(dt)
 
 func _start(id: int) -> void:
+	for b in bats:   # objects still leaving from the last time are removed at once (0x82487e90)
+		if is_instance_valid(b):
+			b.queue_free()
+	bats.clear()
 	active = true
 	started_id = id
+	var v: int = SomaSoulAttack.CAST_VOICE.get(SomaSouls.local_index(id), 0)   # 0x824501d0: vt+0x45c(3, local soul), always: only Bat and Ghost have one
+	if v != 0:
+		SePlayer.voice(v, player.position, player)
 	var level := souls.fire_level(id)
 	var facing: int = player.facing if "facing" in player else 1
 	var dmg := souls.soul_damage(id, soul_attack.intel() if soul_attack != null else SomaSoulAttack.INT_BASE)

@@ -548,7 +548,16 @@ func _b8() -> void:
 	world.add_child(foe)
 	g.enemies = [foe]
 	h.targets = g._targets
-	th.check("B2-8 no target: the aim point is the screen centre (1920 x 1080 picture)", h.target_point_of(null) == Vector2(960, 540))
+	var cam_p := Node2D.new()
+	root.add_child(cam_p)
+	var cam := PlayerCamera.new()
+	cam_p.add_child(cam)
+	cam.setup(Vector2(4096, 1024))
+	cam.make_current()
+	if not h.is_inside_tree():
+		root.add_child(h)
+	th.check("B2-8 no target: the aim point is the middle of the stage (0x82592800 / 0x82592868)", h.target_point_of(null) == Vector2(2048, 512), str(h.target_point_of(null)))
+	cam_p.free()
 	h._throw()
 	var sc: CharlotteDeathscythe = null
 	for b in g.bats:

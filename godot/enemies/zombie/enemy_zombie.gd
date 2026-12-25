@@ -254,3 +254,7 @@ func _reset() -> void:
 	modulate.a = 1.0
 	position = spawn_pos
 	_init_state()
+
+# 0x823700f0: only the walk and the sink use the shared box rule (hurt and contact); while he rises his box is 0x40000008 = he can be hit, touching him does no harm.
+func contact_boxes() -> Array:
+	return super.contact_boxes() if state == S_WALK or state == S_SINK else []

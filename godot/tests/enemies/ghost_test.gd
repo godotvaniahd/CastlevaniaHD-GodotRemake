@@ -13,7 +13,7 @@ func _init() -> void:
 	await physics_frame
 	await physics_frame
 	th.check("fades in from 0", g.modulate.a < 0.05, str(g.modulate.a))
-	th.check("faded ghost not hittable", not g.hittable())
+	th.check("a faint ghost can be hit in a 10 px box and does no harm (0x40000008)", g.hurt_boxes().size() == 1 and g.hurt_boxes()[0].size == Vector2(10, 10) and g.contact_boxes().is_empty())
 	for i in 260: await physics_frame
 	th.check("opaque after 255 frames", g.modulate.a >= 0.99, str(g.modulate.a))
 	th.check("far player: no chase", g.state == EnemyGhost.S_FADE, "state=%d" % g.state)

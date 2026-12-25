@@ -25,7 +25,7 @@ func _ready() -> void:
 	add_child(Fullscreen.new())   # F11 / Alt + Enter, and the web build's options row (ours, M6/01)
 	add_child(MenuInput.MenuRepeat.new())    # menu hold repeat (exe timing, keyboard and pad)
 	var a := OS.get_cmdline_user_args()
-	if DebugTools.enabled() and ("--selftest" in a or "--stage" in a):   # start flags: debug build only (debug/debug_tools.gd)
+	if DebugTools.start_flags() and ("--selftest" in a or "--stage" in a):   # not in a player's release build (debug/debug_tools.gd)
 		go("stage")
 	else:
 		go("title")   # logos disabled for now (V, 2026-10-24); re-enable with go("logos")

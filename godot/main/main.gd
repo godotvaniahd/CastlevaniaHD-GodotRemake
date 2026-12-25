@@ -16,7 +16,7 @@ var net: NetSession = null   # online test level only (`--host` / `--join`); sol
 
 func _ready() -> void:
 	var a := OS.get_cmdline_user_args()
-	var i := a.find("--stage") if DebugTools.enabled() else -1   # start flags are debug-build only (DebugTools)
+	var i := a.find("--stage") if DebugTools.start_flags() else -1   # start flags: DebugTools.start_flags
 	if i >= 0 and i + 1 < a.size():
 		stage_id = a[i + 1]
 	elif get_parent() is SceneFlow and get_parent().net != null and get_parent().net.started:   # started from the online lobby (M5/23)

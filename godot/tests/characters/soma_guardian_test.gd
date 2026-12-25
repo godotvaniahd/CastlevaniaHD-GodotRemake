@@ -41,6 +41,7 @@ func _init() -> void:
 	g.frame(dt, false)
 	th.check("no press: inactive", not g.active)
 	g.frame(dt, true)
+	th.check_eq("Bat on: VX_SOM_WAZA11 once (vt+0x45c, 0x1e)", SePlayer.played.count("VX_SOM_WAZA11"), 1)
 	th.check("press starts", g.active and g.bats.size() == SomaSoulBat.count_for(souls.fire_level(bat) - 1))
 	var cost := souls.bullet_cost(bat)
 	th.check("cost is 2 MP/s", cost == 2.0)
@@ -51,10 +52,15 @@ func _init() -> void:
 	var bats_before: Array = g.bats.duplicate()
 	g.frame(dt, true)
 	th.check("second press stops (toggle)", not g.active)
+	th.check_eq("... silently", SePlayer.played.count("VX_SOM_WAZA11"), 1)
 	var before: float = p.mp
 	g.frame(dt, false)
 	th.check("no drain after stop", p.mp == before)
-	for i in 40:
+	for i in 16:
+		g.frame(dt, false)
+	g.frame(dt, true)
+	th.check("RB again 0.3 s after switching off: stays off (vt+0x234, 0.5 s)", not g.active)
+	for i in 23:
 		g.frame(dt, false)
 	th.check("bats faded out and removed", g.bats.is_empty() and bats_before.all(func(b): return not is_instance_valid(b) or b.dead))
 	p.mp = 0.5
@@ -68,6 +74,15 @@ func _init() -> void:
 	g.frame(dt, false)
 	th.check("MP below cost*dt: stops", not g.active)
 	p.mp = 100.0
+	for i in 60:
+		g.frame(dt, false)
+	g.frame(dt, true)
+	th.check("1.0 s after the MP ran out: still locked (1.5 s)", not g.active)
+	for i in 34:
+		g.frame(dt, false)
+	g.frame(dt, true)
+	th.check("1.6 s after it: on again", g.active)
+	g._stop()
 	p.dead = true
 	g.frame(dt, true)
 	th.check("dead player: refused", not g.active)

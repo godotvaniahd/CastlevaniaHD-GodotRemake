@@ -124,12 +124,12 @@ func _throw() -> void:
 	s.heading = initial_heading(spawn, target_point_of(target), a)
 	s.flipped = rng.randi() % 2 == 1
 	s.position = spawn
-	if target != null:
-		var tgt := target
-		s.target_pt = func():
-			if not is_instance_valid(tgt) or tgt.get("dead") == true or tgt.get("removed") == true:
-				return null
-			return _enemy_point(tgt)
+	var tgt := target
+	var mid := stage_middle()
+	s.target_pt = func():   # 0x824f0b68, every homing frame: his target, or the middle of the stage once there is none
+		if tgt == null or not is_instance_valid(tgt) or tgt.get("dead") == true or tgt.get("removed") == true:
+			return mid
+		return _enemy_point(tgt)
 	made += 1
 	if world != null:
 		world.add_child(s)
@@ -155,8 +155,13 @@ static func initial_heading(spawn: Vector2, target_pt: Vector2, a: float) -> Vec
 	var ap := a - PI if a >= 0.0 else a + PI
 	return h.rotated(ap).normalized()
 
-## The target's aim point, else (screen size x 0.5) as compiled (no target in play).
+## The target's aim point, else the middle of the stage.
 func target_point_of(t: Node) -> Vector2:
 	if t != null:
 		return _enemy_point(t)
-	return PlayerCamera.REF * 0.5
+	return stage_middle()
+
+## Half the size of the stage picture (0x82592800 / 0x82592868 x 0.5).
+func stage_middle() -> Vector2:
+	var c := get_viewport().get_camera_2d() if is_inside_tree() else null
+	return (c as PlayerCamera).atlas * 0.5 if c is PlayerCamera else PlayerCamera.REF * 0.5

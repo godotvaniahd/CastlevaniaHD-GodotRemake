@@ -11,7 +11,7 @@ func _death_step(dt: float) -> void:
 	match own.sub:
 		0:
 			own.parts_hidden = true
-			own.play(12, false)
+			own.play(12, true)   # loops: the head shivers
 			own._se("VX_PAPET_OUT")
 			own.boss_music_stop.emit()   # [0x8291d9d0]+0x24 = 1
 			var cue := 0x10 | (own.rng.randi() & 1)   # 0x825c09a8 -> vt+0x10: (~r >> 8) & 1 | 0x10 = FINISH1 / FINISH2
@@ -24,12 +24,12 @@ func _death_step(dt: float) -> void:
 		1:
 			own.t += dt
 			own._limbs_update(dt)   # the limbs flail (death follower)
-			if own.t >= 3.0 and own.anim_finished():
+			if own.t >= 1.0 and own.spr._walk.completed:   # 0x822b4fe8: 1.0 s (0x82102fdc) and the running pass of anim 12 has ended
 				own.play(13, false)
 				own.sub = 2
 		2:
 			if own.anim_finished():
-				own.play(14, false)
+				own.play(14, true)   # loops until the pieces have landed
 				for i in 4:
 					own._se("SE_BS_PUPPET_CRACK")
 					own.arms[i][2].visible = false   # the animated hand part is hidden, the cracked frame parts 40 / 41 / 42 show

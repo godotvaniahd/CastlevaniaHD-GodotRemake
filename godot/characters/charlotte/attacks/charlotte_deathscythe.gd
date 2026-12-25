@@ -50,7 +50,7 @@ var target_pt: Callable = Callable()   # -> Vector2 or null (no target: no turn)
 var speed := 0.0
 var home_t := 0.0
 const HOME_TIME := 3.0             # variant 1 (2.0 s for the Death boss)
-const ACCEL := 48.0                # 0x82103b00-family constant read as 48 dt, cap 96 (death.md)
+const ACCEL := 48.0                # 48 dt, cap 96 (death.md)
 const LIFE_V1 := 5.0
 
 static func make_spawner(facing: int, dmg: float, cast_point: Vector2, type: int, shot_cb: Callable) -> CharlotteDeathscythe:

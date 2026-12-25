@@ -6,13 +6,17 @@
 #   Esc = quit, V = colour variant, Tab = next stage (main.gd keys); the debug boss chest and the debug end chest (StageObjects);
 #   the `--stage` / `--selftest` / `--debug` start flags (SceneFlow, main.gd).
 # Exception: `--perf` still creates the frame-time readout (PerfReadout, no key) in a release build, so the release web export can be
-# measured locally (args only reach the web build through a hand-edited index.html, never from players).
+# measured locally, and with it `--stage` starts a stage there too (args only reach the web build through a hand-edited index.html, never from players).
 class_name DebugTools
 
 static var override := -1   # tests: 0 = act as a release build, 1 = act as a debug build, -1 = OS.is_debug_build()
 
 static func enabled() -> bool:
 	return OS.is_debug_build() if override < 0 else override == 1
+
+## The `--stage` / `--selftest` start flags count: a debug build, or a release build that is being measured (`--perf`).
+static func start_flags() -> bool:
+	return enabled() or has_arg("--perf")
 
 static func has_arg(a: String) -> bool:
 	return a in OS.get_cmdline_user_args() or a in OS.get_cmdline_args()

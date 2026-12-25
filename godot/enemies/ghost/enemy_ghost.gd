@@ -147,20 +147,14 @@ func _think(dt: float) -> void:
 func _set_alpha(a: float) -> void:   # the sprite colour alpha byte
 	modulate.a = a / 255.0
 
-# While the alpha byte is < 127.5 only a +-5 px box with flags 0x40000008 (bit 0 clear: touches players, cannot be hit); then the OPD boxes.
+# 0x82354198: while the alpha byte is < 127.5 only a +-5 px box with flags 0x40000008 (bit 3: can be hit; bit 0 clear: does no harm); then the OPD boxes.
 func boxes() -> Array:
 	if modulate.a * 255.0 < 127.5:
 		return [Rect2(position - Vector2(5, 5), Vector2(10, 10))]
 	return super.boxes()
 
-func hurt_boxes() -> Array:
-	return super.hurt_boxes() if hittable() else []
-
 func contact_boxes() -> Array:
-	return super.contact_boxes() if hittable() else boxes()
-
-func hittable() -> bool:
-	return modulate.a * 255.0 >= 127.5
+	return super.contact_boxes() if modulate.a * 255.0 >= 127.5 else []
 
 func _on_death() -> void:   # OnDeath 0x823548c0: base rewards, state 4, sub 0, counter 0; the effects run in the next Think
 	vel = Vector2.ZERO
