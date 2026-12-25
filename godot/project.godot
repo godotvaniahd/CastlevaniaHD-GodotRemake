@@ -33,6 +33,12 @@ project/assembly_name="ReCastlevaniaHD"
 
 enabled=PackedStringArray("res://addons/build_stamp/plugin.cfg")
 
+[importer_defaults]
+
+texture={
+"process/fix_alpha_border": false
+}
+
 [physics]
 
 common/max_physics_steps_per_frame.web=3

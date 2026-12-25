@@ -21,7 +21,7 @@ Check the result against the reference checksums: `node tools/rebuild_assets.mjs
 Online play on desktop also needs the WebRTC plugin: `node tools/fetch_webrtc.mjs` (downloads the official godotengine/webrtc-native release into `godot/addons/webrtc_native/`).
 
 ## 4. Open and run
-Open `godot/project.godot` in Godot 4.7.2 and press F5. The first open imports all assets (slow once).
+Open `godot/project.godot` in Godot 4.7.2 and press F5. The first open imports all assets (slow once). If you imported them before 2026-12-25, run `node tools/fix_imports.mjs` once and open the project again (faint edges of smoke and fire had wrong colours).
 
 ## 5. Tests
 Tests are headless scripts under `godot/tests/<area>/`. Run the ones for what you changed:
