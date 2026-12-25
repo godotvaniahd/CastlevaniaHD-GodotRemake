@@ -14,7 +14,7 @@ static func spawn(parent: Node, at: Vector2) -> CreatureChunk:
 	if parent == null or not FileAccess.file_exists(SPR + "/object.json"):
 		return null
 	if _sf == null:
-		_sf = OpdLoader.load_object(SPR)
+		_sf = OpdLoader.load_object(SPR, true)
 		_mat = OpdLoader.make_material(SPR, OpdLoader.BLEND_ADD)
 	var c := CreatureChunk.new()
 	c.position = at

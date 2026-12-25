@@ -61,7 +61,7 @@ func _build() -> void:
 	if spr != null:
 		return
 	z_index = DrawOrder.SHOT
-	_sf = OpdLoader.load_object(DIR)
+	_sf = OpdLoader.load_object(DIR, true)
 	var n := "a%03d" % anim_id
 	_sf.set_animation_loop(n, false)
 	spr = StepSprite.new()

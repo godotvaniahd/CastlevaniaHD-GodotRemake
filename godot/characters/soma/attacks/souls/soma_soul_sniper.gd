@@ -58,7 +58,7 @@ func _ready() -> void:
 	if data != null:
 		frames = data.anims[0].steps
 	spr = ShotSprite.make(SPR_DIR, 1)
-	spr.flip_h = s < 0
+	ShotSprite.place(spr, SPR_DIR, 1, s < 0)   # the archer stands on his point (art -64 .. 0)
 	spr.visible = false
 	add_child(spr)
 	z_index = 4
@@ -111,15 +111,8 @@ func step(dt: float) -> void:
 				dead = true
 				queue_free()
 
-var _pngs: Array = []
 func _set_frame(f: int) -> void:
-	if _pngs.is_empty():
-		var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
-		if data == null:
-			return
-		_pngs = data.frames.map(func(fr): return fr.png)
-	if f < _pngs.size():
-		spr.texture = load(SPR_DIR + "/" + _pngs[f])
+	ShotSprite.place(spr, SPR_DIR, f, s < 0)
 
 func _fire() -> void:
 	var a := Arrow.new()
@@ -159,7 +152,7 @@ class Arrow extends Node2D:
 	var dtrail: SoulTrail = null   # SO-G9b: frame 0 trail, colour 0x0000ff80, (0.5, 1.0, 0.1), moved in flight, deleted at the first hit, freed with the arrow
 	func _ready() -> void:
 		spr = ShotSprite.make(SomaSoulSniper.SPR_DIR, 0)
-		spr.flip_h = dir.x < 0
+		ShotSprite.place(spr, SomaSoulSniper.SPR_DIR, 0, dir.x < 0)   # the art lies behind the point (-35 .. 5)
 		add_child(spr)
 		z_index = 5
 		dtrail = SoulTrail.make(self, spr, 0.5, 1.0, 0.1, Color8(0, 0, 255, 0x80))

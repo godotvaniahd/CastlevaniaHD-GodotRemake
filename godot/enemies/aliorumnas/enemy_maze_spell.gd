@@ -448,7 +448,7 @@ class MazeSpellStreaks extends Node2D:
 	func _ready() -> void:
 		rng.randomize()
 		if FileAccess.file_exists("res://assets/fx/common/com00/object.json"):
-			sf = OpdLoader.load_object("res://assets/fx/common/com00")
+			sf = OpdLoader.load_object("res://assets/fx/common/com00", true)
 			mat = OpdLoader.make_material("res://assets/fx/common/com00")
 			mat.set_shader_parameter("palette_offset", 0xc3)
 			mat.set_shader_parameter("shift_all", true)

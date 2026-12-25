@@ -31,7 +31,7 @@ static func spawn(parent: Node, at: Vector2, anim: int) -> MinoFlame:
 	if parent == null or not FileAccess.file_exists(FxSprite.DIR + "/object.json"):
 		return null
 	if _sf == null:
-		_sf = OpdLoader.load_object(FxSprite.DIR)
+		_sf = OpdLoader.load_object(FxSprite.DIR, true)
 		_mat = FxSprite.spark_material(PAL_ROW)   # sprite +0x8c = 1 (additive), palette row 6
 	var s := MinoFlame.new()
 	s.sprite_frames = _sf

@@ -691,6 +691,6 @@ func _load_fx() -> bool:
 	if get_parent() == null or not FileAccess.file_exists(FxSprite.DIR + "/object.json"):
 		return false
 	if FxSprite._sf == null:
-		FxSprite._sf = OpdLoader.load_object(FxSprite.DIR)
+		FxSprite._sf = OpdLoader.load_object(FxSprite.DIR, true)
 		FxSprite._mat = OpdLoader.make_material(FxSprite.DIR)
 	return true

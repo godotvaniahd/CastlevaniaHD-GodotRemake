@@ -231,7 +231,7 @@ class Trail extends StepSprite:
 	static var _sf: SpriteFrames = null
 	static func frames() -> SpriteFrames:
 		if _sf == null:
-			_sf = OpdLoader.load_object(DIR)
+			_sf = OpdLoader.load_object(DIR, true)
 		return _sf
 	## The additive fire spark material (palette row 171).
 	static func spark_mat() -> ShaderMaterial:
@@ -253,7 +253,7 @@ class Trail extends StepSprite:
 
 	func _ready() -> void:
 		if _sf == null:
-			_sf = OpdLoader.load_object(DIR)
+			_sf = OpdLoader.load_object(DIR, true)
 		sprite_frames = _sf
 		centered = false
 		var anim := SMOKE_ANIM if smoke else randi() % 3

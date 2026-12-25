@@ -24,7 +24,7 @@ static func spawn(parent: Node, anim: int, at: Vector2, loop := false) -> FxSpri
 	if parent == null or not FileAccess.file_exists(DIR + "/object.json"):
 		return null
 	if _sf == null:
-		_sf = OpdLoader.load_object(DIR)
+		_sf = OpdLoader.load_object(DIR, true)
 		_mat = OpdLoader.make_material(DIR)
 	return spawn_from(parent, _sf, _mat, anim, at, loop)
 
@@ -76,7 +76,7 @@ static func spark(parent: Node, type: int, at: Vector2, layer := -1, palette_row
 # The same additive material for effect classes that write sprite +0x8c = 1 and the palette row themselves (the Minotaur death flame, 0x8233b6c8).
 static func spark_material(palette_row: int) -> ShaderMaterial:
 	if _sf == null:
-		_sf = OpdLoader.load_object(DIR)
+		_sf = OpdLoader.load_object(DIR, true)
 		_mat = OpdLoader.make_material(DIR)
 	return _spark_material(palette_row)
 
