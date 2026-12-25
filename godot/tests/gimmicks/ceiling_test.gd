@@ -142,8 +142,7 @@ func _init() -> void:
 	g._pose()
 	var hb := g.box
 	th.check("hits a player rect in the box", g.hits_rect(Rect2(hb.position + Vector2(4, 4), Vector2(8, 16))))
-	g.on_player_hit()
-	th.check("0.5 s re-hit", not g.hits_rect(Rect2(hb.position + Vector2(4, 4), Vector2(8, 16))))
+	th.check("re-hit 0.5 s, kept in the list of the player it hit (PlayerDamage)", g.player_rehit == 0.5)
 	_run(g, 0.51)
 	g.drop = 100.0
 	g._pose()

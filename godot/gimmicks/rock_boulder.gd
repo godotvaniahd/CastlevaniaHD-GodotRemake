@@ -44,9 +44,8 @@ var roll_handle: AudioStreamPlayer2D = null   # SE 0x101 instance (limit 1)
 var _sf: SpriteFrames = null
 var _mat_plain: Material = null
 var _mat_shift := {}            # appear-state palette shift (5, 6) -> material
-var rehit_t := 0.0
 var flags := 0x30001
-var player_rehit := 0.5   # 0x823c4c40 re-hit 0.5 s (0x829006d8) = the victim's re-hit time (PlayerDamage re-hit list)
+var player_rehit := REHIT   # 0x823c4c40 re-hit 0.5 s (0x829006d8) = the victim's re-hit time (PlayerDamage re-hit list)
 var atk := 10.0
 var harmful := false
 var dead := false
@@ -144,7 +143,6 @@ func step(dt: float) -> void:
 	else:
 		_contact(3)
 	harmful = state == 1 or state == 2
-	rehit_t = maxf(rehit_t - dt, 0.0)
 
 func _update(dt: float) -> void:   # 0x82509048
 	match state:
@@ -246,15 +244,13 @@ func _dust(kind: int) -> void:
 
 # ---- player hit region (vt+0x78 0x82508fa0): circle r 21, flags 0x30001, power 10, only in states 1 / 2 ----
 func hit_rects() -> Array:
-	if not harmful or rehit_t > 0.0:
+	if not harmful:
 		return []
 	return [Rect2(position - Vector2(R, R), Vector2(R, R) * 2.0)]
 
 func hits_rect(r: Rect2) -> bool:   # exact circle / rect test
-	if not harmful or rehit_t > 0.0:
+	if not harmful:
 		return false
 	var c := Vector2(clampf(position.x, r.position.x, r.end.x), clampf(position.y, r.position.y, r.end.y))
 	return c.distance_to(position) < R
 
-func on_player_hit() -> void:
-	rehit_t = REHIT

@@ -67,8 +67,7 @@ func _init() -> void:
 	th.check("a > 0: the blade is to the RIGHT; B follows the frame formula; the boxes stay axis-aligned", bx2[1].get_center().x > 500.0 and bx2[1].get_center().is_equal_approx(wantB) and bx2[1].size == Vector2(20, 20), str(bx2[1]))
 	g.angle = 0.0
 	th.check("percent attack, power 10, flags 0x30021 = 10 % of max HP", g.atk == 10.0 and g.flags == 0x30021 and CvDamage.enemy_hits_player(g.atk, g.flags, 0.0, 0.0, 300.0, []) == 30.0)
-	g.on_player_hit()
-	th.check("0.5 s re-hit gate", not g.hits_rect(r))
+	th.check("re-hit 0.5 s, kept in the list of the player it hit (PlayerDamage)", g.player_rehit == 0.5)
 	_run(g, 0.51)
 	g.phase = 0.0
 	g.angle = 0.0

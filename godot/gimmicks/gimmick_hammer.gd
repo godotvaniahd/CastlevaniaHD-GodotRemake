@@ -46,7 +46,7 @@ var harmful := true
 var dead := false
 var atk := 30.0                  # head quad: percent attack power 30
 var flags := 0x30081
-var rehit_t := 0.0
+var player_rehit := REHIT   # 0x823b965c
 var strike_hit := {}             # enemy -> re-hit time left
 var knock_strong := true
 var gear_gold := 0.0             # +0x110
@@ -100,13 +100,10 @@ static func _rect_poly(r: Rect2) -> PackedVector2Array:
 func hit_rects() -> Array:
 	return []   # exact polygon test below
 
-func hits_rect(r: Rect2) -> bool:   # spike quad vs a player rect, 1 s re-hit
-	if rehit_t > 0.0 or state == 0:
+func hits_rect(r: Rect2) -> bool:   # spike quad vs a player rect
+	if state == 0:
 		return false
 	return not Geometry2D.intersect_polygons(spike_quad(), _rect_poly(r)).is_empty()
-
-func on_player_hit() -> void:
-	rehit_t = REHIT
 
 # ---- tick ----
 func _physics_process(dt: float) -> void:
@@ -117,7 +114,6 @@ static func _tri(k: float) -> float:
 	return k if k <= 0.5 else 1.0 - k
 
 func step(dt: float) -> void:   # 0x823b9668
-	rehit_t = maxf(rehit_t - dt, 0.0)
 	for e in strike_hit.keys():
 		strike_hit[e] = float(strike_hit[e]) - dt
 	match state:

@@ -46,8 +46,7 @@ func _init() -> void:
 	var c := (hq[0] + hq[2]) * 0.5
 	var r := Rect2(c - Vector2(4, 8), Vector2(8, 16))
 	th.check("spike quad overlaps a player rect at rest", h.hits_rect(r))
-	h.on_player_hit()
-	th.check("1 s re-hit gate", not h.hits_rect(r))
+	th.check("re-hit 1.0 s, kept in the list of the player it hit (PlayerDamage)", h.player_rehit == 1.0)
 	_run(h, 1.01)
 	th.check("hits again after 1 s", h.hits_rect(r))
 	th.check("a far rect is not hit", not h.hits_rect(Rect2(c + Vector2(500, 0), Vector2(8, 16))))

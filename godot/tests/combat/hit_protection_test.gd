@@ -139,5 +139,17 @@ func _init() -> void:
 		if p.knock:
 			break
 	th.check("ten seconds inside an enemy: never knocked back", not p.knock and dmg.hit_type <= 2)
+	# two players in one boulder: each has a list of his own, the boulder has none
+	var rock = load("res://gimmicks/rock_boulder.gd").new()
+	rock.harmful = true
+	rock.position = p.position + Vector2(0, -20)
+	world.add_child(rock)
+	rock.set_physics_process(false)
+	_reset()
+	st.bones = [rock]
+	_hits(1)
+	if rock.has_method("on_player_hit"):
+		rock.on_player_hit()
+	th.check("a boulder that hit one player still touches the next one", rock.hits_rect(p.body_rect()))
 	st.free()
 	th.finish()

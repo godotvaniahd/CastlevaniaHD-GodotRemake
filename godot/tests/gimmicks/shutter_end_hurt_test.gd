@@ -29,7 +29,6 @@ func _init() -> void:
 		for e in boxes:
 			for side in [-1.0, 1.0]:
 				var mid: Vector2 = e.box().get_center()
-				e.rehit_t = 0.0
 				p.position = Vector2(int(mid.x + side * 4.0), int(mid.y + 20.0))
 				p.fx = p.position.x; p.fy = p.position.y
 				p.max_hp = 1000.0; p.hp = 1000.0
@@ -39,7 +38,7 @@ func _init() -> void:
 				dmg._physics_process(1.0 / 60.0)
 				th.check("%s end box at %s, player %s: 10 %% of max HP" % [c[0], mid, "left" if side < 0.0 else "right"], absf(p.hp - 900.0) < 0.5, "hp %.1f" % p.hp)
 				th.check("%s end box at %s, player %s facing right: hit from the %s" % [c[0], mid, "left" if side < 0.0 else "right", "front" if side < 0.0 else "back"], dmg.hit_type % 2 == (1 if side < 0.0 else 0), "hit type %d" % dmg.hit_type)   # 0x8244c6f8: odd = attacker in front
-				p.hurt_t = 0.0; p.knock = false; dmg.post_inv = 0.0; dmg.rehit_list.clear()
+				p.hurt_t = 0.0; p.knock = false; dmg.post_inv = 0.0   # his re-hit list keeps the 0.5 s
 				var hp0 := p.hp
 				dmg._physics_process(1.0 / 60.0)
 				th.check("%s: not again within 0.5 s" % c[0], p.hp == hp0)

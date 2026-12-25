@@ -37,10 +37,9 @@ const REHIT := 0.5
 class EndBox extends RefCounted:   # a neutral hurt region registered every update (0x823c4c40(0.5 s, shape, 0x30081, ..., power 10))
 	var owner_: GimmickShutter
 	var top := true
-	var rehit_t := 0.0
 	var atk := GimmickShutter.POWER
 	var flags := GimmickShutter.FLAGS
-	var player_rehit := 0.5   # 0x823a5560
+	var player_rehit := GimmickShutter.REHIT   # 0x823a5560
 	var harmful := true
 	var dead := false
 	var knock_strong := true
@@ -52,9 +51,7 @@ class EndBox extends RefCounted:   # a neutral hurt region registered every upda
 	func hit_rects() -> Array:
 		return []
 	func hits_rect(r: Rect2) -> bool:
-		return rehit_t <= 0.0 and box().intersects(r)
-	func on_player_hit() -> void:
-		rehit_t = GimmickShutter.REHIT
+		return box().intersects(r)
 
 static func _s32(v: int) -> int:
 	return v - 0x100000000 if v >= 0x80000000 else v
@@ -138,8 +135,6 @@ func update(dt: float, _players: Array) -> void:   # no rider carry
 	step(dt)
 
 func step(dt: float) -> void:
-	for e in ends:
-		e.rehit_t = maxf(e.rehit_t - dt, 0.0)
 	match state:
 		1:
 			if requested:

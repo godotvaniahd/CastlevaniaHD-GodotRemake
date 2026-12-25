@@ -26,10 +26,9 @@ var speed := 0.0                   # +0x108
 var angle := 0.0                   # +0x100
 var state := 1                     # 0 load, 1 wait, 2 swing
 var pivot := Vector2.ZERO
-var rehit_t := 0.0
 var atk := 10.0
 var flags := 0x30021
-var player_rehit := 0.5   # 0x823a0d4c
+var player_rehit := REHIT   # 0x823a0d4c
 var harmful := true
 var dead := false
 var se_count := 0
@@ -76,7 +75,6 @@ func _physics_process(dt: float) -> void:
 	queue_redraw()
 
 func step(dt: float) -> void:   # 0x823a0d68 state 2
-	rehit_t = maxf(rehit_t - dt, 0.0)
 	if state != 2 or speed == 0.0:
 		return
 	var old := angle
@@ -102,15 +100,10 @@ func hit_rects() -> Array:
 	return []
 
 func hits_rect(r: Rect2) -> bool:
-	if rehit_t > 0.0:
-		return false
 	for b in boxes():
 		if b.intersects(r):
 			return true
 	return false
-
-func on_player_hit() -> void:
-	rehit_t = REHIT
 
 func _draw() -> void:   # 0x823a0f50: rope, then blade, both rotated by the angle about the pivot (Godot rotation = -angle)
 	draw_set_transform(Vector2.ZERO, -angle, Vector2.ONE)

@@ -29,10 +29,9 @@ var riders: Array = []
 class EndBox extends RefCounted:   # a neutral hurt region registered every update (0x823c4c40)
 	var owner_: GimmickShutterH
 	var left := true
-	var rehit_t := 0.0
 	var atk := GimmickShutterH.POWER
 	var flags := GimmickShutterH.FLAGS
-	var player_rehit := 0.5   # 0x823bc5dc
+	var player_rehit := GimmickShutterH.REHIT   # 0x823bc5dc
 	var harmful := true
 	var dead := false
 	var knock_strong := true
@@ -45,9 +44,7 @@ class EndBox extends RefCounted:   # a neutral hurt region registered every upda
 	func hit_rects() -> Array:
 		return []
 	func hits_rect(r: Rect2) -> bool:
-		return rehit_t <= 0.0 and box().intersects(r)
-	func on_player_hit() -> void:
-		rehit_t = GimmickShutterH.REHIT
+		return box().intersects(r)
 
 static func add_to(so: Node, o: Dictionary) -> GimmickShutterH:
 	var s := GimmickShutterH.new()
@@ -106,8 +103,6 @@ func update(dt: float, players: Array) -> void:   # called by StageObjects each 
 			p.position = Vector2(int(floor(p.fx)), int(floor(p.fy)))
 
 func step(dt: float) -> void:   # Update 0x823bc700 + move step 0x823bc620
-	for e in ends:
-		e.rehit_t = maxf(e.rehit_t - dt, 0.0)
 	match state:
 		0:
 			state = 1

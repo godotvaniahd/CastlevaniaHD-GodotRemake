@@ -42,7 +42,7 @@ func _init() -> void:
 	th.check("type 1: two end boxes, top (x + 4, y - 8) 8 x 8 and bottom (x + 4, y + h - 32)", s.ends.size() == 2 and s.ends[0].box() == Rect2(2516, s.y - 8.0, 8, 8) and s.ends[1].box() == Rect2(2516, s.y + 80.0, 8, 8), str(s.ends[0].box()) + str(s.ends[1].box()))
 	th.check("hurt power 10 (10 % max HP), flags 0x30081, in the stage bones", s.ends[0].atk == 10.0 and s.ends[0].flags == 0x30081 and so.bones.has(s.ends[0]) and s.ends[0].harmful)
 	var pr := Rect2(2516, s.y + 78.0, 6, 8)
-	th.check("a player rect on the bottom end is hit, then 0.5 s re-hit", s.ends[1].hits_rect(pr) and (func(): s.ends[1].on_player_hit(); return not s.ends[1].hits_rect(pr)).call())
+	th.check("a player rect on the bottom end is hit, re-hit 0.5 s in his list", s.ends[1].hits_rect(pr) and s.ends[1].player_rehit == 0.5)
 	s.step(0.51)
 	th.check("re-hit after 0.5 s", s.ends[1].hits_rect(pr))
 	var t0 := GimmickShutter.add_to(so, {"x": 100, "y": 200, "params": [0, -50, 0x3f800000, 0]})

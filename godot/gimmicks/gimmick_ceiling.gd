@@ -37,10 +37,9 @@ var trigger := false             # +0x144
 var x0 := 0.0                    # +0x108
 var top := 0.0                   # +0x10c
 var box := Rect2()               # shape +0x12c, world px (from _pose)
-var rehit_t := 0.0
 var atk := POWER
 var flags := BASE_FLAGS
-var player_rehit := 0.5   # 0x8239d284
+var player_rehit := REHIT   # 0x8239d284
 var harmful := false             # a bones entry hurts only once the region is on
 var dead := false
 var knock_strong := true         # flags 0x20000 without bit 31 = strong (resolver 0x8244c6f8)
@@ -150,7 +149,6 @@ func _physics_process(dt: float) -> void:
 	queue_redraw()
 
 func step(dt: float) -> void:   # 0x8239d2b8
-	rehit_t = maxf(rehit_t - dt, 0.0)
 	match state:
 		0:   # load step; loaded -> after-load, Init slot -> 1
 			state = 1
@@ -236,10 +234,7 @@ func hit_rects() -> Array:
 	return []
 
 func hits_rect(r: Rect2) -> bool:
-	return region_on and rehit_t <= 0.0 and box.intersects(r)
-
-func on_player_hit() -> void:
-	rehit_t = REHIT
+	return region_on and box.intersects(r)
 
 # ---- dust 0x82372ef0(0.5, 0.2, A, B, n): n puffs 0x82372d80 (p_com00 anim 0x21) evenly from A to B, each moved rand(+-0.5) x s along and rand(+-0.2) x s across
 const DUST_ANIM := 0x21
