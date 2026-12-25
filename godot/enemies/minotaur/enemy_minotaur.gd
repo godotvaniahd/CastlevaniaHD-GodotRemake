@@ -481,13 +481,13 @@ func _axe_drop(dt: float) -> void:
 		axe_ang = facing * -PI / 2
 		axe_spin = facing * -0.45
 		axe_t = 0.0
-		axe.rotation = axe_ang
+		axe.rotation = -axe_ang   # counter-clockwise part angle
 		axe.visible = true
 		axe_sub = 1
 	elif axe_sub == 1:
 		axe.position.y += -5.0 + axe_t * 0.2
 		axe_ang += axe_spin * dt * 60.0
-		axe.rotation = axe_ang
+		axe.rotation = -axe_ang
 		axe_t += dt * 60.0
 		var a := axe_ang - deg_to_rad(facing * 20.0 - 90.0)
 		var tip := global_position + axe.position + Vector2(cos(a), -sin(a)) * 40.0

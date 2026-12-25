@@ -93,7 +93,7 @@ func step(dt: float) -> void:
 		modulate = Color(b, b, b, b)
 	angle += spin * 1.5 * k if type < 2 else -spin * 1.5 * k   # 0x821c67c8
 	if spr:
-		spr.rotation = angle
+		spr.rotation = -angle   # part angles are counter-clockwise (FACTS "Sprite angle handedness")
 	if age > LIFETIME:
 		n += 1
 	if fade >= 255.0:

@@ -78,7 +78,7 @@ func step() -> void:   # one game frame of vt+0x64
 		var v := clampf((255.0 - fade) / 255.0, 0.0, 1.0)   # colour (v, v, v, v): darkens as it fades
 		modulate = Color(v, v, v, v)
 	position += vel / 60.0
-	rotation = angle
+	rotation = -angle   # part angles are counter-clockwise: moving right it rolls clockwise
 	if _base_tile_contact():   # PC-O3: base tick 0x824823a0 -> contact check 0x82482ac0 (+0x15e = 1) -> vt+0x6c
 		_floor_bounce()
 	if vel.y > 0.0 and is_solid.is_valid() and is_solid.call(position + Vector2(0, 10)):

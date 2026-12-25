@@ -54,7 +54,7 @@ func _ready() -> void:
 		spr.offset = Vector2(f.ox, f.oy) - Vector2(8, 8)   # drawn about its box centre (3 + 5, 3 + 5)
 	add_child(spr)
 	room = room_at.call(position) if room_at.is_valid() else 0
-	rotation = heading.angle()
+	rotation = -heading.angle()   # angle = acos(x), negative for a heading upwards (0x824d7a60 state 0), counter-clockwise
 
 func hit_rects() -> Array:
 	if dead or not harmful or state == 3:
@@ -82,7 +82,7 @@ func _physics_process(dt: float) -> void:
 		state = 1
 	if state == 1:
 		vel = heading * SPEED
-		rotation += SPIN * signf(heading.x if heading.x != 0.0 else 1.0)
+		rotation -= SPIN * signf(heading.x if heading.x != 0.0 else 1.0)   # angle += 0.5 to the right, counter-clockwise
 		t += dt
 		if t > LIFE:
 			harmful = false
@@ -96,7 +96,7 @@ func _physics_process(dt: float) -> void:
 	elif state == 3:
 		if vel.y < BOUNCE_VY:
 			vel.y += BOUNCE_G * dt
-		rotation += (1.0 if vel.x < 0.0 else -1.0) * BOUNCE_SPIN * dt
+		rotation -= (1.0 if vel.x < 0.0 else -1.0) * BOUNCE_SPIN * dt
 		t += dt
 		modulate.a = clampf(255.0 - t * 425.0, 0.0, 255.0) / 255.0   # colour word -0x100 - int(425 t - 255): alpha 255 - 425 t
 		position += vel * dt

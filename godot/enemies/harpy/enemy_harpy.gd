@@ -133,6 +133,9 @@ func _sees() -> bool:   # 0x8224eeb8(-150, -100, 150, 100) and the same room
 		return false
 	return not room_at.is_valid() or room_at.call(_tp()) == home_room
 
+func _show_tilt() -> void:   # part angles are counter-clockwise (FACTS "Sprite angle handedness")
+	rotation = -tilt
+
 func _d() -> float:
 	return 1.0 if facing > 0 else -1.0
 
@@ -310,7 +313,7 @@ func _knife(dt: float) -> void:
 				t = 0.0
 				sub = 3
 		3:   # tilt back: angle -= v d, v x 0.9 per frame; then 0.5 s held
-			rotation = tilt
+			_show_tilt()
 			var v := tilt_v
 			tilt_v *= 0.9
 			tilt -= v * _d()
@@ -323,7 +326,7 @@ func _knife(dt: float) -> void:
 				sub = 4
 		4:   # full turn forward at 0.3 rad / frame, then the knife leaves (vt+0x6c)
 			t += dt
-			rotation = tilt
+			_show_tilt()
 			tilt += tilt_v * _d() * dt * 60.0
 			if (_d() > 0.0 and tilt >= SPIN_TURN) or (_d() < 0.0 and tilt <= -SPIN_TURN):
 				_throw()
@@ -447,7 +450,7 @@ func _dying(dt: float) -> void:
 		state = S_GONE
 		return
 	if t > 0.5:
-		rotation = (t - 0.5) * _d() * DEATH_SPIN
+		rotation = -(t - 0.5) * _d() * DEATH_SPIN
 
 func hurt_boxes() -> Array:
 	return [] if state >= S_DEAD else super()
