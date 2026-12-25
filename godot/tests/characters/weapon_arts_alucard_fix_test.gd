@@ -82,6 +82,7 @@ func _init() -> void:
 	for i in 6:
 		s.step(1.0 / 60.0)
 	var b1: Array = s.hit_rects()
+	th.check_eq("WA-AL15b the blade turns about its frame pivot (15, 7): picture at (-15, -15), box centred", [s.part.sprite.position + s.part.sprite.offset, b1[0].position - s.position], [Vector2(-15, -15), Vector2(-15, -15)])
 	th.check_eq("WA-AL15b box not rotated by the spin (size constant, 32 x 32)", [b0.size(), b0[0].size, b1[0].size], [1, Vector2(32, 32), Vector2(32, 32)])
 	s.finish()
 	# --- WA-AL20b Holy Sword
