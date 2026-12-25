@@ -484,7 +484,8 @@ async function rebuild() {
   for (const n of ['es10_00', 'es10_01', 'es10_02', 'es10_03', 'es10_04', 'es10_05', 'es10_mask'])
     if (fs.existsSync(path.join(data, 'opd/skill/es', n + '.dds'))) node('dds2png.mjs', path.join(data, 'opd/skill/es', n + '.dds'), P('godot/assets/fx/es10', n + '.png'));
   // Dracula form 3 union objects (docs/enemies/DRA3.md "RE pass 4"): Demonic Megiddo dome / particles (sp02_00 / sp02_01), Thor's Hammer lightning strips (sp05_00)
-  for (const n of ['sp04_00', 'sp04_01', 'sp04_02', 'sp04_03', 'sp04_04', 'sp04_05',   // Thunder Cross (docs/attacks/union/thunder-cross.md)
+  for (const n of ['sp01_00', 'sp01_01', 'sp01_02', 'sp01_03',   // Bloody Cross (docs/attacks/union/bloody-cross.md)
+    'sp04_00', 'sp04_01', 'sp04_02', 'sp04_03', 'sp04_04', 'sp04_05',   // Thunder Cross (docs/attacks/union/thunder-cross.md)
     'sp02_00', 'sp02_01', 'sp05_00', 'sp05_01', 'sp05_04', 'sp05_05', 'sp05_06'])   // sp05_06: the Thor bolt trail strip (DRA3.md "RE pass 8")
     if (fs.existsSync(path.join(data, 'opd/skill/sp', n + '.dds'))) node('dds2png.mjs', path.join(data, 'opd/skill/sp', n + '.dds'), P('godot/assets/fx/dracula', n + '.png'));
 

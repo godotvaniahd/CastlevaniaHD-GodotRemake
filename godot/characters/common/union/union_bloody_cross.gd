@@ -1,185 +1,392 @@
-# Dual Crush Bloody Cross (union index 1, ctor 0x8250fa28, vtable 0x821ee340; PS3 class Shot_BloodyCross; docs/attacks/union/bloody-cross.md, roadmap M5/14).
-# PS3 demo pass (CLAUDE.md rule 3): the EBOOT symbol table names this whole object `Shot_BloodyCross` (Make/Draw CenterLine, SideLine, Cross, Rubble, Aura;
-# SetAttackCollision / RegistAttackCollision(D3DRECT); OnNoneShieldHitCallback(uint, Hit::HitResult*); non-virtual StartAbsorb/UpdateAbsorb/EndAbsorb, whose PS3 role is open --
-# Xenon has no HP-absorb code, 0x8253de08 registers a 0-power quad). It is a SHOT, NOT a
-# status-ailment move: the earlier doc's "two status ailments via 0x8253D6D0" was WRONG (re-read 2026-12-08). slot5 tick 0x82510548 walks the frame's hit list and,
-# for each hit ENEMY, spawns a per-target drawn+hitbox sub-object via 0x8253D6D0 -- ONCE owned by the caster (field +0x5e = owner handle = ctor param_2) and ONCE owned
-# by the partner (+0x5f = +0xa70, non-zero only in co-op). The "+0x5e/+0x5f ids" are game-object HANDLES, not ailment ids (base ctor 0x82534a18 resolves +0x5e via
-# FUN_8245cd58 and reads its +0xa70 = the union partner). The sub-object (vtable 0x821efd00, ctor 0x8253d748, category 2, size 0x1d4) is placed at the enemy body
-# centre (0x82448730), loads two OPDs and registers its own attack collision -> the crimson cross that erupts on each struck enemy. HoD has NO extra status here (FACTS 767).
-#
-# At the owner BODY CENTRE (0x82448730 = target_point(), NOT feet): a Grand Cross whose OWN 3-phase clock +0x5c (NOT the player o1a / 59.94 = 3.5 s lock) runs:
-#   grow 0.5 s (DAT_82103838) -> hold 3.0 s (DAT_821be748) -> fade 0.2 s (partial zero at 0.1 s DAT_821037d8, end at 0.2 s DAT_82103d38). Total ~3.7 s. +0xbf phase word.
-#   +0x16d is the host slot-0 release (0x82487e28 -> vt+0x5c 0x8249c260), not an enemy hit; normal lock end / hits do not set it. Own region 0x82515088 registers the cross attack rects (vt+0x74 RegistAttackCollision): phase 1 grows the arms, phase 2 is a
-#   fixed set of ~6 boxes forming the cross. Particles 0x82510E78: up to 5/frame every 0.1 s in the hold, blood debris floor-probed around the point, x sign-alternating.
-#   Init 0x825103f8 builds the cross vertex lists (10 sub-inits) and spawns a blood decal/pool child (vtable 0x821e5798, obj 0x8228E5C0) stored +0x2cc.
-# power +0x110 d = o0e 130 (TU), formula as shared; re-hit o18/59.94 = 0.834 s; flags 0x80220022 (player | o0c=1 -> 0x20 | 0x20000); knock |o08| 300; shared hit key +0x9f = 0x20. No own SE (SE is the
-#   DLL state 0x24 SE 0x186 + voice WAZA02, and the blood child). Rule 9: NOT breakable (flags carry no bit 3 / 8; registers hit boxes, no hurt box).
-# 2D approximation (roadmap M5/14): the exe's 3D-projected cross sprite stack (center/side lines, rolls, auras, rubble) + the per-frame Grand Cross boxes + the per-enemy
-#   sub-object (and its co-op double) collapse here to one upright crimson cross (vertical + horizontal bars = the hit region), blood debris, a ground blood pool, and a short
-#   crimson cross burst on each newly struck enemy (visual; the sub-object's own hit geometry is approximated -- roadmap; Xenon has no HP-absorb code). Exact box offsets / arm lengths are the sp OPD, unread.
+# Dual Crush Bloody Cross (union index 1, ctor 0x8250fa28, vtable 0x821ee340; PS3 Shot_BloodyCross; docs/attacks/union/bloody-cross.md). Read whole 2026-12-25; pixels, own pictures sp01_00..03.
+# At the owner's body centre a tall thin four-pointed star rises 250 px up and 50 px down in 0.5 s; from 0.24 s on a second one crosses it 150 px up, 100 px to either side. It stands 3 s (or until the host's
+# release +0x16d), then thins out in 0.2 s. Black shards rise from the ground round it.
+# Every enemy it strikes gives off two of Soul Steal's sparkles (0x8253d6d0): one flies to the caster, one to the partner, and each gives back 1 HP.
+# Values: union row 1; power d 130, flags 0x80220022, re-hit 0.834 s, knock 300, hit key 0x20. No own SE. Not breakable (rule 9).
 class_name UnionBloodyCross extends UnionObject
 
-const GROW := 0.5                     # DAT_82103838: phase 1 -> 2 (clock +0x5c)
-const HOLD := 3.0                     # DAT_821be748: phase 2 -> 3
-const FADE := 0.2                     # DAT_82103d38: phase 3 end (DAT_821037d8 = 0.1 s partial fade)
-const FADE_PART := 0.1                # DAT_821037d8
-const PARTICLE_INT := 0.1             # DAT_821037d8: a blood-debris batch each, up to 5/frame
-const PARTICLE_MAX := 5               # 0x82510768: the do/while cap of 5 spawns per frame
-const TICK := 1.0 / 60.0
-# ---- 2D approximation (roadmap M5/14): the exe cross extents are a 3D-projected sprite; the phase-2 fixed boxes span roughly x in [-165, +60], y up to -156 round the point.
-const ARM_V_UP := 168.0               # vertical arm reach above the body centre (the long top of the cross)
-const ARM_V_DOWN := 72.0              # vertical arm reach below
-const ARM_H := 104.0                  # horizontal arm reach each side
-const BAND := 22.0                    # arm half-thickness (hit band + draw)
-const CROSSBAR_Y := -92.0             # the horizontal bar sits above the centre (an upright cross), relative to the point
-const CRIMSON := Color(0.80, 0.06, 0.12)
-const CRIMSON_DEEP := Color(0.45, 0.02, 0.06)
-const BLOOD := Color(0.35, 0.0, 0.04)
+const GROW := 0.5
+const HOLD := 3.0
+const FADE := 0.2
+const UP := 250.0
+const DOWN := 50.0
+const RISE_ACC := 2000.0
+const BAR_AT := 0.24                  # the crossbar starts
+const BAR_ACC := 2958.58
+const ARM := 100.0
+const BAR_Y := 150.0
+const POINTS := 96
+const RED := Color8(0x96, 0, 0)       # aura +0x25c / +0x260
+const RIM := Color8(255, 0, 0)        # +0x264 / +0x268, alpha up to 0x40
+const RIM_W := 3.0
+const SCROLL := 64.0
+const SHARD_EVERY := 0.1
+const SHARDS_MAX := 23
+const SHARD_LIFE := 2.0
 
-var phase := 0                        # 0 grow, 1 hold, 2 fade, 3 done (collapses the exe +0xbf 1/2/3)
-var t := 0.0                          # phase clock (+0x5c)
-var grow := 0.0                       # 0..1 arm growth (phase 0), 1 in hold, shrinks in fade
-var part_acc := PARTICLE_INT
-var debris: Array = []                # [{pos, vel, life, max, seed}] blood debris (0x82510E78 approximation)
-var bursts: Array = []                # per-enemy crimson cross bursts (the 0x8253D6D0 sub-object, visual approximation)
-var _flip := false                    # +0x298 x sign alternation of the debris spawn
-var _seed := 0
+## A canvas layer of the cross with its own blend, drawn through a callable.
+class Layer extends Node2D:
+	var fn: Callable
+	func _draw() -> void:
+		fn.call(self)
+
+static var _tall: Array = []          # outline of the upright star: [point (y up), direction from its centre, |angle|]
+static var _wide: Array = []          # the crossbar's
+const TALL_C := Vector2(0.0, -21.0)
+const WIDE_C := Vector2(0.0, BAR_Y)
+
+var phase := 1                        # +0x2fc: 1 grows, 2 stands, 3 thins out
+var t := 0.0
+var time := 0.0                       # +0x254
+var v_up := 0.0                       # +0x1d0
+var v_speed := 0.0
+var v_down := 0.0                     # +0x1dc as a positive length
+var v_width := 0.0                    # +0x1e0
+var arm := 0.0                        # +0x21c
+var arm_speed := 0.0
+var aura := 0.0                       # +0x26c
+var star := 0.0                       # +0x278 / +0x27c
+var star_light := 0.0                 # +0x274
+var sx := 1.0                         # +0x1e4: the star thins
+var sy := 1.0                         # +0x1e8: and doubles its height
+var bar_scale := 1.0                  # +0x228
+var tall_alpha := 1.0                 # +0x1fb
+var bar_alpha := 0.0                  # +0x22f
+var release := false
+var shards: Array = []                # {pos (y up), v, acc, rot, spin, scale, cell, t}
+var _shard_t := 0.0
+var _side := false
+var _hit: StageHit = null
+var _tex: Array = []
+var _layers: Array = []
 
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
 	super.setup(p_owner, p_partner, p_index, p_param, hard)
 	if owner_player != null:   # the host passes the body centre 0x82448730, not the feet
 		position = _spawn_point()
-	life_max = GROW + HOLD + FADE      # own clock (~3.7 s), NOT o1a / 59.94
-	_seed = randi()
+	life_max = GROW + HOLD + FADE + SHARD_LIFE
+	_hit = _owner_hit()
 
 func _ready() -> void:
 	super._ready()
-	material = DraculaFx.add_material()   # additive crimson glow
+	z_index = DrawOrder.layer_depth(5, 0.0)
+	_outlines()
+	for i in 4:
+		_tex.append(DraculaFx.tex("sp01_0%d" % i))
+	var seen := ShaderMaterial.new()
+	seen.shader = load("res://characters/common/union/union_bloody_cross.gdshader")
+	var add := DraculaFx.add_material()
+	# back to front by their depths 24999.971 .. 25000.006
+	for l in [[seen, _aura_wide], [null, _rim_wide], [seen, _aura_tall], [null, _rim_tall], [add, _cores], [add, _star], [null, _shards]]:
+		var n := Layer.new()
+		n.material = l[0]
+		n.fn = l[1]
+		n.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+		add_child(n)
+		_layers.append(n)
 
-## Current arm growth 0..1: ramps up over the grow phase, full in the hold, shrinks back in the fade.
-func _grow_factor() -> float:
-	match phase:
-		0: return clampf(t / GROW, 0.0, 1.0)
-		1: return 1.0
-		2: return clampf(1.0 - t / FADE, 0.0, 1.0)
-	return 0.0
+func request_release() -> void:
+	release = true
 
-## World hit shapes: the Grand Cross = a vertical bar + a horizontal bar round the body centre (base 0x824844b8 walks them against the owner's targets with key 0x20).
-## Active in grow + hold only; the fade registers no box (the exe zeroes the alpha and stops the arms).
-func regions() -> Array:
-	if phase >= 2 or grow <= 0.0:
-		return []
-	var vtop := -ARM_V_UP * grow
-	var vbot := ARM_V_DOWN * grow
-	var hx := ARM_H * grow
-	return [
-		Rect2(position + Vector2(-BAND, vtop), Vector2(2.0 * BAND, vbot - vtop)),                       # vertical bar
-		Rect2(position + Vector2(-hx, CROSSBAR_Y - BAND), Vector2(2.0 * hx, 2.0 * BAND)),               # horizontal bar (crossbar)
-	]
+# --- shapes (0x82511780, 0x82511a28) ---------------------------------------------------------------------------------------------------
+static func _outlines() -> void:
+	if not _tall.is_empty():
+		return
+	for i in POINTS:
+		var q := i / 24
+		var k := float(i % 24)
+		var x: float = [k * 0.833333, 20.0 - k * 0.833333, -k * 0.833333, k * 0.833333 - 20.0][q]
+		var y := pow(absf(x) - 20.0, 2.0) * (0.625 if q == 1 or q == 2 else -0.125)
+		if absf(y) < 10.0:   # the waist follows an ellipse
+			var w := sqrt(400.0 - y * y) * 0.8
+			x = clampf(x, -w, w)
+		_tall.append(_point(Vector2(x, y), TALL_C, false))
+		var d: float = [k * 0.25 - 6.0, k * 0.25, 6.0 - k * 0.25, -k * 0.25][q]
+		_wide.append(_point(Vector2(pow(absf(d) - 6.0, 2.0) * (2.77778 if q < 2 else -2.77778), d + BAR_Y), WIDE_C, true))
 
-func _life_step(dt: float) -> bool:
-	t += dt
-	match phase:
-		0:   # grow
-			if t >= GROW:
-				phase = 1
-				t = 0.0
-		1:   # hold: blood debris batches; +0x16d (host slot-0 release, not an enemy hit) forces the fade early
-			part_acc += dt
-			var n := 0
-			while part_acc >= PARTICLE_INT and n < PARTICLE_MAX:
-				part_acc -= PARTICLE_INT
-				_spawn_debris()
-				n += 1
-			if t >= HOLD or _hit_flag():
-				phase = 2
-				t = 0.0
-		2:   # fade
-			if t >= FADE:
-				phase = 3
-	grow = _grow_factor()
-	for d in debris:
-		d.life += dt
-		d.pos += d.vel * dt
-		d.vel.y += 900.0 * dt   # gravity on the thrown blood
-	debris = debris.filter(func(d): return d.life < d.max)
-	for b in bursts:
-		b.life += dt
-	bursts = bursts.filter(func(b): return b.life < b.max)
-	queue_redraw()
-	return phase == 3
+static func _point(p: Vector2, c: Vector2, wide: bool) -> Array:
+	var n := (p - c).normalized()
+	return [p, n, atan2(absf(n.x), absf(n.y) if wide else -n.y)]
 
-## The exe forces the fade on +0x16d, the host slot-0 release (0x82487e28 -> vt+0x5c 0x8249c260), not an enemy hit. Slot 0 is not polled per-frame (0x8244ce88), so normal lock end / hits never set it here.
-func _hit_flag() -> bool:
-	return false
+## 0x82514fa0: the upright star cut to its present height and width.
+func _cut_tall(p: Vector2) -> Vector2:
+	var y := maxf(p.y - (UP - v_up), 0.0) if p.y >= 0.0 else minf(p.y + (DOWN - v_down), 0.0)
+	return Vector2(clampf(p.x, -v_width, v_width), y)
 
-func _spawn_debris() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = _seed + debris.size() * 2654435761
-	_flip = not _flip
-	var x := (1.0 if _flip else -1.0) * rng.randf_range(10.0, ARM_H)   # 0x298 sign alternation, x range round the point
-	debris.append({
-		"pos": Vector2(x, rng.randf_range(-ARM_V_UP * 0.4, 0.0)),
-		"vel": Vector2(rng.randf_range(-60.0, 60.0), rng.randf_range(-220.0, -60.0)),
-		"life": 0.0, "max": rng.randf_range(0.35, 0.7), "seed": rng.randi(),
-	})
+func _cut_wide(p: Vector2) -> Vector2:   # 0x82515030
+	return Vector2(signf(p.x) * maxf(absf(p.x) - (ARM - arm), 0.0), p.y)
 
-## slot5 tick 0x82510548: each newly struck enemy gets a per-target crimson cross sub-object (0x8253D6D0). Here a short visual burst at the enemy (co-op double / own hit unread).
-func apply_hits(shapes: Array) -> bool:
-	var before := rehit_list.keys()
-	var touched := super.apply_hits(shapes)
-	for e in rehit_list.keys():
-		if not before.has(e) and is_instance_valid(e):
-			bursts.append({"pos": (e.position - position), "life": 0.0, "max": 0.3, "seed": randi()})
-	return touched
+func _tall_points() -> PackedVector2Array:
+	var s := Vector2(sx, sy)
+	var out := PackedVector2Array([_cut_tall(TALL_C * s)])
+	for o in _tall:
+		out.append(_cut_tall(o[0] * s))
+	return out
+
+func _wide_points() -> PackedVector2Array:
+	var out := PackedVector2Array([WIDE_C])
+	for o in _wide:
+		out.append(_cut_wide(Vector2(o[0].x * bar_scale, o[0].y)))
+	return out
+
+## Aura outline and how far its picture is shifted: the points pushed out along their directions by a wave that runs round the cross once a second.
+func _aura_points(wide: bool) -> Array:
+	var base := _wide_points() if wide else _tall_points()
+	var src: Array = _wide if wide else _tall
+	var pts := PackedVector2Array([base[0]])
+	var shift := PackedVector2Array([Vector2.ZERO])
+	for i in POINTS:
+		var p := base[i + 1]
+		var n: Vector2 = src[i][1]
+		var q: float = -src[i][2] * 20.0
+		var off := 0.0
+		var m := 0.0
+		if wide:
+			off = PI if i < 72 else 1.5 * PI
+			m = sin(absf(p.x) * 0.01 * PI) * 2.0 + 1.0
+		else:
+			off = 0.0 if i < 48 else PI
+			m = lerpf(12.0, 8.0, p.y * 0.004) if p.y > 0.0 else (p.y + 50.0) * 0.04
+		m *= cos(time * PI + q + off) + 1.0
+		if wide:
+			pts.append(Vector2((aura * 0.15 + 1.0) * p.x + n.x * aura * m, (p.y - BAR_Y) * (aura + 1.0) + n.y * aura * m + BAR_Y))
+		else:
+			pts.append(Vector2((aura * 0.5 + 1.0) * p.x + n.x * aura * m, (aura * 0.1 + 1.0) * p.y + n.y * aura * m))
+		shift.append(Vector2(sin(time * TAU + q), -sin(time * TAU + q + PI)) * 4.0)
+	return [pts, shift]
+
+# --- drawing --------------------------------------------------------------------------------------------------------------------------
+static func _fan(l: Node2D, pts: PackedVector2Array, uvs: PackedVector2Array, col: Color, tex: Texture2D = null) -> void:   # y up -> screen
+	var v := PackedVector2Array()
+	for p in pts:
+		v.append(Vector2(p.x, -p.y))
+	var idx := PackedInt32Array()
+	for i in POINTS:
+		idx.append_array([0, i + 1, (i + 1) % POINTS + 1])
+	RenderingServer.canvas_item_add_triangle_array(l.get_canvas_item(), idx, v, PackedColorArray([col]), uvs, PackedInt32Array(), PackedFloat32Array(), tex.get_rid() if tex != null else RID())
+
+func _aura_wide(l: Node2D) -> void:
+	if arm > 0.0 and bar_alpha > 0.0:
+		var a := _aura_points(true)
+		_fan(l, a[0], a[1], Color(RED, bar_alpha))
+
+func _aura_tall(l: Node2D) -> void:
+	if v_up > 0.0 and tall_alpha > 0.0:
+		var a := _aura_points(false)
+		_fan(l, a[0], a[1], Color(RED, tall_alpha))
+
+func _rim(l: Node2D, wide: bool, strength: float) -> void:   # 0x82513758 / 0x82514598: a soft red line 3 px to either side of the aura's edge
+	if phase < 2 or strength <= 0.0:
+		return
+	var pts: PackedVector2Array = _aura_points(wide)[0]
+	var tips := [0, 47, 48, 95] if not wide else [23, 24, 71, 72]   # the points of the star have no width
+	var side := PackedVector2Array()
+	var cols := PackedColorArray()
+	for i in POINTS:
+		var a := pts[posmod(i - 1, POINTS) + 1]
+		var b := pts[(i + 1) % POINTS + 1]
+		side.append(Vector2.ZERO if i in tips else (b - a).normalized().orthogonal() * RIM_W)
+		var s := strength
+		if not wide and absf(pts[i + 1].y - BAR_Y) < 12.0:   # open where the bar crosses
+			s *= absf(pts[i + 1].y - BAR_Y) / 12.0
+		cols.append(Color(RIM, s * 64.0 / 255.0))
+	var none := Color(RIM, 0.0)
+	var v := PackedVector2Array()
+	var c := PackedColorArray()
+	var idx := PackedInt32Array()
+	for i in POINTS:
+		for q in [pts[i + 1] - side[i], pts[i + 1], pts[i + 1] + side[i]]:
+			v.append(Vector2(q.x, -q.y))
+		c.append_array([none, cols[i], none])
+		var j := (i + 1) % POINTS
+		idx.append_array([i * 3, i * 3 + 1, j * 3 + 1, i * 3, j * 3 + 1, j * 3, i * 3 + 1, i * 3 + 2, j * 3 + 2, i * 3 + 1, j * 3 + 2, j * 3 + 1])
+	RenderingServer.canvas_item_add_triangle_array(l.get_canvas_item(), idx, v, c)
+
+func _rim_wide(l: Node2D) -> void:
+	_rim(l, true, aura)
+
+func _rim_tall(l: Node2D) -> void:
+	_rim(l, false, aura if phase == 2 else tall_alpha)
+
+func _cores(l: Node2D) -> void:   # 0x82513ba8, 0x82513e38, 0x82512c50, 0x82512f40: a red gradient and running veins in each star
+	if _tex.is_empty() or _tex[0] == null or _tex[1] == null:
+		return
+	var run := -SCROLL * time
+	if arm > 0.0 and bar_alpha > 0.0:
+		var p := _wide_points()
+		var u0 := PackedVector2Array([Vector2(0.5, 0.0)])
+		var u1 := PackedVector2Array([Vector2(0.0, run / 64.0)])
+		for i in range(1, p.size()):
+			u0.append(Vector2(1.0, p[i].x / 24.0))
+			u1.append(Vector2((p[i].y - BAR_Y) / 64.0, (run + p[i].x * (1.0 if i <= 48 else -1.0)) / 64.0))
+		_fan(l, p, u0, Color(1, 1, 1, bar_alpha), _tex[0])
+		_fan(l, p, u1, Color(1, 1, 1, bar_alpha), _tex[1])
+	if v_up > 0.0 and tall_alpha > 0.0:
+		var p := _tall_points()
+		var u0 := PackedVector2Array()
+		var u1 := PackedVector2Array()
+		for q in p:
+			u0.append(Vector2(0.5 if q.x == 0.0 else (1.0 if q.x > 0.0 else 0.0), q.y / 24.0))
+			u1.append(Vector2(q.x / 64.0, (run + q.y) / 64.0))
+		_fan(l, p, u0, Color(1, 1, 1, tall_alpha), _tex[0])
+		_fan(l, p, u1, Color(1, 1, 1, tall_alpha), _tex[1])
+
+func _star(l: Node2D) -> void:   # 0x82514988: where the two cross, 64 x 64 px, bright in the middle only
+	if _tex.is_empty() or _tex[3] == null or star <= 0.0 or star_light <= 0.0:
+		return
+	var c := Color(star_light, star_light, star_light)
+	var h := 32.0 * star
+	for q in [Vector2(-1, -1), Vector2(1, -1), Vector2(1, 1), Vector2(-1, 1)]:
+		var o := Vector2(0.0, -BAR_Y)
+		l.draw_primitive(PackedVector2Array([o, o + Vector2(q.x * h, 0), o + q * h, o + Vector2(0, q.y * h)]), PackedColorArray([c, Color.BLACK, Color.BLACK, Color.BLACK]),
+			PackedVector2Array([Vector2(0.5, 0.5), Vector2(0.5 + q.x * 0.5, 0.5), Vector2(0.5, 0.5) + q * 0.5, Vector2(0.5, 0.5 + q.y * 0.5)]), _tex[3])
+
+func _shards(l: Node2D) -> void:   # 0x82514c00
+	if _tex.is_empty() or _tex[2] == null:
+		return
+	for s in shards:
+		var a := clampf(s.t * 2.0, 0.0, 1.0) if s.t < 0.5 else clampf((SHARD_LIFE - s.t) * 3.33333, 0.0, 1.0)
+		l.draw_set_transform(Vector2(s.pos.x, -s.pos.y), -s.rot, Vector2.ONE * s.scale)
+		l.draw_texture_rect_region(_tex[2], Rect2(-16, -16, 32, 32), Rect2(32 * (s.cell % 4), 32 * (s.cell / 4), 32, 32), Color(1, 1, 1, a))
+	l.draw_set_transform(Vector2.ZERO)
 
 func _draw() -> void:
-	if phase >= 3 or grow <= 0.0:
-		return
-	# alpha envelope: in over the grow, full in the hold, out over the fade (the exe per-channel ramps)
-	var a := 1.0
+	pass   # the layers draw
+
+# --- course (0x82510768) ----------------------------------------------------------------------------------------------------------------
+func _life_step(dt: float) -> bool:
+	t += dt
+	time += dt
 	match phase:
-		0: a = clampf(t / GROW, 0.0, 1.0)
-		2: a = clampf(1.0 - t / FADE, 0.0, 1.0)
-	_draw_pool(a)
-	_draw_cross(a)
-	_draw_debris()
-	_draw_bursts()
+		1:
+			if t >= GROW:
+				phase = 2
+				t = 0.0
+				v_up = UP
+				v_down = DOWN
+				v_width = 20.0
+				arm = ARM
+				aura = 1.0
+				star = 1.0
+				star_light = 1.0
+				bar_alpha = 1.0
+			else:
+				v_speed += RISE_ACC * dt
+				v_up = minf(v_up + v_speed * dt, UP)
+				v_down = minf(v_up * 0.2, DOWN)
+				v_width = clampf(20.0 - sqrt((UP - v_up) * 1.6), 0.0, 20.0)
+				if t > BAR_AT:
+					bar_alpha = 1.0
+					star_light = 1.0
+					arm_speed += BAR_ACC * dt
+					arm = minf(arm + arm_speed * dt, ARM)
+					aura = clampf((t - BAR_AT) * 3.84615, 0.0, 1.0)
+					star = aura
+		2:
+			_shard_t += dt
+			while _shard_t > SHARD_EVERY:
+				_shard_t -= SHARD_EVERY
+				_add_shard()
+			if t >= HOLD or release:
+				phase = 3
+				t = 0.0
+		3:
+			var f := clampf(t * 5.0, 0.0, 1.0)
+			tall_alpha = 1.0 - f
+			sx = 1.0 - f
+			sy = 1.0 + f
+			aura = clampf(1.0 - t * 10.0, 0.0, 1.0)
+			bar_scale = aura
+			bar_alpha = aura
+			star_light = aura
+	_step_shards(dt)
+	for l in _layers:
+		l.queue_redraw()
+	return phase == 3 and t >= FADE and shards.is_empty()
 
-func _draw_pool(a: float) -> void:   # the blood decal / pool child (0x8228E5C0 at +0x2cc): a dark pool under the cross on the ground
-	var w := (ARM_H + 20.0) * grow
-	draw_colored_polygon(
-		PackedVector2Array([Vector2(-w, ARM_V_DOWN), Vector2(-w * 0.6, ARM_V_DOWN - 8.0), Vector2(w * 0.6, ARM_V_DOWN - 8.0), Vector2(w, ARM_V_DOWN)]),
-		Color(BLOOD, 0.3 * a))
+func _add_shard() -> void:   # 0x82510e78: from the floor within 64 px of the cross's height, left and right in turn
+	if shards.size() >= SHARDS_MAX or _hit == null:
+		return
+	_side = not _side
+	var x := randf_range(0.0, 120.0) * (-1.0 if _side else 1.0)
+	var px := int(position.x + x)
+	var py := int(position.y)
+	var up := _hit.floor_ofs(px, py, false, true)
+	var down := 0.0
+	if up < 0:
+		var sum := up
+		var n := 0
+		while up != 0 and n < 4:
+			py += up
+			up = _hit.floor_ofs(px, py, false, true)
+			sum += up
+			n += 1
+		if n == 4 or sum < -64:
+			return
+		down = float(sum)
+	else:
+		var h := _hit.ray_cast(Vector2(px, py), Vector2(px, py + 64), 3, true)
+		if h == Vector2.INF:
+			return
+		down = h.y - py
+	shards.append({"pos": Vector2(x, -down), "v": 0.0, "acc": randf_range(20.0, 120.0), "rot": randf_range(-TAU, TAU), "spin": randf_range(-PI / 2.0, PI / 2.0), "scale": randf_range(0.5, 0.7), "cell": randi() % 7, "t": 0.0})
 
-func _draw_cross(a: float) -> void:
-	var vtop := -ARM_V_UP * grow
-	var vbot := ARM_V_DOWN * grow
-	var hx := ARM_H * grow
-	# soft crimson halo, then the solid bars, then a bright core line (additive)
-	for layer in [[BAND * 1.8, Color(CRIMSON_DEEP, 0.22 * a)], [BAND, Color(CRIMSON, 0.7 * a)], [BAND * 0.4, Color(1.0, 0.55, 0.6, 0.9 * a)]]:
-		var hw: float = layer[0]
-		var col: Color = layer[1]
-		draw_rect(Rect2(-hw, vtop, 2.0 * hw, vbot - vtop), col)                         # vertical
-		draw_rect(Rect2(-hx, CROSSBAR_Y - hw, 2.0 * hx, 2.0 * hw), col)                 # crossbar
-	# the crossing glow
-	var core := (10.0 + 18.0 * grow)
-	draw_circle(Vector2(0.0, CROSSBAR_Y), core, Color(1.0, 0.6, 0.65, 0.5 * a))
-	draw_circle(Vector2(0.0, CROSSBAR_Y), core * 0.5, Color(1, 1, 1, 0.7 * a))
+func _step_shards(dt: float) -> void:   # 0x82511220
+	for s in shards:
+		s.v += s.acc * dt
+		s.pos.y += s.v * dt
+		s.rot += s.spin * dt
+		s.t += dt
+	shards = shards.filter(func(s): return s.t < SHARD_LIFE)
 
-func _draw_debris() -> void:
-	for d in debris:
-		var f := clampf(1.0 - d.life / d.max, 0.0, 1.0)
-		draw_circle(d.pos, 2.0 + 2.0 * f, Color(CRIMSON, 0.85 * f))
-		draw_circle(d.pos, 1.0, Color(1.0, 0.5, 0.55, 0.9 * f))
+# --- hits -------------------------------------------------------------------------------------------------------------------------------
+static func _box(l: float, top: float, r: float, b: float) -> Rect2:
+	return Rect2(l, top, r - l, b - top)
 
-func _draw_bursts() -> void:   # the per-enemy crimson cross (0x8253D6D0 sub-object), a brief erupting + at the struck enemy
-	for b in bursts:
-		var f := clampf(1.0 - b.life / b.max, 0.0, 1.0)
-		var r := 10.0 + 34.0 * (1.0 - f)   # expands outward
-		var p: Vector2 = b.pos
-		var col := Color(CRIMSON, 0.8 * f)
-		draw_line(p + Vector2(-r, 0.0), p + Vector2(r, 0.0), col, 3.0 * f + 1.0)
-		draw_line(p + Vector2(0.0, -r), p + Vector2(0.0, r), col, 3.0 * f + 1.0)
-		draw_circle(p, 5.0 * f + 1.0, Color(1.0, 0.6, 0.65, f))
+func boxes() -> Array:   # 0x82515088, from the point
+	if phase == 2:
+		return [_box(-50, -165, 50, -135), _box(-115, -156, 115, -144), _box(-15, -275, 15, -150), _box(-21, -150, 21, -70), _box(-32, -70, 32, 0), _box(-20, 0, 20, 55)]
+	if phase != 1:
+		return []
+	var out: Array = []
+	if arm > 0.0:
+		var a := clampf(arm * 0.01, 0.0, 1.0)
+		if arm > 50.0:
+			out.append(_box(50.0 - arm, -BAR_Y - 15.0 * a, arm - 50.0, -BAR_Y + 15.0 * a))
+		var w := (aura * 0.15 + 1.0) * arm
+		out.append(_box(-w, -BAR_Y - 6.0 * a, w, -BAR_Y + 6.0 * a))
+	var v := clampf(v_up * 0.004, 0.0, 1.0)
+	var k := aura * 0.1 + 1.0
+	var m := maxf(v_up - 100.0, 0.0)
+	var n := maxf(v_up - 180.0, 0.0)
+	out.append(_box(-15.0 * v, -k * v_up, 15.0 * v, -m))
+	if m > 0.0:
+		out.append(_box(-21.0 * v, -m, 21.0 * v, -n))
+	if n > 0.0:
+		out.append(_box(-32.0 * v, -n, 32.0 * v, 0.0))
+	out.append(_box(-20.0 * v, 0.0, 20.0 * v, k * v_down))
+	return out
+
+func regions() -> Array:
+	return boxes().map(func(r): return Rect2(r.position + position, r.size))
+
+## Every hit on an enemy (0x82510cc0 -> 0x82510548): a sparkle for the caster and one for the partner from the point of contact.
+func apply_hits(shapes: Array) -> bool:
+	var before := rehit_list.duplicate()
+	var touched := super.apply_hits(shapes)
+	for e in rehit_list:
+		if rehit_list[e] <= before.get(e, 0.0) or not is_instance_valid(e) or not e.has_method("hurt_boxes"):
+			continue
+		var at: Vector2 = AlucardSpirit._aim_point(e)
+		for h in e.hurt_boxes():
+			var a: Variant = HitCheck.first(shapes, h)
+			if a != null:
+				at = HitCheck.contact_point(a, h)
+				break
+		for p in [owner_player, partner]:
+			if p != null and is_instance_valid(p) and get_parent() != null:
+				var s := AlucardSoulParticle.new()
+				s.setup(at, p)
+				s.set_meta(NetVisuals.LOCAL, true)
+				get_parent().add_child(s)
+	return touched
