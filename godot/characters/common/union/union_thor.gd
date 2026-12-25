@@ -26,7 +26,7 @@ func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard 
 func _ready() -> void:
 	super._ready()
 	thor = DraculaThor.new()
-	thor.boss = owner_player   # bolts, hammer and the object free themselves when the owner is gone
+	thor.boss = owner_player   # the object ends by its own clock, also when the owner is gone (no owner test in the exe)
 	thor.kind = 1 if param == 1 else 0
 	thor.sgn = -1.0 if thor.kind == 1 else 1.0
 	thor.delay = CTOR_DELAY

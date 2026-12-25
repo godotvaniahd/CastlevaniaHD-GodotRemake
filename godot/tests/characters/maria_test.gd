@@ -86,6 +86,7 @@ func _init() -> void:
 		await physics_frame
 	atk.cooldowns = [0.0, 0.0]
 	th.check_eq("crouch Doves: pose OPD 30", [atk.request(0), spells.cast_opd], [true, 30])
+	th.check_eq("crouch Doves start sunk by 16 px (ctor 0x82588a88)", spells.shots.back().sink, 16.0)
 	_clear_shots()
 	p.script_in = Vector3.ZERO
 	await _settle()
@@ -156,11 +157,12 @@ func _doves_path(d: MariaDoves) -> void:
 	for i in 24:
 		d.step(1.0 / 60.0)
 	th.check_eq("Doves 0.4 s: about 72 px ahead, 24 px up (frame steps)", [absf(d.offset.x - 72.0) < 5.0, absf(d.offset.y + 24.0) < 3.0], [true, true])
+	th.check_eq("Doves 24 updates: still phase 0 (0x82588f40 tests the clock from before the update)", d.state, 0)
 	d.step(1.0 / 60.0)
 	th.check_eq("Doves phase 1: second anim, speed 0 forward", [d.state, d.v.x <= 0.0], [1, true])
-	for i in 23:
+	for i in 24:
 		d.step(1.0 / 60.0)
-	th.check_eq("Doves 0.8 s: back near 8 px ahead, anchor height", [absf(d.offset.x - 8.0) < 8.0, absf(d.offset.y) < 4.0], [true, true])
+	th.check_eq("Doves 0.8 s: back near 8 px ahead, anchor height", [absf(d.offset.x - 8.0) < 8.0, absf(d.offset.y) < 4.0, d.dead], [true, true, false])
 	var extra := 0
 	while not d.dead and extra < 5:
 		d.step(1.0 / 60.0)

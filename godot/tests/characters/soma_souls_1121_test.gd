@@ -555,7 +555,7 @@ func _e2_batch() -> void:
 	lan.is_solid = func(p: Vector2) -> bool: return p.y >= floor_y
 	var a0 := lan.rotation
 	lan._physics_process(dt)
-	th.check("E2 spins pi rad/s", absf((lan.rotation - a0) - PI * dt) < 1e-4)
+	th.check("E2 spins pi rad/s, counter-clockwise to the right", absf((lan.rotation - a0) + (-1.0 if lan.face_left else 1.0) * PI * dt) < 1e-4)
 	var n := 0
 	var lantern_hits := 0
 	while lan.mode != 2 and n < 400:

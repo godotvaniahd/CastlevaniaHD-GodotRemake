@@ -291,7 +291,12 @@ func _go() -> void:
 	await physics_frame
 	await physics_frame
 	await process_frame
-	th.check("objects free themselves with their owner", not is_instance_valid(ho2) and not is_instance_valid(th2) and not is_instance_valid(thor_node) and not is_instance_valid(hc))
+	th.check("objects free themselves with their owner", not is_instance_valid(ho2) and not is_instance_valid(th2) and not is_instance_valid(hc))
+	for i in 900:   # the DRA3 object has no owner test in the exe: it ends by its own clock
+		if not is_instance_valid(thor_node):
+			break
+		await physics_frame
+	th.check("Thor ends by its own clock after the owner is gone", not is_instance_valid(thor_node))
 	var own2 := Node2D.new()
 	own2.position = a.position
 	root.add_child(own2)

@@ -154,7 +154,7 @@ func _init() -> void:
 	var skull: SomaSoulSpittle = _of(SomaSoulSpittle)[0]
 	th.check("Spittle Bone: skull, 12 MP", oks and pl.mp == 88.0 and skull != null)
 	var c3 := atk.cast_origin()
-	th.check("Spittle Bone: skull at cast + (25, -14)", skull.position == c3 + Vector2(25, -14), str(skull.position - c3))
+	th.check("Spittle Bone: skull starts at cast + (25 sin 0, -14)", skull.position == c3 + Vector2(0, -14), str(skull.position - c3))
 	var life_f := [0]
 	_run(60, func(f):
 		if is_instance_valid(skull) and not skull.dead:

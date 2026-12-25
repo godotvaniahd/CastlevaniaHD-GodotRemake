@@ -70,7 +70,7 @@ func step(dt: float) -> void:
 		anim_ticks += dt * OpdLoader.TICK_RATE
 		spr.texture = chakram_tex[int(fposmod(anim_ticks, 8.0) / 3.0)]
 	if row == 0x43:
-		rot -= float(dir) * SPIN * dt
+		rot += float(dir) * SPIN * dt   # 0x8258c470: angle -= side x 8 pi dt, counter-clockwise: Godot +
 		if pivot != null:
 			pivot.rotation = rot
 	if ShotTileHit.touch(is_solid, position + Vector2(probe_dx, 0.0)) != 0:

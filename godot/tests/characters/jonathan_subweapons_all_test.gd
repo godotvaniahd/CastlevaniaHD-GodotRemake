@@ -286,7 +286,7 @@ func _bible() -> void:
 func _boomerang() -> void:
 	var s: Array = _throw(BelmontSubweapons.BOOMERANG)
 	var bo: BelmontBoomerang = s[0]
-	th.check_eq("Boomerang first velocity (170.8, 99.0) x facing, blade starts at pi/4 (BO-I1 / BO-S1)", [snappedf(absf(bo.vel.x), 0.1), bo.vel.y, snappedf(bo.rotation, 0.0001)], [170.8, 99.0, snappedf(PI / 4.0, 0.0001)])
+	th.check_eq("Boomerang first velocity (170.8, 99.0) x facing, blade starts at pi/4 counter-clockwise (BO-I1 / BO-S1)", [snappedf(absf(bo.vel.x), 0.1), bo.vel.y, snappedf(bo.rotation, 0.0001)], [170.8, 99.0, snappedf(-PI / 4.0, 0.0001)])
 	var x0 := bo.position.x
 	var maxx := x0
 	for i in 90:

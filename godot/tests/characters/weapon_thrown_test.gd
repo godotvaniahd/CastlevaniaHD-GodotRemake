@@ -50,7 +50,7 @@ func _run(row: int) -> void:
 	o.step(1.0 / 60.0)
 	th.check(nm + " 300 px/s", absf(o.position.x - 110.0) < 0.001, str(o.position))
 	if row == 0x43:
-		th.check("Sickle spins", absf(o.rot) > 0.0 and o.rot < 0.0)
+		th.check("Sickle spins clockwise to the right (0x8258c470)", o.rot * o.dir > 0.0)
 	else:
 		th.check("Chakram does not spin", o.rot == 0.0)
 	# hit the dummy: damage once, then stopped, removed next update

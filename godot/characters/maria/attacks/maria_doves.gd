@@ -33,6 +33,8 @@ func _start() -> void:
 	v = Vector2(SPEED * mdir, 0.0)
 	a = Vector2(-SPEED * mdir / PHASE, ACCEL_Y)   # -dir x 360 / 0.4 = -900 dir
 	_follow()
+	if is_instance_valid(thrower) and "crouching" in thrower and thrower.crouching:
+		sink = CROUCH_SINK   # ctor 0x82588a88: cast crouching starts fully sunk (+0x198 = 16)
 
 func _anchor() -> Vector2:
 	return (thrower.position if is_instance_valid(thrower) else position) + ANCHOR
@@ -46,9 +48,12 @@ func _update(dt: float) -> void:
 		return
 	var crouched: bool = "crouching" in thrower and thrower.crouching
 	sink = minf(sink + 60.0 * dt, CROUCH_SINK) if crouched else maxf(sink - 60.0 * dt, 0.0)
-	life += dt
+	# 0x82588f40: v += a dt first, then the clock is tested with its value from before this update; a phase change starts it at 0
+	v += a * dt
 	if state == 0:
-		if life >= PHASE:
+		if life < PHASE - 1e-5:   # 24 single-float steps of 1/60 reach 0.4
+			life += dt
+		else:
 			# phase 1: x speed 0, vy = a_y x 0.4, new accelerations (the return to 24 px, 2 (24 - dy) / 0.16)
 			state = 1
 			life = 0.0
@@ -58,10 +63,10 @@ func _update(dt: float) -> void:
 			set_anim("wpa5", 1)
 			face(-dir)   # DV-F1: the dove turns round at the phase change (0x82588f40); the motion keeps the cast direction
 	elif state == 1:
-		if life >= PHASE:
+		if life >= PHASE - 1e-5:
 			remove()
 			return
-	v += a * dt
+		life += dt
 	offset += v * dt
 	if (mdir > 0 and offset.x < 0.0) or (mdir < 0 and offset.x > 0.0):
 		offset.x = 0.0

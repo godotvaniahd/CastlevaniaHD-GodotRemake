@@ -90,5 +90,12 @@ func _go() -> void:
 		_turn(fl.parts[0].spr, side, "Energy Flow part 0", 1, a0)
 		_turn(fl.parts[1].spr, side, "Energy Flow part 1", -1, a1)
 		fl.queue_free()
+		# 0x8258c470: angle -= side x 8 pi dt
+		var si := WeaponThrown.new()
+		si.setup(0x43, side)
+		_still(si, side)
+		si._physics_process(DT)
+		_turn(si.pivot, side, "Throwing Sickle", -side, 0.0)
+		si.queue_free()
 		await process_frame
 	th.finish()

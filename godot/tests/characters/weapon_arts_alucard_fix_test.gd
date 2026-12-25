@@ -94,7 +94,7 @@ func _init() -> void:
 		var n11: int = o.anims[0x11].steps.size()
 		var n20: int = o.anims[0x20].steps.size()
 		th.check_eq("WA-AL20b anims 0x11 / 0x20 / 0x20 (f %d)" % f, h.parts.map(func(p): return p.steps.size()), [n11, n20, n20])
-		th.check_eq("WA-AL20b rotation 0 / 0 / f pi/4 (f %d)" % f, h.parts.map(func(p): return snappedf(p.pivot.rotation, 0.0001)), [0.0, 0.0, snappedf(float(f) * PI / 4.0, 0.0001)])
+		th.check_eq("WA-AL20b exe angle 0 / 0 / f pi/4, counter-clockwise (f %d)" % f, h.parts.map(func(p): return snappedf(p.pivot.rotation, 0.0001)), [0.0, 0.0, snappedf(-float(f) * PI / 4.0, 0.0001)])
 		th.check_eq("WA-AL20b additive, part 0 in front (f %d)" % f, [h.parts.all(func(p): return (p.sprite.material as ShaderMaterial).shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD]), h.parts[0].pivot.z_index > h.parts[1].pivot.z_index, h.parts[1].pivot.z_index > h.parts[2].pivot.z_index], [true, true, true])
 		h.finish()
 	th.finish()
