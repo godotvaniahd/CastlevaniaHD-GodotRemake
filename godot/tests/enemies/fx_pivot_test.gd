@@ -22,6 +22,13 @@ func _initialize() -> void:
 		var b := s.box_local()
 		th.check("Slogra's spear: the box lies on the spear's point (dir %s)" % s.dir, b.grow(6.0).has_point(Vector2.ZERO), str(b))
 		th.check("... and the picture too", Rect2(s.spr.position, s.spr.sprite_frames.get_frame_texture(s.spr.animation, s.spr.frame).get_size()).grow(1.0).has_point(Vector2.ZERO), str(s.spr.position))
+	# Grenade blast (0x82527f78): p_com01 anim 0, additive (part vt+0xb8(1)), x +- 3, y 0..6 above the spot
+	var gr := BelmontGrenade.new()
+	w.add_child(gr)
+	gr._fx_at(Vector2(300, 100))
+	var bl: Node = w.get_child(w.get_child_count() - 1)
+	th.check("Grenade blast: additive", bl is StepSprite and (bl.material as ShaderMaterial).shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD])
+	th.check("Grenade blast: within 3 x 6 px of its spot", absf(bl.position.x - 300.0) <= 3.0 and bl.position.y <= 100.0 and bl.position.y >= 94.0, str(bl.position))
 	# Soma's Sniper soul (p_ub00): the archer's art is -32..48 x -64..0 about his point, his arrow's -35..5 x -4..4 about its own; it leaves at the bow, (30, -32)
 	for fc in [1, -1]:
 		var sn := SomaSoulSniper.new()

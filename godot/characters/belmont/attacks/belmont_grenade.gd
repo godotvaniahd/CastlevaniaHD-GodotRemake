@@ -2,8 +2,8 @@
 ## harmless, a 1 s fuse (at once when spawned in a floor); falls (588 to 300) and bounces off tiles (wall: vx x -0.7, vy x 0.8; floor or
 ## ceiling: vx x 0.7, vy x -0.8), spinning with the fuse. At 0 it stops and explodes: hurting, one explosion and b + 6 more every 0.05 s,
 ## sound 0x1a, and an extra box x +-(10 + 0.75 b) reaching 16 + 6 n px up (n = explosions so far). A solid object ends the explosion.
-## The explosion is drawn with the fire anim of `p_com01` (effect 0x82527898): one per blast, rising 6 px per blast along the box; which anim,
-## the offsets and the scale are INFERRED (V 2026-10-26: "grenade doesnt explode" because nothing was drawn). The grenade frame hides at the blast.
+## The explosion is drawn with the fire anim of `p_com01` (effect 0x82527898): a column per blast (0x82527898);
+## each (0x82527f78, CONFIRMED 2026-12-25) is anim 0 once, additive, at the spot + (rand(-3, 3), -rand(0, 6)), scale 1. The grenade frame hides at the blast.
 ## GAPS: slope bounce factors (0.9 / -0.8) and the box edges are VMX readings (INFERRED).
 class_name BelmontGrenade extends BelmontShot
 
@@ -87,7 +87,7 @@ const FX_DIR := "res://assets/fx/common/com01"
 static var _fx_sf: SpriteFrames = null
 static var _fx_mat: ShaderMaterial = null
 
-## Explosion effects (p_com01 fire01, played once), placed as the exe placer 0x82527898 does (look of 0x82527f78 unread).
+## Explosion effects (p_com01 fire01, played once), placed as the exe placer 0x82527898 does.
 func _blast_fx() -> void:
 	var n := int(float(b + 1) / 3.0) + 1   # GR-E1 (0x82527898): column of n effects at the grenade x
 	var y := position.y - 4.0 * float(n)
@@ -101,7 +101,7 @@ func _fx_at(at: Vector2) -> void:
 		return
 	if _fx_sf == null:
 		_fx_sf = OpdLoader.load_object(FX_DIR)
-		_fx_mat = OpdLoader.make_material(FX_DIR)
+		_fx_mat = OpdLoader.make_material(FX_DIR, OpdLoader.BLEND_ADD)
 	var s := StepSprite.new()
 	s.sprite_frames = _fx_sf
 	s.material = _fx_mat

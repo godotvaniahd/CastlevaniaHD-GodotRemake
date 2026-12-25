@@ -9,7 +9,7 @@
 ##   through walls and enemies.
 ## EF-T1 target point (0x82507da8, CONFIRMED 2026-11-19): the enemy's aim point = (enemy x, enemy y + the middle of box 0 of its first part frame), or the class's own aim_point().
 ## EF-T2 trail (0x82508510): every 0.1 s a p_majo frame 1 / 2 spark (8 x 8, toggling every 0.08 s, additive, life 0.2..0.6 s, drifting 5..10 px/s along the heading, slowing 20 % / s).
-## INFERRED: the target pick (nearest enemy in range; 0x82534460 not decoded).
+## Target pick (0x82533fa0 + 0x82534460): the first hurt box the growing circles meet (EF-P1).
 class_name CharlotteEnergyFlow extends CharlotteSpellObj
 
 const SPR := "res://assets/enemies/majo"
