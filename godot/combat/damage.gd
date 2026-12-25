@@ -10,7 +10,7 @@ const FLAG_PERCENT := 0x10000     # percent-of-max-HP attack
 # plain: how several elements combine, see resist_mult().
 static func damage(atk: float, def: float, m: float, flags: int, resist: Array = [], plain := false) -> float:
 	if atk < 0.0:
-		return 1.0
+		return atk   # 0x82227b9c: a heal passes unchanged
 	var base := atk - def * 0.5
 	var d := 1.0
 	if base >= 1.0:
