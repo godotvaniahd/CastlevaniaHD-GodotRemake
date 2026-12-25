@@ -82,6 +82,7 @@ func step(dt: float) -> void:
 	position += vel * dt
 	age += dt
 	if is_solid.is_valid() and is_solid.call(position):
+		ShotTileHit.once(self, position)
 		_burst()
 	elif age > cull:
 		dead = true

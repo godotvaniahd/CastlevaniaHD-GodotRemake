@@ -64,6 +64,7 @@ func _physics_process(delta: float) -> void:
 		var r := sqrt(randf()) * 10.0
 		FxBlob.spawn(p, position + Vector2(cos(a), sin(a)) * r, Vector2(randf_range(-1.0, 1.0), -randf_range(0.5, 2.0)), Vector2.ONE * randf_range(0.85, 0.95), Color(1.0, 0.8, 127.0 / 255.0), 0.4, 127.0)
 	if _solid(position):
+		ShotTileHit.once(self, position)
 		_hit_tile()
 
 func _hit_tile() -> void:

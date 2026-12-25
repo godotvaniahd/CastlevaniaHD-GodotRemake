@@ -9,6 +9,7 @@
 class_name BelmontKnife extends BelmontShot
 
 func _init() -> void:
+	wall_fx = true
 	tile_precheck = true   # ctor 0x8252b158 / 0x8252bdf0 sets shell +0x15e = 1 (SO-P6-2)
 
 const FRAME := 15

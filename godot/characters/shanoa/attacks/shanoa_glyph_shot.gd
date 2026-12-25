@@ -417,6 +417,7 @@ func _grando_step(dt: float) -> void:
 			vel = Vector2(float(dir) * speed, 0.0)
 			position += vel * dt
 			if _solid(position + Vector2(float(dir) * GRANDO_BOX.size.x, -1.0)) or _solid(position + Vector2(float(dir) * 8.0, -1.0)):
+				ShotTileHit.once(self, position)
 				_burst()
 			elif t > GRANDO_LIFE:
 				_end()

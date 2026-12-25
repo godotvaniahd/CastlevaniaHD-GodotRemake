@@ -146,6 +146,9 @@ func _start() -> void:
 func _update(_dt: float) -> void:
 	pass
 
+## The base effect of a tile contact (+0x15b, ShotTileHit.once): on in the classes that leave the ctor's 1.
+var wall_fx := false
+
 ## Virtual: the probe point touched a tile of type `t` (slot +0x6c).
 func _on_tile(_t: int) -> void:
 	pass
@@ -182,6 +185,8 @@ func step(dt: float) -> void:
 	if tile_type.is_valid():
 		var t: int = tile_type.call(position + probe)
 		if t != 0 and (not tile_precheck or stage_hit == null or ShotTilePrecheck.passes(stage_hit, position + probe, vel, launch_room)):
+			if wall_fx and (t & 0xc0 or not t & 0x30):   # 0x82482ac0: slope bits, or no one-way / 0x20 cell
+				ShotTileHit.once(self, position + probe)
 			_on_tile(t)
 	if not dead and solid_hit.is_valid() and harmful and solid_hit.call(world_box()):
 		_on_solid()

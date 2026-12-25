@@ -71,6 +71,7 @@ func _update(dt: float) -> void:
 	if part.pivot != null:
 		part.pivot.modulate.a = minf(age * 10.0, 1.0)
 	if terrain != null and terrain.shot_contact(int(position.x + TILE_PROBE * dir), int(position.y)):
+		ShotTileHit.once(self, position + Vector2(TILE_PROBE * dir, 0.0))
 		struck()
 		return
 	if age >= LIFE_T:

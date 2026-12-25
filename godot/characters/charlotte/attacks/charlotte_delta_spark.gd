@@ -101,6 +101,7 @@ func step(dt: float) -> void:
 				scale_v = SCALE * minf(t / FLY, 1.0)
 				position += vel * dt
 				if is_solid.is_valid() and is_solid.call(position):
+					ShotTileHit.once(self, position)
 					harmful = false   # 0x825026e0: hit off, fade
 					state = 3
 					t = 0.0

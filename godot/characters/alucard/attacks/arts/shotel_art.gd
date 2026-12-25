@@ -72,6 +72,7 @@ func _update(dt: float) -> void:
 		else:
 			var p := position + (vel.normalized() * PROBE if vel != Vector2.ZERO else Vector2.ZERO)
 			if _tile(p):
+				ShotTileHit.once(self, p)
 				_bounce(terrain.tile_normal(int(p.x), int(p.y)))
 	if part.pivot != null:
 		part.pivot.rotation += spin * dt

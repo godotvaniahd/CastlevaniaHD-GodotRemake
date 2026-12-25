@@ -115,6 +115,7 @@ func step(dt: float) -> void:
 				state = 3
 				harmful = false
 			elif is_solid.is_valid() and is_solid.call(position) and _precheck():
+				ShotTileHit.once(self, position)
 				state = 2   # 0x824c9070
 				harmful = false
 		2:

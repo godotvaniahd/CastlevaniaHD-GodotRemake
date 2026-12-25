@@ -61,6 +61,7 @@ func _sweep() -> void:
 	for i in range(1, n + 1):
 		var p := prev + u * STEP * float(i)
 		if is_solid.is_valid() and is_solid.call(p):
+			ShotTileHit.once(self, p)
 			_end()
 			return
 	prev = prev + u * STEP * float(n)

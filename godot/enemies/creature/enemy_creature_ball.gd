@@ -50,6 +50,7 @@ func step(dt: float) -> void:
 	speed += ACC * dt
 	position += heading * speed * dt
 	if (is_solid.is_valid() and is_solid.call(position)):
+		ShotTileHit.once(self, position)
 		blast()
 	elif position.distance_to(origin) > MAX_RANGE:
 		dead = true

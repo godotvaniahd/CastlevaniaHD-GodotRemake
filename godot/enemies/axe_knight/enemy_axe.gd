@@ -126,6 +126,8 @@ func _contact(prev: Vector2) -> void:
 		return
 	if stage_hit != null and not ShotTilePrecheck.passes(stage_hit, position, vel, room0):
 		return   # ctor 0x824990f0 sets shell +0x15e = 1 (SO-P6-2): the contact reaches the axe routine only after the forward room trace (+0x15f = the launch room = room0)
+	if fade <= 0.0:   # +0x15b = 0 once it fades (0x82499240)
+		ShotTileHit.once(self, position)
 	var ahead := position + (vel.normalized() * AHEAD if vel.length() > 0.0 else Vector2.ZERO)
 	var same_room: bool = int(room_of.call(ahead)) == room0 if room_of.is_valid() else true
 	if same_room and not flag191 and not (overlay_at.is_valid() and overlay_at.call(position)):

@@ -91,6 +91,7 @@ func _physics_process(dt: float) -> void:
 	for i in steps:
 		position += vel * dt / float(steps)
 		if _contact_ends():
+			ShotTileHit.once(self, position)
 			dead = true
 			break
 	t += dt

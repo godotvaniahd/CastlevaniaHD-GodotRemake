@@ -86,6 +86,7 @@ func _arrow(dt: float) -> void:
 			if age >= 30.0:
 				_stop()
 			elif _tile(position + probe) != 0:
+				ShotTileHit.once(self, position + probe)
 				_bounce()
 		1:
 			_falling(dt)
@@ -195,7 +196,10 @@ func _fire(dt: float) -> void:
 			while _puff_t >= 0.1:
 				_puff_t -= 0.1
 				_puff()
-			if age >= 30.0 or _tile(position + probe) != 0:
+			var wall := _tile(position + probe) != 0
+			if wall:
+				ShotTileHit.once(self, position + probe)
+			if age >= 30.0 or wall:
 				_fire_end()
 		3:
 			part.seek(0.5 - st)

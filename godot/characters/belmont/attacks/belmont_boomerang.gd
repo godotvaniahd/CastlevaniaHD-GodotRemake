@@ -7,6 +7,7 @@
 class_name BelmontBoomerang extends BelmontShot
 
 func _init() -> void:
+	wall_fx = true
 	tile_precheck = true   # ctor 0x82515e30 sets shell +0x15e = 1 (SO-P6-2)
 
 const SPAWN := Vector2(12, -12)

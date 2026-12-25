@@ -77,6 +77,7 @@ func step(dt: float) -> void:
 				vel.y += 588.0 * dt
 			position += vel * dt
 			if _lands():
+				ShotTileHit.once(self, position)
 				vel = Vector2.ZERO
 				state = 1
 				anim_t = 0.0

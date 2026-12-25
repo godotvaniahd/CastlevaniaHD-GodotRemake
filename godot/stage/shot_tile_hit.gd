@@ -64,15 +64,29 @@ class Emitter extends Node2D:
 			dead = true
 			queue_free()
 
+## The tile contact of a shot on the exe base class (0x82482ac0 -> 0x82482d38, before its own slot vt+0x6c), for player and enemy shots alike: the ctor 0x82481d60 sets
+## +0x15b = 1 (effect on) and +0x15c = 1 (once per shot). Not for classes that write +0x15b = 0: Axe, Holy Water, Bible, Grenade ... (docs/attacks/shared/subweapon-shot.md).
+static func once(shot: Node2D, at: Vector2) -> void:
+	if shot.has_meta(&"wall_fx") or shot.get_parent() == null:
+		return
+	var flags: int = shot.flags if "flags" in shot else int(shot.get_meta("hit_flags", shot.get_meta("snap", {}).get("flags", 0)))
+	if not spawn(shot.get_parent(), at, flags, {}, shot).is_empty():
+		shot.set_meta(&"wall_fx", true)
+
 ## Spawns the effect at `pos` under `parent`. `state` = {once: bool, done: bool} of the shot (updated: done = true after an effect). Returns the plan used ({} = nothing).
-static func spawn(parent: Node, pos: Vector2, flags: int, state: Dictionary = {}) -> Dictionary:
+static func spawn(parent: Node, pos: Vector2, flags: int, state: Dictionary = {}, who: Node = null) -> Dictionary:
 	if state.get("once", false) and state.get("done", false):
 		return {}
 	var pl := plan(flags)
 	if pl.is_empty() or parent == null:
 		return {}
 	state["done"] = true
-	SePlayer.play(pl.se, pos)
+	if who == null:
+		SePlayer.play(pl.se, pos)
+	elif flags < 0 or flags & 0x80000000:
+		Player.attack_se(who, pl.se, pos)
+	else:
+		SePlayer.enemy_play(who, pl.se, pos)
 	if pl.group == "fire":
 		var e := Emitter.new()
 		e.position = pos

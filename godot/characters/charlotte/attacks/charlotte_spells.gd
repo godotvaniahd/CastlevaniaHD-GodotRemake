@@ -91,6 +91,7 @@ func _request(dir: int) -> bool:
 	_resolve_anim(ANIM_AIR if cast_air else ANIM_STAND)
 	cast_pending = {"id": id, "slot": slot}
 	SePlayer.voice(cast_voice(id), player.position, player)   # CH-V1: the cast Enter writes the voice variant (vt+0x45c(5, local)); no chance roll
+	CharlotteCastCircle.spawn(player)   # event 9
 	_push()   # pushed at the Enter (Function_831CAF88 in 0x831c16a0)
 	return true
 

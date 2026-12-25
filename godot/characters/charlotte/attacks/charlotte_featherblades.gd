@@ -110,4 +110,5 @@ func step(dt: float) -> void:
 			t += dt
 			position += heading * SPEED * dt
 			if not fading and is_solid.is_valid() and is_solid.call(position):
+				ShotTileHit.once(self, position)
 				fading = true   # 0x824d7750

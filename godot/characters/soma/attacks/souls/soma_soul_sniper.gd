@@ -192,6 +192,7 @@ class Arrow extends Node2D:
 			return false
 		var t := stage_hit.tile_px(int(floor(position.x)), int(floor(position.y)))
 		if (t == 2 or t == 3) and ShotTilePrecheck.passes(stage_hit, position, dir * SPEED, launch_room):
+			ShotTileHit.once(self, position)
 			on_hit(null)
 			return true
 		return false

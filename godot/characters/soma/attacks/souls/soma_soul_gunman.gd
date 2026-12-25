@@ -39,7 +39,7 @@ func place(cast_point: Vector2) -> void:
 
 var pre_hit: StageHit = null        # set by the soul host (SO-P6-2)
 var launch_room := -1               # shell +0x15f; ctor 0x824efb68 sets +0x15e = 1 (SO-P6-2): the contact point is position + (-10 unit(v)) = the probe below
-var tile_hit_state := {"once": false}
+var tile_hit_state := {"once": true}   # +0x15c = 1
 
 func _blocked(p: Vector2) -> bool:
 	var b := false

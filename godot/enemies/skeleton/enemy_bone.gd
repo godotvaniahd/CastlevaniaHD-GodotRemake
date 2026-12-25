@@ -71,8 +71,10 @@ func _physics_process(dt: float) -> void:
 			return
 	if deflected:
 		_hit_enemies(dt)
-	if is_solid.is_valid() and is_solid.call(position) and _bounce_gate():
-		_bounce()
+	if is_solid.is_valid() and is_solid.call(position):
+		ShotTileHit.once(self, position)
+		if _bounce_gate():
+			_bounce()
 
 ## AL-I-13 (0x8249e228): a tile contact bounces only when the room 40 px ahead is not the launch room, or the point has an overlay byte (no room map: always).
 func _bounce_gate() -> bool:

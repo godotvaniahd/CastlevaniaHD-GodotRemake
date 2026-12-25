@@ -247,6 +247,7 @@ func step(dt: float) -> void:
 	# tile contact 0x824d2f38: only after s > 2/3 (leg 1 passes walls)
 	if (state == 4 or state == 5) and is_solid.is_valid() and is_solid.call(position) \
 			and (pre_hit == null or ShotTilePrecheck.passes(pre_hit, position, vel, launch_room)):
+		ShotTileHit.once(self, position)
 		_dissolve()
 	queue_redraw()
 

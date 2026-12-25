@@ -74,6 +74,7 @@ func step(dt: float) -> void:
 		if pivot != null:
 			pivot.rotation = rot
 	if is_solid.is_valid() and is_solid.call(position + Vector2(probe_dx, 0.0)):
+		ShotTileHit.once(self, position + Vector2(probe_dx, 0.0))
 		stop()
 
 # vt+0x6c (tile) / vt+0x90 (guard region, 0x8258edb0): stop, hide, spark + sound (only the first time). vt+0x94 (enemy body, candle, breakable shot,

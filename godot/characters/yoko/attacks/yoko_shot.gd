@@ -456,8 +456,10 @@ func _bolt_step(dt: float) -> void:
 				theta = atan2(-cur.y, cur.x)
 		vel = _bolt_dir() * speed
 		position += vel * dt
-		if not fading and is_solid.is_valid() and is_solid.call(position) and (stage_hit == null or ShotTilePrecheck.passes(stage_hit, position, vel, launch_room)) and _bolt_wall_ends():
-			_bolt_end()
+		if not fading and is_solid.is_valid() and is_solid.call(position) and (stage_hit == null or ShotTilePrecheck.passes(stage_hit, position, vel, launch_room)):
+			ShotTileHit.once(self, position)
+			if _bolt_wall_ends():
+				_bolt_end()
 		if t > BOLT_LIFE and not fading:
 			fading = true
 	if fading and state < 4:

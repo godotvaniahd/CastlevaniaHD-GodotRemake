@@ -209,6 +209,7 @@ func step(dt: float) -> void:
 		trail_t -= TRAIL_GAP
 		_trails()
 	if is_solid.is_valid() and is_solid.call(position):
+		ShotTileHit.once(self, position)
 		_end()
 	elif age > CULL:
 		dead = true

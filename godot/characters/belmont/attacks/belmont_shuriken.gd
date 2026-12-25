@@ -5,6 +5,7 @@
 class_name BelmontShuriken extends BelmontShot
 
 func _init() -> void:
+	wall_fx = true
 	tile_precheck = true   # ctor 0x8253c3d0 sets shell +0x15e = 1 (SO-P6-2)
 
 const SPEED := 500.0

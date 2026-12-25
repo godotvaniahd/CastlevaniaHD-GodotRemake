@@ -181,6 +181,7 @@ func step(dt: float) -> void:
 				spr.modulate.a = alpha / 255.0
 			t += dt
 			if is_solid.is_valid() and is_solid.call(position):
+				ShotTileHit.once(self, position)
 				_shatter()   # 0x824d0c68
 		3:
 			alpha -= FADE_HIT * dt

@@ -130,6 +130,7 @@ func step(dt: float) -> void:
 		if state == 1:
 			position += vel * dt
 			if is_solid.is_valid() and is_solid.call(position):
+				ShotTileHit.once(self, position)
 				_impact()   # 0x824d6ab0
 		else:
 			tick_part(part, dt)
@@ -157,8 +158,10 @@ func step(dt: float) -> void:
 			dead = true
 			return
 		part.spr.modulate.a = alpha / 255.0
-	if is_solid.is_valid() and is_solid.call(position) and (stage_hit == null or ShotTilePrecheck.passes(stage_hit, position, vel, launch_room)) and _bounce_gate():
-		_bounce()
+	if is_solid.is_valid() and is_solid.call(position) and (stage_hit == null or ShotTilePrecheck.passes(stage_hit, position, vel, launch_room)):
+		ShotTileHit.once(self, position)
+		if _bounce_gate():
+			_bounce()
 
 ## AL-I-14 (0x82577fc0): the enemy bone's gate (R = 40; no room map: always).
 func _bounce_gate() -> bool:
