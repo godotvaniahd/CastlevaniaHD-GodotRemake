@@ -8,7 +8,7 @@
 #   enemies, 0x8244bf10 for players; Menace 0x822aa030 / 0x822aa278 passes the plain unit vector: his blood only drops);
 #   acceleration (0, 200) px/s^2 (0x821d7aa4).
 # - Droplet (0x8222bee8, update 0x8222c230): size = rand[1, 2] x rand[1, 3], life 1 falling at rand[2, 4] per s; pos += v dt, v += a dt; gone when life <= 0 or
-#   size x life < 0.75 (0x82103380). Drawn as a quad of side size x life, colour alpha x life (0x8222c7d0; texture id 3 of 0x8223d410 not decoded: plain square, INFERRED).
+#   size x life < 0.75 (0x82103380). Drawn as a quad of side size x life, colour alpha x life (0x8222c7d0; plain square: the 3 passed to 0x8223d410 is the render layer, the texture the default white).
 # - Heal (Dark Metamorphosis): while the local player can blood-heal (0x82448600: DLL vt+0x250 true (Alucard: always) and an effect slot holds dark magic id 0 =
 #   the Dark Metamorphosis object), a droplet inside the player's body box (0x82448dc8) adds 0.1 to the emitter once (+0x88, 0x821037d8); when the emitter is
 #   destroyed (0x8222bd18) with an amount > 0 it sends 0x112 to the local player with ceil(amount): HP + amount, x (1 + Bloodstone stat 0x2a x 0.01) rounded up
