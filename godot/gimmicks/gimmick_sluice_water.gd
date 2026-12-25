@@ -339,7 +339,7 @@ func _make_drift() -> void:
 	var mat := OpdLoader.make_material(DRIFT_DIR)
 	for st in d.anims[DRIFT_ANIM].steps:
 		var f = d.frames[int(st.frame)]
-		_drift_frames.append([load(DRIFT_DIR + "/" + f.png), Vector2(f.ox, f.oy)])
+		_drift_frames.append([load(DRIFT_DIR + "/" + f.png), Vector2(f.ox - f.px, f.oy - f.py)])
 		_drift_anim.append([_drift_frames.size() - 1, int(st.dur)])
 	var count := _duck_count(randf())
 	for i in DRIFT_COUNT:

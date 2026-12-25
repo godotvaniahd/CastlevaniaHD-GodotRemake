@@ -60,6 +60,20 @@ func _init() -> void:
 	var z2 := _boss(hit, p, false, 0)
 	th.check("param 0: fractions keep 0.2", absf(z2.frac_shell - 0.2) < 0.001 and absf(z2.frac_core - 0.2) < 0.001)
 	z2.queue_free()
+	# frame pivot (-1, 29) of the tentacle frames 9..13 on the piece point 28 / 23 px out (0x8bf142f8): the base spans 5 px behind to 43 px beyond it and meets the tip at + 42
+	th.check("tentacle bases: frame pivot on the piece point", z.p_base.all(func(b: Sprite2D) -> bool: return b.offset.y == -5.0 and b.offset.y + b.texture.get_height() == 43.0 and absf(b.offset.x + b.texture.get_width() * 0.5) <= 2.0), str(z.p_base.map(func(b): return b.offset)))
+	# the host draws every piece with its own rotation + the object's (+0x98 = the spin; DLL vt+0x3cc + vt+0x1fc in 0x82255ea0 / 0x82256500): shell, core and ring turn as one body
+	var sp0 := z.spin
+	z.spin = 90.0
+	z._place_sats()
+	var out_ok := true
+	for k in 8:
+		var own: float = z._wobble(k)
+		out_ok = out_ok and absf(angle_difference(z.p_base[k].rotation + own + PI / 2.0, z.p_base[k].position.angle())) < 0.001
+	th.check("spin 90 deg: every tentacle still points away from the middle", out_ok)
+	th.check("spin 90 deg: shell, twins and core turned with it", (z.p_mass + z.p_fill.values() + [z.p_core, z.p_mass_core]).all(func(q: Sprite2D) -> bool: return absf(q.rotation + PI / 2.0) < 0.001))
+	z.spin = sp0
+	z._place_sats()
 	th.check("31 pieces + core hidden (first piece hidden at Init)", z.p_mass.size() == 8 and z.p_base.size() == 8 and z.p_tip.size() == 8 and not z.p_core.visible)
 	var bs := z.hurt_boxes()
 	th.check("nine record boxes (8 masses + the centre mass frame 60); the core (main region) has none while hidden", bs.size() == 9 and z._box_region.size() == 9 and not z._box_region.has(EnemyDllRegion.MAIN), str(bs.size()))
@@ -327,14 +341,14 @@ func _pass3_tests(hit: StageHit, p: Node2D) -> void:
 		if i == 239:
 			th.check("bob: after 4 s (phase pi) 12.7 px below the start", absf(zb.position.y - (y0 + 12.73)) < 0.6, "%.2f" % (zb.position.y - y0))
 	th.check("bob: amplitude 12.7 px, back at the start after 8 s, never above it, pieces and boxes move with the boss", absf(hi - lo - 12.73) < 0.6 and absf(zb.position.y - y0) < 0.3 and lo >= y0 - 0.01, "%.2f %.2f" % [hi - lo, zb.position.y - y0])
-	# satellite rotation has no spin term
+	# the DLL gives the satellites a rotation without the spin; the host adds the object rotation = the spin (0x82255ea0)
 	zb.spin = 0.0
 	zb._place_sats()
 	var r0: float = zb.p_base[2].rotation
 	var t0: float = zb.p_tip[2].rotation
 	zb.spin = 90.0
 	zb._place_sats()
-	th.check("base / tip rotation without the spin (positions and aims keep it)", absf(zb.p_base[2].rotation - r0) < 1e-6 and absf(zb.p_tip[2].rotation - t0) < 1e-6 and zb.tip_dir(2).distance_to(Vector2(-1, 0)) > 0.5)
+	th.check("base / tip: own rotation + the spin of 90 deg", absf(angle_difference(zb.p_base[2].rotation, r0 - PI / 2.0)) < 1e-5 and absf(angle_difference(zb.p_tip[2].rotation, t0 - PI / 2.0)) < 1e-5 and zb.tip_dir(2).distance_to(Vector2(-1, 0)) > 0.5)
 	zb.spin = 0.0
 	# first attack: 3.0 s after the wake
 	var zf := _boss(hit, p)

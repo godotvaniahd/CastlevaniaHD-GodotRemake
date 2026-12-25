@@ -7,7 +7,7 @@
 # Rebuilt 2026-11-10 from "Godot fix list (pass 2)" (docs/enemies/DLL_Region.md): nine region records (octant masses + the centre mass frame 60, box 0 each, 0x40000009) drain only their
 # own pool; the core (frame 0) is the main region = host HP and is hittable only once it is shown (record 8 broken); pieces drawn at depth 25000 + 65.536 k (layer 3, in front of the players);
 # the picks / waits / human spawns as in the doc; the lasers report done to their satellite.
-# Pass 3 build (2026-11-13, "Godot fix list (pass 3)"): the bob is a velocity 5 sin(phase) (phase += pi/4 rad/s) integrated into the position; tentacle / tip rotation without the spin;
+# Pass 3 build (2026-11-13, "Godot fix list (pass 3)"): the bob is a velocity 5 sin(phase) (phase += pi/4 rad/s) integrated into the position; tentacle / tip records without the spin (the host adds it to every piece, _place_sats);
 # the idle human spawner runs before the wake and the first pick comes 3.0 s after it; debris = 2.0 s life, full alpha to 1.0 s then linear to 0 (consumer 0x82250238), pos += v dt then
 # v += a dt; death = 16 debris pieces (8 bases + 8 tips) at 80 px/s along their rotated local +y, the boss sinks (vy += 50 dt), p_com00 anim 7 puff + SE 0xab every 0.1 s; laser rebuilt.
 class_name EnemyDllRegion extends EnemyDllBase
@@ -148,7 +148,7 @@ func _piece(frame: int, z: int) -> Sprite2D:
 	var s := Sprite2D.new()
 	s.texture = load(DIR + "/" + fr.png)
 	s.centered = false
-	s.offset = Vector2(fr.ox, fr.oy)
+	s.offset = Vector2(fr.ox - fr.px, fr.oy - fr.py)   # frame pivot on the piece point
 	s.material = OpdLoader.make_material(DIR)
 	s.z_index = z
 	body.add_child(s)
@@ -220,20 +220,28 @@ func se_at(id: int, at: Vector2) -> void:   # SE record pushed with a position (
 func puff(at: Vector2, pal := 0) -> void:   # 100-byte effect record type 1 kind 1, blend 1: p_com00 anim 7, additive, palette row pal
 	DllPuff.record(get_parent(), 1, 1, at, pal)
 
+# A piece is drawn with its own rotation + the object's: the host sets part vt+0x64(DLL vt+0x3cc(part) + vt+0x1fc()) (0x82255ea0, 0x82256500) and vt+0x1fc returns +0x98, the spin.
+# So the shell and the core turn with the ring, and the tentacles keep pointing outwards.
+func _sat_rot(k: int) -> float:   # the piece's own rotation: exe w - k x 45 deg, Godot = -exe
+	return deg_to_rad(float(k) * 45.0) - _wobble(k)
+
 func _place_sats() -> void:
+	var turn := -deg_to_rad(spin)
+	for s: Sprite2D in p_mass + p_fill.values() + [p_core, p_mass_core]:
+		s.rotation = turn
 	for k in N_SAT:
 		var t := _t_ang(k)
 		var base: Sprite2D = p_base[k]
 		base.position = Vector2(cos(t), sin(t)) * RADIUS[k]
-		base.rotation = deg_to_rad(float(k) * 45.0) - _wobble(k)   # exe rotation w - k x 45 deg, no spin term (pass 3), Godot = -exe
+		base.rotation = _sat_rot(k) + turn
 		var tip: Sprite2D = p_tip[k]
 		tip.position = tip_dir(k) * (RADIUS[k] + 42.0)
-		tip.rotation = deg_to_rad(float(k) * 45.0) - _wobble(k)
+		tip.rotation = _sat_rot(k) + turn
 
 func _set_frame(s: Sprite2D, frame: int) -> void:
 	var fr: Dictionary = _json.frames[frame]
 	s.texture = load(DIR + "/" + fr.png)
-	s.offset = Vector2(fr.ox, fr.oy)
+	s.offset = Vector2(fr.ox - fr.px, fr.oy - fr.py)   # frame pivot on the piece point
 
 func _apply_pal() -> void:   # every visible piece's palette shift (+0x5c) = the cycle index
 	for c in body.get_children():
@@ -702,8 +710,9 @@ func _dying_region(dt: float) -> void:
 			var f: int = chain_f[i] if i < N_SAT else tip_frame[i - N_SAT]
 			var s := _piece(f, Z_BASE + 8 if i >= N_SAT else Z_BASE + 7)
 			s.position = Vector2.ZERO
-			s.rotation = src.rotation
-			var v := Vector2(-sin(src.rotation), cos(src.rotation)) * DEATH_V
+			var own := _sat_rot(i % N_SAT)   # the record carries the piece's own rotation, without the object's
+			s.rotation = own
+			var v := Vector2(-sin(own), cos(own)) * DEATH_V
 			_decor.append({"node": s, "p": position + src.position, "v": v, "t": 0.0, "life": 2.0})
 		for k in N_SAT:
 			p_base[k].visible = false

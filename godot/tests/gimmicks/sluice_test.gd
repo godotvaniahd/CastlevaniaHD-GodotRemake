@@ -34,6 +34,7 @@ func _init() -> void:
 	th.check("level falls linearly over 5 s + start anim", absf(water.level - (1.0 - water.t / (5.0 + water.start_len))) < 0.001 and absf(water.start_len - 0.5) < 0.001, "%.3f start=%.3f" % [water.level, water.start_len])
 	th.check("pool B fills from the end of the start anim", absf(water.fill - (water.t - 0.5) * 0.2) < 0.001, str(water.fill))
 	th.check("fix 10 depths: strips / waterfall layer 3 / depth 0 (ENEMY_BACK), body quad layer 3 / 20262.152 (in front of the players)", DrawOrder.effective_z(water) == DrawOrder.ENEMY_BACK and water.body_node != null and water.body_node.z_index == DrawOrder.layer_depth(3, 20262.152) and water.body_node.z_index > DrawOrder.PLAYER)
+	th.check_eq("ducks (p_drift anim 3, pivot (0, 8)): drawn from 16 px above the point to the point (0x823b71b0)", water.drift[0][0].get_child(0).position, Vector2(-8, -16))
 	th.check("fix 13: body quad drawn after every duck holder (same z, later in the tree)", water.drift.all(func(d): return d[0].get_parent() == water and water.body_node.get_index() > d[0].get_index() and d[0].z_index == water.body_node.z_index))
 	th.check("waterfall loops with splash after the start anim", water.fall_anim == GimmickSluiceWater.A_LOOP and water.splash, "anim=%d" % water.fall_anim)
 	th.check("fall reaches pool B surface", absf(water.fall_length() - (GimmickSluiceWater.surface(GimmickSluiceWater.POOL_B, water.fill) - 1568.0)) < 0.01, str(water.fall_length()))
