@@ -5,7 +5,16 @@
 ## the BOXES are the OPD frame boxes of both parts, offset by the sword part's position; phase 2 (0.3 s): back to the owner (anim 0x13, sword hidden); phase 3: removed. Trail (0.2, 1.0, 0.05), SE 3.
 ## WA-AL06d (pass 3, CONFIRMED): at the start of phase 1 and again at the start of phase 2 the DOUBLE's (part 0) mirror is toggled (vt+0x74 / vt+0x70): it faces back toward
 ## Alucard while it slashes and flies home facing the cast way; the sword part keeps the cast facing. Frees itself when its owner is gone.
+## Outlines (draw 0x82557470, read 2026-12-25): 8 red outlines (0xff0000ff, edge shader, additive, layer 5) of the double's present frame stand where the dash began and are only scaled:
+## copy i goes from 0.9 to 1.9 within 0.1 s from 0.025 i s on (phase 0), stays at 1.9 (phase 1) and shrinks back the same way (phase 2).
 class_name AlucardSwordArt extends AlucardCastObject
+
+const OUTLINES := 8
+const OUTLINE_SMALL := 0.9
+const OUTLINE_BIG := 1.9
+const OUTLINE_STEP := 0.025
+const OUTLINE_RATE := 10.0
+const EDGE := preload("res://formats/palette_sprite_edge.gdshader")
 
 const SPEED := 853.333
 const PHASE0 := 0.3
@@ -22,6 +31,7 @@ var _se_hits := 0
 var body := WeaponArtPart.new()
 var sword := WeaponArtPart.new()
 var base_point := Vector2.ZERO
+var outline: Node2D = null
 
 func setup_art(facing: int, point: Callable, cast_point: Vector2) -> void:
 	setup_cast(facing, point, cast_point)
@@ -36,6 +46,33 @@ func _ready() -> void:
 		body.trail_on(self, 0.2, 1.0, 0.05)
 	sword.play(self, WeaponArtPart.AR, "arsw00", 3, dir, true)
 	sword.set_visible(false)
+	outline = Node2D.new()
+	outline.z_index = DrawOrder.WEAPON + 1   # depth: the double + 0, the sword + 0.001, the outlines + 0.002
+	outline.material = ShaderMaterial.new()
+	(outline.material as ShaderMaterial).shader = EDGE
+	outline.draw.connect(_draw_outlines)
+	add_child(outline)
+
+## Scale of outline i (0x82556758).
+func outline_scale(i: int) -> float:
+	var u := clampf((phase_t - OUTLINE_STEP * i) * OUTLINE_RATE, 0.0, 1.0)
+	match phase:
+		0:
+			return lerpf(OUTLINE_SMALL, OUTLINE_BIG, u)
+		1:
+			return OUTLINE_BIG
+	return lerpf(OUTLINE_BIG, OUTLINE_SMALL, u)
+
+func _draw_outlines() -> void:
+	if body.sprite == null or body.sprite.texture == null:
+		return
+	var tex := body.sprite.texture
+	var r := Rect2(body.sprite.position, tex.get_size())
+	if body.sprite.flip_h:   # negative width = mirrored
+		r = Rect2(r.position, Vector2(-r.size.x, r.size.y))
+	for i in OUTLINES:
+		outline.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE * outline_scale(i))
+		outline.draw_texture_rect(tex, r, false, Color(1, 0, 0, 1))
 
 func _place() -> void:
 	var base := (owner_point.call() as Vector2) + anchor if owner_point.is_valid() else base_point
@@ -77,6 +114,9 @@ func _update(dt: float) -> void:
 	body.advance(dt)
 	_place()
 	body.trail_record()
+	if is_instance_valid(outline):
+		outline.position = Vector2(-offset * dir, 0.0)   # it stays at the point where the dash began
+		outline.queue_redraw()
 	if phase == 3:
 		finish()
 
