@@ -3,6 +3,7 @@
 # Draw: layer 2 (BG band), depth runtime global [0x829225b4] (p_gear00) / [0x829225b0] (p_gear01): values read 2026-11-16: p_gear00 20131.072, p_gear01 20065.535 (DrawOrder.gear_z: in front of the fg tiles, behind the candles).
 class_name GimmickGearDeco extends StepSprite
 const DIR := "res://assets/gimmicks/gearobj/"
+const NET_VARS := []         # online: decoration, every console runs its own clock (the frame caches of StepSprite are no state)
 
 var anim_name := ""
 

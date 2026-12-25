@@ -472,9 +472,6 @@ func _spit() -> void:   # vt+0x6c
 # kill without an attacker record leaves 0: the parts drop. The emitter handle +0xf438 is marked removed and cleared; SE_EN_SKEL_SMALL_OUT.
 var _hit_power := 0.0           # +0x1cc (PS3-boosk-3: attacker +0x18 via HitCheck.mark_attack)
 var _hit_dir := Vector2.ZERO    # +0x1b4
-var hit_from := Vector2.INF     # HitCheck.mark_attack: attacker region centre of the coming hit
-var hit_knock := 0.0            # attacker +0x18
-var hit_vec := Vector2.ZERO     # the attacking region's +0x20 vector
 const GRAVITY := 400.0          # +0xf354 = 0x821eb7e0, set by OnDeath, read by the part integrator 0x82247fd0
 const BOUNCE := 0.1             # 0x82247d00 slot +0x274 (0x821037d8): restitution per terrain contact
 
@@ -488,9 +485,6 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 	else:   # no attacker record: the ctor zeros stay (the parts drop)
 		_hit_dir = Vector2.ZERO
 		_hit_power = 0.0
-	hit_from = Vector2.INF
-	hit_knock = 0.0
-	hit_vec = Vector2.ZERO
 	return super(power, flags, dragon_helm, berserker)
 
 func _on_death() -> void:

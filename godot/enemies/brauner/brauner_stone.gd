@@ -122,7 +122,7 @@ func take_player_hit(power: float, p_flags: int, from: Vector2, _kick := false) 
 	hp -= dmg
 	if get_parent() != null:
 		if dmg > 0.0:
-			DamageNumber.spawn(get_parent(), position, int(dmg))
+			DamageNumber.spawn_hit(get_parent(), position, int(dmg))
 		HitSpark.spawn(get_parent(), position, p_flags)
 	if hp <= 0.0 and not broken:
 		broken = true

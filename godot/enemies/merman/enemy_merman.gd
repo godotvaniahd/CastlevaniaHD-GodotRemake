@@ -252,9 +252,6 @@ func _set_action(a: int) -> void:   # table 0x821def00: every setup starts with 
 			vel = Vector2(RECOIL_VX * away, -200)
 			show_frame(DEATH_FRAME)
 
-var hit_from := Vector2.INF   # HitCheck.mark_attack: attacker region centre of the coming hit
-var hit_knock := 0.0
-var hit_vec := Vector2.ZERO    # the attacking region's +0x20 vector
 var _hit_sx := 0.0             # sign of +0x1b4.x of the last player hit (0 = none recorded)
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
@@ -266,9 +263,6 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		_hit_sx = 1.0 if dv.x > 0.0 else -1.0
 	else:
 		_hit_sx = 0.0
-	hit_from = Vector2.INF
-	hit_knock = 0.0
-	hit_vec = Vector2.ZERO
 	return super(power, flags, dragon_helm, berserker)
 
 func streams_late_parts() -> bool:   # the spit holder glow is made in the think

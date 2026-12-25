@@ -4,7 +4,8 @@
 # spark; o4a < 0 (bones, ghosts, armour) -> the plain spark. Colour = table 0x828f5928[o4a] (RGBA, alpha in the low byte).
 # - Emitter (0x8222b568 / 0x8222bb30, params from 0x82228938): 100 droplets over 0.1 s, each at a uniform point of a 6 px disc around the hit point
 #   (0x8222b658: angle rand[0, 2pi), r = sqrt(rand[0, 36])); velocity (0x8222bbb8) = speed x rand[0.5, 1] at an angle rand[c - 0.1pi, c + 0.1pi], c = -pi/4
-#   (up-right) when the hit direction x < 0, else -3pi/4 (up-left); speed = |hit direction| = 1 (the enemy's +0x1b4 is a normalized vector, 0x82246df0);
+#   (up-right) when the hit direction x < 0, else -3pi/4 (up-left); speed = the length of the vector the caller passes: unit hit direction x HIT_SPEED (0x82246df0 for
+#   enemies, 0x8244bf10 for players; Menace 0x822aa030 / 0x822aa278 passes the plain unit vector: his blood only drops);
 #   acceleration (0, 200) px/s^2 (0x821d7aa4).
 # - Droplet (0x8222bee8, update 0x8222c230): size = rand[1, 2] x rand[1, 3], life 1 falling at rand[2, 4] per s; pos += v dt, v += a dt; gone when life <= 0 or
 #   size x life < 0.75 (0x82103380). Drawn as a quad of side size x life, colour alpha x life (0x8222c7d0; texture id 3 of 0x8223d410 not decoded: plain square, INFERRED).
@@ -20,6 +21,7 @@ const RADIUS := 6.0                # 0x821bd5bc
 const SPREAD := 0.3141593          # 0x821df950
 const GRAVITY := 200.0             # 0x821d7aa4
 const HEAL_PER_DROP := 0.1         # 0x821037d8
+const HIT_SPEED := 150.0           # 0x821f8fd0
 const KILL_SIZE := 0.75            # 0x82103380
 
 # The local player's blood heal hook (AlucardSpells sets itself): blood_heal_active() -> bool, blood_box() -> Rect2, heal_blood(amount: float).

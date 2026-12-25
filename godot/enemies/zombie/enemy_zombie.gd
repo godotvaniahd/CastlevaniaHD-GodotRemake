@@ -27,9 +27,6 @@ const DIE_REST := 0.1           # 0x821037d8
 const LOW_DY := -20.0           # 0x821f8b00 (4 lanes)
 var parts: Array = []           # [sprite, velocity, spin (Godot), alpha, fade step, integrator delay, contact count]
 var die_wait := 0.0             # +0xf410 = 1.0: part 3 waits while it runs down (only part 3's turn counts it)
-var hit_from := Vector2.INF     # HitCheck.mark_attack
-var hit_knock := 0.0
-var hit_vec := Vector2.ZERO
 var _hit_dir := Vector2.ZERO    # +0x1b4
 var _hit_power := 0.0           # +0x1cc
 var _hit_point := Vector2.INF   # +0x1bc / +0x1c0
@@ -113,9 +110,6 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		_hit_dir = (position - target.position).normalized()
 		_hit_power = 0.0
 		_hit_point = vc
-	hit_from = Vector2.INF
-	hit_knock = 0.0
-	hit_vec = Vector2.ZERO
 	return super(power, flags, dragon_helm, berserker)
 
 func _rand_sign() -> float:   # rand(0, 10) < 5 -> -1

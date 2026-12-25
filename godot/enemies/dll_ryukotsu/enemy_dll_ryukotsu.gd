@@ -814,9 +814,6 @@ func _s_death(dt: float) -> bool:
 # Think 0x82252e88). The hit routine 0x82246df0 with +0x221 set only writes +0x1b4 and plays the guard look 0x82228d38(mode 2) at the contact point
 # 0x823c70a8: effect 0x8222d7b8 type 0 (the GUARD text) + p_com00 anim 0x3e, SE 0x31; no damage, no hit callbacks.
 var flag_42 := false
-var hit_from := Vector2.INF   # HitCheck.mark_attack: attacker region centre
-var hit_knock := 0.0
-var hit_vec := Vector2.ZERO
 
 func _update_flag_42() -> void:
 	if state < S_DEATH:
@@ -836,8 +833,6 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		hit_from = Vector2.INF
 		hit_vec = Vector2.ZERO
 		return 0.0
-	hit_from = Vector2.INF
-	hit_vec = Vector2.ZERO
 	return super(power, flags, dragon_helm, berserker)
 
 # Aim point 0x8bf12ea8 (every update; Init 0x8bf11e20 sets the export flag +0x440e via vt+0x4c): +0x4410 = position + (dx, dy) by part 0's anim, NOT mirrored:

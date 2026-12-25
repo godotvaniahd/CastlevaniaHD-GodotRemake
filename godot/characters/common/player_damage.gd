@@ -107,6 +107,7 @@ func _physics_process(dt: float) -> void:
 	var rehit := REHIT
 	var hit_by: Object = null   # a listed shot may be a plain object (the shutters' EndBox), not a Node
 	var slash_box: bool = false
+	hit_point = Vector2.INF
 	var def := player.defense()
 	var mnd := player.magic_defense()
 	var resist: Array = player.elem_resist()
@@ -133,6 +134,9 @@ func _physics_process(dt: float) -> void:
 				cf = e.contact_flags()
 			fl = cf
 			slash_box = e is EnemySuccubus and (cf & 0x20) != 0
+			var touching: Variant = HitCheck.first(e.contact_boxes(), rect) if e.has_method("contact_boxes") else null
+			if touching != null:
+				hit_point = HitCheck.contact_point(touching, rect)
 			strong = (cf & 0x20000) != 0 and (cf & 0x80000000) == 0   # resolver 0x8244c6f8: flag 0x20000 without bit 31 = strong (knocked back), e.g. the Puppet Master's body 0x40020009
 			break
 	if d <= 0.0:
@@ -151,6 +155,7 @@ func _physics_process(dt: float) -> void:
 					rehit = float(b.player_rehit) if "player_rehit" in b else REHIT
 					d = CvDamage.enemy_hits_player(b.atk, b.flags, def, player.magic_defense(), player.max_hp, resist)
 					src_x = r.get_center().x
+					hit_point = HitCheck.contact_point(r, rect)
 					strong = b.get("knock_strong") == true
 					fl = b.flags
 					contact = false
@@ -420,6 +425,8 @@ func drain(d: float) -> bool:
 	hurt.emit(d)
 	return false
 
+var hit_point := Vector2.INF   # contact point of the coming hit: spark, blood and hit sound (0x8244b258 -> 0x8244bf10)
+
 func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0x40000009, contact: bool = false, slash_box: bool = false, rehit: float = -1.0) -> bool:   # rehit: the attack's re-hit time, < 0 = the caller keeps its own list
 	if d <= 0.0 or player.dead or invincible() or player.in_maiden:   # resolver 0x8244bf10: ignored while host +0x9a0 is set or inside an iron maiden (DLL vt+0x3b4)
 		return false
@@ -467,9 +474,10 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 	# 0x8244c3b4 -> hit effect 0x82228d38(pos, attack flags, resisted elements, 0): same element spark + SE_HIT_* as on enemies (ENEMY_AI.md), a resisted element
 	# is left out. The percent branch of 0x82452198 reports no element.
 	var feedback: int = flags if flags & CvDamage.FLAG_PERCENT else flags & ~player.resisted_flags()
-	var centre: Vector2 = player.body_rect().get_center()
+	var centre: Vector2 = hit_point if hit_point.is_finite() else player.body_rect().get_center()   # 0x823c70a8 of the two shapes
+	hit_point = Vector2.INF
 	player.se_cue(SePlayer.hit_cue(feedback), centre)
-	if not slash_box or BloodEffect.spawn(player.get_parent(), centre, Vector2.ZERO, feedback, 0) == null:
+	if not slash_box or BloodEffect.spawn(player.get_parent(), centre, Vector2(1.0 if player.position.x >= src_x else -1.0, 0.0) * BloodEffect.HIT_SPEED, feedback, 0) == null:
 		AttackFx.hit_spark(player.get_parent(), centre, feedback)
 	DamageNumber.spawn_player(player, int(d), DamageNumber.ROW_PLAYER)   # red (V-OBSERVED); position INFERRED
 	if player.hp <= 0.0:   # 0x830ab1b0 tests P+0x134 (dead) before the hit type: state 0x1f, no flinch / knockback / hurt voice

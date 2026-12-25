@@ -155,7 +155,7 @@ func take_player_hit(power: float, flags: int, from: Vector2, kick := false) -> 
 	var dmg := float(int(CvDamage.player_hits_enemy(power, flags, 0.0, HP_MAX, [])))
 	hp = minf(hp - dmg, HP_MAX)
 	if dmg > 0.0 and get_parent() != null:
-		DamageNumber.spawn(get_parent(), position, int(dmg))
+		DamageNumber.spawn_hit(get_parent(), position, int(dmg))
 		HitSpark.spawn(get_parent(), position, flags)
 	if hp <= 0.0:
 		destroy()

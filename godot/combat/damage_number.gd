@@ -17,6 +17,7 @@ const ROW_HEAL := 0xff     # row 5 green, HP heal
 const ROW_MP := 0          # row 6, the digits' own blue: MP gain of a used item (0x8244e3c8 with flag 1)
 const RISE_ENEMY := 1.5
 const ADVANCE := 7.0       # digit pitch, right-aligned
+const ABOVE := Vector2(0.0, 16.0)   # 0x821f89f0: every caller of 0x825a8088 for an enemy or a shot takes the contact point - 16 px
 const STACK := 8.0         # per extra popup of one player in one physics frame, x S
 static var _frames: Array = []   # 0..9 digits, 10 = sign
 var age := 0.0
@@ -76,6 +77,10 @@ static func spawn(parent: Node, pos: Vector2, value: int, shift := ROW_ENEMY, ri
 	n._frame_update()
 	parent.add_child(n)
 	return n
+
+## The number of a hit at its contact point.
+static func spawn_hit(parent: Node, contact: Vector2, value: int, shift := ROW_ENEMY, rise_mul := RISE_ENEMY) -> DamageNumber:
+	return spawn(parent, contact - ABOVE, value, shift, rise_mul)
 
 # Player numbers: anchored to the body rect (centre x, bottom - 48), re-read every frame; stacked per popup count of this physics frame.
 static func spawn_player(player: Node, value: int, shift := ROW_PLAYER) -> DamageNumber:

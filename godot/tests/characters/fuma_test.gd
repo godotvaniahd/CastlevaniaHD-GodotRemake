@@ -12,12 +12,13 @@ var throws: FumaSubweapons
 var world: Node2D
 
 class SpinTarget extends EnemyBase:
-	var hit_from := Vector2.ZERO
-	var hit_vec := Vector2.ZERO
-	var hit_knock := -1.0
+	var received_vec := Vector2.ZERO
+	var received_knock := -1.0
 	var received_flags := 0
 	func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
 		received_flags = flags
+		received_vec = hit_vec
+		received_knock = hit_knock
 		return super(power, flags, dragon_helm, berserker)
 	func boxes() -> Array:
 		return [Rect2(0, 0, 960, 480)]
@@ -208,7 +209,7 @@ func _init() -> void:
 		p.script_in = Vector3.ZERO
 		for tick in 8:
 			await physics_frame
-	th.check_eq("spin delivers slash and horizontal blow", [target.received_flags, target.hit_knock, target.hit_vec, target.hp], [0x80020024, 50.0, Vector2(p.facing, 0), 200.0 - 0.5 * p.spin_power()])
+	th.check_eq("spin delivers slash and horizontal blow", [target.received_flags, target.received_knock, target.received_vec, target.hp], [0x80020024, 50.0, Vector2(p.facing, 0), 200.0 - 0.5 * p.spin_power()])
 	for tick in 6:
 		await physics_frame
 	p.script_in = Vector3(-1, 1, 1)
@@ -216,7 +217,7 @@ func _init() -> void:
 	p.script_in = Vector3.ZERO
 	for tick in 4:
 		await physics_frame
-	th.check_eq("Fuma angled kick keeps slash and points down-left", [target.received_flags, target.hit_knock, target.hit_vec, p.kick_hits], [0x80020024, 50.0, Vector2(-1, 1), 1])
+	th.check_eq("Fuma angled kick keeps slash and points down-left", [target.received_flags, target.received_knock, target.received_vec, p.kick_hits], [0x80020024, 50.0, Vector2(-1, 1), 1])
 	atk.enemies = []
 	target.queue_free()
 	for tick in 90:

@@ -68,6 +68,10 @@ var hard := false
 var stat_f: Array = [1.0, 1.0, 1.0]   # set.dat stat floats [hp, atk, def] (0x82240538): the boss floats [3..5] for boss-flag enemies, set by StageObjects (statScale / statScaleHard)
 var n_players := 1                    # session player count: HP/ATK scaling (CvDamage.enemy_stats)
 var scaling_fn := Callable()           # () -> int: the count now; zone enemies read it again at each respawn (reset)
+# The attacker record of the coming hit (HitCheck.mark_attack), source of +0x1b4 / +0x1cc.
+var hit_from := Vector2.INF           # attacker region centre
+var hit_knock := 0.0                  # the attack object's +0x18 (weapon rec +0x0c, skill / subweapon |o08|)
+var hit_vec := Vector2.ZERO           # the attacking region's own vector +0x20
 var hit_attacker: Node2D = null       # set by HitCheck.mark_attack for the coming receive_hit: the attacking player (null = unknown / remote)
 var target: Node2D = null             # +0x2c player
 var spawn_pos := Vector2.ZERO         # +0x50
@@ -406,10 +410,7 @@ func net_hit_info() -> Array:
 	if "hit_part" in self:
 		part = int(get("hit_part"))
 		set("hit_part", -1)
-	var from: Vector2 = get("hit_from") if "hit_from" in self else Vector2.INF
-	var knock: float = get("hit_knock") if "hit_knock" in self else 0.0
-	var vec: Vector2 = get("hit_vec") if "hit_vec" in self else Vector2.ZERO
-	return [part, from, knock, vec]
+	return [part, hit_from, hit_knock, hit_vec]
 
 # Host: a client's forwarded hit (NetSession HIT). Restores the part and attacker record the client's walk marked, then the normal hit.
 static func apply_net_hit(e: EnemyBase, power: float, flags: int, info: Array = [], attacker: Node2D = null) -> float:
@@ -440,6 +441,9 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		kill()
 	else:
 		_hit_alive_scoped()
+	hit_from = Vector2.INF   # the attacker record belongs to this hit only
+	hit_knock = 0.0
+	hit_vec = Vector2.ZERO
 	return d
 
 # The hit feedback of 0x82246df0 for a damaging hit: damage number, Grimoire damage record, element hit sound, blood or hit spark.
@@ -460,6 +464,15 @@ func _refused_hit_point() -> Vector2:
 	var hb := hurt_boxes()
 	return hb[0].get_center() if not hb.is_empty() else position + Vector2(0, -40)
 
+## +0x1b4 of the coming hit (0x82246df0): unit(the attacking region's own vector), without one unit(victim centre - attacker centre).
+func hit_direction(hb: Array) -> Vector2:
+	var v := hit_vec
+	if v == Vector2.ZERO and hit_from.is_finite() and not hb.is_empty():
+		v = hb[0].get_center() - hit_from
+	if v == Vector2.ZERO:   # no record (tests)
+		v = Vector2(1.0 if target == null or position.x >= target.position.x else -1.0, 0.0)
+	return v.normalized()
+
 func _hit_feedback(d: float, flags: int) -> void:
 	flags = CvDamage.hit_look(flags, resist)   # a resisted hit looks and sounds neutral
 	var hb := hurt_boxes()
@@ -470,12 +483,14 @@ func _hit_feedback(d: float, flags: int) -> void:
 	hit_at = Vector2.INF
 	if contact.is_finite():
 		at = contact
-	DamageNumber.spawn(get_parent(), at, int(d))
+	if contact.is_finite():
+		DamageNumber.spawn_hit(get_parent(), contact, int(d))
+	else:
+		DamageNumber.spawn(get_parent(), at, int(d))
 	SaveData.record_damage(int(d))   # Grimoire "Damage Dealt": every hit's damage number (0x82248e90)
 	SePlayer.play_cue(SePlayer.hit_cue(flags), at)   # element table 0x821de560, else SE_HIT_NL 0x2a
-	# hit position not traced: centre of the hurt box (INFERRED); +0x1b4 is the normalized hit direction (attacker -> enemy, INFERRED from the target)
 	var hp_at: Vector2 = contact if contact.is_finite() else (hb[0].get_center() if not hb.is_empty() else at)
-	var hdir := Vector2(1.0 if target == null or position.x >= target.position.x else -1.0, 0.0)
+	var hdir := hit_direction(hb) * BloodEffect.HIT_SPEED
 	# 0x82228938: slash / spear first and blood index o4a >= 0 -> blood instead of the spark (BloodEffect)
 	if BloodEffect.spawn(get_parent(), hp_at, hdir, flags, int(param_record().get("o4a", -1))) == null:
 		HitSpark.spawn_hit(get_parent(), hp_at, flags)
@@ -518,7 +533,7 @@ func _tick_ailments(dt: float) -> void:
 		if poison_t >= 0.0 and poison_tick < 0.0:
 			poison_tick = 1.0
 			hp = maxf(hp - 1.0, 0.0)
-			DamageNumber.spawn(get_parent(), position + Vector2(0, -40), 1)
+			DamageNumber.spawn_hit(get_parent(), EnemyAimPoint.of(self), 1)   # +0xf37c / +0xf380
 			if hp <= 0.0:
 				poison_t = 0.0
 				kill()

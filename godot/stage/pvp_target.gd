@@ -7,8 +7,6 @@
 class_name PvpTarget extends EnemyBase
 var player: Node2D = null       # the remote copy this target stands for
 var slot := -1
-var hit_from := Vector2.INF     # HitCheck.mark_attack: the attacking region centre of the coming hit
-var hit_knock := 0.0
 var send_hit: Callable = Callable()   # (victim_slot, power, flags, src_x) -> void (NetSession)
 static var last_hit_point := Vector2.INF   # contact point of the hit being sent (the attack region centre HitCheck.mark_attack stored); NetSession._pvp_send puts it in PVP_HIT (the exe reports the hit point 0x8244c950)
 

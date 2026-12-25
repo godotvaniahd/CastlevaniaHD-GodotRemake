@@ -240,7 +240,7 @@ func _init() -> void:
 	var want: Vector2 = e._root() + Vector2(e.jp.wx[jr], e.jp.wy[jr]) + Vector2(cos(thr), sin(thr)) * 140.0
 	var got: Vector2 = e.launch_bomb(1, 1, 2)
 	th.check("launch point = his point + joint 0xf record + L 140 (cos, sin)(angle + 1.53) for kind 1 row 2", got.distance_to(want) < 0.01 and bm.position == got, str(got, want))
-	th.check("the idle bomb is launched (state 2, visible), SE 0x160 played, power = int(ATK x 0.75), re-hit 0", bm.state == EnemyLastBomb.S_APPEAR and bm.visible and e.sounds.has(EnemyMenace.SE_BOMB) and bm.power == int(e.atk * 0.75) and bm.rehit == 0.0 and bm.slot == 1, str(bm.state, " ", bm.power))
+	th.check("the idle bomb is launched (state 2, visible), SE 0x160 played, power = int(ATK x 0.75), re-hit 1.0 s (+0x208)", bm.state == EnemyLastBomb.S_APPEAR and bm.visible and e.sounds.has(EnemyMenace.SE_BOMB) and bm.power == int(e.atk * 0.75) and bm.rehit == 1.0 and bm.slot == 1, str(bm.state, " ", bm.power))
 	e.sounds.clear()
 	var p0 := bm.position
 	var pw := bm.power

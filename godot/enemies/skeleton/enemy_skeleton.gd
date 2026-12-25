@@ -49,9 +49,6 @@ var skull_flag := false      # +0xf414
 var skull_t := 0.0           # +0xf418
 var _hit_power := 0.0        # +0x1cc: the attack object's +0x18 knock speed (floor 0), written by the hit routine 0x82246df0
 var _hit_dir := Vector2.ZERO # +0x1b4: unit(attacking region +0x20 vector), or unit(victim centre - attacker centre) (0x823c7010) when that is zero
-var hit_from := Vector2.INF  # HitCheck.mark_attack: attacker region centre of the coming hit
-var hit_knock := 0.0         # the attack object's +0x18 (weapon rec +0x0c, skill / subweapon |o08|)
-var hit_vec := Vector2.ZERO  # the attacking region's +0x20 vector
 
 func _init() -> void:
 	origin_shift = Vector2(-PIVOT_X, -(PIVOT_Y + FEET_BELOW))   # frame pivot = the exe position; Godot position = feet (box bottom, 19 px lower)
@@ -216,9 +213,6 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 	elif target != null and is_instance_valid(target):   # a hit with no attacker record (no Godot source marks it): attacker = the target, no knock speed
 		_hit_dir = (position - target.position).normalized()
 		_hit_power = 0.0
-	hit_from = Vector2.INF
-	hit_knock = 0.0
-	hit_vec = Vector2.ZERO
 	return super(power, flags, dragon_helm, berserker)
 
 func _on_death() -> void:

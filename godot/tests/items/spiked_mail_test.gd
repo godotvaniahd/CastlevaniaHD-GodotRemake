@@ -3,9 +3,6 @@ var th := TestHarness.new(self)
 
 class Target extends EnemyBase:
 	var region := Rect2()
-	var hit_knock := -1.0
-	var hit_vec := Vector2.INF
-	var hit_from := Vector2.INF
 	var contacts: Array = []
 	func boxes() -> Array:
 		return [region]

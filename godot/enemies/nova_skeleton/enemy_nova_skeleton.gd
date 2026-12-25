@@ -67,9 +67,6 @@ var on_se: Callable = Callable()
 var parts: Array = []              # death pieces [sprite, velocity, spin, restitution]
 var _hit_power := 0.0              # +0x1cc: the attack object's +0x18 knock speed (floor 0), hit routine 0x82246df0
 var _hit_dir := Vector2.ZERO       # +0x1b4: unit(attacking region +0x20 vector) or unit(victim centre - attacker centre) (0x823c7010)
-var hit_from := Vector2.INF        # HitCheck.mark_attack
-var hit_knock := 0.0
-var hit_vec := Vector2.ZERO
 
 func _init() -> void:
 	art_dir = -1
@@ -359,9 +356,6 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 	elif target != null and is_instance_valid(target):   # no attacker record: the target as the attacker, knock 0
 		_hit_dir = (position - target.position).normalized()
 		_hit_power = 0.0
-	hit_from = Vector2.INF
-	hit_knock = 0.0
-	hit_vec = Vector2.ZERO
 	return super(power, flags, dragon_helm, berserker)
 
 # OnDeath 0x822eb650: SE 0xa8, vel 0, body hidden, the frame-23 pieces launched by 0x82247d00, the glyph dropped, gravity 400, timer 0, state 8.

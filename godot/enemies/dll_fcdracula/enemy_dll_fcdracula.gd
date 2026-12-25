@@ -57,9 +57,6 @@ var head_on := false            # +0x4524
 var head_off := Vector2.ZERO    # +0x4514 / +0x4518
 var head_v := Vector2.ZERO
 var head_settled := false
-var hit_from := Vector2.INF     # HitCheck.mark_attack: the attacker's box centre of the coming hit (+0x1b4 = unit(victim - attacker))
-var hit_knock := 0.0            # the attack object's +0x18 (knock speed: weapon rec +0x0c, skill / subweapon shot |o08|)
-var hit_vec := Vector2.ZERO     # the attacking region's +0x20 vector (swing: (held x or facing, 0); shot: its velocity); zero -> centre to centre
 var _flick := false
 var _guard_kill := false
 var fling_octant := 0
@@ -368,6 +365,9 @@ func receive_hit(power: float, fl := 0, dragon_helm: Array = [], berserker: Arra
 	var pre := hp
 	var guard := form == 1 and not latch
 	_guard_kill = guard   # the base must not kill: the DLL trigger decides (a killing blow in form 1 does not kill)
+	var vec := hit_vec   # the shared routine clears the record
+	var from := hit_from
+	var knock := hit_knock
 	var d := super.receive_hit(power, fl, dragon_helm, berserker)
 	_guard_kill = false
 	if guard:
@@ -377,13 +377,10 @@ func receive_hit(power: float, fl := 0, dragon_helm: Array = [], berserker: Arra
 		latch = true
 		var bs := _boxes_of(headspr, _head_sf, "a000", head_off)
 		var vc: Vector2 = bs[0].get_center() if not bs.is_empty() else position
-		var v := hit_vec if hit_vec != Vector2.ZERO else ((vc - hit_from) if hit_from != Vector2.INF else (position - _tp()))   # the region's own +0x20 vector first
+		var v := vec if vec != Vector2.ZERO else ((vc - from) if from != Vector2.INF else (position - _tp()))   # the region's own +0x20 vector first
 		fling_octant = _octant(v)
-		fling_speed = clampf(hit_knock, 100.0, 500.0)
+		fling_speed = clampf(knock, 100.0, 500.0)
 		fling_pending = true
-	hit_from = Vector2.INF
-	hit_knock = 0.0
-	hit_vec = Vector2.ZERO
 	return d
 
 func kill() -> void:

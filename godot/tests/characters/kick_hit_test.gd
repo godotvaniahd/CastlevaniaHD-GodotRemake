@@ -3,12 +3,13 @@
 extends SceneTree
 var th := TestHarness.new(self)
 class Dummy extends EnemyBase:   # fixed hurt box
-	var hit_from := Vector2.ZERO
-	var hit_vec := Vector2.ZERO
-	var hit_knock := -1.0
+	var received_vec := Vector2.ZERO
+	var received_knock := -1.0
 	var received_flags := 0
 	func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
 		received_flags = flags
+		received_vec = hit_vec
+		received_knock = hit_knock
 		return super(power, flags, dragon_helm, berserker)
 	var rect := Rect2()
 	func boxes() -> Array:
@@ -85,7 +86,7 @@ func _init() -> void:
 	await physics_frame
 	th.check("hit -> bounce, rise state", p.air == Player.Air.RISE and p.vel.y < -200.0, str(p.air) + " " + str(p.vel.y))
 	th.check("kick hit counted", p.kick_hits == 1, str(p.kick_hits))
-	th.check_eq("straight kick ignores weapon blow", [z.received_flags, z.hit_knock, z.hit_vec, p.knock_field], [0x80020044, 50.0, Vector2.DOWN, 50.0])
+	th.check_eq("straight kick ignores weapon blow", [z.received_flags, z.received_knock, z.received_vec, p.knock_field], [0x80020044, 50.0, Vector2.DOWN, 50.0])
 	var lost := hp0 - z.hp
 	th.check("kick damages the enemy", lost > 0.0, str(lost) + " power " + str(p.kick_power()))
 	for i in 3: await physics_frame
