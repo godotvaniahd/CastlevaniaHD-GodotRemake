@@ -18,7 +18,7 @@ static func make(at: Vector2, base: float, i: int, n: int, d: float, p_atk: floa
 	b.heading = Vector2(cos(a), sin(a))
 	b.atk = p_atk
 	b.power = p_atk
-	b.z_index = DrawOrder.ENEMY + 1
+	b.z_index = DrawOrder.FRONT   # layer 5 (0x824d6f60)
 	if i == 0 and n % 2 == 1:
 		SePlayer.play(SE, at)   # 0x3e SE_EN_HARPIE_AURABIRD for the middle blade
 	return b

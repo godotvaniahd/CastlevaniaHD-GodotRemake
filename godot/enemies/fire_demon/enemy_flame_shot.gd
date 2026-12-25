@@ -18,7 +18,7 @@ static func launch(at: Vector2, d: int, p_atk: float) -> EnemyFlameShot:
 	f.position = at
 	f.atk = p_atk
 	f.power = p_atk
-	f.z_index = DrawOrder.ENEMY + 1
+	f.z_index = DrawOrder.FRONT   # layer 5 (0x824ca6a0)
 	return f
 
 func on_player_hit() -> void:   # player_damage.gd: it hit a player

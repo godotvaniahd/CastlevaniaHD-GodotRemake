@@ -32,7 +32,7 @@ static func launch(at: Vector2, aim: Vector2, p_atk: float) -> EnemyCreatureBall
 	b.dir = 1 if b.heading.x >= 0.0 else -1
 	b.atk = p_atk
 	b.power = p_atk
-	b.z_index = DrawOrder.ENEMY + 1
+	b.z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25000 (0x824cc688): in front of the players
 	return b
 
 func _ready() -> void:

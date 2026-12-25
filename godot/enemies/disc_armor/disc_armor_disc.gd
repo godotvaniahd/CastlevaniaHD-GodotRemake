@@ -112,7 +112,7 @@ static func make(at: Vector2, left: bool, p_atk: float, tex_dir: String, mat: Ma
 	d.position = at + Vector2(s * START_X, -START_Y)
 	d.anchor = at + Vector2(s * ANCHOR_X, -ANCHOR_Y)
 	d.goal = Vector2(d.position.x + s * OUT_X, d.position.y - OUT_UP)
-	d.z_index = DrawOrder.ENEMY + 1
+	d.z_index = DrawOrder.SHOT   # base ctor 0x82481d60: depth 24934 for an enemy shot, in front of the players
 	d.rng.randomize()
 	var tex := load(tex_dir + "/frames/023.png") as Texture2D
 	d.sprite.texture = tex

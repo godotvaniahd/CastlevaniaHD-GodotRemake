@@ -17,7 +17,7 @@ static func launch(from: Vector2, to: Vector2, damage: float) -> SeaDemonFang:
 	f.atk = damage
 	f.heading = (to - from).normalized() if to != from else Vector2(float(f.dir), 1.0).normalized()
 	f.position = from
-	f.z_index = DrawOrder.ENEMY + 1
+	f.z_index = DrawOrder.FRONT   # layer 5 (0x82503880)
 	return f
 
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED 0x82506100): the shot touched Alucard's guard region.

@@ -37,6 +37,7 @@ var vel := Vector2.ZERO
 var scale_v := 0.0
 var spin := 1.0
 var parts: Array = []
+var after: AfterimageTrail = null   # +0x174
 var is_solid := Callable()        # tile test, set by CharacterSpells._add_shot
 
 ## The bolts of one cast (spawner 0x82501b48).
@@ -73,7 +74,34 @@ func hit_rects() -> Array:
 	var h := HALF * scale_v
 	return [Rect2(position - Vector2(h, h), Vector2(h, h) * 2.0)]
 
+## 0x82502a10 launch: an afterimage object of part 0 (anim 1, its colour, one step behind it), start (0.2, 1.0, 0.05); it follows the part's point and angle in every state.
+func _start_trail() -> void:
+	if get_parent() == null:
+		return
+	after = AfterimageTrail.new()
+	after.z_index = z_index - 1
+	after.material = parts[0].spr.material
+	after.colour = Color8(255, 255, 255, 0x40)
+	after.start(0.2, 1.0, 0.05)
+	get_parent().add_child(after)
+
+func _record_trail() -> void:
+	if after != null and is_instance_valid(after) and not parts.is_empty():
+		var s: Sprite2D = parts[0].spr
+		after.set_frame_source(s.texture, s.offset, s.flip_h, false)
+		after.record_frame(global_position, s.rotation)
+
+func _drop_trail() -> void:   # 0x82503238 at the end of the fade: removed at once
+	if after != null and is_instance_valid(after):
+		after.queue_free()
+	after = null
+
+func _exit_tree() -> void:
+	_drop_trail()
+
 func step(dt: float) -> void:
+	if after != null:
+		_record_trail.call_deferred()   # after this step's move and turn
 	if state > 0:
 		parts[0].spr.rotation -= spin * PI * dt   # ROT-1
 		parts[1].spr.rotation -= spin * -TAU * dt
@@ -89,6 +117,7 @@ func step(dt: float) -> void:
 				for p in parts:
 					p.spr.visible = true
 				Player.attack_se(self, SE_LAUNCH, position)
+				_start_trail()
 		1:
 			if t >= FLY:
 				scale_v = SCALE
@@ -116,6 +145,7 @@ func step(dt: float) -> void:
 		3:
 			if t >= FADE:
 				dead = true
+				_drop_trail()
 			else:
 				var k := 1.0 - t / FADE
 				parts[0].spr.modulate.a = 64.0 * k / 255.0

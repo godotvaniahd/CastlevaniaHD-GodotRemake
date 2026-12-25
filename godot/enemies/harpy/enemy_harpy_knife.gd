@@ -41,7 +41,7 @@ static func make(at: Vector2, dir: Vector2, p_atk: float) -> EnemyHarpyKnife:
 	k.position = at
 	k.heading = dir.normalized()
 	k.atk = p_atk
-	k.z_index = DrawOrder.ENEMY + 1
+	k.z_index = DrawOrder.EFFECT_ORTHO   # depth 25000 (0x824d78e0): in front of the players
 	return k
 
 func _ready() -> void:

@@ -57,12 +57,12 @@ func _init() -> void:
 	m.state = EnemyHarpy.S_FEATHER
 	m.sub = 0
 	var f0 := m.feathers
-	var shots_before := root.get_children().filter(func(c): return c is EnemyFeatherblade).size()
+	var old := root.get_children().filter(func(c): return c is EnemyFeatherblade).map(func(c): return c.get_instance_id())   # an earlier own attack may still be out
 	for i in 400:
 		await physics_frame
 		if m.feathers > f0: break
-	var blades := root.get_children().filter(func(c): return c is EnemyFeatherblade)
-	th.check("3 Featherblades", m.feathers == f0 + 1 and blades.size() - shots_before >= 3, str(blades.size()))
+	var blades := root.get_children().filter(func(c): return c is EnemyFeatherblade and not old.has(c.get_instance_id()))
+	th.check("3 Featherblades", m.feathers == f0 + 1 and blades.size() == 3, str(blades.size()))
 	# kick: dive speed rises then turns (vy += 9 - 15 t per frame)
 	m.state = EnemyHarpy.S_KICK
 	m.sub = 0

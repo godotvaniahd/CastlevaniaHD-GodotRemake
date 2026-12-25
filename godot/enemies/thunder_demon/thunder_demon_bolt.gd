@@ -27,7 +27,7 @@ static func launch(at: Vector2, d: int, p_atk: float) -> ThunderDemonBolt:
 	b.dur = DUR                     # type 0
 	b.speed = ENEMY_SPEED
 	b.position = at
-	b.z_index = DrawOrder.ENEMY + 1
+	b.z_index = DrawOrder.FRONT   # layer 5 (0x824fd7c0)
 	return b
 
 # After-hit vt+0x30 0x824fe3b8: when the contact filter 0x8224fdd0 accepts the partner (a player is type 2), vt+0x84 0x824fe418 in the fly state 3

@@ -24,9 +24,22 @@ func setup_qing_long(facing: int, type: int, dmg: float, at: Vector2) -> void:
 	radius = float(clampi(type, 0, 8)) * 25.0 + 200.0
 	probe = Vector2(16.0 * dir, 16.0)   # +0x34 / +0x38
 
+var after: AfterimageTrail = null   # +0x190: made in the first update (0x8253bc48), kept while state < 2
+
 func _start() -> void:
 	set_anim("mws00", 0)
+	if get_parent() != null:
+		after = AfterimageTrail.new()
+		after.z_index = z_index - 1
+		after.material = spr.material
+		after.start(0.3, 1.0, 0.02)
+		after.free_when_done = true
+		get_parent().add_child.call_deferred(after)
 	_velocity()
+
+func _exit_tree() -> void:   # the last ghosts are drawn, then the trail frees itself
+	if after != null and is_instance_valid(after):
+		after.stop()
 
 func _velocity() -> void:
 	vel = Vector2((cos(angle) * radius + 100.0) * dir, sin(angle) * radius)
@@ -48,7 +61,12 @@ func _update(dt: float) -> void:
 			state = 1
 		_velocity()
 	elif state >= 2:
+		if after != null and is_instance_valid(after):
+			after.stop()
 		fade_step(dt)
+	if after != null and is_instance_valid(after) and state < 2:
+		after.set_frame_source(spr.texture, spr.position, spr.flip_h, false)
+		after.record_frame(global_position, rotation)
 
 ## Slot +0x6c: a touched tile stops the dragon unless the tile carries bit 0x10 / 0x20 (the guard of 0x8253c298).
 func _on_tile(t: int) -> void:
