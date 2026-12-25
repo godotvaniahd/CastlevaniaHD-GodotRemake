@@ -37,7 +37,7 @@ func _init() -> void:
 	# --- unguarded hit: full damage, flinch
 	th.check_eq("unguarded hit lands", dmg.take_hit(20.0), true)
 	th.check_eq("unguarded: 20 damage and a flinch", [p.hp, p.hurt_t > 0.0], [280.0, true])
-	p.hurt_t = 0.0; dmg.post_inv = 0.0; p.hp = 300.0; dmg.hit_count = 0
+	p.hurt_t = 0.0; dmg.post_inv = 0.0; dmg.rehit_list.clear(); p.hp = 300.0; dmg.hit_count = 0
 	# --- RB pressed on the ground: ground guard, anim 0xea, factor 0.5
 	guard.script_press = true
 	guard.script_held = true
@@ -61,22 +61,18 @@ func _init() -> void:
 	th.check_eq("half damage (20 -> 10)", p.hp, 290.0)
 	th.check_eq("no hurt state", [p.hurt_t, p.knock], [0.0, false])
 	th.check_eq("still guarding after the hit", guard.guarding, true)
-	dmg.post_inv = 0.0
+	dmg.post_inv = 0.0; dmg.rehit_list.clear()
 	th.check_eq("minimum damage 1", [dmg.take_hit(1.0), p.hp], [true, 289.0])
-	dmg.post_inv = 0.0
+	dmg.post_inv = 0.0; dmg.rehit_list.clear()
 	# --- every ordinary hit type leaves him guarding; types 0xb / 0xc still throw him
 	for t in range(1, 11):
 		th.check_eq("hit type %d does not flinch" % t, guard.flinches(t), false)
 	th.check_eq("hit types 0xb / 0xc flinch", [guard.flinches(0xb), guard.flinches(0xc)], [true, true])
-	# --- a second shot can hit on the next frame, while contact keeps its own gap
+	# --- a guarded hit leaves the re-hit entry (1.0 s), which runs at once: he stays in the guard, not in a hurt state
 	p.hp = 300.0
 	dmg.hit_count = 0
-	th.check_eq("guarded shot leaves no invincibility", [dmg.take_hit(20.0), dmg.post_inv], [true, 0.0])
-	await physics_frame
-	th.check_eq("another guarded shot deals half damage", [dmg.take_hit(20.0), p.hp], [true, 280.0])
-	th.check_eq("guarded contact retains the gap", [dmg.take_hit(20.0, 0.0, false, 0x40000009, true), dmg.post_inv], [true, 1.5])
-	th.check_eq("contact gap stops another immediate hit", dmg.take_hit(20.0), false)
-	dmg.post_inv = 0.0
+	th.check_eq("guarded shot: half damage, no hurt state, listed for 1.0 s", [dmg.take_hit(20.0, 0.0, false, 0x40000001, false, false, 1.0), p.hp, dmg.invincible(), dmg.rehit_list.get(0x80000000)], [true, 290.0, false, 1.0])
+	dmg.post_inv = 0.0; dmg.rehit_list.clear()
 	# --- release: back to idle, full damage
 	guard.script_held = false
 	await physics_frame
@@ -85,7 +81,7 @@ func _init() -> void:
 	dmg.hit_count = 0
 	dmg.take_hit(20.0)
 	th.check_eq("after release the hit is full again", p.hp, 280.0)
-	p.hurt_t = 0.0; dmg.post_inv = 0.0; p.hp = 300.0; dmg.hit_count = 0
+	p.hurt_t = 0.0; dmg.post_inv = 0.0; dmg.rehit_list.clear(); p.hp = 300.0; dmg.hit_count = 0
 	await physics_frame
 	# --- air guard: anim 0xeb, vx 0, a rising jump stops rising (vy >= 0), gravity goes on
 	p.on_ground = false

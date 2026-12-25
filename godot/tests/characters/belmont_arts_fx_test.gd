@@ -308,7 +308,7 @@ func _guard() -> void:
 	p.damage = dmg
 	p.facing = 1
 	for case in [[5, -128.0], [6, 128.0], [9, -96.0], [10, 96.0]]:
-		dmg.post_inv = 0.0
+		dmg.post_inv = 0.0; dmg.rehit_list.clear()
 		dmg.hit_count = 0
 		guard.force_roll = 99
 		guard.script_press = true

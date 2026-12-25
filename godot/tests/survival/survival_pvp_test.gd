@@ -83,7 +83,7 @@ func _init() -> void:
 	# ---- the kill: +500
 	var kill_before: int = a.session.kill
 	# B is invincible after its hit; clear its hurt state, then drop its HP to 1 and strike
-	bp.damage.post_inv = 0.0
+	bp.damage.post_inv = 0.0; bp.damage.rehit_list.clear()
 	bp.hurt_t = 0.0
 	bp.knock = false
 	bp.hp = 1.0

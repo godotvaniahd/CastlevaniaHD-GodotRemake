@@ -734,7 +734,7 @@ func launch_bomb(slot: int, kind: int, row: int) -> Vector2:
 	_sound(SE_BOMB, _jw(j))
 	b.launch(pt, target)   # does nothing unless the bomb is in state 1
 	b.power = int(atk * BOMB_ATK_K)   # +0xf3f0
-	b.rehit = 0.0                     # +0xf3f4 = +0x208
+	b.rehit = 1.0                     # +0xf3f4 = +0x208
 	b.slot = slot
 	return pt
 

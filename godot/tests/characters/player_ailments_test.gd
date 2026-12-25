@@ -46,7 +46,7 @@ func _fresh() -> void:
 	p.hp = 300.0; p.max_hp = 300.0; p.mp = 100.0; p.max_mp = 100.0
 	p.hurt_t = 0.0; p.knock = false; p.dead = false; p.down = false
 	p.fx = 480.0; p.fy = FLOOR; p.position = Vector2(480, FLOOR); p.on_ground = true; p.vel = Vector2.ZERO; p.gravity = Player.GRAVITY
-	dmg.post_inv = 0.0
+	dmg.post_inv = 0.0; dmg.rehit_list.clear()
 	dmg.hit_type = 0
 
 func _constants() -> void:

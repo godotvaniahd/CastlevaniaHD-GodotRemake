@@ -101,7 +101,7 @@ func _init() -> void:
 	pd.roll_override = 850
 	th.check("roll 850: hit goes through", pd.take_hit(100.0, 400.0) and p.hp < 300.0, str(p.hp))
 	p.hp = 300.0
-	pd.hit_count = 0; pd.post_inv = 0.0; p.hurt_t = 0.0; p.knock = false
+	pd.hit_count = 0; pd.post_inv = 0.0; pd.rehit_list.clear(); p.hurt_t = 0.0; p.knock = false
 	pd.roll_override = 0
 	th.check("percent damage (0x10000) cannot be blocked", pd.take_hit(30.0, 400.0, false, 0x10000) and p.hp < 300.0)
 	p.queue_free()
@@ -145,7 +145,7 @@ func _init() -> void:
 	p.damage.take_hit(30.0, 400.0, false, 0x10000)
 	th.check("Feather Gear: percent hit not x0.8", p.hp == 270.0, str(p.hp))
 	p.hp = 300.0
-	p.damage.hit_count = 0; p.damage.post_inv = 0.0; p.hurt_t = 0.0; p.knock = false
+	p.damage.hit_count = 0; p.damage.post_inv = 0.0; p.damage.rehit_list.clear(); p.hurt_t = 0.0; p.knock = false
 	p.damage.take_hit(30.0, 400.0)
 	th.check("Feather Gear: normal hit x0.8 = 24", p.hp == 276.0, str(p.hp))
 	p.queue_free()

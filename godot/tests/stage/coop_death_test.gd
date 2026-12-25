@@ -115,7 +115,7 @@ func _go() -> void:
 	th.check("item use refused for a skeleton", not UseItem.use(p0, p0.save, 1))
 	# ---- skeleton death: grave, penalty, respawn at the grave
 	_place(p0, death_spot + Vector2(300, 0))
-	p0.damage.post_inv = 0.0
+	p0.damage.post_inv = 0.0; p0.damage.rehit_list.clear()
 	var grave: Grave = cd.graves[0].grave
 	for _i in 120:
 		grave.step(1.0 / 60.0)
@@ -167,7 +167,7 @@ func _go() -> void:
 	th.check("prompt hides without a target", not cd.prompt.visible)
 	_place(p0, Vector2(1010, 1000))
 	p0.mp = 37.0
-	p0.damage.post_inv = 0.0
+	p0.damage.post_inv = 0.0; p0.damage.rehit_list.clear()
 	var used := []
 	cd.water_used.connect(func(u, t): used.append([u, t]))
 	SePlayer.played.clear()

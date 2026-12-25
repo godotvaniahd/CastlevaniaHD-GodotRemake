@@ -56,7 +56,7 @@ func _clear(l: StageLoader) -> void:
 	l.objs.bones = l.objs.bones.filter(func(b): return is_instance_valid(b) and not b.is_queued_for_deletion())
 
 func _heal(p: Player) -> void:   # the victim: no invincibility left, full HP
-	p.damage.post_inv = 0.0
+	p.damage.post_inv = 0.0; p.damage.rehit_list.clear()
 	p.hurt_t = 0.0
 	p.knock = false
 	p.hp = p.max_hp

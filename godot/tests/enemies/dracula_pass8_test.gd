@@ -139,17 +139,17 @@ func _run() -> void:
 	so.bones.append(shot)
 	pd._physics_process(1.0 / 60.0)
 	var hp1 := p.hp
-	th.check("first overlap hits and lists the attacker", hp1 < 300.0 and pd.rehit_list.has(shot.get_instance_id()), str(hp1))
+	th.check("first overlap hits and lists the attacker", hp1 < 300.0 and pd.listed(shot.flags), str(hp1))
 	pd._physics_process(1.0 / 60.0)
-	th.check("entry frozen while invincible", absf(float(pd.rehit_list[shot.get_instance_id()]) - 0.0667) < 1e-6)
+	th.check("entry clamped to 0.25 s, frozen while invincible", absf(float(pd.rehit_list[PlayerDamage.channel(shot.flags)]) - 0.25) < 1e-6)
 	p.hurt_t = 0.0
 	p.knock = false
 	pd.post_inv = 0.0
 	pd._physics_process(1.0 / 60.0)
-	th.check("after the hurt state: still listed -> no hit", p.hp == hp1 and pd.rehit_list.has(shot.get_instance_id()))
-	for i in 4:
+	th.check("after the hurt state: still listed -> no hit", p.hp == hp1 and pd.listed(shot.flags))
+	for i in 16:
 		pd._physics_process(1.0 / 60.0)
-	th.check("0.0667 s later the shot hits again", p.hp < hp1, str(p.hp))
+	th.check("0.25 s later the shot hits again", p.hp < hp1, str(p.hp))
 	so.bones.clear()
 	p.queue_free()
 	# ---- draws without errors and frees with the owner

@@ -40,7 +40,7 @@ const SMOKE_BURST := [20.0, 1.2, 20]
 
 var slot := 0                  # +0xf3f8: Menace's slot index (written at launch)
 var power := 0                 # +0xf3f0 = int(Menace +0xa8 x 0.75): the box power (0x823c4c40 power arg), NOT a scale
-var rehit := 0.0               # +0xf3f4 = Menace +0x208 (0): the box re-hit time
+var rehit := 1.0               # +0xf3f4 = Menace +0x208 (1.0 for every enemy): the box re-hit time
 var scale_k := 0.0             # +0xf3cc: part scale (vt+0x50), 0 in state 0 / at launch, ramped to 1 in state 2
 var t := 0.0                   # +0xf3e0 timer (seconds, or ticks in the states that add dt x 60)
 var speed_k := 1.0             # +0xf3e8 = rand(90, 110) x 0.01

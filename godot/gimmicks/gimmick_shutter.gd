@@ -40,6 +40,7 @@ class EndBox extends RefCounted:   # a neutral hurt region registered every upda
 	var rehit_t := 0.0
 	var atk := GimmickShutter.POWER
 	var flags := GimmickShutter.FLAGS
+	var player_rehit := 0.5   # 0x823a5560
 	var harmful := true
 	var dead := false
 	var knock_strong := true

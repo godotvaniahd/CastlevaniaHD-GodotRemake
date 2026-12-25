@@ -35,11 +35,11 @@ func _init() -> void:
 				p.max_hp = 1000.0; p.hp = 1000.0
 				p.dead = false; p.down = false; p.hurt_t = 0.0; p.knock = false; p.on_ground = true
 				p.vel = Vector2.ZERO; p.facing = 1
-				dmg.post_inv = 0.0; dmg.hit_count = 0
+				dmg.post_inv = 0.0; dmg.rehit_list.clear(); dmg.hit_count = 0
 				dmg._physics_process(1.0 / 60.0)
 				th.check("%s end box at %s, player %s: 10 %% of max HP" % [c[0], mid, "left" if side < 0.0 else "right"], absf(p.hp - 900.0) < 0.5, "hp %.1f" % p.hp)
 				th.check("%s end box at %s, player %s facing right: hit from the %s" % [c[0], mid, "left" if side < 0.0 else "right", "front" if side < 0.0 else "back"], dmg.hit_type % 2 == (1 if side < 0.0 else 0), "hit type %d" % dmg.hit_type)   # 0x8244c6f8: odd = attacker in front
-				p.hurt_t = 0.0; p.knock = false; dmg.post_inv = 0.0
+				p.hurt_t = 0.0; p.knock = false; dmg.post_inv = 0.0; dmg.rehit_list.clear()
 				var hp0 := p.hp
 				dmg._physics_process(1.0 / 60.0)
 				th.check("%s: not again within 0.5 s" % c[0], p.hp == hp0)

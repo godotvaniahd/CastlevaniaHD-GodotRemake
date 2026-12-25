@@ -101,7 +101,7 @@ func _go() -> void:
 	th.check("no time penalty, no score change", hud.penalty_true == pen0 and s.kill == kills0 and s.total() == kills0)
 	# a second death repeats the flow (a new grave)
 	p0.hurt_t = 0.0
-	p0.damage.post_inv = 0.0
+	p0.damage.post_inv = 0.0; p0.damage.rehit_list.clear()
 	p0.knock = false
 	_kill(p0)
 	_run(cd, 0.3)
@@ -110,7 +110,7 @@ func _go() -> void:
 	th.check("second death: revived again, full HP, normal form", not p0.down and not p0.dead and p0.hp == p0.max_hp and not SkeletonForm.is_skeleton(p0))
 	# every player down at once: no all-dead failure in Survival
 	var p1: Player = ps[1]
-	p0.damage.post_inv = 0.0
+	p0.damage.post_inv = 0.0; p0.damage.rehit_list.clear()
 	p0.hurt_t = 0.0
 	p0.knock = false
 	_kill(p0)

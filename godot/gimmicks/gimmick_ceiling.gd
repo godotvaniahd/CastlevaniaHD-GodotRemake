@@ -40,6 +40,7 @@ var box := Rect2()               # shape +0x12c, world px (from _pose)
 var rehit_t := 0.0
 var atk := POWER
 var flags := BASE_FLAGS
+var player_rehit := 0.5   # 0x8239d284
 var harmful := false             # a bones entry hurts only once the region is on
 var dead := false
 var knock_strong := true         # flags 0x20000 without bit 31 = strong (resolver 0x8244c6f8)

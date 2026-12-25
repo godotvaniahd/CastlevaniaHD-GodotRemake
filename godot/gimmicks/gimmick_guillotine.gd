@@ -29,6 +29,7 @@ var pivot := Vector2.ZERO
 var rehit_t := 0.0
 var atk := 10.0
 var flags := 0x30021
+var player_rehit := 0.5   # 0x823a0d4c
 var harmful := true
 var dead := false
 var se_count := 0

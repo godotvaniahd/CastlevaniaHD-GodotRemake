@@ -12,7 +12,10 @@ signal died
 signal blocked   # Impervious Mail block (resolver 0x8244bf10): no damage, no invincibility
 const FLINCH := 0.2       # state 0x1a (light flinch) duration: 0.2 s x (1 + 0.01*GetStat(0x17)), Enter 0x830a88e8 (launch dllSoma); stat 0x17 not built
 const HELD_HIT_T := 0.2   # state 0x20 Update: anim 0x32 time after a hit while held (DAT_831b22e4 in dllCharlotte, shared core)
-const POST_INV := 1.5     # MEASURED 2026-10-19: player flag clears after 12-13 frames, hits 1.3-2.4 s apart (gap source not traced, FACTS); V-OBSERVED (Xenia 2026-10-18): ~1-2 s without damage after a contact hit; value INFERRED (exe source not found)
+const REHIT := 1.0        # re-hit time of every enemy body (+0x208 = 1.0, base ctor 0x8223fd8c) and of every shot an enemy owns (+0x114 = 1.0, 0x82482080); others carry `player_rehit`
+const REHIT_MIN := 0.25   # clamp of the entry a damaging or blocked hit writes (0x8244c4fc..0x8244c528, 0x8244c318)
+const REHIT_MAX := 2.0
+const CHANNELS := [0x80000000, 0x40000000, 0x20000000]   # list key of an attack with flag bit 0 / 1 / 2 (0x8224aea0; the attacks of the enemies have group 0)
 const FURY_TIME := 10.0   # Fury Plate DEF timer set on a hit (host +0xb68 = DAT_82103b00 = 10, counted down by dt: 0x82451aa8, CONFIRMED)
 const LANDING_INV: float = 0.50050056
 const HIT_WINDOW := 1.6   # host +0x9a8 window (0x821ca718): the 4th hit inside it forces a knockback type
@@ -23,10 +26,11 @@ var hit_count := 0        # host +0x9a4
 var hit_win := 0.0        # host +0x9a8
 var fury_t := 0.0         # host +0xb68
 var roll_override := -1   # tests: fixed value for the RNG % 10000 block roll
-var spike_cd := 0.0       # rumble-list entry 0x80000000 timer (0x8224aea0): blocks the spike check, counts down only while +0x9a0 is clear
-var post_inv: float = 0.0  # Shared protection from contact, knockback recovery or respawn.
+var post_inv: float = 0.0  # full protection after a respawn (CoopDeath)
 var _landing_frame: int = -1
-var rehit_list := {}      # victim re-hit list (filter 0x8224e4e8, COMBAT.md): attacker key -> seconds; only shots with player_rehit > 0 use it; counts down only while not invincible
+## The victim's re-hit list (host +0xb34, COMBAT.md "Protection after a hit"): channel key -> seconds. While an entry runs, no attack of that channel touches the player, whoever
+## makes it. A hit writes its own time, a knockback landing 0.5005 s in all three. It counts down only while the player is not in a hurt state (+0x9a0, 0x824473e4).
+var rehit_list := {}
 
 const Rumble := preload("res://input/rumble.gd")
 
@@ -42,7 +46,21 @@ func _local() -> bool:
 ## A longer active window takes precedence.
 func protect_landing() -> void:
 	_landing_frame = Engine.get_physics_frames()
-	post_inv = maxf(post_inv, LANDING_INV)
+	_arm_landing()
+
+func _arm_landing() -> void:   # 0x8224afa8 x 3: a longer running entry stays
+	for k: int in CHANNELS:
+		rehit_list[k] = maxf(float(rehit_list.get(k, 0.0)), LANDING_INV)
+
+static func channel(flags: int) -> int:
+	return CHANNELS[0] if flags & 1 else (CHANNELS[1] if flags & 2 else (CHANNELS[2] if flags & 4 else 0))
+
+## The pair filter 0x8224e4e8: an attack of a listed channel does not touch the player.
+func listed(flags: int) -> bool:
+	return rehit_list.has(channel(flags))
+
+func arm(flags: int, seconds: float) -> void:   # 0x8224aea0: replaces the entry
+	rehit_list[channel(flags)] = clampf(seconds, REHIT_MIN, REHIT_MAX)
 
 
 # Godot only (M6/01): no contact region of an enemy that is not a boss reaches this far from its point (the longest, the White Dragon's strike, 190 px), so the
@@ -53,18 +71,19 @@ func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)   # measured frame time clamped to 2/59.94 (exe 0x82222c08, roadmap M1/08)
 	if player.dead:
 		return
+	var landed := _landing_frame == Engine.get_physics_frames()
+	var hurt_state: bool = player.hurt_t > 0.0 or player.knock or landed   # the exe clears +0x9a0 after this update's list tick
 	player.hurt_t = maxf(player.hurt_t - dt, 0.0)
 	post_inv = maxf(post_inv - dt, 0.0)
 	# Movement runs first. Age the old window, then keep the full landing grant.
-	if _landing_frame == Engine.get_physics_frames():
-		post_inv = maxf(post_inv, LANDING_INV)
 	fury_t = maxf(fury_t - dt, 0.0)
-	if player.hurt_t <= 0.0 and not player.knock:   # 0x824473e4: rumble update 0x8224ae48 is skipped while the invincible flag is set
-		spike_cd = maxf(spike_cd - dt, 0.0)
+	if not hurt_state:   # 0x824473e4: the list update 0x8224ae48 is skipped while the hurt flag is set
 		for k in rehit_list.keys():
 			rehit_list[k] -= dt
 			if rehit_list[k] <= 0.0:
 				rehit_list.erase(k)
+	if landed:
+		_arm_landing()
 	if hit_count > 0:   # 0x82447650: window timer, counter reset after 1.6 s
 		hit_win += dt
 		if hit_win >= HIT_WINDOW:
@@ -85,6 +104,7 @@ func _physics_process(dt: float) -> void:
 	var strong := false
 	var fl := 0x40000009   # enemy contact flags
 	var contact := true
+	var rehit := REHIT
 	var hit_by: Object = null   # a listed shot may be a plain object (the shutters' EndBox), not a Node
 	var slash_box: bool = false
 	var def := player.defense()
@@ -98,6 +118,9 @@ func _physics_process(dt: float) -> void:
 		var region: Dictionary = e.native_contact_region(rect, player.position, stage.hit) if native_regions else {}
 		if native_regions and region.is_empty(): continue
 		var cf: int = e.contact_flags() if e.has_method("contact_flags") else 0x40000009   # an enemy whose contact box carries an ailment bit (Ectoplasm 0x2000)
+		if listed(int(region.flags) if native_regions else cf):
+			d = 0.0
+			continue
 		if native_regions:
 			d = CvDamage.enemy_hits_player(e.atk, int(region.flags), def, mnd, player.max_hp, resist)
 		else:
@@ -122,12 +145,10 @@ func _physics_process(dt: float) -> void:
 				var r = HitCheck.first(b.hit_rects(), rect)
 				if b.has_method("hits_rect"):   # exact polygon test (rotateNeedle); r stays a source point
 					r = Rect2(b.position, Vector2.ZERO) if b.hits_rect(rect) else null
-				if r != null and float(b.get("player_rehit") if "player_rehit" in b else 0.0) > 0.0:   # the filter refuses a listed attacker, else lists it (clamp: < 0 -> 0.25, > 2 -> 2.0)
-					var key: int = b.get_instance_id()
-					if rehit_list.has(key):
-						continue
-					rehit_list[key] = minf(float(b.player_rehit), 2.0)
+				if r != null and listed(b.flags):
+					continue
 				if r != null:
+					rehit = float(b.player_rehit) if "player_rehit" in b else REHIT
 					d = CvDamage.enemy_hits_player(b.atk, b.flags, def, player.magic_defense(), player.max_hp, resist)
 					src_x = r.get_center().x
 					strong = b.get("knock_strong") == true
@@ -137,7 +158,7 @@ func _physics_process(dt: float) -> void:
 			if d > 0.0:
 				break
 	if d > 0.0:
-		var accepted := take_hit(d, src_x, strong, fl, contact, slash_box)
+		var accepted := take_hit(d, src_x, strong, fl, contact, slash_box, rehit)
 		if accepted and hit_by != null and hit_by.has_method("on_player_hit"):   # an enemy shot reacts to its hit (Harpy knife bounces, Featherblade fades); a refused one (-1: blocked) sends it no message (0x8244b258 sets the pair's +0xc)
 			if hit_by is EnemyMinoShot:
 				hit_by.on_player_hit(player.knock_field)
@@ -305,9 +326,8 @@ func _in_scope(region_pt: Vector2) -> bool:
 # bottom in thirds); a tile with bit 0x04 set, bit 0x08 clear, no slope bits 0xc0 and sub-type (t >> 4) & 3 of 0 or 1 hurts: resolver
 # power 10 with flags 0x10007 (+ 0x820000 for sub-type 0) -> 0x10000 = percent: 10 % of max HP; sub-type 0 then plays SE 0x33
 # (SE_HIT_SPIKE) at the player. Chapter 1 spikes are type 0x04 strips along walls / floors (STAGES.md). Skipped while untouchable.
-# Re-hit gate (CONFIRMED 2026-10-25): 0x8244bb88 also returns while the rumble list (host +0xb34) holds an active entry with key
-# 0x80000000 or 0x40000000. The resolver's rumble call 0x8224aea0(clamp(DAT_82102fdc = 1.0, 0.25, 2.0), flags 0x10007 -> bit 1 -> key
-# 0x80000000) arms it for 1.0 s; the timer only runs while +0x9a0 is clear. So standing on spikes: hit, flinch 0.2 s, then 1.0 s free
+# Re-hit gate (CONFIRMED 2026-10-25): 0x8244bb88 also returns while the re-hit list (host +0xb34) holds an active entry with key
+# 0x80000000 or 0x40000000, whoever made it. The resolver writes 1.0 s (DAT_82102fdc) under 0x80000000 (flags 0x10007); it only runs while +0x9a0 is clear. So standing on spikes: hit, flinch 0.2 s, then 1.0 s free
 # (the player can act), then hit again = one hit per 1.2 s (hurt type: sub-type 0 flags 0x830007 carry 0x20000 = strong -> knockback 5/6 on the ground, 9/10 in the air;
 # sub-type 1 flags 0x10007 = normal 1/2 flinch / 7/8 hop; resolver 0x8244c6f8, CONFIRMED 2026-12-02).
 const SPIKE_REHIT := 1.0
@@ -332,7 +352,7 @@ func spike_tile(r: Rect2) -> int:   # first spike tile type under the 8 sample p
 	return -1
 
 func spike_check() -> bool:
-	if invincible() or player.dead or spike_cd > 0.0:
+	if invincible() or player.dead or rehit_list.has(CHANNELS[0]) or rehit_list.has(CHANNELS[1]):
 		return false
 	var r := player.body_rect()
 	var t := spike_tile(r)
@@ -341,8 +361,7 @@ func spike_check() -> bool:
 	var sub0 := ((t >> 4) & 3) == 0
 	var fl := SPIKE_FLAGS | (SPIKE_FLAGS_SUB0 if sub0 else 0)
 	var d := CvDamage.enemy_hits_player(SPIKE_POWER, fl, player.defense(), player.magic_defense(), player.max_hp, player.elem_resist())
-	if take_hit(d, player.position.x - player.facing * 8.0, false, fl, false):
-		spike_cd = SPIKE_REHIT
+	if take_hit(d, player.position.x - player.facing * 8.0, false, fl, false, false, SPIKE_REHIT):
 		if sub0:
 			player.se(SE_SPIKE)
 		return true
@@ -354,7 +373,7 @@ func spike_check() -> bool:
 # -> S; (2) motion mode 1 (crouch, slide, hard landing): S only with room to stand (0x82455910); (3) Hercules Ring (stat 0x13 != 0) clears S;
 # (4) Feather Gear (stat 0x1b != 0) sets S; (5) 4th hit inside 1.6 s (host +0x9a4 >= 3) sets S. Then ground 1/2, mode 1 3/4, strong 5/6
 # (hop 0x1c) on the ground, air 7/8, strong air 9/10.
-func resolve_hit_type(src_x: float, strong := false, contact := false, flags := 0) -> int:
+func resolve_hit_type(src_x: float, strong := false, _contact := false, flags := 0) -> int:
 	var in_front := (src_x - player.position.x) * player.facing > 0.0
 	var t := 1 if in_front else 2
 	var low: bool = player.on_ground and player.has_method("low_posture") and player.low_posture()
@@ -366,7 +385,7 @@ func resolve_hit_type(src_x: float, strong := false, contact := false, flags := 
 		strong = false
 	if player.equip_stat.get(0x1b, 0) != 0:   # Feather Gear
 		strong = true
-	if hit_count >= 3 and not contact:   # V-OBSERVED: enemy contact never knocks Soma back (no 4th-hit strong type)
+	if hit_count >= 3:   # contact alone never gets here (V-OBSERVED: it does not knock Soma back): it lands at most every 1.2 s
 		strong = true
 	if not player.on_ground:
 		return t + (8 if strong else 6)
@@ -401,7 +420,7 @@ func drain(d: float) -> bool:
 	hurt.emit(d)
 	return false
 
-func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0x40000009, contact: bool = false, slash_box: bool = false) -> bool:
+func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0x40000009, contact: bool = false, slash_box: bool = false, rehit: float = -1.0) -> bool:   # rehit: the attack's re-hit time, < 0 = the caller keeps its own list
 	if d <= 0.0 or player.dead or invincible() or player.in_maiden:   # resolver 0x8244bf10: ignored while host +0x9a0 is set or inside an iron maiden (DLL vt+0x3b4)
 		return false
 	# Final Guard (DLL state 0x27, SO-B2-6): blocks every hit without percent damage through the same path as the block below (no damage, no invincibility)
@@ -412,6 +431,8 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 	if not flags & CvDamage.FLAG_PERCENT and player.block_threshold() > 0:
 		var roll := roll_override if roll_override >= 0 else randi() % 10000
 		if roll < player.block_threshold():
+			if rehit >= 0.0:
+				arm(flags, rehit)
 			blocked.emit()
 			return false
 	if not flags & CvDamage.FLAG_PERCENT:   # end of 0x82452198 (not for percent hits): Feather Gear (t 0x1b < 0) x(1 + v/100), then minimum 1
@@ -429,8 +450,6 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 	if shake >= 0 and _local():
 		Rumble.hit(shake)
 	# 0x8244c88c: count < 3 -> (start window at 0 on the first) count += 1; count >= 3 -> strong, count stays 3 until the window ends.
-	# Exe reading (hit manager 0x823c5098 re-tests every overlap each frame) found no cooldown, but V-OBSERVED in Xenia: after a
-	# contact hit ~1-2 s pass before the next damage. Source not found (bounded search); POST_INV 1.5 s INFERRED.
 	if hit_count == 0:
 		hit_win = 0.0
 	if hit_count < 3:
@@ -443,8 +462,8 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 		player.mp = minf(player.mp + maxf(float(player.equip_stat.get(0x11, 0)), 0.0), player.max_mp)
 	if player.hurt_coins > 0:
 		Pickup.spawn_hurt_coins(player.get_parent(), player, player.hurt_coins, player.body_rect().get_center())   # 0x82452df0 after every hurt (SO-P4 Mimic)
-	if contact:
-		post_inv = POST_INV
+	if rehit >= 0.0:   # 0x8244c4fc: flinch 0.2 s + 1.0 s = the shortest gap V's log shows between zombie contacts (74 and 76 frames)
+		arm(flags, rehit)
 	# 0x8244c3b4 -> hit effect 0x82228d38(pos, attack flags, resisted elements, 0): same element spark + SE_HIT_* as on enemies (ENEMY_AI.md), a resisted element
 	# is left out. The percent branch of 0x82452198 reports no element.
 	var feedback: int = flags if flags & CvDamage.FLAG_PERCENT else flags & ~player.resisted_flags()
@@ -467,8 +486,7 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 	if stoned:
 		hurt.emit(d)
 		return true
-	if player.dual != null and player.dual.holds_hit(player):   # Dual Crush 0x23 / 0x24 (not Thousand Blades): the Update never enters the hurt states (INFERRED, stage/dual_crush.gd)
-		post_inv = POST_INV   # no hurt state runs: same guard against a hit every frame as Guard (INFERRED)
+	if player.dual != null and player.dual.holds_hit(player):   # Dual Crush 0x23 / 0x24 (not Thousand Blades): the Update never enters the hurt states (INFERRED, stage/dual_crush.gd); the list entry runs at once
 		hurt.emit(d)
 		return true
 	var guarded := guard_factor() > 0.0 and not player.skill.flinches(hit_type)
@@ -477,7 +495,7 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 	if guarded:   # Guard (dllJonathan 0x8313bd08): no hurt state; the guard Update pushes him for hit types 5 / 6 / 9 / 10 (guard.md)
 		player.skill.on_guarded_hit(hit_type)
 		# Guard updates 0x831325f8 / 0x83132848 clear the hit type each frame. Resolver 0x8244bf10
-		# keeps only the attacker's re-hit entry next update. Contact already set its own gap above.
+		# keeps only the re-hit entry written above, which runs at once: no second hit for 1.0 s.
 	elif hit_type >= 5 and hit_type <= 10:
 		player.knockback(hit_type)   # Ground and airborne knockback share the same recovery.
 	else:

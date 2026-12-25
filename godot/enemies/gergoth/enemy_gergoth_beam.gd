@@ -44,6 +44,7 @@ var dir := Vector2.RIGHT   # +0x19c
 var k := 1                 # +0x164 != 0 -> +1 (2 = facing +x for Gergoth and Dracula), 0 -> -1
 var atk := 0.0
 var flags := 0x40000001
+var player_rehit := 2.0    # 0x824e1338
 var harmful := false       # +0x1c4 (collision registered)
 var dead := false
 var hold_t := HOLD_T       # owner's stop this long after the shot (Gergoth 70 ticks); < 0: none (Dracula calls stop() itself)

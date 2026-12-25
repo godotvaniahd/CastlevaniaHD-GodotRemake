@@ -108,11 +108,11 @@ func _init() -> void:
 	dmg.set_physics_process(false)
 	await physics_frame
 	for n in ["fireball", "arrow", "bubble", "demonseed", "seed ball", "cannonball", "scythe", "ignis", "grando"]:
-		dmg.post_inv = 0.0
+		dmg.post_inv = 0.0; dmg.rehit_list.clear()
 		th.check_eq(n + ": hurts the player and ends", _shoot(n), [true, true])
 		dmg.post_inv = 1.0
 		th.check_eq(n + ": flies on past an untouchable player", _shoot(n), [false, false])
-		dmg.post_inv = 0.0
+		dmg.post_inv = 0.0; dmg.rehit_list.clear()
 		p.apply_equip({"stat": {0x1c: 50}})
 		dmg.roll_override = 0
 		th.check_eq(n + ": flies on after a block", _shoot(n), [false, false])

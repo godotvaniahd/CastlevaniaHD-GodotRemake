@@ -159,7 +159,7 @@ func _ail45() -> void:
 	dmg.take_hit(10.0, p.position.x + 20.0, false, 0x40004049, false)
 	th.check("AIL-4 a bubble hit poisons a bare player", a.has[0])
 	a.reset()
-	p.hurt_t = 0.0; p.knock = false; p.hp = p.max_hp; dmg.post_inv = 0.0; dmg.hit_type = 0
+	p.hurt_t = 0.0; p.knock = false; p.hp = p.max_hp; dmg.post_inv = 0.0; dmg.rehit_list.clear(); dmg.hit_type = 0
 	dmg.take_hit(10.0, p.position.x + 20.0, true, 0x40023001, false)
 	th.check("AIL-5 a ghost head hit curses a bare player", a.has[1])
 	th.check("AIL-5 strong knock-back", p.knock or dmg.hit_type >= 2, "hit_type %d" % dmg.hit_type)
@@ -215,7 +215,7 @@ func _ail6() -> void:
 	p2.damage.post_inv = 1.0
 	ca.free_partner_stone(box, 20.0)
 	th.check("AIL-6 invincible victim is not freed", p2.stone)
-	p2.damage.post_inv = 0.0
+	p2.damage.post_inv = 0.0; p2.damage.rehit_list.clear()
 	# a swing away from the body does not free
 	ca.free_partner_stone([Rect2(300, 440, 30, 40)], 20.0)
 	th.check("AIL-6 swing missing the body does not free", p2.stone)

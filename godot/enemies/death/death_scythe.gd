@@ -33,6 +33,8 @@ var heading := Vector2.RIGHT
 var flipped := false
 var atk := 0.0
 var rehit := 0.5
+var player_rehit: float:   # +0x114
+	get: return rehit
 var flags := 0x40000029
 var harmful := false
 var dead := false

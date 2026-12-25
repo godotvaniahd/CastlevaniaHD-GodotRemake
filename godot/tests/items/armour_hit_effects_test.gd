@@ -44,7 +44,7 @@ func _ready_for_hit(worn: Array) -> void:
 	p.hurt_t = 0.0
 	p.knock = false
 	p.on_ground = true
-	dmg.post_inv = 0.0
+	dmg.post_inv = 0.0; dmg.rehit_list.clear()
 	dmg.hit_count = 0
 	cues.clear()
 

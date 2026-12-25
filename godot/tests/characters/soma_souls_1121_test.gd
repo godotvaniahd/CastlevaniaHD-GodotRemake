@@ -304,7 +304,7 @@ func _p_batch() -> void:
 		for c in coins:
 			c.free()
 		mp.hp = 300.0
-		mp.damage.post_inv = 0.0
+		mp.damage.post_inv = 0.0; mp.damage.rehit_list.clear()
 		mp.damage.hit_count = 0
 		StageSession.play_mode = StageSession.MODE_SURVIVAL
 		mp.damage.take_hit(5.0, 400.0)

@@ -447,7 +447,7 @@ func _b6_b7() -> void:
 	# release -> idle
 	p.hurt_t = 0.0
 	p.knock = false
-	dmg.post_inv = 0.0
+	dmg.post_inv = 0.0; dmg.rehit_list.clear()
 	for i in 4:
 		await physics_frame
 	th.check("B2-6 enters again", sk.mode == 1)

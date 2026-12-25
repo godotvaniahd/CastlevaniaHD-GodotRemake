@@ -129,7 +129,7 @@ func _guard_pair() -> void:
 	p.hp = 300.0
 	p.hurt_t = 0.0
 	p.knock = false
-	dmg.post_inv = 0.0
+	dmg.post_inv = 0.0; dmg.rehit_list.clear()
 	var m := EnemyMermanShot.new()
 	world.add_child(m)
 	m.position = g.get_center()

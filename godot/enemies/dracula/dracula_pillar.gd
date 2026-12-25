@@ -140,6 +140,7 @@ class DraculaPillar extends Node2D:
 	var top := Vector2.ZERO
 	var atk := 0.0
 	var flags := 0x40020100
+	var player_rehit := 2.0   # 0x824c23fc
 	var harmful := false
 	var dead := false
 	var state := 0

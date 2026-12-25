@@ -65,14 +65,15 @@ func _init() -> void:
 	dmg.take_hit(10.0, p.position.x + 30.0, true)
 	th.check_near("projectile type", dmg.hit_type, 5, 0)
 	th.check_near("projectile hop", 1.0 if p.knock else 0.0, 1.0, 0.0)
-	# V-OBSERVED: ground contact never knocks back, even as the 4th hit; 1.5 s post-contact invincibility (INFERRED value)
+	# the 4th-hit rule of 0x8244c6f8 has no exception for contact (contact alone never reaches it: hit_protection_test); the hit leaves its 1.0 s entry
 	p.knock = false; p.knock_vx = 0.0; p.hurt_t = 0.0; p.on_ground = true
 	p.land = 0; p.land_t = 0.0   # the projectile hop above ended in a hard landing (low posture = type 3); this check is a standing player
 	dmg.hit_count = 3; dmg.hit_win = 0.0
-	dmg.take_hit(10.0, p.position.x + 20.0, false, 0x40000009, true)
-	th.check_near("4th contact hit stays a flinch", dmg.hit_type, 1, 0)
-	th.check_near("contact no hop", 1.0 if p.knock else 0.0, 0.0, 0.0)
+	dmg.take_hit(10.0, p.position.x + 20.0, false, 0x40000009, true, false, 1.0)
+	th.check_near("4th hit inside 1.6 s is the strong type", dmg.hit_type, 5, 0)
+	th.check_near("... and hops", 1.0 if p.knock else 0.0, 1.0, 0.0)
 	p.hurt_t = 0.0
-	th.check_near("post-contact invincible after flinch", 1.0 if dmg.invincible() else 0.0, 1.0, 0.0)
-	dmg.post_inv = 0.0
+	th.check_near("listed for 1.0 s", float(dmg.rehit_list.get(0x80000000, 0.0)), 1.0, 0.0)
+	th.check("... for every attack with flag bit 0, not for bit 1", dmg.listed(0x40000001) and not dmg.listed(0x40000002))
+	dmg.post_inv = 0.0; dmg.rehit_list.clear()
 	th.finish()
