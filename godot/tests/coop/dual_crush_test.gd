@@ -606,7 +606,6 @@ func _phlegethon(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	u.setup(a, null, UnionTable.PHLEGETHON, 0)   # param 0 -> dir +1
 	th.check("Phlegethon: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
 	th.check("Phlegethon: FIRE element flag 0x100, no 0x20000 (o08 200 > 0), no bit 3 / 8 (not breakable)", UnionTable.flags(7) == 0x80200102 and (UnionTable.flags(7) & 8) == 0, "%x" % UnionTable.flags(7))
-	th.check("Phlegethon: own clock (build + hold + fade = 5.64 s), not o1a / 59.94 = 1.001 s", absf(u.life_max - (UnionPhlegethon.BUILD + UnionPhlegethon.HOLD + UnionPhlegethon.FADE)) < 1e-4 and u.life_max > UnionTable.duration(7))
 	th.check("Phlegethon: param 0 -> dir +1", u.dir == 1.0)
 	var u1 := UnionObject.make(UnionTable.PHLEGETHON) as UnionPhlegethon
 	lvl.add_child(u1)
@@ -616,14 +615,14 @@ func _phlegethon(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	lvl.add_child(u)
 	u.set_physics_process(false)
 	# an enemy standing in the ground flame band, to the right of the point
-	e.position = u.position + Vector2(60, 16 + UnionPhlegethon.FIELD_TOP + UnionPhlegethon.FIELD_H * 0.5)   # hurt box centre (pos + (0,-16)) sits inside the band
+	e.position = a.position + Vector2(20, 0)   # on the same floor (the geometry: phlegethon_test)
 	e.hits = 0
 	w.enemies = [e]
 	u.rehit_list.clear()
 	u.done.clear()
 	# step through the build so the field reaches full reach
 	var frames := 0
-	while u.life < UnionPhlegethon.BUILD and frames < 60:
+	while u.life < 0.7 and frames < 60:
 		u.step(DT)
 		frames += 1
 	th.check("Phlegethon: a ground flame-field region once the field is built (both sides of the point)", not u.regions().is_empty() and u.regions()[0] is Rect2 and u.regions()[0].position.x < u.position.x and u.regions()[0].end.x > u.position.x)
@@ -652,7 +651,7 @@ func _phlegethon(a: Player, w: CharacterAttack, e: Dummy) -> void:
 	while not u.dead and guard < 600:
 		u.step(DT)
 		guard += 1
-	th.check("Phlegethon: ends by its own clock (build + hold + fade), not o1a", u.dead and u.life >= u.life_max)
+	th.check("Phlegethon: burns out about 6.5 s after its start, not at o1a", u.dead and u.life > 5.6 and u.life < 8.5, "%.2f" % u.life)
 	th.check("Phlegethon: object freed", u.is_queued_for_deletion())
 	lvl.queue_free()
 

@@ -655,18 +655,19 @@ func shot_type(x: int, y: int) -> int:
 		return 0
 	return tt
 
+# Normal of a slope cell by its byte (0x82532148), y down.
+static func slope_normal(t: int) -> Vector2:
+	var up := (t & 2) == 0
+	var sx := -1.0 if ((t & 4) != 0) == up else 1.0
+	return Vector2(sx, (-1.0 if up else 1.0) * float(1 << ((t >> 6) - 1))).normalized()
+
 # Tile normal of the Shotel's wall bounce (0x8224f660, weapon-art-alucard.md row 15), y down (a floor gives (0, -1)); ZERO when the tile gives none.
 func tile_normal(x: int, y: int) -> Vector2:
 	var t := tile_px(x, y)
 	if t == 0 or (t & 8) != 0:
 		return Vector2.ZERO
 	if (t & 0xc0) != 0:
-		var m := float(1 << ((t >> 6) - 1))
-		var sy := 1.0 if (t & 2) != 0 else -1.0
-		var sx := -1.0 if (t & 4) != 0 else 1.0
-		if (t & 2) != 0:
-			sx = 1.0 if (t & 4) != 0 else -1.0
-		return Vector2(sx, sy * m).normalized()
+		return slope_normal(t)
 	var fl := floor_ofs(x, y)
 	var ce := ceil_ofs(x, y)
 	var el := edge_l(x, y)
