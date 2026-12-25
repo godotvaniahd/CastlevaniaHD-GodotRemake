@@ -321,7 +321,7 @@ func _s_hover(_dt: float) -> void:   # 0x8226b218: sub 0 anim 0, stands still; t
 func _speed_anim() -> void:   # |v| / 110 (0x82270f30)
 	spr.speed_scale = vel.length() * 0.00909090880304575
 
-# ---- state 2 (flight, 0x8226b498): cases 0..9; dead path 10..14 INFERRED
+# ---- state 2 (flight, 0x8226b498): cases 0..9, dead path 10..14 (Stage D8 / D9)
 func _s_fly(dt: float) -> void:
 	if dead_flag and sub < 10:
 		_finish_voice()
