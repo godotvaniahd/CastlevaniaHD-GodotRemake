@@ -435,6 +435,7 @@ func _fire() -> void:   # driver +0xf434: the held ball leaves the muzzle along 
 func _make_bolt() -> void:
 	bolt = EnemyCreatureBolt.make(position + BODY_POINT + Vector2(BOLT_HAND.x * _fsign(), BOLT_HAND.y), facing, atk * SHOT_POWER)
 	bolt.is_solid = is_solid
+	bolt.hit = hit
 	_add_shot(bolt)
 
 func _add_shot(s: Node) -> void:

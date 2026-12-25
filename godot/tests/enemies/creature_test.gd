@@ -67,8 +67,8 @@ func _init() -> void:
 	th.check("bolt hand = body point (feet - 45, frame pivot; Init part offset (0, -45)) + (37 facing, -34) (0x82315320 lanes)", bl.size() == 1 and absf(bl[0].position.y - (m.position.y - 79.0)) < 0.01 and absf(bl[0].position.x - (m.position.x - 37.0)) < 0.01, str(bl[0].position) + " vs " + str(m.position))
 	th.check("bolt is not breakable by player attacks (rule 9: no bit 8 flag)", not bl[0].has_method("take_player_hit"))
 	var ran := await _until(func(): return m.state == EnemyCreature.S_BOLT_RUN, 200)
-	await _until(func(): return bl[0].launched and bl[0].head.x < -30.0, 60)
-	th.check("2.48 s: bolt launched, runs along the floor (150 px/s)", ran and bl[0].launched and not bl[0].hit_rects().is_empty() and absf(bl[0].position.y + bl[0].head.y - FLOOR) < 2.0, str(bl[0].head))
+	await _until(func(): return bl[0].launched and bl[0].head.x < -20.0, 90)
+	th.check("2.48 s: bolt launched, runs along the floor (from rest, 30 px/s^2)", ran and bl[0].launched and not bl[0].hit_rects().is_empty() and absf(bl[0].position.y + bl[0].head.y - FLOOR) < 2.0, str(bl[0].head))
 	await _until(func(): return m.state == EnemyCreature.S_IDLE or m.state == EnemyCreature.S_NEXT, 400)
 	th.check("bolt pose 4.5 s, end anim, idle", m.state == EnemyCreature.S_IDLE or m.state == EnemyCreature.S_NEXT)
 	# cannon
