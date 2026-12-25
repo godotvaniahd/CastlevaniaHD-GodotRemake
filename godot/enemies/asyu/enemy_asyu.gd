@@ -126,6 +126,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	spr2.modulate.a = 128.0 / 255.0   # Init vt+0x8c(0xffffff80) on part 1
 	spr2.z_index = -1
 	add_child(spr2)
+	spr2.frame_changed.connect(_place_cape)   # with the step: placed in the own process it would show each new picture at the old one's offset
 	for c in [cape0, cape1]:
 		c.centered = false
 		c.material = spr.material

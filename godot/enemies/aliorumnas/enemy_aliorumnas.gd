@@ -90,6 +90,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	aura.modulate.a = AURA_ALPHA / 255.0
 	add_child(aura)
 	move_child(aura, 0)
+	aura.frame_changed.connect(_place_aura)   # with the step: placed in the own process it would show each new picture at the old one's offset
 	sf.set_animation_loop("a%03d" % AURA_ANIM, true)
 	aura.play("a%03d" % AURA_ANIM)
 	echo = StepSprite.new()

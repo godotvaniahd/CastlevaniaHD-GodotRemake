@@ -13,7 +13,7 @@ func _init() -> void:
 	var a := OS.get_cmdline_user_args()
 	var id: String = a[0]
 	var secs := float(a[1]) if a.size() > 1 else 60.0
-	var ch := int(a[2]) if a.size() > 2 else 0
+	var ch := maxi(int(a[2]), 1) if a.size() > 2 else 1   # 1 = Soma .. 11
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(a[3]) if a.size() > 3 else 1
 	var host := Node2D.new()

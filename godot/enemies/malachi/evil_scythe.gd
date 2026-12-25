@@ -30,6 +30,7 @@ static func make(part0: Vector2, left: bool, frames: SpriteFrames, material: Mat
 	s.spr.centered = false
 	s.add_child(s.spr)
 	s.spr.animation_finished.connect(s._on_anim_end)
+	s.spr.frame_changed.connect(s._snap)   # with the step: placed in the own process it would show each new picture at the old one's offset
 	s.play(ANIM_ONCE, false)
 	return s
 

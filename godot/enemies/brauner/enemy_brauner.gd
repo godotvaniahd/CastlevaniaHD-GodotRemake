@@ -77,6 +77,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	spr2.z_as_relative = false
 	spr2.visible = false
 	add_child(spr2)
+	spr2.frame_changed.connect(_place2)   # with the step: placed in the own process it would show each new picture at the old one's offset
 	track_passes()
 	spr.animation_looped.connect(_on_loop)
 	spr.animation_finished.connect(_on_loop)

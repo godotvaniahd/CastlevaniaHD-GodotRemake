@@ -79,6 +79,7 @@ func _make_sprites() -> void:
 		a.centered = false
 		a.visible = i != 0 or param0 == 1   # part 0 (pedestal) only for param[0] == 1
 		add_child(a)
+		a.frame_changed.connect(_place.bind(a))   # with the step: placed in the own process it would show each new picture at the old one's offset
 		parts.append(a)
 	_play(0, 0, false)
 	_play(1, 1, false)
@@ -91,6 +92,7 @@ func _make_sprites() -> void:
 		blood.visible = false
 		blood.position = Vector2(0, -4)
 		add_child(blood)
+		blood.frame_changed.connect(_place.bind(blood))
 
 func _play(i: int, anim: int, playing: bool) -> void:
 	if i >= parts.size():

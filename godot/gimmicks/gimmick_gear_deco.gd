@@ -37,7 +37,11 @@ static func add_to(so: Node, o: Dictionary) -> Node2D:
 		so.on_stage_start(g.stage_start)
 		var flip := p.size() > 1 and int(p[1]) == 1
 		g.flip_h = flip
-		var off: Vector2 = g.sprite_frames.get_meta("offsets")[n][0]
-		var tex := g.sprite_frames.get_frame_texture(n, 0)
-		g.offset = Vector2(SpriteFlip.mirror_x(off.x, tex.get_width() if tex else 0, flip), off.y)   # offset, not position: the node sits at the deco point
+		g._place()
+		g.frame_changed.connect(g._place)   # p_gear01 anims 20 / 21: pictures 45 / 46 lie 8 px further left than 44 / 47
 	return g
+
+func _place() -> void:   # offset, not position: the node sits at the deco point
+	var off: Vector2 = sprite_frames.get_meta("offsets")[animation][frame]
+	var tex := sprite_frames.get_frame_texture(animation, frame)
+	offset = Vector2(SpriteFlip.mirror_x(off.x, tex.get_width() if tex else 0, flip_h), off.y)
