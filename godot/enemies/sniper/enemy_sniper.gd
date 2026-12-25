@@ -484,7 +484,7 @@ func _think(dt: float) -> void:
 				spr.pause()   # sprite +0x4c = 0 (0x822f0900): the first picture of anim 3 is held
 				spin_v = 180.0
 				sub = 1
-			spr.rotation = clampf(spr.rotation + 4.5 * dt * facing, -PI, PI)
+			spr.rotation = clampf(spr.rotation - 4.5 * dt * death_side, -PI, PI)   # 0x822f0900: exe angle + 4.5 dt x side
 			_sound_t += df
 			if _sound_t >= 7.0:
 				_sound_t -= 7.0
@@ -577,11 +577,11 @@ func _turn_tilt(six: bool) -> void:
 		if frames < 20.0 or (six and frames <= 20.0):
 			facing = art_dir if turn_flag else -art_dir
 			var a := 5.0 * turn_n - 93.0
-			spr.rotation = deg_to_rad(-a if turn_flag else a)
+			spr.rotation = deg_to_rad(a if turn_flag else -a)   # exe: +a unmirrored, counter-clockwise (Godot = -angle)
 			turn_n += 1.0
 	else:
 		var d := 5.0 * turn_n
-		spr.rotation = deg_to_rad(-d if turn_flag else d)
+		spr.rotation = deg_to_rad(d if turn_flag else -d)
 		turn_n += 1.0
 
 # Death puff 0x822f23a0(at, radius) = emitter 0x822f2048 (radius, 0.05 s, 8 flame blobs: drift (frand(-0.2, 0.2), frand(-1, -0.5)), damping
@@ -698,7 +698,10 @@ func _on_hit_alive() -> void:
 		_pick_shoot_time()
 
 # OnDeath 0x822f2490: every live arrow handle in +0xf830 (held or already flying) -> arrow state 3 (spun off), handles cleared, state 11.
+var death_side := 1.0   # +0xf820: -1 when the velocity points left at the death (only the drift state has one), else 1
+
 func _on_death() -> void:
+	death_side = -1.0 if state == S_DRIFT and vel.x < 0.0 else 1.0
 	for a in burst:
 		if is_instance_valid(a): a.spin_off(rng.randf_range(-0.25, 0.25))
 	burst.clear()

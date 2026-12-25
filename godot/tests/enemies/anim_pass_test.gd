@@ -105,11 +105,21 @@ func _sniper(tg: Node2D) -> void:   # Think 0x822ee1f8 / driver 0x822ed590: ever
 	e._go(EnemySniper.S_SPIN)
 	r = await _still(e, func(): return e.state == EnemySniper.S_SPIN and e.sub == 2, 300)
 	th.check("Sniper's burst pose (anim 5) keeps alternating", r[0] > 110 and r[1] <= 10, str(r))
+	# exe angles are counter-clockwise (FACTS "Sprite angle handedness"): unmirrored he tilts +5 deg per frame (0x822efb50), so Godot's rotation is negative
+	for mirrored in [false, true]:
+		e.facing = -e.art_dir if mirrored else e.art_dir
+		e._go(EnemySniper.S_AIM)
+		for i in 7: await physics_frame
+		th.check("Sniper turn, %s: tilts %s" % ["mirrored" if mirrored else "unmirrored", "clockwise" if mirrored else "counter-clockwise"], (e.spr.rotation > 0.2) if mirrored else (e.spr.rotation < -0.2), str(e.spr.rotation))
+	e.spr.rotation = 0.0
+	e.vel = Vector2.ZERO
 	e.receive_hit(99999.0)
 	await physics_frame
 	await physics_frame
 	var f0 := e.spr.frame
-	for i in 40: await physics_frame
+	for i in 12: await physics_frame
+	th.check("Sniper's death spin is counter-clockwise unless he drifted left (0x822f0900)", e.spr.rotation < -0.5, str(e.spr.rotation))
+	for i in 28: await physics_frame
 	th.check("Sniper dies on the held first picture of anim 3", e.spr.animation == &"a003" and f0 == 0 and e.spr.frame == 0, "%s %d" % [e.spr.animation, e.spr.frame])
 	e.queue_free()
 
