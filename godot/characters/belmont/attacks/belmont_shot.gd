@@ -81,6 +81,14 @@ static func opd(name: String, dir := UY) -> Dictionary:
 		_opd[key] = JSON.parse_string(FileAccess.get_file_as_string(path)) if FileAccess.file_exists(path) else {}
 	return _opd[key]
 
+var _art_at := Vector2.ZERO
+## The part's scale: it works about the shot's point (sprite matrix 0x823d69e0), the sprite node sits at the picture's corner.
+var art_scale := 1.0:
+	set(v):
+		art_scale = v
+		spr.position = _art_at * v
+		spr.scale = Vector2.ONE * v
+
 ## Shows frame `n` of part `name` (uy00..uy04); its box becomes the hit box.
 func set_frame(name: String, n: int) -> void:
 	part = name
@@ -99,7 +107,9 @@ func set_frame(name: String, n: int) -> void:
 	spr.material = OpdLoader.make_material(base_dir + name)
 	spr.centered = false
 	spr.flip_h = dir < 0
-	spr.position = Vector2(f.ox - pv.x, f.oy - pv.y) if dir > 0 else Vector2(-(f.ox - pv.x + f.w), f.oy - pv.y)
+	_art_at = Vector2(f.ox - pv.x, f.oy - pv.y) if dir > 0 else Vector2(-(f.ox - pv.x + f.w), f.oy - pv.y)
+	spr.position = _art_at * art_scale
+	spr.scale = Vector2.ONE * art_scale
 
 ## Plays anim `n` of part `name` (steps of {frame, dur} at 60.0 ticks/s); `anim_done` when a non-looping anim ends.
 func set_anim(name: String, n: int) -> void:

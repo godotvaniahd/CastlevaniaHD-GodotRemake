@@ -24,7 +24,7 @@ func box_scale() -> float:
 
 func _start() -> void:
 	set_anim(SET, ANIM)
-	spr.scale = Vector2.ONE * box_scale()   # the sprite's origin is the shot point, so it scales about it
+	art_scale = box_scale()   # about the shot point
 	Player.attack_se(self, 499, position)   # SE_PL_ICENEEDLE_01, also in the original (war-drum.md)
 
 func world_box() -> Rect2:

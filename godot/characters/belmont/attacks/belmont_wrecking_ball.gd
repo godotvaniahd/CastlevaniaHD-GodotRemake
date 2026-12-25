@@ -26,7 +26,7 @@ func place(cast: Vector2) -> void:
 
 func _start() -> void:
 	set_frame("uy02", 5 if b == 8 else 4)
-	spr.scale = Vector2.ONE * (1.0 + float(b) / 16.0)
+	art_scale = 1.0 + float(b) / 16.0
 	var o := opd("uy02")
 	if not o.is_empty() and o.frames.size() > 20:
 		var f: Dictionary = o.frames[20]
@@ -58,7 +58,7 @@ func _update(dt: float) -> void:
 	phase = fposmod(phase + TURN * dir * dt, TAU)
 	var tri := (phase if phase <= PI / 2.0 else (PI - phase if phase <= 3.0 * PI / 2.0 else phase - TAU)) / (PI / 2.0)
 	depth = 2500.0 * tri * float(dir)
-	spr.scale = Vector2.ONE * (1.0 + float(b) / 16.0 + 0.4 * tri * float(dir))   # WB-D1
+	art_scale = 1.0 + float(b) / 16.0 + 0.4 * tri * float(dir)   # WB-D1
 	z_index = DrawOrder.WEAPON if depth > 0.0 else -1   # a larger depth is nearer the camera: in front of the player for half a turn, behind for the rest
 	position = pivot + Vector2(RADIUS * cos(a) - 25.0 * dir * sin(a), RADIUS * 2.0 / 3.0 * sin(a) - 25.0 * dir * cos(a))   # WB-M1
 	sound_t += dt

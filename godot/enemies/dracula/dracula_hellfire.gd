@@ -137,6 +137,7 @@ class DraculaFireball extends Node2D:
 		if spr != null:
 			var o: Vector2 = spr.sprite_frames.get_meta("offsets")[spr.animation][spr.frame]
 			SpriteFlip.place(spr, o, sgn > 0.0)
+			spr.position *= spr.scale   # the scale works about the fireball's point
 
 	func lane_of(i: int, n: int) -> float:   # the fan lane y_i (x1dr00.md)
 		if n % 2 == 1:
@@ -198,6 +199,7 @@ class DraculaFireball extends Node2D:
 			speed = minf(speed + SPEED_STEP * k, SPEED_MAX)
 			scl = minf(scl + 0.1 * k, 1.0)
 			spr.scale = Vector2.ONE * maxf(scl, 0.01)
+			_place()
 			var ph := int(clock * 100.0)
 			if ph % 2 == 0 and ph != _trail_phase:
 				_trail_phase = ph
