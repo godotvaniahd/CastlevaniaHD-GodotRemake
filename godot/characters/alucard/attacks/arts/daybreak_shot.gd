@@ -57,7 +57,10 @@ func _apply_angle() -> void:
 		part.pivot.rotation = -ang
 
 func _tile(p: Vector2) -> int:
-	return terrain.tile_px(int(p.x), int(p.y)) if terrain != null else 0
+	if terrain == null:
+		return 0
+	var t := terrain.shot_type(int(p.x), int(p.y))
+	return t if t != 0 else terrain.tile_px(int(p.x), int(p.y)) & 0x37   # +0x160 = 1 in these units: half cells count too; plain water does not
 
 ## 0x823c2230 (spell tile test 0x8255eb68): the dynamic overlay byte only (AL-I-2).
 func _overlay(p: Vector2) -> int:

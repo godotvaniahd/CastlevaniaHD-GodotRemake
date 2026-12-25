@@ -8,6 +8,7 @@ const SPR := "res://assets/enemies/frank"
 const ACC := 300.0          # 0x821d9470
 const BLAST_T := 0.3        # 0x821c1240
 const R0 := 5.0             # 0x821d8700
+const PROBE := 10.0         # tile probe +0x34 = heading x 10 (0x824cc794)
 const R1 := 35.0            # 0x821d8ecc
 const MAX_RANGE := 8000.0   # leak guard only (PS3-frank-4: the exe flight has no life timer, it ends on a contact; Godot has no shared off-screen cull)
 const SE_FIRE := 0x84
@@ -49,8 +50,9 @@ func step(dt: float) -> void:
 		return
 	speed += ACC * dt
 	position += heading * speed * dt
-	if (is_solid.is_valid() and is_solid.call(position)):
-		ShotTileHit.once(self, position)
+	var tip := position + heading * PROBE
+	if ShotTileHit.touch(is_solid, tip) != 0:
+		ShotTileHit.once(self, tip)
 		blast()
 	elif position.distance_to(origin) > MAX_RANGE:
 		dead = true

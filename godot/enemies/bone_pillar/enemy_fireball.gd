@@ -132,7 +132,7 @@ func _physics_process(dt: float) -> void:
 	age += dt
 	if not broken:
 		position.x += clampf(SPEED * dt, 0.0, 8.0) * facing
-		if is_solid.is_valid() and is_solid.call(position):   # 0x824823a0 tile probe -> 0x82482ac0 -> vt+0x6c 0x824da878
+		if ShotTileHit.touch(is_solid, position) != 0:   # 0x824823a0 tile probe -> 0x82482ac0 -> vt+0x6c 0x824da878
 			ShotTileHit.once(self, position)
 			broken = true
 			harmful = false

@@ -38,6 +38,7 @@ const FADE_AFTER := 1.5             # 0x821c67c8
 const FADE_STEP := 32.0             # 0x821bf808
 const LIFE_MAX := 10.0              # 0x82103b00
 const AHEAD := 60.0                 # 0x821f89a0
+const PROBE := 10.0                 # tile probe +0x34 = unit(v) x 10 (0x824d8c70)
 
 var dir := 1.0
 var variant := 0                    # +0x1a0: 0 straight, 1 sinks toward +15 px (sound 0x162), 2 rises toward -15 px (slope law MEASURED)
@@ -53,7 +54,7 @@ var exploded := false
 var started := false
 var vel := Vector2.ZERO
 var slope := 0.0                    # +0x168, stored for the next update
-var is_solid := Callable()          # tile test (StageHit.point); set by CharacterSpells._add_shot (not used by the collision: AL-I-2)
+var is_solid := Callable()          # StageHit.point: the base tile contact (set by CharacterSpells._add_shot)
 var overlay_at := Callable()        # 0x823c2230 overlay byte test (StageHit.overlay_point); set by _add_shot (AL-I-2)
 var room_of := Callable()           # room id at a pixel (StageHit.room_px), set by _add_shot
 var room0 := -1                     # +0x178 room id at the start
@@ -161,9 +162,15 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	spr.modulate.a = alpha / 255.0
+	var tip := position + vel.normalized() * PROBE
+	var tile := ShotTileHit.touch(is_solid, tip)   # the slot 0x824d9b10 runs on the base tile contact only, not for the types 1 and 8
+	if tile != 0:
+		ShotTileHit.once(self, tip)
+	if tile == 0 or tile == 1 or tile == 8:
+		return
 	if overlay_at.is_valid() and overlay_at.call(position):
 		_explode()   # 0x823c2230 = the dynamic overlay byte only (plain grid walls read 0; AL-I-2, CONFIRMED)
-	elif room_of.is_valid() and room0 >= 0 and room_of.call(position + Vector2(AHEAD * dir, 0.0)) != room0:
+	elif room_of.is_valid() and room0 >= 0 and room_of.call(position + vel.normalized() * AHEAD) != room0:
 		_explode()   # 0x823c3150: another room 60 px ahead
 
 ## CC-AL-1 (0x82538f58 -> vt+0x84 0x824d9ae8): the first flag-8 contact (enemy body, candle, breakable shot) bursts it like a wall; the filter does not let it pass through enemies.

@@ -353,7 +353,9 @@ func _ice_step(dt: float) -> void:
 			if _puff_t >= 6.0:
 				_puff_t -= 6.0
 				_ice_puff(position + Vector2(-10.0, 0.0))
-			if is_solid.is_valid() and is_solid.call(position):
+			var n := vel.normalized()   # tile probe +0x34 = (25 n.x - 10, 25 n.y) (0x825412b4); the slot 0x82541b78 takes the bytes 2 and 3 only
+			var tile := ShotTileHit.touch(is_solid, position + Vector2(25.0 * n.x - 10.0, 25.0 * n.y))
+			if tile == 2 or tile == 3:
 				_ice_hit()
 			elif t > ICE_FLIGHT:
 				state = 6
@@ -456,9 +458,11 @@ func _bolt_step(dt: float) -> void:
 				theta = atan2(-cur.y, cur.x)
 		vel = _bolt_dir() * speed
 		position += vel * dt
-		if not fading and is_solid.is_valid() and is_solid.call(position) and (stage_hit == null or ShotTilePrecheck.passes(stage_hit, position, vel, launch_room)):
-			ShotTileHit.once(self, position)
-			if _bolt_wall_ends():
+		var tip := position + vel.normalized() * 10.0   # tile probe +0x34 = unit(v) x 10 (0x82544cb4)
+		var tile := ShotTileHit.touch(is_solid, tip)
+		if tile != 0 and (stage_hit == null or ShotTilePrecheck.passes(stage_hit, tip, vel, launch_room)):
+			ShotTileHit.once(self, tip)
+			if not fading and tile != 1 and tile != 8 and _bolt_wall_ends():
 				_bolt_end()
 		if t > BOLT_LIFE and not fading:
 			fading = true

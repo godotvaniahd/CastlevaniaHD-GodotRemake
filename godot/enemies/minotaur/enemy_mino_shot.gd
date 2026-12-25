@@ -91,10 +91,8 @@ func step() -> void:   # one game frame of vt+0x64
 func _base_tile_contact() -> bool:
 	if stage_hit == null:
 		return false
-	var tt := stage_hit.tile_px(int(floor(position.x)), int(floor(position.y))) & 0xff
+	var tt := stage_hit.shot_type(int(floor(position.x)), int(floor(position.y)))
 	if tt == 0 or tt == 1 or tt == 8:
-		return false
-	if (tt & 0xc0) == 0 and (tt & 0x30) != 0:
 		return false
 	return ShotTilePrecheck.passes(stage_hit, position, vel, launch_room)
 

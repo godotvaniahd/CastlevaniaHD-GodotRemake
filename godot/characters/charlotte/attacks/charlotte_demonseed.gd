@@ -5,7 +5,7 @@
 ## - seed (vtable 0x821ed620, sprite data/opd/enemy/fu_he/p_fu_he.opd anim 3, 0x824fa158): vx = 15 dir (0x824fa1b0), vy = rand(-80, 80) (0x821d64d0), accel a = rand(2, 22);
 ##   per frame (0x824fa2b8): vx += a x dir x dt, |vx| capped at 60 (0x821c3000), vy -= 2 x vy x dt (0x821f8940); hit region (0x824fa5b8): square 6 x 6 centred (+-3);
 ##   any contact (tile vt+0x6c, guard vt+0x7c, hurt box vt+0x80 / +0x84 = 0x824fa588 -> 0x824fa478): burst effect, cue 0xab, removed.
-## INFERRED: a 10 s cull (no timer in the code).
+## Gone after the shared 60 s shot age.
 class_name CharlotteDemonseed extends CharlotteSpellObj
 
 const SPR := "res://assets/enemies/fu_he"
@@ -17,12 +17,13 @@ const VY_RANGE := 80.0                      # 0x821d64d0
 const VX_MAX := 60.0                        # 0x821c3000
 const DRAG := 2.0                           # 0x821f8940
 const HALF := 3.0                           # 0x821f8a40
+const PROBE := 6.0                          # tile probe +0x34 = unit(v) x 6 (0x824fa2b8)
 const CULL := 60.0   # DS-C1: the shared 60 s shot age (the INFERRED 10 s cull is gone)
 const SE_SPAWN := 0x6a
 const SE_BURST := 0xab
 
 var vel := Vector2.ZERO
-var cull := CULL   # the enemy seeds (EnemyDemonseed) turn it off: they burst on a room change instead (0x82482ac0)
+var cull := CULL   # the enemy seeds (EnemyDemonseed) turned it off until 2026-12-25: they burst on a room change instead (0x82482ac0)
 var accel := 2.0
 var part: Dictionary = {}
 var is_solid := Callable()                  # tile test, set by CharacterSpells._add_shot
@@ -81,8 +82,9 @@ func step(dt: float) -> void:
 	vel.y -= DRAG * vel.y * dt
 	position += vel * dt
 	age += dt
-	if is_solid.is_valid() and is_solid.call(position):
-		ShotTileHit.once(self, position)
+	var tip := position + vel.normalized() * PROBE
+	if ShotTileHit.touch(is_solid, tip) != 0:
+		ShotTileHit.once(self, tip)
 		_burst()
 	elif age > cull:
 		dead = true

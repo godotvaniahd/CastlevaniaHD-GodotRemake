@@ -219,10 +219,6 @@ func _push() -> Array:
 			shot.follow = cast_origin
 		if (shot is SomaSoulUne or shot is SomaSoulFleaman) and stage != null:
 			shot.stage_hit = stage.hit
-		if shot is SomaSoulGunman and stage != null:
-			shot.pre_hit = stage.hit
-		if shot is SomaSoulShot and stage != null:
-			shot.pre_hit = stage.hit   # SO-P6-2: the bone ctor sets shell +0x15e = 1
 		if shot is SomaSoulGergoth and StageSession.survival():
 			shot.guard_regions = _other_guards   # the player-owned beam stops at another player's guard box only in Survival (0x824b6270)
 		if "owner_gone" in shot:

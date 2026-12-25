@@ -200,7 +200,7 @@ func _init() -> void:
 	# bullet end (0x82482ac0 + vt+0x6c 0x824ef830): a tile contact counts only when the forward trace passes (here: a thick room-0 block, AL-I-15) and
 	# the byte lacks bits 0x20 / 0x10; a room change in open air alone does not end it
 	var tile_ok := true
-	for case in [[0x21, false], [0x31, false], [0xa1, false], [0x03, true], [0x81, true], [0x08, true]]:
+	for case in [[0x21, false], [0x31, false], [0xa1, false], [0x03, true], [0x81, true], [0x08, false]]:
 		var thr := StageHit.new()
 		thr.w = 20; thr.h = 4
 		thr.data.resize(20 * 4 * 2)
@@ -227,5 +227,5 @@ func _init() -> void:
 	root.add_child(rb)
 	for i in 12:
 		rb._physics_process(1.0 / 60.0)
-	th.check("bullet ends on tile bytes without 0x10 / 0x20 (solid, plain slope, water), flies through ledges / 0xa1; open air into another room does not end it", tile_ok and not rb.dead, "%s %s" % [tile_ok, rb.dead])
+	th.check("bullet ends on tile bytes without 0x10 / 0x20 (solid, plain slope), flies through ledges / 0xa1 / water; open air into another room does not end it", tile_ok and not rb.dead, "%s %s" % [tile_ok, rb.dead])
 	th.finish()

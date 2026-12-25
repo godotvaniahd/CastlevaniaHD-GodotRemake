@@ -37,21 +37,15 @@ func setup_soul(_level: int, p_facing: int, dmg: float) -> void:
 func place(cast_point: Vector2) -> void:
 	position = cast_point + Vector2(SPAWN_OFFSET.x * dir, SPAWN_OFFSET.y)
 
-var pre_hit: StageHit = null        # set by the soul host (SO-P6-2)
-var launch_room := -1               # shell +0x15f; ctor 0x824efb68 sets +0x15e = 1 (SO-P6-2): the contact point is position + (-10 unit(v)) = the probe below
+# The contact point is position + (-10 unit(v)) = the probe below.
 var tile_hit_state := {"once": true}   # +0x15c = 1
 
 func _blocked(p: Vector2) -> bool:
-	var b := false
-	if stage_hit != null:
-		b = stage_hit.solid(int(floor(p.x)), int(floor(p.y)))
-	else:
-		b = is_solid.is_valid() and is_solid.call(p)
-	if b and pre_hit != null and vel.length_squared() > 0.0:
-		if not ShotTilePrecheck.passes(pre_hit, p, vel, launch_room):
-			return false
-		ShotTileHit.spawn(get_parent(), p, FLAGS, tile_hit_state)   # SO-P6-3: base tile contact (+0x15b = 1)
-	return b
+	var tile := ShotTileHit.touch(is_solid, p)
+	if tile == 0:
+		return false
+	ShotTileHit.spawn(get_parent(), p, FLAGS, tile_hit_state)   # SO-P6-3: base tile contact (+0x15b = 1)
+	return tile != 1 and tile != 8   # 0x824ef7e8; no room trace: +0x15e stays 0 (the enemy bullet 0x824efb68 is the class that sets it)
 
 func hit_rects() -> Array:
 	if dead or state != 2:
@@ -94,8 +88,6 @@ func step(dt: float) -> void:
 	match state:
 		0:
 			state = 1
-			if pre_hit != null:
-				launch_room = pre_hit.room_px(position)   # shell first update 0x82482128
 			Player.attack_se(self, SE_SHOT, position)
 		1:
 			clock += dt

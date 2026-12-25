@@ -148,7 +148,8 @@ func step(dt: float) -> void:
 
 ## AB-K1: a flying bubble passes jump-through floor cells (type 1) and type-8 cells; every other tile pops it.
 func _tile_pops() -> bool:
+	var tip := position + vel.normalized() * 5.0   # tile probe +0x34 = unit(v) x 5 (0x824abb54)
 	if tile_type.is_valid():
-		var ty: int = tile_type.call(position)
+		var ty: int = tile_type.call(tip)
 		return ty != 0 and ty != 1 and ty != 8
-	return is_solid.is_valid() and is_solid.call(position)
+	return ShotTileHit.touch(is_solid, tip, false) != 0

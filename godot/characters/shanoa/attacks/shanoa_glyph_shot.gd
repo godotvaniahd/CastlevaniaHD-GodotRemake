@@ -368,7 +368,7 @@ func _ignis_step(dt: float) -> void:
 					trail = minf(trail + 24.0 * dt, IGNIS_TRAIL)
 				if t > IGNIS_FADE_AT:
 					fade += IGNIS_FADE_RATE * dt
-				if _solid(position + heading.normalized() * 10.0):   # IG-P1: the tile probe is 10 px ahead of the head
+				if ShotTileHit.touch(is_solid, position + heading.normalized() * 10.0, false) != 0:   # 0x824de280 (types 1 and 8 pass), IG-P1: the tile probe is 10 px ahead of the head
 					_burst()
 			else:
 				fade += 1000.0 * dt
@@ -416,8 +416,11 @@ func _grando_step(dt: float) -> void:
 			speed = minf(speed + GRANDO_ACCEL * dt * 60.0, GRANDO_V_MAX)
 			vel = Vector2(float(dir) * speed, 0.0)
 			position += vel * dt
-			if _solid(position + Vector2(float(dir) * GRANDO_BOX.size.x, -1.0)) or _solid(position + Vector2(float(dir) * 8.0, -1.0)):
-				ShotTileHit.once(self, position)
+			var tip := position + Vector2(45.0 * float(dir), 0.0)   # tile probe +0x34 = unit(v) x 45 (0x824d4848)
+			var tile := ShotTileHit.touch(is_solid, tip)
+			if tile != 0:
+				ShotTileHit.once(self, tip)
+			if tile != 0 and tile != 1 and tile != 8:   # 0x824d5d00
 				_burst()
 			elif t > GRANDO_LIFE:
 				_end()

@@ -7,14 +7,15 @@
 # 0x824f7638 (listing 2026-11-07, CONFIRMED): one 17-vertex fan (angle step 2 pi x 0.0625), centre colour 0xffffffff (opaque white), rim
 # 0x4080ff00 (RGBA: (64, 128, 255) with alpha 0), x = scale cos(a) x 2, y = -(1 + 0.2 b) sin(a) x 2; blend state 0x82931b4c = the plain sprite
 # default (not additive). Sprite set "uy00"
-# (0x821ecdf4) is not drawn. No wall test, no cull, no lifetime (CONFIRMED 2026-12-13; infinite range); LEAK_GUARD is a non-exe safety cull.
+# (0x821ecdf4) is not drawn. No cull, no lifetime of its own. Wall (corrected 2026-12-25): the shared step 0x824823a0 tests the tile at x + scale ahead (+0x34, written by
+# the update 0x824f7588) and the slot vt+0x6c 0x8249c280 removes the shot; the ice element shows its wall effect (+0x15b = 1). LEAK_GUARD is a non-exe safety cull.
 class_name EnemyMermanShot extends Node2D
 const SPEED := 300.0
 const ACCEL := 200.0
 const VMAX := 500.0
 const GROW := 30.0
 const SCALE_MAX := 10.0
-const LEAK_GUARD := 8000.0   # NOT in the exe (PS3-fm68-1: update 0x824f7588 has no cull, lifetime or wall test; infinite range, passes walls); only stops a leak off every arena
+const LEAK_GUARD := 8000.0   # NOT in the exe; only stops a leak off every arena
 var facing := 1
 var vx := 0.0
 var scale_f := 1.0
@@ -24,6 +25,7 @@ var flags: int = 0x40000201
 var harmful := true
 var dead := false
 var start := Vector2.ZERO
+var is_solid := Callable()   # StageHit.point
 
 const BOX_K := 1.8
 const DRAW_K := 2.0            # 0x824f7638: 0x821d8f38
@@ -56,6 +58,11 @@ func step(dt: float) -> void:
 		queue_redraw()
 	vx = minf(vx + ACCEL * dt, VMAX) if vx > 0.0 else maxf(vx - ACCEL * dt, -VMAX)
 	position.x += vx * dt
+	var tip := position + Vector2(signf(vx) * scale_f, 0.0)
+	if ShotTileHit.touch(is_solid, tip) != 0:
+		ShotTileHit.once(self, tip)
+		on_guarded()
+		return
 	if absf(position.x - start.x) > LEAK_GUARD:
 		dead = true
 		visible = false

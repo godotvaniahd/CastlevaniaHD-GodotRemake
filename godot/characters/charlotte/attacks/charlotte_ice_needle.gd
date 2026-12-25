@@ -24,6 +24,7 @@ const RING_T := 2.75               # 0x821c72b8
 const BACK := 250.0                # 0x821c4440
 const BACK_T := 0.17               # 0x821c72c0
 const FLY_V := 800.0               # 0x821d64c4
+const PROBE := 25.0                # tile probe +0x34 = unit(v) x 25 in flight (0x824d0388)
 const FLY_T := 10.0                # 0x82103b00
 const FADE_IN := 600.0             # 0x821c6d4c
 const FADE_FLY := 500.0            # 0x821cbb08
@@ -180,8 +181,11 @@ func step(dt: float) -> void:
 					return
 				spr.modulate.a = alpha / 255.0
 			t += dt
-			if is_solid.is_valid() and is_solid.call(position):
-				ShotTileHit.once(self, position)
+			var tip := position + Vector2(PROBE * signf(vx), 0.0)
+			var tile := ShotTileHit.touch(is_solid, tip)
+			if tile != 0:
+				ShotTileHit.once(self, tip)
+			if tile != 0 and tile != 1 and tile != 8:   # the element effect of the base comes before the class's own filter
 				_shatter()   # 0x824d0c68
 		3:
 			alpha -= FADE_HIT * dt

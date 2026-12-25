@@ -40,7 +40,7 @@ var accel := ACCEL0
 var t := 0.0
 var fade := FADE_TIME
 var vel := Vector2.ZERO
-var is_solid := Callable()          # not used by the block test (AL-I-2)
+var is_solid := Callable()          # StageHit.point: the base tile contact
 var overlay_at := Callable()        # 0x823c2230 overlay byte test (StageHit.overlay_point); set by _add_shot (AL-I-2)
 var room_of := Callable()   # StageHit.room_px (set by _add_shot)
 var room0 := -1
@@ -117,11 +117,18 @@ func _physics_process(delta: float) -> void:
 	vel = Vector2(dir * speed, sin(20.0 * t) * 10.0)   # DI-V1: exe + PS3 wobble sin(20 t) x 10 (t frozen in state 3)
 	position += vel * dt
 	var other_room: bool = room_of.is_valid() and room0 >= 0 and room_of.call(position + Vector2(AHEAD * dir, 0.0)) != room0
-	if state < 3 and ((overlay_at.is_valid() and overlay_at.call(position)) or other_room):
+	if state < 3 and _wall() and ((overlay_at.is_valid() and overlay_at.call(position)) or other_room):
 		state = 3   # 0x824bf918: a collision byte, or another room 40 px ahead -> state 3, velocity 0
 		speed = 0.0
 		accel = 0.0
 		vel = Vector2.ZERO
+
+## The base tile contact that runs the slot 0x824bf918; the wall effect shows once.
+func _wall() -> bool:
+	if ShotTileHit.touch(is_solid, position) != 0:
+		ShotTileHit.once(self, position)
+		return true
+	return false
 
 func _puffs(dt: float) -> void:
 	for i in slot_t.size():   # AL-I-16: empty before _ready

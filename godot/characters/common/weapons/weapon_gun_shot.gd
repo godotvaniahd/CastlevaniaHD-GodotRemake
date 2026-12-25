@@ -60,7 +60,7 @@ func _sweep() -> void:
 	var u := d.normalized()
 	for i in range(1, n + 1):
 		var p := prev + u * STEP * float(i)
-		if is_solid.is_valid() and is_solid.call(p):
+		if ShotTileHit.touch(is_solid, p) != 0:
 			ShotTileHit.once(self, p)
 			_end()
 			return

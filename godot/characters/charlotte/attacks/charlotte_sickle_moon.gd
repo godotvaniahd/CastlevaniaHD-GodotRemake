@@ -191,7 +191,7 @@ func step(dt: float) -> void:
 	position += vel * dt
 	if trail != null and state == 2:
 		trail.record_frame(global_position, spr.rotation)
-	if state != 3 and is_solid.is_valid() and is_solid.call(position + vel.normalized() * 3.0 * scale_v):   # SM-P1: +0x34
+	if state != 3 and ShotTileHit.touch(is_solid, position + vel.normalized() * 3.0 * scale_v) != 0:   # SM-P1: +0x34
 		contact()
 	if age > CULL:
 		dead = true

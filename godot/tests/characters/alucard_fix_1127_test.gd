@@ -40,6 +40,7 @@ func _hellfire(world: Node2D, h: StageHit) -> AlucardHellfire:
 	var hf := AlucardHellfire.new()
 	hf.setup_spell(1, 5.0, Vector2(400, 300))
 	hf.overlay_at = h.overlay_point
+	hf.is_solid = h.point
 	hf.room_of = h.room_px
 	world.add_child(hf)
 	return hf
@@ -48,6 +49,7 @@ func _inferno(world: Node2D, h: StageHit) -> AlucardDarkInferno:
 	var di := AlucardDarkInferno.new()
 	di.setup_spell(1, 5.0, Vector2(375, 300))
 	di.overlay_at = h.overlay_point
+	di.is_solid = h.point
 	di.room_of = h.room_px
 	world.add_child(di)
 	di._physics_process(DT)   # state 0: room id stored

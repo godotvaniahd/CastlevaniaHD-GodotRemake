@@ -8,9 +8,8 @@
 #   the third: burst 0x824fad08 (effect 0x8222d4d0, SE 0x69), removed;
 # - hit region 0x824faf40: square +-3 around the position, power +0x110 = owner ATK, flags +0xb0.
 # Burst 0x824fad08 = p_com00 effect ctor 0x8222d4d0 type 0 (anim 0) at the ball + SE 0x69 (read 2026-11-02; was a HitSpark stand-in).
-# Room: the shot driver 0x82482128 stores the launch room (+0x15f) on the first update, and the contact check 0x82482ac0 treats a point in another room
-# like a solid tile (the tile-contact slot vt+0x6c runs: bounce, bounce, burst). No timer exists (read 2026-11-15); the 10 s cull only stays when no room
-# callback is wired (headless). INFERRED: the tile probe point (the position).
+# Tile contact = the shared shot test (ShotTileHit.touch) at position + unit(v) x 8. Another room is no contact by itself: 0x824823a0 calls the check 0x82482ac0 only
+# for a tile or a room object at the probe, and this class leaves +0x15e at 0 (corrected 2026-12-25).
 class_name EnemySeedBall extends Node2D
 const SPR := "res://assets/enemies/fu_he"
 const FRAME := 43
@@ -18,9 +17,10 @@ const GRAVITY := 250.0
 const BOUNCE := Vector2(0.6, -0.6)
 const BOUNCES := 2
 const HALF := 3.0
+const PROBE := 8.0                # tile probe +0x34 = unit(v) x 8 (0x824faa08)
 const LAUNCH_ANGLE := -PI / 6.0   # +0x184 = 2 pi x -1 / 12 (0x82840608)
 const SPIN := 4.0 * PI            # +0x18c
-const CULL := 10.0
+const CULL := 60.0                # the shared shot age
 const SE_LAUNCH := 0x67   # SE_EN_SHOKUJINBANA_HAKU
 const SE_BOUNCE := 0x68   # SE_EN_SHOKUJINBANA_HANE
 const SE_BURST := 0x69    # SE_EN_SHOKUJINBANA_ENJYOU
@@ -36,9 +36,6 @@ var face := 1.0            # +0x16c
 var vis: Node2D = null
 var age := 0.0
 var is_solid: Callable = Callable()
-var room_at: Callable = Callable()   # stage room id at a point (0x823c3150)
-var room0 := -999                    # +0x15f
-var _was_in := false
 
 static func make(at: Vector2, facing: int, speed: float, atk_: float) -> EnemySeedBall:
 	var s := EnemySeedBall.new()
@@ -98,26 +95,16 @@ func _physics_process(dt: float) -> void:
 	if vis != null:
 		vis.rotation += spin * face * dt   # Godot rotation is clockwise-positive: exe angle -= spin x sign x dt (y-up)
 		vis.position = Vector2(float(int(position.x)), float(int(position.y))) - position   # drawn at the integer point (0x8225ba80)
-	var inside: bool = is_solid.is_valid() and is_solid.call(position)
-	if room_at.is_valid():
-		var r: int = room_at.call(position)
-		if room0 == -999:
-			room0 = r
-		elif r != room0:
-			inside = true   # 0x82482ac0: another room counts as a tile contact
-	if inside and not _was_in:   # one contact per entry into a tile
+	if ShotTileHit.touch(is_solid, position + vel.normalized() * PROBE) != 0:   # every update with a contact counts (0x824fae18)
 		hits += 1
 		if hits <= BOUNCES:
 			SePlayer.enemy_play(self, SE_BOUNCE, position)
 			vel = Vector2(vel.x * BOUNCE.x, vel.y * BOUNCE.y)
 			spin *= 0.6
-			position.y -= 1.0
-			inside = false
 		else:
 			_burst()
 			return
-	_was_in = inside
-	if age > CULL and not room_at.is_valid():
+	if age > CULL:
 		dead = true
 		queue_free()
 

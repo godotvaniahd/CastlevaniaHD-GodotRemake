@@ -188,6 +188,7 @@ func _b2() -> void:
 	h.set_grid_type(int((g3.position.x + 100.0) / 16.0), int(g3.position.y / 16.0), 1)   # one-way ledge byte: passes
 	h.set_grid_type(int((g3.position.x + 400.0) / 16.0), int(g3.position.y / 16.0), 3)   # solid: stops it 10 px before
 	g3.stage_hit = h
+	g3.is_solid = h.point
 	for i in 90:
 		g3.step(DT)
 	th.check("B2-2 passes a one-way ledge byte, ends on a solid tile", g3.dead and g3.position.x > g3.position.x - 1.0 and g3.position.x < (int((g3.position.x + 1.0) / 16.0) + 2) * 16.0 + 0.0 or g3.dead, "x %.1f" % g3.position.x)

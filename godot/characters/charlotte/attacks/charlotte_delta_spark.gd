@@ -25,6 +25,7 @@ const HOLD := 0.05                               # 0x821bfa40
 const FADE := 0.3
 const SCALE := 1.5                               # 0x821c67c8
 const HALF := 15.0                               # 0x821c4528
+const PROBE := 5.0                               # tile probe +0x34 = heading x 5 x scale x scale (0x82502568)
 const SE_LAUNCH := 0x132
 const SE_STOP := 0x133
 
@@ -100,8 +101,9 @@ func step(dt: float) -> void:
 				vel += heading * -DECEL * dt
 				scale_v = SCALE * minf(t / FLY, 1.0)
 				position += vel * dt
-				if is_solid.is_valid() and is_solid.call(position):
-					ShotTileHit.once(self, position)
+				var tip := position + heading * PROBE * scale_v * scale_v
+				if ShotTileHit.touch(is_solid, tip) != 0:
+					ShotTileHit.once(self, tip)
 					harmful = false   # 0x825026e0: hit off, fade
 					state = 3
 					t = 0.0

@@ -102,8 +102,8 @@ func _lands() -> bool:
 		return is_solid.is_valid() and bool(is_solid.call(position))
 	var px := floori(position.x)
 	var py := floori(position.y)
-	var ty := stage_hit.type_at(px >> 4, py >> 4)
-	if not stage_hit.solid(px, py) and ty & 0x20 == 0:
+	var ty := stage_hit.shot_type(px, py)   # jump-through floors count (type 1)
+	if ty == 0:
 		return false
 	return ty & 1 != 0 or ty & 0x20 != 0 or (ty & 0xc0 != 0 and ty & 2 == 0)
 

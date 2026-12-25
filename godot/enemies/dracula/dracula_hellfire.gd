@@ -169,6 +169,13 @@ class DraculaFireball extends Node2D:
 	func on_guarded() -> void:   # SH-G3 0x824c4070 / 0x824c4240: state 3
 		on_player_hit()
 
+	var is_solid := Callable()   # StageHit.point
+	func _wall() -> bool:   # the base tile contact before the slot 0x824c4098; the wall effect (fire) shows once
+		if ShotTileHit.touch(is_solid, position) != 0:
+			ShotTileHit.once(self, position)
+			return true
+		return false
+
 	func _room(p: Vector2) -> int:
 		return int(room_at.call(p)) if room_at.is_valid() else 0
 
@@ -212,7 +219,7 @@ class DraculaFireball extends Node2D:
 				return
 			if clock > LIFE:
 				state = 3
-			elif room_at.is_valid() and _room(position + vel.normalized() * 20.0) != room0:
+			elif _wall() and room_at.is_valid() and _room(position + vel.normalized() * 20.0) != room0:
 				state = 3
 		if state == 3:
 			_burst()

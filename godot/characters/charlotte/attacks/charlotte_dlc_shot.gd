@@ -230,7 +230,7 @@ func _step_scythe(dt: float) -> void:
 			n.queue_free()
 			scythes.erase(c)
 			continue
-		if is_solid.is_valid() and bool(is_solid.call(n.position)):
+		if ShotTileHit.touch(is_solid, n.position) != 0:
 			_pop_scythe(c)
 			continue
 		alive = true

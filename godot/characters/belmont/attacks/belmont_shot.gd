@@ -3,7 +3,7 @@
 ## pos + `probe` touching a tile calls `_on_tile(type)` (slot +0x6c); a touched solid object calls `_on_solid()` (+0x90); an enemy hit
 ## calls `_on_enemy()` (+0x94, empty = the shot pierces). `harmful` is the hit flag +0xc0. Sprites: a static OPD frame (0x82483918) or an
 ## OPD anim (0x82483720) of the `uy` parts; the hit box is the frame's OPD box, mirrored with the facing.
-## GAPS: which tile pixels count as a contact for one-way ledges (the top half here) is INFERRED; boxes do not rotate with the sprite.
+## GAP: boxes do not rotate with the sprite.
 class_name BelmontShot extends Node2D
 
 const UY := "res://assets/fx/skill/uy/"
@@ -185,7 +185,7 @@ func step(dt: float) -> void:
 	if tile_type.is_valid():
 		var t: int = tile_type.call(position + probe)
 		if t != 0 and (not tile_precheck or stage_hit == null or ShotTilePrecheck.passes(stage_hit, position + probe, vel, launch_room)):
-			if wall_fx and (t & 0xc0 or not t & 0x30):   # 0x82482ac0: slope bits, or no one-way / 0x20 cell
+			if wall_fx:
 				ShotTileHit.once(self, position + probe)
 			_on_tile(t)
 	if not dead and solid_hit.is_valid() and harmful and solid_hit.call(world_box()):
@@ -231,17 +231,9 @@ func remove() -> void:
 	dead = true
 	queue_free()
 
-## Tile type touched at pixel `p` (the object update's point test 0x823c31d8): solid pixels give their tile type (3 for a solid mover),
-## one-way ledges count in their top 8 px (INFERRED), anything else 0.
+## Tile type touched at pixel `p`, 0 = none: the shared contact test of every exe shot (StageHit.shot_type).
 static func contact_type(h: StageHit, p: Vector2) -> int:
-	var px := int(floor(p.x))
-	var py := int(floor(p.y))
-	var t := h.type_at(px >> 4, py >> 4)
-	if h.solid(px, py):
-		return t if t != 0 else 3
-	if StageHit.is_oneway(t) and (py & 15) < 8:
-		return t
-	return 0
+	return h.shot_type(int(floor(p.x)), int(floor(p.y)))
 
 ## Line trail (class 0x82235320) behind this shot: fed with the position every step while `trail_on`; lives in the parent so it outlives the shot.
 var trail: LineTrail = null

@@ -56,7 +56,8 @@ func _init() -> void:
 	bone.vel = Vector2(100, 0)
 	bone.position = Vector2(64, 40)
 	bone.is_solid = d.point
-	bone.pre_hit = d
+	bone.room_of = d.room_px
+	bone.overlay_at = d.overlay_point
 	world.add_child(bone)
 	for i in 60:
 		bone.vel.y = 0.0
@@ -66,37 +67,29 @@ func _init() -> void:
 	bone2.setup_soul(1, 1, 10.0)
 	bone2.vel = Vector2(100, 0)
 	bone2.position = Vector2(64, 40)
-	bone2.is_solid = d.point
+	bone2.is_solid = func(p: Vector2) -> bool: return d.point(p)   # not the stage's own query: no trace
 	world.add_child(bone2)
 	for i in 60:
 		bone2.vel.y = 0.0
 		bone2._physics_process(1.0 / 60.0)
 	th.check("without the pre-check the same wall bounces the bone", bone2.vel.x < 0.0 or bone2.position.x < 90.0, str(bone2.position))
-	# Skeleton Gunman (contact point = position - 10 unit(v)), Merman soul water, Malachi (Nightmare): the same wall of room 5 followed by room-5 air is flown through
-	var g := SomaSoulGunman.new()
-	g.setup_soul(1, 1, 10.0)
-	g.place(Vector2(0, 56))   # (23, 40)
-	g.pre_hit = d
-	g.stage_hit = d
-	world.add_child(g)
-	for i in 30:
-		g.step(1.0 / 60.0)
-	th.check("Skeleton Gunman bullet flies through an interior room wall", not g.dead and g.position.x > 100.0, str(g.position))
+	# Malachi (Nightmare): the same wall of room 5 followed by room-5 air is flown through. The Gunman soul's bullet and the Merman water have no pre-check
+	# (+0x15e = 0: only the enemy bullet 0x824efb68 and the water's holder 0x824f6388 set it): the wall ends them.
 	var g2 := SomaSoulGunman.new()
 	g2.setup_soul(1, 1, 10.0)
 	g2.place(Vector2(0, 56))
-	g2.stage_hit = d
+	g2.is_solid = d.point
 	world.add_child(g2)
 	for i in 30:
 		g2.step(1.0 / 60.0)
-	th.check("without the pre-check the Gunman bullet ends on that wall", g2.dead and g2.position.x < 100.0, str(g2.position))
+	th.check("the Gunman soul bullet ends on that wall", g2.dead and g2.position.x < 100.0, str(g2.position))
 	var w := SomaSoulMerman.SoulWater.new()
-	w.stage_hit = d
+	w.is_solid = d.point
 	world.add_child(w)
 	w.launch(Vector2(40, 40), 1, 10.0, RandomNumberGenerator.new())
 	for i in 60:
 		w.step(1.0 / 60.0)
-	th.check("Merman soul water flies through an interior room wall", not w.dead and w.position.x > 100.0, str(w.position))
+	th.check("Merman soul water ends on that wall", w.dead and w.position.x < 90.0, str(w.position))
 	var nm := CharlotteNightmare.make(1, 10.0, Vector2(0, 40))
 	nm.is_solid = d.point
 	nm.pre_hit = d

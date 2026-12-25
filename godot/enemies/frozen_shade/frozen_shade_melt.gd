@@ -4,7 +4,7 @@
 # each call; the Think then edits the fresh vertices with t (+0xf56c, += 60 dt) and k (+0xf574, += 0.01 per frame), F = t + k, quad 0
 # height h0 and v span 0.5 (read off the fresh grid: v0.y - v2.y, v2.v - v0.v):
 #   quad 1 top (v4, v5): y up by h0 x 0.01 F, v -= 0.5 x 0.01 F, colour 0xffffffff; bottom (v6, v7): y up by 2 h0 x 0.01 F, v -= 2 x 0.5 x 0.01 F,
-#   colour alpha 0; x waves: v6 / v7 += 10 cos(0.15 t) (0x821c448c, 0x82103b00), v2 / v3 / v4 / v5 += 10 cos(0.105 t) (0x821dfe94);
+#   colour alpha 0; x waves: v6 / v7 += 10 sin(0.15 t) (0x821c448c, 0x82103b00), v2 / v3 / v4 / v5 += 10 sin(0.105 t) (0x821dfe94);
 #   quad 0's bottom (v3, v2) copies quad 1's top (v4, v5) y and v. Quad 0 keeps the part colour (white, opaque: the death part does not
 #   shimmer). At t > 100 (0x821c4464) state 7 hides it.
 class_name FrozenShadeMelt extends Node2D
@@ -35,8 +35,8 @@ func verts() -> Array:   # [positions (8), uvs (8), colours (8)] in screen space
 	var top := rect.position.y
 	var h0 := rect.size.y * 0.5
 	var f := t + k
-	var w1 := 10.0 * cos(0.105 * t)
-	var w2 := 10.0 * cos(0.15 * t)
+	var w1 := 10.0 * sin(0.105 * t)
+	var w2 := 10.0 * sin(0.15 * t)
 	var y_mid := top + h0 - h0 * 0.01 * f
 	var y_bot := top + 2.0 * h0 - 2.0 * h0 * 0.01 * f
 	var v_mid := 0.5 - 0.5 * 0.01 * f

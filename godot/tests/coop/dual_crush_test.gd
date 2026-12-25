@@ -726,13 +726,14 @@ func _blades(a: Player, w: CharacterAttack, e: Dummy, dc: DualCrush) -> void:
 	u.setup(a, null, UnionTable.THOUSAND_BLADES, 0)   # param 0 (Jonathan id 3) -> +x throw
 	th.check("Thousand Blades: at the owner's body centre (0x82448730), not the feet", u.position == a.target_point())
 	th.check("Thousand Blades: not breakable (flags 0x80200082 carry no bit 3 / 8)", UnionTable.flags(3) == (0x80200002 | 0x80) and (UnionTable.flags(3) & 8) == 0)
-	th.check("Thousand Blades: own-clock lifetime (all spawned + last knife gone), ~2.0 + 0.6 s, not o1a", u.life_max >= UnionThousandBlades.COUNT * UnionThousandBlades.INTERVAL + UnionThousandBlades.BLADE_LIFE)
+	th.check("Thousand Blades: the knives are the Knife subweapon (no life of their own but 60 s), not o1a", u.life_max >= BelmontKnife.LIFE)
 	lvl.add_child(u)
 	u.set_physics_process(false)
 	# one knife per interval (0.04 s; the exe resets the timer to 0, so at 60 fps the crossing takes 3 frames); the first knife flies +x (param 0)
 	for _i in 3:
 		u.step(DT)
-	th.check("Thousand Blades: first knife after the interval, flies +x (param 0)", u.spawned == 1 and u.blades.size() == 1 and u.sign_x == 1.0 and u.blades[0].vel.x > 0.0)
+	th.check("Thousand Blades: first knife after the interval, flies +x (param 0)", u.spawned == 1 and u.blades.size() == 1 and u.sign_x == 1.0 and u.blades[0].vel == Vector2(600, 0))
+	th.check("Thousand Blades: the knife is the Knife subweapon object (p_uy00 frame 15), flying level", u.blades[0] is BelmontKnife and u.blades[0].frame == 15 and u.blades[0].rotation == 0.0)
 	th.check("Thousand Blades: knife SE 0xb4 per spawn", SePlayer.played.has(SePlayer.cue(UnionThousandBlades.SE_KNIFE)))
 	# an enemy in the knives' band, in front of the body centre: hit by the stream, many times (shared short re-hit)
 	e.position = u.position + Vector2(50, 16 + (UnionThousandBlades.Y_LO + UnionThousandBlades.Y_HI) * 0.5)   # hurt box centre (pos + (0, -16)) sits in the knife band [-18, -5]
@@ -743,19 +744,19 @@ func _blades(a: Player, w: CharacterAttack, e: Dummy, dc: DualCrush) -> void:
 	for _i in 40:
 		u.step(DT)
 	th.check("Thousand Blades: the knives hit with the union power and flags", e.hits >= 1 and is_equal_approx(e.last_power, UnionTable.power(3, UnionTable.int_of(a))) and e.last_flags == UnionTable.flags(3), "%d hits" % e.hits)
-	th.check("Thousand Blades: a flurry (shared re-hit 0.017 s -> hit many times)", e.hits >= 3, "%d hits" % e.hits)
+	th.check("Thousand Blades: every knife that lands ends (one hit each)", e.hits >= 3 and e.hits <= u.spawned and u.blades.size() == u.spawned - e.hits, "%d hits, %d of %d left" % [e.hits, u.blades.size(), u.spawned])
 	# spawn-rate: all 50 out after ~2.5 s (interval 0.04 s = 3 frames at 60 fps, reset-to-0)
 	var frames := 43
 	while u.spawned < UnionThousandBlades.COUNT and frames < 300:
 		u.step(DT)
 		frames += 1
 	th.check("Thousand Blades: 50 knives over ~2.5 s (interval 0.04 s, 3 frames each)", u.spawned == UnionThousandBlades.COUNT and absf(frames * DT - 2.5) < 0.2, "%d knives, %.3f s" % [u.spawned, frames * DT])
-	# the object lives on until the last knife dies (~0.6 s after the last spawn), then frees
+	# the object lives on until the last knife is gone (here: it reaches the enemy, or 60 s without a wall), then frees
 	var guard := 0
-	while not u.dead and guard < 120:
+	while not u.dead and guard < 3800:
 		u.step(DT)
 		guard += 1
-	th.check("Thousand Blades: ends when all 50 thrown and the last knife is gone", u.dead and u.is_queued_for_deletion() and absf(guard * DT - UnionThousandBlades.BLADE_LIFE) < 0.1, "%.3f s after the last spawn" % (guard * DT))
+	th.check("Thousand Blades: ends when all 50 thrown and the last knife is gone", u.dead and u.is_queued_for_deletion(), "%.3f s after the last spawn" % (guard * DT))
 	lvl.queue_free()
 	# param 1 (e.g. Charlotte id 7) -> -x throw
 	var lvl2 := Node2D.new()
@@ -766,7 +767,7 @@ func _blades(a: Player, w: CharacterAttack, e: Dummy, dc: DualCrush) -> void:
 	u2.set_physics_process(false)
 	for _i in 3:
 		u2.step(DT)
-	th.check("Thousand Blades: param 1 throws -x (side flips the spawn / velocity sign)", u2.sign_x == -1.0 and u2.blades.size() == 1 and u2.blades[0].vel.x < 0.0 and u2.blades[0].position.x < 0.0)
+	th.check("Thousand Blades: param 1 throws -x (side flips the spawn / velocity sign)", u2.sign_x == -1.0 and u2.blades.size() == 1 and u2.blades[0].vel.x < 0.0 and u2.blades[0].position.x < u2.position.x)
 	# joiner-flinch path intact: Thousand Blades is the one move whose 0x24 does not hold the hit
 	dc.rec(0).state = DualCrush.MOVE
 	dc.rec(0).index = UnionTable.THOUSAND_BLADES
@@ -788,8 +789,8 @@ func _blades(a: Player, w: CharacterAttack, e: Dummy, dc: DualCrush) -> void:
 	var had := u3.blades.size()
 	own.queue_free()
 	await process_frame
-	await physics_frame
-	await physics_frame
+	for _i in 60:   # the knives' line trails fade out on their own
+		await physics_frame
 	await process_frame
 	th.check("Thousand Blades: owner gone -> the object and its knives are freed", had > 0 and lvl3.get_child_count() == 0, "%d %d" % [had, lvl3.get_child_count()])
 	lvl2.queue_free()

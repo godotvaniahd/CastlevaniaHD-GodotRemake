@@ -26,6 +26,8 @@ var flags := FLAGS
 var heading := Vector2.RIGHT
 var t := 0.0
 var fade_t := -1.0
+var is_solid := Callable()   # StageHit.point
+const PROBE := 10.0          # tile probe +0x34 = heading x 10 x scale (0x82501060)
 var scale_v := 0.5
 var part: Dictionary = {}
 var waiting := true     # held by the spawner until its 0.1 s clock pops it
@@ -65,12 +67,12 @@ func step(dt: float) -> void:
 		if fade_t >= FADE:
 			dead = true
 			return
+		position += heading * SPEED * 0.5 * dt   # 0x82501780 first update: velocity x 0.5 (0x821f88c0)
 		part.spr.modulate.a = ALPHA * (1.0 - fade_t / FADE)
 		return
 	t += dt
-	if t >= LIFE:
+	if t >= LIFE or ShotTileHit.touch(is_solid, position + heading * PROBE * scale_v) != 0:   # tile slot 0x825011b0: the same end state
 		fade_t = 0.0
-		scale_v *= 0.5   # 0x82501780 first update: 0x44 * 0.5 (0x821f88c0)
 		SePlayer.enemy_play(self, SE_END_A, position)
 		SePlayer.enemy_play(self, SE_END_B, position)
 		return

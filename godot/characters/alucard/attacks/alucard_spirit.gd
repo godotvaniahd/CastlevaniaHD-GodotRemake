@@ -30,6 +30,7 @@ var dead := false
 var target: Node2D = null
 var wander := Vector2.ZERO
 var silent := false                   # Tetra Spirit: only the first of the four plays the cast sound (+0x180)
+var is_solid := Callable()            # StageHit.point (it flies through walls; only their effect shows)
 var targets: Callable = Callable()   # -> Array of enemies (CharacterSpells._targets)
 var spr := StepSprite.new()
 
@@ -116,6 +117,7 @@ func _physics_process(delta: float) -> void:
 		target = find_target()
 	vel = steer(vel, position, _aim_point(target) if target != null else wander, STEER)
 	position += vel * dt
+	ShotTileHit.through(self, is_solid, position)
 
 ## CC-AL-2 (0x821f02c0 +0x94 0x82548078): a flag-8 contact (enemy or candle) drops the locked target; the next update searches again, the spirit flies on.
 func on_hit(_e: Node2D) -> void:

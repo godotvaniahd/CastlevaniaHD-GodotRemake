@@ -15,6 +15,7 @@ const SPR := "res://assets/enemies/harpy"
 const ANIM := 8
 const OFFSET := Vector2(20.0, -5.0)
 const SPEED := 300.0              # 0x821d9470
+const PROBE := 10.0               # tile probe +0x34 = heading x 10 (0x824d70c8)
 const WAIT := 0.1                 # 0x821037d8
 const LIFE := 1.0
 const FADE_RATE := 960.0          # 0x821038a0
@@ -109,6 +110,9 @@ func step(dt: float) -> void:
 				fading = true
 			t += dt
 			position += heading * SPEED * dt
-			if not fading and is_solid.is_valid() and is_solid.call(position):
-				ShotTileHit.once(self, position)
+			var tip := position + heading * PROBE
+			var tile := 0 if fading else ShotTileHit.touch(is_solid, tip)
+			if tile != 0:
+				ShotTileHit.once(self, tip)
+			if tile != 0 and tile != 1 and tile != 8:   # the class's own filter
 				fading = true   # 0x824d7750

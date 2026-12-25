@@ -97,6 +97,7 @@ func _init() -> void:
 	var w := AlucardHellfire.new()   # wall: a flame started 100 px before the wall at x = 800 explodes there
 	w.setup_spell(1, 9.0, Vector2(700, FLOOR - 20))
 	w.overlay_at = p.hit.overlay_point
+	w.is_solid = p.hit.point
 	world.add_child(w)
 	for i in 120:
 		await physics_frame

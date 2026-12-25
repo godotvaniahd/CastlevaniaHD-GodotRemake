@@ -3,7 +3,7 @@
 # Godot draws harpy frame 17, the 16 x 24 feather knife with a 10 x 10 box, INFERRED). Owned by the enemy: hurts players through
 # stage.bones (harmful, dead, atk, flags, hit_rects()).
 # State 0: sprite angle = heading angle. State 1: v = heading x 600 (+0x188, VMX listing 0x824d7e2c), the sprite spins 0.5 rad per frame;
-# after 10 s it fades (alpha -= int(480 dt) per frame) and goes at 0. A room change 40 px ahead (vt+0x6c) -> state 3: hit off,
+# after 10 s it fades (alpha -= int(480 dt) per frame) and goes at 0. A tile contact (vt+0x6c) with another room 40 px ahead -> state 3: hit off,
 # v = (+-120 along its x, -160), gravity 588 / s^2 up to vy 300, spin 31.4 rad / s, alpha 255 - (425 t - 255), gone after 0.6 s.
 class_name EnemyHarpyKnife extends Node2D
 
@@ -14,6 +14,7 @@ const SPIN := 0.5               # 0x82103838 / 0x821d89e8 per 60 Hz frame
 const LIFE := 10.0              # 0x82103b00
 const FADE := 480.0             # 0x821035e8
 const AHEAD := 40.0             # 0x821f8910
+const PROBE := 10.0             # tile probe +0x34 = unit(v) x 10 (0x824d7a60)
 const BOUNCE := Vector2(120, -160)   # 0x821c3110, 0x821c3114
 const BOUNCE_G := 588.0114      # 0x821df910
 const BOUNCE_VY := 300.0        # 0x821d9470
@@ -31,6 +32,7 @@ var state := 0
 var t := 0.0
 var fade := 0.0
 var room_at: Callable = Callable()
+var is_solid := Callable()      # StageHit.point
 var room := -1
 var spr := Sprite2D.new()
 
@@ -89,7 +91,7 @@ func _physics_process(dt: float) -> void:
 			if fade >= 255.0:
 				dead = true
 		position += vel * dt
-		if room_at.is_valid() and room_at.call(position + vel.normalized() * AHEAD) != room:
+		if ShotTileHit.touch(is_solid, position + heading * PROBE) != 0 and room_at.is_valid() and room_at.call(position + vel.normalized() * AHEAD) != room:   # the slot runs on a tile contact only
 			_bounce(-1.0 if heading.x < 0.0 else 1.0)
 	elif state == 3:
 		if vel.y < BOUNCE_VY:

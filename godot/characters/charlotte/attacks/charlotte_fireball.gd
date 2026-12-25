@@ -86,7 +86,7 @@ func _physics_process(dt: float) -> void:
 	if state == 1:
 		age += dt
 		position.x += SPEED * dt * dir
-		if is_solid.is_valid() and is_solid.call(position):   # FI-T1: the tile at the object point
+		if ShotTileHit.touch(is_solid, position) != 0:   # FI-T1: the tile at the object point
 			ShotTileHit.once(self, position)
 			_hit_slot()   # tile contact 0x824da878
 		trail_t += dt

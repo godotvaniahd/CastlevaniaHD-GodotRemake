@@ -100,7 +100,7 @@ func _init() -> void:
 	_shot(own, SomaSoulSniper.Arrow.new())
 	th.check("Sniper soul: the arrow shows on the host", await th.wait_for(func(): return _shown(0, 1, SomaSoulSniper.SPR_DIR), 90))
 	_shot(own, SomaSoulSpittle.Flame.new())
-	th.check("Spittle Bone soul: the flame shows on the host", await th.wait_for(func(): return _shown(0, 1, SomaSoulSpittle.COM_DIR), 90))
+	th.check("Spittle Bone soul: the flame shows on the host", await th.wait_for(func(): return _shown(0, 1, FxSprite.DIR), 90))
 	# ... and effects of that kind that draw themselves or are sprites
 	var ring := CharlotteFlameShot.StartRing.spawn(level, own.position, 5)
 	ring.process_mode = Node.PROCESS_MODE_DISABLED

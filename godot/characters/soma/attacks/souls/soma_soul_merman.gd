@@ -54,7 +54,8 @@ func step(dt: float) -> void:
 			Player.attack_se(self, shot_cue, position)
 		_droplet()
 		var s := SoulWater.new()
-		s.stage_hit = stage_hit
+		if stage_hit != null:
+			s.is_solid = stage_hit.point
 		s.half_h = 1.0 + 0.2 * (level - 1)
 		s.launch(position, facing, power, rng)
 		s.power = power
@@ -105,21 +106,12 @@ func hit_rects() -> Array:
 class SoulWater extends EnemyMermanShot:
 	var half_h := 1.0
 	var power := 0.0
-	var tile_hit_state := {"once": false}
 	func hit_rects() -> Array:
 		if not harmful or dead:
 			return []
 		var h := BOX_K * scale_f
 		return [Rect2(position - Vector2(h, half_h), Vector2(2 * h, 2 * half_h))]
-	var stage_hit: StageHit = null
-	var launch_room := -1   # shell +0x15f (first update 0x82482128); the holder ctor 0x824f6388 sets +0x15e = 1 (SO-P6-2)
-	func step(dt: float) -> void:
-		super.step(dt)
-		if stage_hit != null and launch_room < 0:
-			launch_room = stage_hit.room_px(position)
-		if not dead and stage_hit != null and stage_hit.point(position) and ShotTilePrecheck.passes(stage_hit, position, Vector2(vx, 0.0), launch_room):
-			ShotTileHit.spawn(get_parent(), position, int(get_meta("hit_flags", flags)), tile_hit_state)   # SO-P6-3: base tile contact (+0x15b = 1)
-			remove()   # tile contact (slot +0x6c): removal flag +0x17
+	# Wall contact: the base class (no room trace: only the holder's ctor 0x824f6388 sets +0x15e).
 	func on_hit(_e) -> void:   # CC-SO-3 (0x821ed440 +0x94 = 0x8249c280): an enemy, a guard region or a candle removes it the frame it hits
 		remove()
 	func remove() -> void:   # the first enemy / guard / tile contact removes the shot (0x8249c280); it does not pass through

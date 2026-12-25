@@ -1,8 +1,8 @@
 ## Charlotte's Energy Flow (learningset local 20, global 1881), CHARLOTTE.md 3c: the exe's witch (`majo`) orb class. CONFIRMED from the exe (Ghidra 2026-10-29):
 ## - factory case 20: 0x82507830(8, 0x14, ..) (vtable 0x821edd38) at the cast point, damage (8, 0x14) = its row; sprite data/opd/enemy/majo/p_majo.opd frame 0 on two
 ##   parts (0x82507d30) that turn at +-2 pi x 1.2 rad/s (0x821c0710) from random angles; cue 0x7b at the start (0x82507e80); life 2 s (0x821d8f38, slot 5 0x82508050);
-## - update 0x82508138: state 0: heading angle a from 3 pi / 2 (0x82900654 x 3), a -= pi x dt, v = (f sin a, cos a) x 60 (0x821c3000), f = +1 facing right
-##   (listing 0x82508424: sin on x, cos on y): it first drifts backwards, rises and curls forward over the caster; at a < pi / 2 x 1.6 (0x821ca718): picks a target (0x82533fa0: an enemy within 256 px, 0x82534460) and state 1;
+## - update 0x82508138: state 0: heading angle a from 3 pi / 2 (0x82900654 x 3), a -= pi x dt, v = (f cos a, sin a) x 60 (0x821c3000), f = +1 facing right
+##   (x = 0x82755460 = cos, y = 0x82755380 = sin; swapped until 2026-12-25): it first rises, then curls back and down behind the caster; at a < pi / 2 x 1.6 (0x821ca718): picks a target (0x82533fa0: an enemy within 256 px, 0x82534460) and state 1;
 ##   state 1: speed += 100 / s (0x821c4464) up to 160 (0x821be488); while the weight w (from 0.1, += 0.2 / s, 0x82103d38) < 0.3 (0x821c1240) the heading is steered
 ##   to the target's centre (0x82534650: normalize(lerp(heading, to target, w)), 0x82507da8); v = heading x speed; a trail image every 0.1 s (0x82508510, cosmetic);
 ## - hit region 0x82507ee8: the frame box (16 x 16) and a 16 x 16 square (+-8) centred; no tile push-out (+0x15b = 0) and the contact callbacks are stubs: it passes
@@ -118,7 +118,7 @@ func step(dt: float) -> void:
 				state = 1
 				_pick()
 			else:
-				heading = Vector2(dir * sin(angle), cos(angle))   # listing 0x82508424: 0x82755460 = sin on x (x dir), 0x82755380 = cos on y
+				heading = Vector2(dir * cos(angle), sin(angle))   # 0x82508138: x = 0x82755460 = cos (x dir), y = 0x82755380 = sin: up, then back over the caster
 		1:
 			if speed < VMAX:
 				speed += ACC * dt

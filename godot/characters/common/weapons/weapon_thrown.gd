@@ -73,7 +73,7 @@ func step(dt: float) -> void:
 		rot -= float(dir) * SPIN * dt
 		if pivot != null:
 			pivot.rotation = rot
-	if is_solid.is_valid() and is_solid.call(position + Vector2(probe_dx, 0.0)):
+	if ShotTileHit.touch(is_solid, position + Vector2(probe_dx, 0.0)) != 0:
 		ShotTileHit.once(self, position + Vector2(probe_dx, 0.0))
 		stop()
 

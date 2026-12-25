@@ -84,7 +84,7 @@ func _update(dt: float) -> void:
 			position += vel * dt
 			if t >= OUT_TIME:
 				_turn()
-			elif is_solid.is_valid() and is_solid.call(position):
+			elif ShotTileHit.touch(is_solid, position) != 0:
 				ShotTileHit.once(self, position)
 				_contact_turn()   # +0x6c: a wall turns it at once, with the slash spark
 		1:

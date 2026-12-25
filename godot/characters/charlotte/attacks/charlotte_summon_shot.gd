@@ -14,6 +14,7 @@ const BONE_SPR := "res://assets/fx/skill/mg/mg14"
 const BULLET_OFFSET := Vector2(16.0, -10.0)
 const BULLET_V := 750.0             # 0x821ecd38
 const BULLET_HALF := 3.0            # 0x821f8a40
+const PROBE := 10.0                 # bullet tile probe +0x34 = unit(v) x 10 (0x824d65d8)
 const LIFE := 10.0                  # 0x82103b00
 const BONE_V := Vector2(50.0, -160.0)
 const BONE_BOX := Rect2(-5, -5, 10, 10)
@@ -129,8 +130,11 @@ func step(dt: float) -> void:
 	if not bone:
 		if state == 1:
 			position += vel * dt
-			if is_solid.is_valid() and is_solid.call(position):
-				ShotTileHit.once(self, position)
+			var tip := position + vel.normalized() * PROBE
+			var tile := ShotTileHit.touch(is_solid, tip)
+			if tile != 0:
+				ShotTileHit.once(self, tip)
+			if tile != 0 and tile != 1 and tile != 8:
 				_impact()   # 0x824d6ab0
 		else:
 			tick_part(part, dt)
@@ -158,7 +162,7 @@ func step(dt: float) -> void:
 			dead = true
 			return
 		part.spr.modulate.a = alpha / 255.0
-	if is_solid.is_valid() and is_solid.call(position) and (stage_hit == null or ShotTilePrecheck.passes(stage_hit, position, vel, launch_room)):
+	if ShotTileHit.touch(is_solid, position) != 0 and (stage_hit == null or ShotTilePrecheck.passes(stage_hit, position, vel, launch_room)):
 		ShotTileHit.once(self, position)
 		if _bounce_gate():
 			_bounce()

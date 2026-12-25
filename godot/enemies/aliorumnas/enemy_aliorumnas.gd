@@ -223,11 +223,11 @@ func _think(dt: float) -> void:
 				speed += HOVER_RAMP * dt
 			if _in_front():   # probe point beyond the player along the facing (+0xf47c / +0xf480)
 				goal = Vector2(_tp().x + SIDE * facing, _tp().y)
-			# vel = t (r (sin phase, cos phase) + 0.15 unit(spawn - body)): a slow circle (1 rad/s) drifting home
-			# (x = 0x82755460 = sin, y = 0x82755380 = cos, the same pair as amala.md / ENEMY_AI.md)
+			# vel = t (r (cos phase, sin phase) + 0.15 unit(spawn - body)): a slow circle (1 rad/s) drifting home
+			# (x = 0x82755460 = cos, y = 0x82755380 = sin)
 			var r := rng.randf_range(HOVER_R.x, HOVER_R.y)
 			var home_dir := (spawn_pos - position).normalized()
-			vel = speed * (r * Vector2(sin(phase), cos(phase)) + HOVER_HOME * home_dir)
+			vel = speed * (r * Vector2(cos(phase), sin(phase)) + HOVER_HOME * home_dir)
 			phase += dt
 			if _loop_end(f) and _in_box():   # faces the player at the end of each loop (part byte +0x4a clear; attack part in the exe)
 				_face()

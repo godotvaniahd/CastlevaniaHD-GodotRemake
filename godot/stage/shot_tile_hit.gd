@@ -73,6 +73,27 @@ static func once(shot: Node2D, at: Vector2) -> void:
 	if not spawn(shot.get_parent(), at, flags, {}, shot).is_empty():
 		shot.set_meta(&"wall_fx", true)
 
+## The base contact test 0x824823a0 / 0x82482ac0 at `p` for a shot that holds the stage's point query: the tile byte, 0 = no contact. `thin` false: the class's own slot lets
+## the types 1 (jump-through floor) and 8 pass. A query that is not the stage's own (tests) answers 3 / 0.
+static func touch(is_solid: Callable, p: Vector2, thin := true) -> int:
+	if not is_solid.is_valid():
+		return 0
+	var h := is_solid.get_object() as StageHit
+	if h == null or is_solid.get_method() != &"point":
+		return 3 if bool(is_solid.call(p)) else 0
+	var t := h.shot_type(int(floor(p.x)), int(floor(p.y)))
+	return t if thin or (t != 1 and t != 8) else 0
+
+## The forward room trace of a class with +0x15e = 1 (ShotTilePrecheck) for a shot that holds the stage's point query; true without a stage (tests).
+static func trace(is_solid: Callable, p: Vector2, vel: Vector2, launch_room: int) -> bool:
+	var h := is_solid.get_object() as StageHit
+	return h == null or ShotTilePrecheck.passes(h, p, vel, launch_room)
+
+## A shot whose tile slot vt+0x6c is empty (it flies through walls): the base still shows the wall effect, once, when its probe point first enters a wall.
+static func through(shot: Node2D, is_solid: Callable, p: Vector2) -> void:
+	if not shot.has_meta(&"wall_fx") and touch(is_solid, p) != 0:
+		once(shot, p)
+
 ## Spawns the effect at `pos` under `parent`. `state` = {once: bool, done: bool} of the shot (updated: done = true after an effect). Returns the plan used ({} = nothing).
 static func spawn(parent: Node, pos: Vector2, flags: int, state: Dictionary = {}, who: Node = null) -> Dictionary:
 	if state.get("once", false) and state.get("done", false):

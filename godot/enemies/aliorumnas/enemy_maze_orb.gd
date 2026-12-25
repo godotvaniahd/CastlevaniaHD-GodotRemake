@@ -36,6 +36,7 @@ var state := 1               # +0x2a4
 var spark_t := 0.0           # +0x2ac in state 2
 var sparks := 0              # tests
 var spr: AnimatedSprite2D = null
+var is_solid := Callable()   # StageHit.point
 var streaks: Array = []
 var _sf: SpriteFrames
 var _mat: ShaderMaterial
@@ -85,7 +86,7 @@ func hit_rects() -> Array:
 		return []
 	return [Rect2(position - Vector2(HALF, HALF), Vector2(HALF, HALF) * 2.0)]
 
-func on_player_hit() -> void:   # vt+0x6c / vt+0x84 -> state 2
+func on_player_hit() -> void:   # vt+0x6c 0x824eb188 (a tile, not the types 1 and 8) / vt+0x84 -> state 2
 	if state == 1:
 		state = 2
 		vel = Vector2.ZERO
@@ -126,6 +127,8 @@ func _physics_process(dt: float) -> void:
 		spark_t += dt
 	spr.modulate.a = clampf(alpha, 0.0, 255.0) / 255.0
 	position += vel * dt
+	if ShotTileHit.touch(is_solid, position + vel.normalized() * 15.0, false) != 0:   # probe +0x34 = unit(v) x 15 (0x824eb050)
+		on_player_hit()
 	_place()
 
 func _end() -> void:

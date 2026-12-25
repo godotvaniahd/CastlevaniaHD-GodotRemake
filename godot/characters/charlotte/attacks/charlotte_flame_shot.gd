@@ -17,6 +17,7 @@ const GROW_T := 0.3                 # 0x821c1240
 const ACC := 600.0                  # 0x821f92b0
 const VMAX := 400.0                 # 0x821eb7e0
 const HALF := 15.0                  # 0x821c4528
+const PROBE := 10.0                 # tile probe +0x34 = heading x 10 (0x824cacc0)
 const END_T := 1.0
 const CULL := 60.0   # DS-C1: the shared 60 s shot age
 const SE_LAUNCH := 0x39
@@ -208,8 +209,9 @@ func step(dt: float) -> void:
 	while trail_t >= TRAIL_GAP:   # two timers, both 0.07 s: one smoke puff and one spark each
 		trail_t -= TRAIL_GAP
 		_trails()
-	if is_solid.is_valid() and is_solid.call(position):
-		ShotTileHit.once(self, position)
+	var tip := position + heading * PROBE
+	if ShotTileHit.touch(is_solid, tip) != 0:
+		ShotTileHit.once(self, tip)
 		_end()
 	elif age > CULL:
 		dead = true

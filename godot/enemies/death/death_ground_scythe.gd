@@ -33,6 +33,7 @@ var delay := 0.0
 var flipped := false
 var atk := 0.0
 var flags := 0x40000021
+var is_solid := Callable()   # StageHit.point
 var harmful := false
 var dead := false
 var state := 0
@@ -132,6 +133,7 @@ func _physics_process(dt: float) -> void:
 				vel = heading * speed
 				part.rotation = -angle
 			position += vel * dt
+			ShotTileHit.through(self, is_solid, position)
 			if trail != null:
 				trail.record(global_position, flipped, 0.0)
 				if not trail.samples.is_empty():

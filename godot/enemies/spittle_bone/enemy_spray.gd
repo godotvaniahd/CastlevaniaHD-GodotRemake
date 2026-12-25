@@ -197,6 +197,7 @@ class SprayParticle extends Node2D:
 		if hit != null:
 			velocity += _wall_correction() * 8.0
 		position += velocity * dt
+		ShotTileHit.through(self, is_solid, position)
 		var d := decel * age * age   # per update (no dt)
 		speed -= d * (4.0 if position.distance_to(start) > range_px else 1.0)
 		speed = maxf(speed, MIN_SPEED)

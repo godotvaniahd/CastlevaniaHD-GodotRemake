@@ -22,6 +22,7 @@ var ht := 0.0
 var vel := Vector2.ZERO
 var own_room := 0
 var room_at: Callable = Callable()
+var is_solid := Callable()   # StageHit.point
 var players: Callable = Callable()
 var grab_ok: Callable = Callable()
 var part: Dictionary = {}
@@ -49,10 +50,10 @@ func release() -> void:   # ring state 2: v = heading x 240
 func _owner_gone() -> bool:
 	return boss == null or not is_instance_valid(boss) or boss.get("removed") == true
 
-func _room_exit() -> bool:   # 0x824c6100: the room id at position + heading x 40 differs from its own
+func _room_exit() -> bool:   # 0x824c6100, on a tile contact only: the room id at position + heading x 40 differs from its own
 	if not room_at.is_valid():
 		return false
-	return int(room_at.call(position + heading * 40.0)) != own_room
+	return ShotTileHit.touch(is_solid, position) != 0 and int(room_at.call(position + heading * 40.0)) != own_room
 
 func burst() -> void:   # state 5 (0x824c6240 end): five p_com00 anim-1 sparks + SE_SW_JEWEL
 	if dead:

@@ -126,6 +126,7 @@ func _physics_process(dt: float) -> void:
 		return
 	age += dt
 	position += vel * dt
+	ShotTileHit.through(self, is_solid, position)
 
 func hit_rects() -> Array:
 	if harmful and not dead and alpha >= 127.5:

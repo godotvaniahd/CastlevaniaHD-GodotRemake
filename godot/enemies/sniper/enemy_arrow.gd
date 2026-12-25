@@ -39,6 +39,7 @@ var _spr: Node2D = null
 func _ready() -> void:
 	var spr := ShotSprite.make("res://assets/enemies/amala", 57)
 	if dir == Vector2.ZERO: dir = Vector2(facing, 0)
+	spr.offset = Vector2(0, 4)   # frame 57's art lies 4 px below its pivot (57, 72)
 	spr.rotation = dir.angle() + PI * 0.5   # art points up
 	add_child(spr)
 	_spr = spr

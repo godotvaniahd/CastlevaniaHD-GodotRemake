@@ -5,7 +5,7 @@
 ## - scythe 0x824efe18 (vtable 0x821ecf58, sprite data/opd/skill/gs/p_gs16.opd, variant +0x16c = 0), update 0x824f0360: appear = anim 3 on a second part
 ##   (29 t, no box), sound 0x178; then frame 16 (box 16 x 16 centred) spins in place for 1.0 s (0x82102fdc), then flies at 96 px/s (0x821f9290) along its
 ##   heading for 5 s (0x821d8700), then anim 3 again and removed; the spin adds `w` rad per frame to the sprite, w += 0.5 x dt up to 0.4 (0x82103838, 0x821c06c4),
-##   minus on the flipped side; the tile callback (vt+0x6c 0x824f09b8) only stops enemy-owned scythes, so Charlotte's pass through walls; the hurt-box callback
+##   minus on the flipped side; the tile callback (vt+0x6c 0x824f09b8, corrected 2026-12-25: `rlwinm. 0x80000000`, `beq` out) stops a PLAYER's scythe of variants 0 / 1: the end anim, hit off; the hurt-box callback
 ##   (vt+0x84 0x824f08e8 -> 0x824f0a80) breaks a player scythe on its first enemy hit (effect, cue 0x177, removed); damage / re-hit of the spawner's row (8, 0x10).
 ## CONFIRMED 2026-11-19 (DS-V1): the end anim plays anim 3 backwards (0x8225cec0 mode 2) and the per-scythe coin-flip spin side. The break effect (0x824f0a80, CONFIRMED + PS3 ShotSmallSickle::createEffect) = the p_com00 fire spark 0x8222d4d0 type 0 (anim 0), scale 1.0, default palette / blend (AttackFx.spark), SE 0x177. The box does not rotate with the sprite.
 class_name CharlotteDeathscythe extends CharlotteSpellObj
@@ -48,6 +48,8 @@ var variant := 0
 var owner_node: Node = null            # the throwing player (struck_by_player ignores its own attacks)
 var target_pt: Callable = Callable()   # -> Vector2 or null (no target: no turn)
 var speed := 0.0
+var is_solid := Callable()             # StageHit.point
+var launch_room := -1                  # +0x15f: the room of the first update
 var home_t := 0.0
 const HOME_TIME := 3.0             # variant 1 (2.0 s for the Death boss)
 const ACCEL := 48.0                # 48 dt, cap 96 (death.md)
@@ -113,6 +115,8 @@ func step(dt: float) -> void:
 		if made >= count:
 			dead = true
 		return
+	if launch_room < 0 and is_solid.get_object() is StageHit:
+		launch_room = (is_solid.get_object() as StageHit).room_px(position)
 	if state >= 1 and state <= 3:
 		w = minf(w + SPIN_ACC * dt, SPIN_MAX)
 		var r := w * dt * 60.0 * (-1.0 if flipped else 1.0)
@@ -137,11 +141,8 @@ func step(dt: float) -> void:
 			if variant == 1:
 				_home(dt)
 			position += vel * dt
-			if t > FLY:
-				state = 3
-				part_anim.spr.visible = true
-				part_spin.spr.visible = false
-				part_anim.t = 0.0
+			if t > FLY or _wall():
+				_vanish()
 		3:
 			part_anim.t += dt * OpdLoader.TICK_RATE
 			_show(part_anim, maxf(APPEAR_T - 1.0 - part_anim.t, 0.0))
@@ -149,6 +150,17 @@ func step(dt: float) -> void:
 				dead = true
 		4:
 			dead = true
+
+## Tile contact at the scythe's point with the forward room trace (ctor 0x824efe18 / 0x824eff68: +0x15e = 1 for a player's, no wall effect: +0x15b = 0).
+func _wall() -> bool:
+	return ShotTileHit.touch(is_solid, position) != 0 and ShotTileHit.trace(is_solid, position, vel, launch_room)
+
+func _vanish() -> void:   # state 3: the appear anim backwards, no hit
+	state = 3
+	vel = Vector2.ZERO
+	part_anim.spr.visible = true
+	part_spin.spr.visible = false
+	part_anim.t = 0.0
 
 ## Variant 1 state 2 (0x824f0360, turn 0x824f0b68): for the first 3.0 s the heading turns toward the target point by signed_angle x dt per frame
 ## (rate 1 / s; the sign is toward the target, CONFIRMED 2026-11-22: 0x825c0d50 = signed angle target -> heading, rotated by -(s dt), death.md "Homing turn sign"); speed += 48 dt up to 96 px/s, velocity = heading x speed.

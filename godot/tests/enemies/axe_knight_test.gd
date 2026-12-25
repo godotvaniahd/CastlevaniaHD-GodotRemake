@@ -221,7 +221,7 @@ func _init() -> void:
 	for i in 60:
 		ab.step(DT)
 		if ab.contacts > 0: break
-	th.check("+0x191 set: bounces at the first box touch", ab.contacts > 0 and ab.position.x < 51.0, "x %.1f" % ab.position.x)
+	th.check("+0x191 set: bounces once its point is in the wall (no probe offset)", ab.contacts > 0 and ab.position.x >= 60.0 and ab.position.x < 64.0, "x %.1f" % ab.position.x)
 	# --- effects free themselves once the owner is gone ---
 	var kf := _knight(target, 0)
 	_step(kf)

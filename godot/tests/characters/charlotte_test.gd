@@ -765,13 +765,13 @@ func _spells_3b() -> void:
 	await physics_frame
 	th.check_eq("Summon Skeleton (SO-G18): a guard region ends it: boxes off, hidden, removed on the next update", [boxes_off, not is_instance_valid(guard_bone) or guard_bone.dead or guard_bone.is_queued_for_deletion()], [true, true])
 	await _clear_shots()
-	# Energy Flow: drifts backwards, rises and curls forward over the caster for 0.7 s (v = (dir sin a, cos a) x 60), then speeds up to 160 px/s and homes; 2 s life, 16 x 16 box
+	# Energy Flow: rises, curls back and down behind the caster for 0.7 s (v = (dir cos a, sin a) x 60, a from 3 pi / 2 down), then speeds up to 160 px/s and homes; 2 s life, 16 x 16 box
 	await _cast(1881)
 	var ef := spells.shots[0] as CharlotteEnergyFlow
 	var e0: Vector2 = ef.position
 	for i in 20:
 		await physics_frame
-	th.check_eq("Energy Flow: first drifting back (v = (dir sin a, cos a)), box 16 x 16", [ef.state, ef.position.x < e0.x - 10.0, ef.hit_rects()[0].size], [0, true, Vector2(16, 16)])
+	th.check_eq("Energy Flow: first rising and drifting back (v = (dir cos a, sin a)), box 16 x 16", [ef.state, ef.position.y < e0.y - 10.0 and ef.position.x < e0.x, ef.hit_rects()[0].size], [0, true, Vector2(16, 16)])
 	for i in 30:
 		await physics_frame
 	th.check_eq("Energy Flow: after 0.7 s: state 1, behind the caster, speeding up", [ef.state, ef.position.x < e0.x, ef.speed > 60.0], [1, true, true])

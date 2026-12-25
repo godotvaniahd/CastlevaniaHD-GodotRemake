@@ -360,8 +360,6 @@ func _ball() -> void:   # vt+0x6c, +0xf3f5
 	var b := EnemySeedBall.make(at, facing, rng.randf_range(BALL_SPEED.x, BALL_SPEED.y), atk)
 	if is_solid.is_valid():
 		b.is_solid = is_solid
-	if room_at.is_valid():
-		b.room_at = room_at
 	_add_shot(b)
 	shots += 1
 
@@ -373,8 +371,6 @@ func _seeds() -> void:   # vt+0x6c, +0xf3f6: Demonseed spawner 0x824f9d60 at the
 		CharlotteBound.tag(s, self)   # BS-C2: Demonseed 1871
 		if is_solid.is_valid():
 			s.is_solid = is_solid
-		if room_at.is_valid():
-			s.room_at = room_at
 		_add_shot(s)
 	shots += 1
 

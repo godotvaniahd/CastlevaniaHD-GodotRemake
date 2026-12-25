@@ -45,9 +45,6 @@ func _place() -> void:
 func hit_rects() -> Array:
 	return [] if dead else [Rect2(position - Vector2(6, 6), Vector2(12, 12))]
 
-func _solid(p: Vector2) -> bool:
-	return is_solid.is_valid() and bool(is_solid.call(p))
-
 func _physics_process(delta: float) -> void:
 	var dt := minf(delta, Player.DT_MAX)
 	if dead:
@@ -63,7 +60,7 @@ func _physics_process(delta: float) -> void:
 		var a := randf() * TAU
 		var r := sqrt(randf()) * 10.0
 		FxBlob.spawn(p, position + Vector2(cos(a), sin(a)) * r, Vector2(randf_range(-1.0, 1.0), -randf_range(0.5, 2.0)), Vector2.ONE * randf_range(0.85, 0.95), Color(1.0, 0.8, 127.0 / 255.0), 0.4, 127.0)
-	if _solid(position):
+	if ShotTileHit.touch(is_solid, position) != 0:
 		ShotTileHit.once(self, position)
 		_hit_tile()
 
@@ -72,7 +69,7 @@ func _hit_tile() -> void:
 	var p := get_parent()
 	var at := position
 	for i in 64:   # snap the point to the floor (64 px ray down)
-		if _solid(at + Vector2(0, i)):
+		if ShotTileHit.touch(is_solid, at + Vector2(0, i)) != 0:
 			at = at + Vector2(0, i)
 			break
 	if p != null:

@@ -6,22 +6,6 @@ class_name EnemyDemonseed extends CharlotteDemonseed
 var atk := 0.0
 ## Demonseed children inherit blunt damage and the target bit from the spawner.
 var flags: int = 0x40000049
-var room_at: Callable = Callable()   # stage room id at a point (0x823c3150)
-var room0 := -999                    # +0x15f: launch room (shot driver 0x82482128, first update)
-
-# The contact check 0x82482ac0 treats a point in another room like a solid tile: the seed's tile-contact slot bursts it. The seed class has no timer, so the
-# 10 s cull of the shared Charlotte class is off once a room callback is wired (read 2026-11-15).
-func step(dt: float) -> void:
-	if room_at.is_valid():
-		cull = INF
-	super(dt)
-	if dead or not room_at.is_valid():
-		return
-	var r: int = room_at.call(position)
-	if room0 == -999:
-		room0 = r
-	elif r != room0:
-		_burst()
 
 func hurt_rect() -> Rect2:
 	return Rect2(position - Vector2(HALF, HALF), Vector2(HALF, HALF) * 2.0)

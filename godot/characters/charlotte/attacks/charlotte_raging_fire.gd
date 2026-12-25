@@ -66,6 +66,7 @@ func _physics_process(dt: float) -> void:
 func _emit() -> void:
 	var p := EnemySpray.SprayParticle.new()
 	p.atk = power
+	p.flags = int(get_meta("hit_flags", 0x80021102))
 	p.position = position
 	var a := Vector2(dir, 0).angle() + SPREAD * rng.randf_range(-0.5, 0.5)
 	p.vdir = Vector2.from_angle(a)

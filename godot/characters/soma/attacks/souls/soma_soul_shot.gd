@@ -8,6 +8,8 @@ class_name SomaSoulShot extends EnemyBone
 
 # `power` (= atk, the soul damage) is inherited from EnemyBone since fae3837f (its deflect power +0x110); setup_soul() sets it.
 
+var pre_hit: StageHit = null   # written by the online replay (net/attack_replay.gd); the room trace of the base bone uses is_solid
+
 static func tier_for(type: int) -> int:
 	if type == 8:
 		return 2
@@ -15,19 +17,6 @@ static func tier_for(type: int) -> int:
 
 static func launch_vel(facing: int, tier := 0) -> Vector2:
 	return Vector2((60.0 + 5.0 * tier) * (-1.0 if facing < 0 else 1.0), -2.0 * (80.0 + 9.8 + 20.0 * tier))
-
-## SO-P6-2: the bone ctor writes shell +0x15e = 1: a tile contact counts only after the forward room trace (ShotTilePrecheck); `pre_hit` is set by the soul host.
-var pre_hit: StageHit = null
-var launch_room := -1
-var _pre_wrapped := false
-
-func _physics_process(dt: float) -> void:
-	if not _pre_wrapped and pre_hit != null and is_solid.is_valid():
-		_pre_wrapped = true
-		launch_room = pre_hit.room_px(position)   # shell first update 0x82482128
-		var base: Callable = is_solid
-		is_solid = func(p: Vector2) -> bool: return bool(base.call(p)) and ShotTilePrecheck.passes(pre_hit, p, vel, launch_room)
-	super(dt)
 
 ## Both Soma and the skeleton form throw this bone. Only Survival adds
 ## the target bit so another player can burst it.

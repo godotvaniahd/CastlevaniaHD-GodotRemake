@@ -245,10 +245,12 @@ func step(dt: float) -> void:
 		vel = (position - prev) / dt
 	_push_history()
 	# tile contact 0x824d2f38: only after s > 2/3 (leg 1 passes walls)
-	if (state == 4 or state == 5) and is_solid.is_valid() and is_solid.call(position) \
-			and (pre_hit == null or ShotTilePrecheck.passes(pre_hit, position, vel, launch_room)):
-		ShotTileHit.once(self, position)
-		_dissolve()
+	# the base test 0x824823a0 runs in every state (the wall effect shows once); its probe is 2 px ahead (+0x34 = unit(v) x 2)
+	var tip := position + vel.normalized() * 2.0
+	if state < 6 and ShotTileHit.touch(is_solid, tip) != 0 and (pre_hit == null or ShotTilePrecheck.passes(pre_hit, tip, vel, launch_room)):
+		ShotTileHit.once(self, tip)
+		if state == 4 or state == 5:
+			_dissolve()
 	queue_redraw()
 
 ## GC-W2 (PS3 audit): the unrenormalised half sum of the two segment directions, 0.5 (n(P_i - P_i-1) + n(P_i+1 - P_i)), so a bend is narrower;

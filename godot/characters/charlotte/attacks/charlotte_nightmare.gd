@@ -15,6 +15,7 @@ class_name CharlotteNightmare extends CharlotteSpellObj
 const SPR := "res://assets/enemies/evil"
 const FRAME := 44
 const OFFSET := 32.0               # 0x821bf808
+const PROBE := 20.0                # tile probe +0x34 / +0x38 = (20 dir, 20) (0x824c8838)
 const GROW := 2.0                  # 0x821d8f38
 const V0 := 80.0                   # 0x821d64d0
 const ACC := 40.0                  # 0x821d8f34
@@ -80,10 +81,10 @@ func _on_solid() -> void:
 		speed = 0.0
 		state = 2
 
-func _precheck() -> bool:
+func _precheck(at: Vector2) -> bool:
 	if pre_hit == null:
 		return true
-	return ShotTilePrecheck.passes(pre_hit, position, Vector2(dir * speed, 0.0), launch_room)
+	return ShotTilePrecheck.passes(pre_hit, at, Vector2(dir * speed, 0.0), launch_room)
 
 func step(dt: float) -> void:
 	age += dt
@@ -114,10 +115,14 @@ func step(dt: float) -> void:
 			if fly < 0.0:
 				state = 3
 				harmful = false
-			elif is_solid.is_valid() and is_solid.call(position) and _precheck():
-				ShotTileHit.once(self, position)
-				state = 2   # 0x824c9070
-				harmful = false
+			else:
+				var tip := position + Vector2(PROBE * dir, PROBE)
+				var tile := ShotTileHit.touch(is_solid, tip)
+				if tile != 0 and _precheck(tip):
+					ShotTileHit.once(self, tip)
+					if tile & 0x30 == 0:   # the slot lets slope cells with half-cell bits pass
+						state = 2   # 0x824c9070
+						harmful = false
 		2:
 			alpha -= dt
 			scale_v += GROW_OUT * dt

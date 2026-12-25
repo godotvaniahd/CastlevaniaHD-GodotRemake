@@ -639,14 +639,21 @@ func oneway_floor(px: int, py: int) -> bool:
 # through SomaDllShot.shell_tile): t = the tile type; t = 0 -> contact only on a floor / right-edge probe hit (both see the room objects); t != 0 -> none on a water tile with t & 3 == 0,
 # none for half-cell bits 0x30 without slope bits 0xc0, else contact.
 func shot_contact(x: int, y: int) -> bool:
+	return shot_type(x, y) != 0
+
+const ROOM_OBJECT := 0x100
+
+## The same test with the tile byte the shot's own slot vt+0x6c gets, 0 = no contact, ROOM_OBJECT = a room object in an empty cell (the slot gets byte 0 there). The whole cell counts: a jump-through floor
+## (type 1) and a slope cell are contacts on all 16 rows; the classes that let types 1 and 8 pass test the byte themselves.
+func shot_type(x: int, y: int) -> int:
 	var tt := tile_px(x, y) & 0xff
 	if tt == 0:
-		return floor_ofs(x, y, false, true) != 0 or edge_r(x, y, true) != 0
+		return ROOM_OBJECT if floor_ofs(x, y, false, true) != 0 or edge_r(x, y, true) != 0 else 0
 	if is_water(x, y) and (tt & 3) == 0:
-		return false
+		return 0
 	if (tt & 0xc0) == 0 and (tt & 0x30) != 0:
-		return false
-	return true
+		return 0
+	return tt
 
 # Tile normal of the Shotel's wall bounce (0x8224f660, weapon-art-alucard.md row 15), y down (a floor gives (0, -1)); ZERO when the tile gives none.
 func tile_normal(x: int, y: int) -> Vector2:

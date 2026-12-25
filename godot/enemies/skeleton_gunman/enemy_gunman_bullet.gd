@@ -77,7 +77,7 @@ func on_player_hit() -> void:   # vt+0x30 0x8249c280: removed
 
 func _contact_ends() -> bool:   # 0x82482ac0 + vt+0x6c 0x824ef830
 	if hit != null:
-		var tb := hit.type_at(int(floor(position.x)) >> 4, int(floor(position.y)) >> 4)
+		var tb := hit.shot_type(int(floor(position.x)), int(floor(position.y)))
 		return tb != 0 and ShotTilePrecheck.passes(hit, position, vel, room0) and (tb & 0x30) == 0
 	return is_solid.is_valid() and is_solid.call(position)   # no tile map (tests): the old point test
 

@@ -88,7 +88,7 @@ func step(dt: float) -> void:
 	while trail_t >= TRAIL_EVERY:
 		trail_t -= TRAIL_EVERY
 		_puff(position + Vector2(randf_range(-5.0, 5.0) - float(dir) * 8.0, randf_range(-2.0, 2.0)), 1.5, 0.5, 1.0, 12.0)
-	if is_solid.is_valid() and is_solid.call(position + Vector2(PROBE_X * float(dir), 0.0)):
+	if ShotTileHit.touch(is_solid, position + Vector2(PROBE_X * float(dir), 0.0)) != 0:
 		struck()
 
 # vt+0x6c / vt+0x90 / vt+0x94 -> 0x8258a1a8, once: box off, v = 0, SE 0x1a, explosion pending.

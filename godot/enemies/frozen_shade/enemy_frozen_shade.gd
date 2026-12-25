@@ -108,16 +108,16 @@ func _think(dt: float) -> void:
 	_wrapped = spr.animation == "a000" and _last_anim == "a000" and spr.frame < _last_step   # a long frame can skip frame 0's start
 	_last_anim = spr.animation
 	_last_step = spr.frame
-	# Think head: alpha = cos(clock) x 51 + 153 (0x821dfc44, 0x821dfe90): a 102..204 shimmer. CONFIRMED.
+	# Think head: alpha = sin(clock) x 51 + 153 (0x821dfc44, 0x821dfe90): a 102..204 shimmer. CONFIRMED.
 	if state != S_DEAD and state != S_GONE:
-		spr.modulate.a = (cos(flick) * 51.0 + 153.0) / 255.0   # body part 0 colour (vt+0x8c); the mist parts keep their own
+		spr.modulate.a = (sin(flick) * 51.0 + 153.0) / 255.0   # body part 0 colour (vt+0x8c); the mist parts keep their own
 	flick += dt
 	match state:
 		S_HOVER:
 			if speed < SPEED_MAX:
 				speed += SPEED_STEP * dt * 60.0
 			var k := rng.randf_range(BOB_K.x, BOB_K.y)
-			vel = Vector2(sin(t), cos(t)) * speed * k
+			vel = Vector2(cos(t), sin(t)) * speed * k   # x 0x82755460 = cos, y 0x82755380 = sin
 			if _near():
 				seen = true
 				vel.y += (_tp().y - _point().y) * PULL   # height only: it matches the player's height, not x

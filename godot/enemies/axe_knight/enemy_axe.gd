@@ -103,31 +103,29 @@ func step(dt: float) -> void:
 	position += vel * dt   # base move 0x824823a0
 	_contact(prev)
 
-func _type(p: Vector2) -> int:
+func _type(p: Vector2) -> int:   # the shared shot test; tests without a stage give their own bytes
+	if is_solid.get_object() is StageHit:
+		return ShotTileHit.touch(is_solid, p)
 	if type_at.is_valid():
 		return int(type_at.call(p))
 	return 3 if is_solid.is_valid() and is_solid.call(p) else 0
 
-# Tile contact: the base shot collision calls vt+0x6c 0x82499c30(kind) (not for kinds 1 and 8). Godot: kind = the first non-zero collision byte under the
-# axe's box (centre, then +-12 px; INFERRED sample points for the base box test). The axe ignores it when the room 40 px ahead (0x821f8910) is still
+# Tile contact: the base shot collision calls vt+0x6c 0x82499c30(kind) (not for kinds 1 and 8) with the byte at the axe's own point (no class routine writes the
+# probe offset +0x34; the five sample points of before 2026-12-25 were INFERRED and wrong). The axe ignores it when the room 40 px ahead (0x821f8910) is still
 # its launch room, +0x191 is clear and the overlay byte at its point (0x823c2230) is 0; else it bounces: gravity on, n += 1, spin / n, wall normal (|n.x| > 1e-5)
-# reverses vx: n < 3: vx x 0.4, vy x -0.4 (0x821c06c4, 0x821dfbd0); n >= 3: x 0.33 / n, x -0.33 / n; vy < 0 -> T = 0. The normal (0x82483d08) is taken
-# as horizontal when the x move alone entered the cell (INFERRED). 0x82483aa0 is a vertical push-out (A-S1, built after the reflection), not a slope factor.
+# reverses vx: n < 3: vx x 0.4, vy x -0.4 (0x821c06c4, 0x821dfbd0); n >= 3: x 0.33 / n, x -0.33 / n; vy < 0 -> T = 0. The normal is 0x82483d08
+# (BelmontShot.normal_at). 0x82483aa0 is a vertical push-out (A-S1, built after the reflection), not a slope factor.
 func _contact(prev: Vector2) -> void:
-	var kind := 0
-	var side := false
-	for o in [Vector2.ZERO, Vector2(12, 0), Vector2(-12, 0), Vector2(0, 12), Vector2(0, -12)]:
-		var t := _type(position + o)
-		if t != 0:
-			kind = t
-			side = o.x != 0.0 or (_type(Vector2(prev.x, position.y) + o) == 0 and _type(Vector2(position.x, prev.y) + o) != 0)
-			break
-	if kind == 0 or kind == 1 or kind == 8:
+	var kind := _type(position)
+	if kind == 0:
 		return
+	var side := absf(BelmontShot.normal_at(stage_hit, position, vel).x) > 1e-5 if stage_hit != null else _type(Vector2(prev.x, position.y)) == 0 and _type(Vector2(position.x, prev.y)) != 0
 	if stage_hit != null and not ShotTilePrecheck.passes(stage_hit, position, vel, room0):
 		return   # ctor 0x824990f0 sets shell +0x15e = 1 (SO-P6-2): the contact reaches the axe routine only after the forward room trace (+0x15f = the launch room = room0)
 	if fade <= 0.0:   # +0x15b = 0 once it fades (0x82499240)
 		ShotTileHit.once(self, position)
+	if kind == 1 or kind == 8:
+		return
 	var ahead := position + (vel.normalized() * AHEAD if vel.length() > 0.0 else Vector2.ZERO)
 	var same_room: bool = int(room_of.call(ahead)) == room0 if room_of.is_valid() else true
 	if same_room and not flag191 and not (overlay_at.is_valid() and overlay_at.call(position)):

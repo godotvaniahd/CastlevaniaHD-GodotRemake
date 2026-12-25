@@ -40,9 +40,12 @@ func _ready() -> void:
 	SePlayer.play_cue("SE_EN_SKELTON_NAGE", position)   # thrown: bone class 0x8249e214
 	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
 	var f = data.frames[0x11 + type]
-	spr = Sprite2D.new()   # centred: frame 17 is 16x8, ox/oy -8/-4 = centred on the bone position
+	spr = Sprite2D.new()
 	spr.texture = load(SPR_DIR + "/" + f.png)
 	spr.material = OpdLoader.make_material(SPR_DIR)
+	spr.flip_h = facing > 0   # flip 2 thrown right; the bigger bones lie beside their pivot
+	var c := Vector2(float(f.ox) - float(f.get("px", 0)) + float(f.w) * 0.5, float(f.oy) - float(f.get("py", 0)) + float(f.h) * 0.5)
+	spr.offset = Vector2(-c.x if spr.flip_h else c.x, c.y)
 	add_child(spr)
 	z_index = 5
 
@@ -71,10 +74,14 @@ func _physics_process(dt: float) -> void:
 			return
 	if deflected:
 		_hit_enemies(dt)
-	if is_solid.is_valid() and is_solid.call(position):
+	if _tile_contact():
 		ShotTileHit.once(self, position)
 		if _bounce_gate():
 			_bounce()
+
+## The base contact 0x82482ac0 with the forward room trace (init 0x8249dd88: +0x15e = 1).
+func _tile_contact() -> bool:
+	return ShotTileHit.touch(is_solid, position) != 0 and ShotTileHit.trace(is_solid, position, vel, room0)
 
 ## AL-I-13 (0x8249e228): a tile contact bounces only when the room 40 px ahead is not the launch room, or the point has an overlay byte (no room map: always).
 func _bounce_gate() -> bool:
