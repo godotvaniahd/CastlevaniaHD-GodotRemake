@@ -54,9 +54,10 @@ func _ready() -> void:
 			var sf := OpdLoader.load_object(SP06)
 			spr = StepSprite.new()
 			spr.sprite_frames = sf
-			spr.material = OpdLoader.make_material(SP06)
+			spr.material = OpdLoader.make_material(SP06, OpdLoader.BLEND_ADD)   # 0x8258b8c0 vt+0xb8(1)
 			spr.centered = false
 			spr.scale = Vector2.ONE * 0.6
+			spr.frame_changed.connect(_place)
 			add_child(spr)
 			_play(anim_id)
 	else:
@@ -69,6 +70,10 @@ func _play(id: int) -> void:
 	if spr != null and spr.sprite_frames.has_animation(n):
 		spr.sprite_frames.set_animation_loop(n, id != anim_id)
 		spr.play(n)
+		_place()
+
+func _place() -> void:
+	spr.offset = spr.sprite_frames.get_meta("offsets")[spr.animation][spr.frame]
 
 var _state := 0
 
@@ -109,4 +114,5 @@ func _spawn_fx() -> void:
 	_fx = AttackFx.fx_sprite(get_parent(), FLAME_FRAME_ANIM, position)
 	if _fx != null:
 		_fx.scale = Vector2.ONE * 0.5
+		_fx.material = FxSprite.spark_material(0x9d)   # additive, vt+0x6c(0x9d) (0x82585708)
 		_fx.flip_x = dir < 0

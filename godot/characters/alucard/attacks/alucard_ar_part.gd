@@ -1,5 +1,7 @@
 ## A weapon OPD anim (assets/fx/weapon/ar/<part>) for the sword-shaped Alucard cast objects (Vorpal Blade, Heaven's Sword): anim steps, the frame sprite (offset by the facing /
 ## vertical flip) and the frame's first box. Shared by the two objects as a composition helper.
+## The frame pivot (object.json px / py) lies on the host's origin (frame draw 0x823d2648, box getter 0x823d34e0): the sprite node stays at (0, 0) and the picture is its `offset`,
+## so its rotation and scale act about the object point (corrected 2026-12-25: the picture and the box were 32 px too far ahead and 31 px too low).
 class_name AlucardArPart extends RefCounted
 
 const AR := "res://assets/fx/weapon/ar/"
@@ -37,14 +39,16 @@ func _show(n: int) -> void:
 		return
 	var f: Dictionary = o.frames[n]
 	var bs: Array = f.get("boxes", [])
-	box = Rect2(bs[0].x, bs[0].y, bs[0].w, bs[0].h) if bs.size() > 0 else Rect2()
+	var pv := Vector2(float(f.get("px", 0)), float(f.get("py", 0)))
+	box = Rect2(Vector2(bs[0].x, bs[0].y) - pv, Vector2(bs[0].w, bs[0].h)) if bs.size() > 0 else Rect2()
 	if f.get("png") == null:
 		sprite.texture = null
 		return
 	sprite.texture = load(AR + part + "/" + f.png)
 	sprite.flip_h = dir < 0
 	sprite.flip_v = flip_v
-	sprite.position = Vector2(f.ox if dir > 0 else -(f.ox + f.w), (-(f.oy + f.h)) if flip_v else f.oy)
+	var o0 := Vector2(f.ox, f.oy) - pv
+	sprite.offset = Vector2(o0.x if dir > 0 else -(o0.x + f.w), -(o0.y + f.h) if flip_v else o0.y)
 
 ## Advances the anim; true at the end of a non-looping anim.
 func advance(dt: float, loop := false) -> bool:

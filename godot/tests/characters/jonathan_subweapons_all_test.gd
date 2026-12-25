@@ -158,6 +158,13 @@ func _holy_water() -> void:
 	_run(40)
 	var n := hw.flames
 	th.check_eq("about 0.5 s of fire at L1 (7-8 flames)", n >= 7 and n <= 9, true)
+	var fl: BelmontFlame = _live(BelmontFlame).filter(func(f): return f.age > 0.2 and f.age < 0.35 and not f.hit_rects().is_empty()).front()
+	if fl != null:   # 0x8252acf0 / 0x8252ab08 / ctor +0x15a: the flame and its box stretch upward by 1 + 3 t, additive at alpha 128
+		var hr: Rect2 = fl.hit_rects()[0]
+		th.check_near("the flame's box is 8 x (1 + 3 t) high", hr.size.y, 8.0 * (1.0 + 3.0 * fl.age), 0.01)
+		th.check_near("... and so is the picture", fl.spr.scale.y, 1.0 + 3.0 * fl.age, 0.001)
+		th.check_near("flame alpha 128", fl.spr.modulate.a, 128.0 / 255.0, 0.001)
+	th.check("a flame in the middle of its burn was looked at", fl != null)
 	th.check_eq("flames hurt", _live(BelmontFlame).any(func(f): return not f.hit_rects().is_empty()), true)
 	_run(60)
 	th.check_eq("flames end with their anim (0.6 s)", _live(BelmontFlame).size(), 0)

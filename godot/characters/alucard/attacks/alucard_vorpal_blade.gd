@@ -1,6 +1,7 @@
 ## Vorpal Blade (weapon cast row 0x22; docs/attacks/cast-object/vorpal-blade.md, ctor 0x8258da50, update 0x8258e1f0, box 0x8258e378): a P_ARSW01 anim 0 crescent starting 24 px behind the
 ## cast point, flying forward at 640 px/s for 0.1 s while its y-scale falls from 1.0 (variants 0 / 3) or 0.6 (1 / 2) to 0.3 and it fades; odd variants are drawn flipped vertically.
 ## Two boxes live for 0.09 s: A x pos + 72 f .. 38 f, y +-25 v; B x 38 f .. 8 f, y -38 v .. -18 v (v = y-scale x -1 when flipped). SE 0x1d. Passes through everything.
+## Drawn additive (0x8258dfa0), alpha 200 at the start, 255 (1 - 10 t) from the first update on (0x8258e1f0); the squash is about the object point.
 class_name AlucardVorpalBlade extends AlucardCastObject
 
 const LIFE := 0.1
@@ -25,7 +26,9 @@ func _ready() -> void:
 	Player.attack_se(self, 0x1d, position)
 	part.play(self, "arsw01", 0, dir, flip_v)
 	if part.sprite != null:
-		part.sprite.scale = Vector2(1.0, y_start)
+		part.sprite.material = OpdLoader.make_material(AlucardArPart.AR + "arsw01", OpdLoader.BLEND_ADD)
+		part.sprite.modulate.a = 200.0 / 255.0
+		part.sprite.scale.y = yscale()
 
 func yscale() -> float:
 	return lerpf(y_start, 0.3, clampf(10.0 * age, 0.0, 1.0))
