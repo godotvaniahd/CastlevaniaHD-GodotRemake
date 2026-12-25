@@ -234,6 +234,15 @@ func _init() -> void:
 	p.hurt_t = 0.2
 	await _frames(1)
 	th.check_eq("hurt: the hold ends", whip.active, false)
+	# the rope pictures are mirrored about their link point: the tip's art (8 px wide, from -5) spans -3..5 facing left
+	var f0 := p.facing
+	for face in [1, -1]:
+		p.facing = face
+		whip._place_rope()
+		var tip: Sprite2D = whip._sprites[-1]
+		var art_x := -5.0 if face > 0 else -3.0
+		th.check("rope tip facing %d: its art starts at %d" % [face, art_x], tip.flip_h == (face < 0) and is_equal_approx(tip.offset.x, art_x), "%s" % tip.offset)
+	p.facing = f0
 	th.finish()
 
 func _frames(n: int) -> void:
