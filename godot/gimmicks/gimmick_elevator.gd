@@ -16,7 +16,7 @@ const RUMBLE := [[[Rumble.RIGHT, Rumble.CONSTANT, 0.2, 0.2]],
 	[[Rumble.LEFT, Rumble.TRIANGLE, 1.0, 0.5], [Rumble.RIGHT, Rumble.HALF_SINE, 0.5, 0.5]]]
 const SE_DOOR := 0x1a0
 const SE_SHUT := 0xee
-const SE_LOOP := 0x109
+const SE_MOVE := 0x109
 const SE_STOP := 0x175
 const SE_BELL := 0x174
 const ORN_REST := 48.0          # +0x100 at rest (doors open)
@@ -41,7 +41,7 @@ var orn := ORN_REST             # +0x100 ornament offset (px above the car)
 var rope_v := 0.0               # +0x14c rope v offset (wrapped 0..1)
 var anim_t := 0.0
 var tick_t := 0.0               # +0xf0 0.2 s tick
-var loop_h = null               # loop SE handle +0x168
+var loop_h = null               # the last motor SE +0x168
 var sparks := 0                 # strips emitted (tests)
 var spark_sides: Array = []     # rails that emitted at the last tick (tests)
 var rng := RandomNumberGenerator.new()
@@ -205,14 +205,32 @@ func message(on = null) -> void:   # 0x20a from the switch (0x823b2f20): +0xfc =
 
 func at_bottom() -> bool: return going_up   # +0xf8 = end the car is at (1 = bottom); the next move leaves it
 
+## In the moving cage (+0x144, 0x823b1918 -> 0x82372980): the body centre inside (x - 40, y - 96)..(x + 40, y), edges inclusive, on the floor or in the air.
+func in_cage(p) -> bool:
+	if not p.has_method("body_rect"):
+		return false
+	var c: Vector2 = p.body_rect().get_center()
+	return c.x >= x - 40.0 and c.x <= x + 40.0 and c.y >= position.y - CAR_H and c.y <= position.y
+
+func update(dt: float, players: Array) -> void:   # 0x823b1de0 -> 0x823b3010: 0x205 (0, dy) to him, so a jump in the cage is the same as on the ground
+	var before := position.y
+	var air := players.filter(func(p): return "fx" in p and not p.dead and not p.on_ground and state == 4 and in_cage(p))
+	super.update(dt, players)
+	var dy := position.y - before
+	if dy == 0.0:
+		return
+	for p in air:
+		p.fy += dy
+		p.position = Vector2(int(floor(p.fx)), int(floor(p.fy)))
+
 func _end_y() -> float:   # the end the car sits at (state 1, 2) / has left
 	return bottom if at_bottom() else top
 
 func _tri(f: float) -> float: return f if f <= 0.5 else 1.0 - f
 
 # Update 0x823b2098 (state +0xe8, timer +0xec): 1 idle until +0xfc != +0xf8 -> 0x20b, SE 0x1a0, 2; 2 doors at the car's end close
-# (frac = t / 0.5, ornament (1 - frac) x 48) -> SE 0xee, 3; 3 waits for the ornament anim, orn 0 -> 4 move (loop SE 0x109, 0.2 s ticks, rail sparks, rope scroll);
-# 4 arrival -> stop loop, SE 0x175, 5; 5 0.75 s settle (4 px bump) -> SE 0x1a0 + 0x174, 6; 6 doors at the new end open (frac = 1 - t / 0.5), ornament rises
+# (frac = t / 0.5, ornament (1 - frac) x 48) -> SE 0xee, 3; 3 waits for the ornament anim, orn 0 -> 4 move (0.2 s ticks: motor SE 0x109 again, rail sparks; rope scroll);
+# 4 arrival -> stop the motor SE, SE 0x175, 5; 5 0.75 s settle (4 px bump) -> SE 0x1a0 + 0x174, 6; 6 doors at the new end open (frac = 1 - t / 0.5), ornament rises
 # to 48 over 0.25 s + the bump -> 7; 7 flip +0xf8, 0x20c to the sender, 1.
 func step(dt: float) -> void:
 	var sgn := -1.0 if going_up else 1.0   # +0xf8 not flipped until state 7: the ride direction (a downward ride = bump negative)
@@ -249,10 +267,6 @@ func step(dt: float) -> void:
 			var dy := speed * dt * k * sgn
 			var end_y := top if going_up else bottom
 			position.y = maxf(position.y + dy, end_y) if going_up else minf(position.y + dy, end_y)
-			if loop_h == null:
-				loop_h = SePlayer.play_loop(SE_LOOP, Vector2(x, position.y))
-			elif is_instance_valid(loop_h):
-				loop_h.position = Vector2(x, position.y)
 			rope_v = fposmod(rope_v + absf(dy) / speed * sgn, 1.0)
 			var event := _tick(dy, dt)
 			if position.y == end_y:   # arrived (+0x160)
@@ -261,6 +275,8 @@ func step(dt: float) -> void:
 				loop_h = null
 				SePlayer.play(SE_STOP, Vector2(x, position.y))
 				event = 2
+			elif event >= 0:   # every 0.2 s tick starts the motor cue again (0x823b2540: no loop point, instance limit 1, so it replaces the one before)
+				loop_h = SePlayer.play_loop(SE_MOVE, Vector2(x, int(position.y)))
 			_rumble(event)
 		5:
 			t += dt
@@ -339,8 +355,7 @@ func _rumble(event: int) -> void:
 	var p: Player = Rumble.local_player_of(self) as Player
 	if p == null:
 		return
-	var c := p.body_rect().get_center()
-	if c.x < x - 40.0 or c.x > x + 40.0 or c.y < position.y - CAR_H or c.y > position.y:
+	if not in_cage(p):
 		return
 	for r in RUMBLE[event]:
 		Rumble.push(r[2], r[3], r[0], r[1])

@@ -340,7 +340,7 @@ func glint_wait() -> float:
 		fit = c is PlayerCamera and c.fit
 	return GLINT_WAIT_FIT if fit else GLINT_WAIT
 
-# State 5 glint: after 3.0 s the glint palette, toggling with the first one every 0.05 s, back to the first after 0.2 s, then the wait restarts.
+# State 5 glint (0x823a93b0): after the wait the glint palette; from 0.05 s on the two palettes swap on every update; at 0.2 s the first one is back and the wait restarts.
 func _glint(dt: float) -> void:
 	_t += dt
 	if not _glint_on:
@@ -350,12 +350,12 @@ func _glint(dt: float) -> void:
 			_set_palette(true)
 		return
 	_glint_t += dt
-	if _glint_t >= GLINT_LEN:
+	if _glint_t >= GLINT_LEN - 0.001:
 		_glint_on = false
 		_t = 0.0
 		_set_palette(false)
-	else:
-		_set_palette(int(_glint_t / GLINT_TOGGLE) % 2 == 0)
+	elif _glint_t >= GLINT_TOGGLE - 0.001:
+		_set_palette(not glint_palette)
 
 var glint_palette := false                      # the palette shown now (true = glint pair)
 func _set_palette(glint: bool) -> void:

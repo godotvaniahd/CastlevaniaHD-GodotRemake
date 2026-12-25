@@ -24,6 +24,25 @@ func _riding(p) -> bool:
 	var cb: Rect2 = p.col_box() if p.has_method("col_box") else Rect2(-4, -44, 8, 43)   # a stand-in without a collision rect (tests) gets the default body
 	return absf(p.fy - r.position.y) < 1.0 and p.fx >= r.position.x + cb.position.x and p.fx < r.end.x + cb.end.x   # body half width 4 (player.gd col_box)
 
+## A platform's sideways push on a player (message 0x205): his own move step runs after it and pushes him out of tiles and solid boxes (0x82458448, 0x82456ef8), so
+## he stops at a wall and the platform goes on under him. Whole px, his body box at his feet.
+static func carry_x(p, dx: float) -> void:
+	if dx == 0.0:
+		return
+	if not p.has_method("_blocked") or p.get("hit") == null:   # a stand-in without a body
+		p.fx += dx
+		return
+	var x := int(floor(p.fx))
+	var y := int(floor(p.fy))
+	var to := int(floor(p.fx + dx))
+	var s := 1 if dx > 0.0 else -1
+	while x != to:
+		if p._blocked(x + s, y) and not p._blocked(x, y):
+			p.fx = float(x)
+			return
+		x += s
+	p.fx += dx
+
 func step(_dt: float) -> void: pass
 
 func update(dt: float, players: Array) -> void:   # called by StageObjects each frame
@@ -35,7 +54,7 @@ func update(dt: float, players: Array) -> void:   # called by StageObjects each 
 		return
 	var top := rect().position.y
 	for p in riders:
-		p.fx += d.x
 		if d.y != 0.0:   # feet on the surface row: a one-way top is row floor(top) (StageHit.oneway_floor), a solid box's first row inside it is ceil(top) (StageHit.solid); a fractional top (furiko bob) must not leave the feet a row above the box
 			p.fy = ceilf(top) if solid_kind() else top
+		carry_x(p, d.x)
 		p.position = Vector2(int(floor(p.fx)), int(floor(p.fy)))

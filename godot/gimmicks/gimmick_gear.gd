@@ -97,8 +97,8 @@ func _turn(dt: float, players: Array) -> void:
 		spr.rotation = -angle   # positive rate = counter-clockwise on screen (Godot rotation is clockwise-positive)
 	for p in riders:
 		var step := rider_step(Vector2(p.fx, p.fy), da)
-		p.fx += step.x
 		p.fy += step.y
+		StageMover.carry_x(p, step.x)
 		p.position = Vector2(int(floor(p.fx)), int(floor(p.fy)))
 
 # Rim move 0x82393898: tangent t = normalize(d.y, -d.x) (d = contact point - centre, y down), step = t x (radius x da); zero when |da| < 1e-5.

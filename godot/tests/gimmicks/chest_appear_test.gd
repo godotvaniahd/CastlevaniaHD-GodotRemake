@@ -30,6 +30,15 @@ func _init() -> void:
 	th.check("Full Screen: no glint at 0.49 s", not c2.glint_palette)
 	c2.step(0.02)
 	th.check("Full Screen: glint at 0.51 s", c2.glint_palette)
+	var c3 := _chest(so, 0, 400, 100)   # one update at a time: 3 with the glint palette, then every other one, over on the 12th
+	c3.fit_override = false
+	while not c3.glint_palette:
+		c3.step(1.0 / 60.0)
+	var pal := "1"
+	for i in 14:
+		c3.step(1.0 / 60.0)
+		pal += str(int(c3.glint_palette))
+	th.check_eq("glint per update: 1 1 1, then on / off every update, off from update 12", pal, "111010101010000")
 	# --- ring
 	var b := _chest(so, GimmickChest.BOSS, 200, 100)
 	b.fall_target = 132.0

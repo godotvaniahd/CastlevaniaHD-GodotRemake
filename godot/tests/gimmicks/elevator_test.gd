@@ -49,6 +49,7 @@ func _init() -> void:
 	th.check("state 3 waits for the ornament anim (34 ticks of 1/60 s)", t3 >= 30, "frames=%d" % t3)
 	th.check("+0x104 back to 0 when state 3 ends", el.orn_anim == 0)
 	th.check("top doors closed (0.5 s) before the move: box 128..224", tl.active() and tl.rect() == Rect2(2560, 128, 16, 96) and hit.mover_solid(2568, 200), str(tl.rect()))
+	SePlayer.played.clear()
 	th.check("car still at the top when the move starts", el.position.y == 224.0, str(el.position))
 	var spark_total := 0
 	var dir_ok := true
@@ -65,6 +66,8 @@ func _init() -> void:
 				dir_ok = dir_ok and absf(axis.angle_to(c.vel)) <= 0.349066
 	th.check("sparks emitted while riding down in the rail segments", spark_total > 0, str(spark_total))
 	th.check("downward ride uses the inward and upward rail cone", dir_n > 0 and dir_ok, str(dir_n))
+	var before_arrival: int = SePlayer.played.count(SePlayer.cue(0x109))
+	th.check("the motor cue starts again every 0.2 s of the ride (9 or 10 in 2 s): %d" % before_arrival, before_arrival in [9, 10])
 	var expect := 224.0 + 480.0 * (2.0 - 4.0 / PI)   # integral of the cosine ramp over 2 s
 	th.check("2 s cosine ramp ~349 px", absf(el.position.y - expect) < 12.0, "%.1f vs %.1f" % [el.position.y, expect])
 	while el.state != 5: await physics_frame

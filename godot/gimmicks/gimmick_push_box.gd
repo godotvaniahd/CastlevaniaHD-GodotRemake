@@ -205,6 +205,6 @@ func _carry(d: Vector2) -> void:
 			if not carried.has(pu[0]):
 				carried.append(pu[0])
 		for p in carried:
-			p.fx += d.x
 			p.fy += d.y
+			StageMover.carry_x(p, d.x)
 			p.position = Vector2(int(floor(p.fx)), int(floor(p.fy)))

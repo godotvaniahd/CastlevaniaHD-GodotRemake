@@ -101,7 +101,7 @@ func update(dt: float, players: Array) -> void:   # called by StageObjects each 
 	var dx := cur_x - before
 	if absf(dx) > 1e-5:   # carry 0x823bccf0: 0x205 (dx, 0) to the riders
 		for p in riders:
-			p.fx += dx
+			StageMover.carry_x(p, dx)
 			p.position = Vector2(int(floor(p.fx)), int(floor(p.fy)))
 
 func step(dt: float) -> void:   # Update 0x823bc700 + move step 0x823bc620
