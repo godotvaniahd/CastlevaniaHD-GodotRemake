@@ -24,7 +24,7 @@ func _init() -> void:
 	root.add_child(target)
 	var far := _make(0, target)
 	far.position = Vector2(1200, 1200)
-	target.position = far.position + Vector2(350, 160)
+	target.position = far.position + Vector2(350, 260)
 	for tick in 240:
 		await physics_frame
 		if far.state == EnemySniper.S_APPROACH: break

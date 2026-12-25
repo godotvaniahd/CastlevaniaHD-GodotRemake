@@ -302,8 +302,8 @@ func _think(dt: float) -> void:
 			elif fi3 % 2 == 0: _flick = 1.0
 			modulate.a = 1.0
 			spr.self_modulate.a = alpha * _flick
+			speed = 2.0 if loop_pass else speed - 0.03 * df   # 0x822ee9e4: back to 2 at each pass end
 			position.y += speed * df
-			speed = maxf(speed - 0.03 * df, 0.0)
 			if frames > 50.0 and loop_pass:   # 0x821c4524 = 50 and the body anim flag +0x4a clear: the second pass of the 35 ticks
 				spr.self_modulate.a = 1.0
 				play(0, true)
