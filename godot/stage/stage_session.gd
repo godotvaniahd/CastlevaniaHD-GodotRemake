@@ -66,9 +66,9 @@ static func item_category(id: int) -> int:   # BASE table 0x821d4878: category =
 			c = i
 	return c
 
-static func item_value(id: int, count := 1) -> int:   # 0x82459050
+static func item_value(id: int, count := 1) -> int:   # 0x82459050; money and hearts never get there (gold score 0x82223f68, 0x8245bca8)
 	match item_category(id):
-		13: return 0
+		1, 2, 13: return 0
 		14: return 5000 * count
 	return 100 * count
 
@@ -330,8 +330,15 @@ func _on_soul_absorbed(sid: int, p) -> void:
 	if p == null or not is_instance_valid(p) or is_dead(p) or is_skeleton(p) or souls == null:
 		return
 	souls.absorb(sid)
+	_item_gained(SomaSouls.item_id(sid))
 	if p is Node:
 		PhraseBubble.show_item(p, SomaSouls.item_id(sid))
+
+## Item Score of a gained item that did not come out of a chest (0x82460f40 -> 0x82459050, touched treasures 0x8245b100): +100, hidden treasures +5000.
+func _item_gained(id: int) -> void:
+	if survival() and (hud == null or not hud.timer_started):   # 0x82224060: in Survival only while the stage timer runs
+		return
+	item += item_value(id)
 
 func _on_pickup(pid: int, _by = null) -> void:
 	if survival() and item_category(pid) == 13:   # Item Score: a use item applied without consuming (0x8245b100(inv, id, 0)) adds o12 x 10; used from the inventory it adds nothing
@@ -342,6 +349,8 @@ func _on_pickup(pid: int, _by = null) -> void:
 	if Pickup.GOLD.has(pid):
 		var v: int = Pickup.GOLD[pid]
 		gold += gold_score(v)
+		return
+	_item_gained(pid)
 
 static func gold_score(v: int, tu: bool = GOLD_SCORE_TU) -> int:
 	if not tu:

@@ -30,6 +30,33 @@ func _init() -> void:
 	var so: StageObjects = a[1]
 	var s: StageSession = a[3]
 	th.check("item categories from BASE", StageSession.item_category(2374) == 13 and StageSession.item_value(2374) == 0 and StageSession.item_value(600) == 100 and StageSession.item_value(7400) == 5000)
+	# REW-1 / 2: Item Score of gained items, through the real pick-up path
+	var rp := Player.new()
+	rp.save = SaveData.new_game()
+	var rs := StageSession.new()
+	root.add_child(rs)
+	var hook := Pickup.on_collect
+	Pickup.on_collect = rs._on_pickup
+	Pickup.apply(rp, 600)
+	th.check_eq("a dropped armour: Item Score 100", rs.item, 100)
+	Pickup.apply(rp, 7321)
+	th.check_eq("a hidden treasure: +5000", rs.item, 5100)
+	Pickup.apply(rp, 0x2a)
+	Pickup.apply(rp, 2374)
+	th.check_eq("a heart and food: nothing", rs.item, 5100)
+	Pickup.apply(rp, 1)
+	th.check("money: gold score only", rs.item == 5100 and rs.gold > 0, "%d %d" % [rs.item, rs.gold])
+	th.check_eq("money or a heart in a chest adds nothing to the chest's own score", [StageSession.item_value(1), StageSession.item_value(0x2a)], [0, 0])
+	Pickup.on_collect = hook
+	rs.souls = SomaSouls.new()
+	rs.souls.save = rp.save
+	var sp := Node2D.new()
+	root.add_child(sp)
+	rs._on_soul_absorbed(38, sp)
+	th.check_eq("an absorbed soul: +100", rs.item, 5200)
+	rs.free()
+	rp.free()
+	sp.free()
 	var flea: EnemyBase = so.static_enemies.filter(func(e): return e is EnemyFleaman)[0]
 	flea.kill()
 	th.check("kill score = EnemyParam EXP (Fleaman 100)", s.kill == 100, str(s.kill))

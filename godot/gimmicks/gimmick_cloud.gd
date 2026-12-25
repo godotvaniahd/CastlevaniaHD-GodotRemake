@@ -65,11 +65,12 @@ static func cloud_scale(f4: float, z: float) -> float:
 func _place(rec: Dictionary) -> void:   # perspective divide: ndc = lane xy / (1 + z / 2); pixel = centre + (ndc.x, -ndc.y) x H / 2
 	var sp: Sprite2D = rec.node
 	var d := maxf(1.0 + float(rec.z) * 0.5, 0.05)
-	sp.position = view.get_center() + Vector2(rec.x / d, -rec.y / d) * (view.size.y * 0.5)
-	sp.rotation = -rec.rot   # exe angle is counter-clockwise in y-up space (fix 8)
 	var stretch := 1.0 / (1.0 - 2.0 * UV_INSET) if tex else 1.0   # inset region stretched over the full quad (fix 9)
-	sp.scale = Vector2.ONE * cloud_scale(rec.f4, rec.z) * stretch / zoom   # f4 / (1 + z / 2) (fix 6), zoom-free (fix 7)
-	sp.modulate.a = rec.alpha
+	var k := cloud_scale(rec.f4, rec.z) * stretch / zoom   # f4 / (1 + z / 2) (fix 6), zoom-free (fix 7)
+	# one call for place, turn and size (50 clouds a frame, M6/01); the exe angle is counter-clockwise in y-up space (fix 8)
+	sp.transform = Transform2D(-rec.rot, Vector2(k, k), 0.0, view.get_center() + Vector2(rec.x / d, -rec.y / d) * (view.size.y * 0.5))
+	if sp.modulate.a != rec.alpha:
+		sp.modulate.a = rec.alpha
 
 func step(dt: float) -> void:
 	for rec in clouds.duplicate():

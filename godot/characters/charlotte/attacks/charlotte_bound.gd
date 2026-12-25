@@ -205,6 +205,8 @@ func learn(id: int) -> void:
 	learned.append(id)
 	if save != null:
 		save.acquire(id, 1)
+	if Pickup.on_collect.is_valid():   # 0x8244b838 -> 0x82459050: Item Score +100
+		Pickup.on_collect.call(id, player)
 
 func _pressed() -> bool:
 	if player.use_script:

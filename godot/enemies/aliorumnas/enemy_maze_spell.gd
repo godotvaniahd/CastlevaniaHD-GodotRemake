@@ -245,6 +245,8 @@ static func learn_for(player: Node, p_kind: int, p_seed: int) -> int:
 	var sv = player.get("save")
 	if sv != null and sv.has_method("acquire"):
 		sv.acquire(ITEM_BASE + p_kind, 1)   # the player handler of 0x104 (0x82460f40) for glyphs is not traced: added like a pickup
+	if Pickup.on_collect.is_valid():   # 0x104 -> 0x82459050: Item Score +100
+		Pickup.on_collect.call(ITEM_BASE + p_kind, player)
 	return ITEM_BASE + p_kind
 
 func _se_start() -> void:
