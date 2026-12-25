@@ -109,8 +109,8 @@ func step(dt: float) -> void:
 	if age > LIFE:
 		dead = true
 		return
-	parts[0].spr.rotation += TURN * dt
-	parts[1].spr.rotation -= TURN * dt
+	parts[0].spr.rotation -= TURN * dt   # part 0 angle +, part 1 -: counter-clockwise
+	parts[1].spr.rotation += TURN * dt
 	match state:
 		0:
 			angle -= PI * dt

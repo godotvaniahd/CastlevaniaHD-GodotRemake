@@ -167,4 +167,4 @@ func _ink_rotation() -> void:
 	wall.is_solid = func(q: Vector2) -> bool: return q.x <= 3300.0
 	root.add_child(wall)
 	await _until(func(): return wall.state == 3, 300)
-	th.check("brau-5: an ink sticking to a wall above y 619 moving left shows 3 pi / 2", wall.state == 3 and is_equal_approx(wall._part.rotation, 3.0 * PI / 2.0), str([wall.state, wall._part.rotation]))
+	th.check("brau-5: an ink sticking to a wall above y 619 moving left shows 3 pi / 2 (counter-clockwise)", wall.state == 3 and is_equal_approx(wall._part.rotation, -3.0 * PI / 2.0), str([wall.state, wall._part.rotation]))

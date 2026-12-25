@@ -18,14 +18,15 @@ var length := 0.0
 var _len_prev := INF
 var _se1 := false
 var _se2 := false
-const NET_SKIP := ["part", "spark"]   # online replica (NetVisuals): it needs only the step of its own part
+const NET_SKIP := ["part", "spark", "spark_b"]   # online replica (NetVisuals): it needs only the step of its own part
 var net_step: int:
 	get:
 		return part.step
 	set(v):
 		part.step = v
 var part := WeaponArtPart.new()
-var spark := WeaponArtPart.new()
+var spark := WeaponArtPart.new()     # part 1: always mirrored (flip 2)
+var spark_b := WeaponArtPart.new()   # part 2: never mirrored
 var beam_on := false
 var _tex_png := ""             # the spear frame texture is loaded here (update), never inside a draw callback
 var _tex: Texture2D = null
@@ -38,10 +39,13 @@ func setup_art(facing: int, point: Callable, cast_point: Vector2) -> void:
 func _ready() -> void:
 	part.play(self, WeaponArtPart.WP, "wp68", 1, dir)
 	_make_layers()
-	spark.play(self, WeaponArtPart.COM, "com00", 0xf, dir, true)
-	spark.set_visible(false)
-	if spark.pivot != null:
-		spark.pivot.rotation = -dir * PI / 2.0
+	for sp: WeaponArtPart in [spark, spark_b]:   # 0x82561f68: both turned by the angle -f x pi/2 (counter-clockwise), whatever the facing; the start 0x8225cec0 gives part 1 a random clock (0..1 s)
+		sp.blend = OpdLoader.BLEND_ADD   # vt+0xb8(1)
+		sp.play(self, WeaponArtPart.COM, "com00", 0xf, -1 if sp == spark else 1, true)
+		sp.set_visible(false)
+		if sp.pivot != null:
+			sp.pivot.rotation = dir * PI / 2.0
+	spark.advance(randf())
 
 func _beam_origin() -> Vector2:
 	return position + Vector2(0.0, BEAM_Y)
@@ -103,10 +107,11 @@ func _update(dt: float) -> void:
 		var x0 := o.x + 68.0 * dir - 20.0 * dir
 		var x1 := o.x + 68.0 * dir + (length + 4.0) * dir
 		beam_rect = Rect2(minf(x0, x1), o.y - 10.0, absf(x1 - x0), 20.0)
-		spark.set_visible(true)
-		if spark.pivot != null:
-			spark.pivot.position = Vector2((68.0 + length) * dir, BEAM_Y)
-			spark.advance(dt)
+		for sp: WeaponArtPart in [spark, spark_b]:
+			sp.set_visible(true)
+			if sp.pivot != null:
+				sp.pivot.position = Vector2((68.0 + length) * dir, BEAM_Y)
+				sp.advance(dt)
 		_spear_layer.queue_redraw()
 		_beam_layer.queue_redraw()
 	if age >= LIFE_END or _end_flag:

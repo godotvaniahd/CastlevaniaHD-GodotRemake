@@ -168,7 +168,7 @@ class Arrow extends Node2D:
 				vel.y += 588.0 * dt
 			position += vel * dt
 			if spr:
-				spr.rotation += 15.7 * dt
+				spr.rotation -= (1.0 if vel.x < 0.0 else -1.0) * 15.708 * dt   # 0x82497f68 state 4, as the enemy arrow
 				spr.modulate.a = maxf(0.0, 1.0 - knock_t / KNOCK_LIFE)
 			if knock_t > KNOCK_LIFE:
 				dead = true

@@ -374,7 +374,7 @@ func _place_piece() -> void:
 	var oy := float(f.oy)
 	var mirrored := dir > 0.0
 	piece.position = piece_pos
-	piece.rotation = piece_rot
+	piece.rotation = -piece_rot   # DLL vt+0x370 angle, counter-clockwise
 	piece.scale.x = -1.0 if mirrored else 1.0
 	piece.offset = Vector2(-ox - float(f.w) if mirrored else ox, oy)
 

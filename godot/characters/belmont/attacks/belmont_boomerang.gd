@@ -27,7 +27,7 @@ var fall_t := 0.0
 
 func _start() -> void:
 	set_frame("uy02", 1 if b == 8 else 0)
-	rotation = PI / 4.0   # BO-S1: the blade starts turned 45 deg (sprite angle = pi/4 - accumulator)
+	rotation = -PI / 4.0   # BO-S1: the blade starts turned 45 deg (sprite angle +0x184 = pi/4 - accumulator, counter-clockwise: Godot = -angle)
 	vel = Vector2(170.8 * dir, 99.0)   # BO-I1: the first velocity 400 cos(2.0118), 400 sin(2pi/3) x 2/7 (init, CONFIRMED)
 
 func _steer(k: float) -> void:
@@ -97,5 +97,5 @@ func _feed_ribbon() -> void:
 		ribbon = AttackFx.tag(EdgeRibbon.make(get_parent(), 0.9, [0x4488cc88, 0x2266aa00, 0x4488cc88, 0x2266aa00], 0.1, 0.3)) as EdgeRibbon
 	elif not is_instance_valid(ribbon) or ribbon.is_queued_for_deletion():
 		return
-	var e := Vector2(cos(rotation), sin(rotation)) * 10.0 * (1.5 if b == 8 else 1.0)
+	var e := Vector2(cos(-rotation), sin(-rotation)) * 10.0 * (1.5 if b == 8 else 1.0)
 	ribbon.add(position + e, position - e)

@@ -69,7 +69,7 @@ func _ghost() -> void:
 
 func _spin(dt: float) -> void:
 	if part.sprite != null:
-		part.sprite.rotation += SPIN * dir * dt
+		part.sprite.rotation -= SPIN * dir * dt   # part angles are counter-clockwise
 
 func _update(dt: float) -> void:
 	part.advance(dt)

@@ -154,7 +154,7 @@ func step(dt: float) -> void:
 	t_fall += dt
 	vel.y += GRAV * t_fall
 	position += vel * dt
-	part.spr.rotation += spin * dt * 60.0
+	part.spr.rotation -= spin * dt * 60.0   # part angles are counter-clockwise
 	if bounces > 0:
 		harmful = false
 		alpha -= 2.0 * dt * 60.0

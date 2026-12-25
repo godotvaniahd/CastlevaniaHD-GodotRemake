@@ -280,7 +280,7 @@ func _think(dt: float) -> void:
 	_shift_targets()
 	if state != S_DEATH:
 		_limbs_update(dt, follow_from if state == S_DOLLS else (4 if state == S_ENTER and sub < 6 else 0))   # entrance subs 0..5 drive the hands themselves
-	rotation = body_ang if state == S_ENTER else 0.0
+	rotation = -body_ang if state == S_ENTER else 0.0   # +0xf3dc is counter-clockwise (0x822b6950 vt+0x64)
 	_draw_limbs()
 	if dolls != 0 and state != S_DOLLS:   # 0x822ad480: +0xf67c = 0x822b7ec8() = the handles still alive
 		_s6_dolls = _s6_dolls.filter(func(d) -> bool: return is_instance_valid(d) and not d.dead)

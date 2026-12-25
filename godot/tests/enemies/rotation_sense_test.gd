@@ -45,4 +45,62 @@ func _go() -> void:
 		else: h.rotation = h.tilt   # before the fix
 		th.check("Harpy facing %s leans %s before the throw" % [n, "clockwise" if side > 0 else "counter-clockwise"], signf(h.rotation) == side, str(h.rotation))
 		h.queue_free()
+		_more(side, n)
 	th.finish()
+
+func _still(o: Node) -> void:
+	root.add_child(o)
+	o.set_physics_process(false)
+
+func _more(side: int, n: String) -> void:
+	var left := side < 0
+	# Axe Knight's falling shield 0x822f53f8: angle += while it moves left, -= else
+	var ak := EnemyAxeKnight.new()
+	ak.shield = Sprite2D.new()
+	ak.s_angle = -0.3 * side
+	ak._place_shield()
+	th.check("shield knocked %s turns %s" % [n, "clockwise" if side > 0 else "counter-clockwise"], signf(ak.shield.rotation) == side, str(ak.shield.rotation))
+	ak.shield.free()
+	ak.free()
+	# Disc 0x824ae808: angle x (thrown left ? -1 : 1), spin 6 pi on the way out
+	var d := DiscArmorDisc.make(Vector2.ZERO, left, 1.0, "res://assets/enemies/disk00", null)
+	_still(d)
+	d._physics_process(DT)
+	th.check("disc thrown %s turns %s" % [n, "counter-clockwise" if side > 0 else "clockwise"], signf(d.holder.rotation) == -side, str(d.holder.rotation))
+	d.queue_free()
+	# Aliorumnas' triangle 0x82231b90: + unflipped
+	var tri := EnemyMazeSpell.MazeSpellTriangle.spawn(root, Vector2.ZERO, left, 0)
+	tri.set_physics_process(false)
+	var r0: float = tri.rotation
+	tri._physics_process(DT)
+	th.check("triangle flip %s" % left, signf(angle_difference(r0, tri.rotation)) == -side, str(tri.rotation))
+	tri.queue_free()
+	# Specter lantern 0x824f4b28: thrown + pi / s to the right
+	var la := SpecterLantern.make_soul(side, 1.0, Vector2.ZERO)
+	_still(la)
+	la._physics_process(DT)
+	th.check("lantern thrown %s" % n, signf(la.rotation) == -side, str(la.rotation))
+	la.queue_free()
+	# Brauner's venom 0x824a77f0: - 0.01 per frame flying right; wall on the right pi / 2 = the foot of the splat (down) lies on the wall
+	var v := BraunerVenom.new()
+	v.is_solid = func(q: Vector2) -> bool: return q.x * side >= 40.0
+	_still(v)
+	v._physics_process(DT)
+	v.vel = Vector2(60.0 * side, 0.0)
+	r0 = v._part.rotation
+	v._physics_process(DT)
+	th.check("venom flying %s" % n, signf(v._part.rotation - r0) == side, str(v._part.rotation - r0))
+	for i in 60:
+		v.vel.y = 0.0
+		if v.state == 1: v._physics_process(DT)
+	th.check("venom splat on the %s wall: foot on the wall" % n, v.state == 3 and Vector2.DOWN.rotated(v._part.rotation).is_equal_approx(Vector2(side, 0)), str([v.state, v._part.rotation]))
+	v.queue_free()
+	var ink := BraunerInk.new()
+	ink.position = Vector2(3300, 400)
+	ink.heading = Vector2(side, 0)
+	ink.is_solid = func(q: Vector2) -> bool: return (q.x - 3300.0) * side >= 30.0
+	_still(ink)
+	for i in 120:
+		if ink.state != 3: ink._physics_process(DT)
+	th.check("ink splash on the %s wall: foot on the wall" % n, ink.state == 3 and Vector2.DOWN.rotated(ink._part.rotation).is_equal_approx(Vector2(side, 0)), str([ink.state, ink._part.rotation]))
+	ink.queue_free()

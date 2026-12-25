@@ -122,7 +122,7 @@ func _place_shield() -> void:
 	if shield == null:
 		return
 	shield.position = sp - position
-	shield.rotation = s_angle
+	shield.rotation = -s_angle   # part angles are counter-clockwise
 	shield.flip_h = facing >= 0   # 0x822f53f8: vt+0x70(2) when facing >= 0
 
 func shield_rect() -> Rect2:   # 0x822f6010 list +0xf8: frame 30 box (4, 2, 8, 28) - pivot, x0 - 10 facing right / x1 + 10 facing left

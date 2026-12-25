@@ -88,8 +88,8 @@ func _life_step(dt: float) -> bool:
 	while _acc >= TICK:   # parts 0 / 1 turn pi/16 per update, opposite ways (0x82900778)
 		_acc -= TICK
 		_rot = wrapf(_rot + PI / 16.0, -PI, PI)
-	parts[0].spr.rotation = _rot
-	parts[1].spr.rotation = -_rot
+	parts[0].spr.rotation = -_rot   # 0x8250a690: part 0 angle +, part 1 -: counter-clockwise
+	parts[1].spr.rotation = _rot
 	for r in rays:
 		if not is_instance_valid(r):
 			continue

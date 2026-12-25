@@ -62,7 +62,7 @@ func _physics_process(dt: float) -> void:
 			_part.tick()
 			if _part.anim == 3 and _part.done:
 				_part.set_anim(1, true)
-			_part.rotation += (-TURN if vel.x >= 0.0 else TURN) * f
+			_part.rotation -= (-TURN if vel.x >= 0.0 else TURN) * f   # exe angle, counter-clockwise
 			vel.y += GRAVITY * f
 			_move(dt)
 		3:
@@ -81,7 +81,7 @@ func _move(dt: float) -> void:
 				break
 			p += u
 		position = p
-		_part.rotation = _splat_rotation(vel.x)
+		_part.rotation = -_splat_rotation(vel.x)   # exe angle, counter-clockwise: the foot of the splat lies on the wall
 		_splat()
 		return
 	position += vel * dt

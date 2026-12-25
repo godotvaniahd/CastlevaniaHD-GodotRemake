@@ -225,7 +225,7 @@ func _physics_process(dt: float) -> void:
 	_update(dt)
 	_terrain()
 	_emit_sparks(dt)
-	holder.rotation = angle * (-1.0 if face_left else 1.0)
+	holder.rotation = -angle * (-1.0 if face_left else 1.0)   # 0x824ae808: angle x (left ? -1 : 1), counter-clockwise
 	modulate.a = alpha
 	queue_redraw()
 

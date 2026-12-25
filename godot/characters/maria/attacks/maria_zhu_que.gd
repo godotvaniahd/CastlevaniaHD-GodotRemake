@@ -91,7 +91,7 @@ func _update(dt: float) -> void:
 				state = 2
 				speed *= sin(angle)
 		2:
-			rotation += float(dir) * 2.0 * dt   # ZQ-S1: state 2 turns the sprite at 2 rad/s
+			rotation -= float(dir) * 2.0 * dt   # ZQ-S1: state 2: angle += side x 2 rad/s (0x8254ab60), counter-clockwise: the rising bird lifts its head
 			speed -= SINK_DECEL * dt
 			vel.y = speed
 			if absf(cast_y - position.y) > 100.0:

@@ -348,7 +348,7 @@ func _piece(i: int, dt: float) -> void:
 		3:
 			p.node.visible = false
 	p.node.position = (Vector2.ZERO if mir else Vector2(2.0 * float(p.c.x), 0.0)) + p.pos
-	p.node.rotation = p.ang
+	p.node.rotation = -p.ang   # part angles are counter-clockwise
 	p.spr.flip_h = mir
 
 # 3 p_com00 sparks (anim 0, vel (0, -5), accel (0, -rand(100, 400))) and 2 flame blobs, radius 3 over 0.1 s each (0x82228780 + factories 0x82325398 / 0x82325568)

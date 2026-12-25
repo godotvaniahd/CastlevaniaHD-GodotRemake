@@ -49,7 +49,7 @@ func _update(dt: float) -> void:
 	_follow()
 	var k := clampf(5.0 * age, 0.0, 1.0)
 	if spr != null:
-		spr.rotation = PI * 0.5 * k * float(dir)
+		spr.rotation = -PI * 0.5 * k * float(dir)   # part angles are counter-clockwise
 		spr.modulate.a = 1.0 - k
 	if index < 4 and not _child_done and age >= CHILD_AFTER:
 		_child_done = true

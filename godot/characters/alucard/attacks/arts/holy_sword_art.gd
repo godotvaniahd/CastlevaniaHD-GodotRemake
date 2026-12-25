@@ -20,7 +20,7 @@ func _ready() -> void:
 		pt.blend = OpdLoader.BLEND_ADD   # additive on all three parts (WA-AL20b)
 		pt.play(self, WeaponArtPart.COM, "com00", 0x11 if i == 0 else 0x20, dir, true)   # part 0 anim 0x11, parts 1 / 2 anim 0x20 looped
 		if pt.pivot != null:
-			pt.pivot.rotation = float(dir) * PI / 4.0 if i == 2 else 0.0   # only part 2 is turned (f x pi/4)
+			pt.pivot.rotation = -float(dir) * PI / 4.0 if i == 2 else 0.0   # only part 2 is turned (angle f x pi/4, counter-clockwise)
 			pt.pivot.z_index = DrawOrder.WEAPON - i   # part 0 in front, 1 and 2 behind
 		parts.append(pt)
 

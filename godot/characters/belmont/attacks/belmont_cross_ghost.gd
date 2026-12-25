@@ -31,7 +31,7 @@ static func ghost(parent: Node, at: Vector2, rot: float, facing: int, lvl_byte: 
 		var a := randf_range(0.0, TAU)
 		s.sparkle = true
 		s.position = at
-		s.rotation = a
+		s.rotation = -a   # part angles are counter-clockwise
 		s.vel = 18.0 * Vector2(cos(a), sin(a))
 		s.life = randf_range(0.2, 0.8)
 		s.scale = Vector2.ONE * 0.4

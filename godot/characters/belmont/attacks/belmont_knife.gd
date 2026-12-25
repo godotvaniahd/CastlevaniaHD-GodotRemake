@@ -77,7 +77,7 @@ func setup_kunai(facing: int, dmg: float, at: Vector2, lvl: int, a: float) -> vo
 func _start() -> void:
 	if kunai:
 		set_frame("uy04", 1)
-		rotation = angle * float(dir)   # KU-R1: the blade points along its flight (sign INFERRED)
+		rotation = angle * float(dir)   # KU-R1: the blade points along its flight (0x8252c400: -angle x side, counter-clockwise)
 	else:
 		set_frame("uy00", FRAME)
 	Player.attack_se(self, 0xb4, position)   # M-K1: SE_PL_ATK_KNIFE for every knife / kunai (init 0x8252b578)
@@ -95,7 +95,7 @@ func _update(dt: float) -> void:
 	if bouncing:
 		bounce_t += dt
 		fall(dt, fall_cap)
-		rotation += SPIN * dt * float(dir)
+		rotation -= SPIN * dt * float(dir)   # 0x8252b984 / 0x8252c71c: angle += 10 pi x (left ? -1 : 1) dt, counter-clockwise
 		fade(bounce_t, 255.0 / FADE_TIME)
 		if bounce_t >= FADE_TIME:
 			remove()

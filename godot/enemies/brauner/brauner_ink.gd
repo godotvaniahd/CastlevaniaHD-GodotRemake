@@ -91,7 +91,7 @@ func take_player_hit(_power: float, _flags: int, from: Vector2, _kick := false) 
 	return 0.0
 
 func _spin(dt: float) -> void:
-	_part.rotation += -SPIN * dt if vel.x >= 0.0 else SPIN * dt
+	_part.rotation -= -SPIN * dt if vel.x >= 0.0 else SPIN * dt   # exe angle, counter-clockwise
 
 func _physics_process(dt: float) -> void:
 	t += dt
@@ -158,7 +158,7 @@ func _land(step: Vector2) -> void:   # tile probe hit: snap to the surface, stop
 		if is_solid.call(p + d):
 			break
 		p += d
-	_part.rotation = splash_rotation(position.y, vel.x)   # 0x824a2638: the pre-snap y against the room-max-Y line, not the velocity
+	_part.rotation = -splash_rotation(position.y, vel.x)   # 0x824a2638: the pre-snap y against the room-max-Y line, not the velocity
 	position = p
 	vel = Vector2.ZERO
 	SePlayer.enemy_play(self, 0x139, position)

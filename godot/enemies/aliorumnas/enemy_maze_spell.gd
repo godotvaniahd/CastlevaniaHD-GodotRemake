@@ -378,7 +378,7 @@ class MazeSpellTriangle extends Sprite2D:
 		samples.append({"t": trail_clock, "rot": rotation, "s": scale.x, "a": modulate.a})   # 0x822341c8 (record after the ghosts are drawn)
 		while not samples.is_empty() and samples[0].t < trail_clock - TRAIL_LIFE:   # 0x82234278
 			samples.pop_front()
-		rotation = wrapf(rotation + (3.49066 if not flip else -3.49066) * dt, 0.0, TAU)
+		rotation = wrapf(rotation - (3.49066 if not flip else -3.49066) * dt, 0.0, TAU)   # 0x82231b90: angle += unflipped, counter-clockwise
 		tt += dt
 		match st:
 			0:

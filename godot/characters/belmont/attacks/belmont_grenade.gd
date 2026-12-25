@@ -31,7 +31,7 @@ func _update(dt: float) -> void:
 		if fuse < 0.0:
 			_explode()
 			return
-		rotation -= fuse * TAU * dt * float(dir)
+		rotation += fuse * TAU * dt * float(dir)   # 0x825276a8: angle += fuse x 2 pi x (left ? 1 : -1) dt, counter-clockwise
 		fall(dt)
 		return
 	blast_t += dt

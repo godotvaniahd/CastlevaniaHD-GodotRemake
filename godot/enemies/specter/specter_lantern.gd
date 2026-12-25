@@ -150,12 +150,12 @@ func _physics_process(dt: float) -> void:
 	match mode:
 		0:
 			swing += SWING_RATE * dt
-			rotation = SWING_RATE * sin(swing) * SWING_K
+			rotation = -SWING_RATE * sin(swing) * SWING_K   # the angle is counter-clockwise: the glow point stays under the lantern
 			if released:
 				mode = 1
 		1:
 			if thrown:
-				rotation += SOUL_SPIN * dt   # angle += pi dt
+				rotation -= SOUL_SPIN * (-1.0 if face_left else 1.0) * dt   # 0x824f4b28: angle += pi dt, -= when thrown left; counter-clockwise
 			if vel.y < VY_CAP:
 				vel.y += GRAVITY * dt
 			fall_t += dt
