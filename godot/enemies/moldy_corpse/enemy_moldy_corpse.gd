@@ -46,6 +46,7 @@ func _init() -> void:
 	exe_terrain = EnemyTerrain.new()   # BT-2: the base terrain step (EnemyBase._terrain_frame); the exe point is the feet (pivot (0, 0))
 
 func _init_state() -> void:
+	track_passes()
 	register_frame_box(0)   # Init 0x8232e910 -> 0x82243b08(this, 0)
 	state = S_SETUP
 	sub = 0
@@ -114,11 +115,11 @@ func _think(dt: float) -> void:
 						play(4, false); sub = 4
 				4:
 					if anim_finished():
-						play(5, false); sub = 0; state = S_STAND; t = 0.0; wiggles = 0
+						play(5, true); sub = 0; state = S_STAND; t = 0.0; wiggles = 0
 		S_STAND:
 			vel.x = 0.0
 			t += dt
-			if player_near(-SEE_NEAR, SEE_NEAR) and anim_finished() and t >= STAND_WAIT:
+			if player_near(-SEE_NEAR, SEE_NEAR) and pass_end() and t >= STAND_WAIT:
 				t = 0.0
 				state = S_WALK
 				sub = 0

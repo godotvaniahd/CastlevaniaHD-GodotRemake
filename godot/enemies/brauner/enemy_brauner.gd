@@ -77,6 +77,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	spr2.z_as_relative = false
 	spr2.visible = false
 	add_child(spr2)
+	track_passes()
 	spr.animation_looped.connect(_on_loop)
 	spr.animation_finished.connect(_on_loop)
 	spr2.animation_looped.connect(_on_loop2)
@@ -123,8 +124,8 @@ func _place2() -> void:
 func cur_anim() -> int:
 	return int(String(spr.animation).substr(1))
 
-func fin() -> bool:   # the part's "+0x4a == 0": a non-looping anim has ended
-	return not spr.is_playing()
+func fin() -> bool:   # the part's "+0x4a == 0": every body anim is started looped (0x8226b498, 0x8226e130, 0x8226e780 .., 0x82270168), so this is the frame of a wrap
+	return pass_end()
 
 func fin2() -> bool:
 	return not spr2.is_playing()
@@ -331,7 +332,7 @@ func _s_fly(dt: float) -> void:
 	match sub:
 		0:
 			_se("VX_BRN_WAZA_A")
-			play(1, false)
+			play(1, true)
 			sub = 1
 			fall_acc = 80.0
 			t = 0.0
@@ -350,7 +351,7 @@ func _s_fly(dt: float) -> void:
 					sub = 2
 					ghosts_on = false
 					z_index = DrawOrder.FRONT   # body vt+0xb0(5) + depth 0x8291f530 while it is the flying picture
-					play(0x21, false)
+					play(0x21, true)
 					spr2.visible = false
 					position.y -= 30.0
 					target_ui_offset = Vector2(0.0, -50.0)   # +0xf528 = 30 (0x821bfa84, l.49656): the label point stays put
@@ -363,7 +364,7 @@ func _s_fly(dt: float) -> void:
 			var ang := atan2(position.y - CENTER.y, position.x - CENTER.x)
 			t2 += dt
 			if a == 0x21 and fin():
-				play(0x22, false)
+				play(0x22, true)
 			elif a == 0x22 and fin():
 				sub = 3
 				play(0x23, true)
@@ -427,20 +428,20 @@ func _s_fly(dt: float) -> void:
 			if position.y < FLOOR_Y:
 				position.y += dy * dt
 				vel = Vector2.ZERO
-			else:
+			elif fin():   # on the floor he turns until the running pass ends
 				t2 = 0.0
 				sub = 6
-				play(0x24, false)
+				play(0x24, true)
 				t = 0.0
 				vel = Vector2.ZERO
 		6:
 			t2 += dt
 			if a == 0x24 and fin():
-				play(0x25, false)
+				play(0x25, true)
 			elif a == 0x25 and fin():
 				_spr2_off = Vector2(0.0, -30.0)
-				part1(0x20, false)
-				play(2, false)
+				part1(0x20, true)
+				play(2, true)
 				face_pt(CENTER)
 				ghosts_on = true
 				z_index = DrawOrder.ENEMY   # landing: vt+0xb0(3), depth 0x8291f548
@@ -450,7 +451,7 @@ func _s_fly(dt: float) -> void:
 			elif a == 2:
 				t += dt
 				if t > 2.5:
-					play(3, false)
+					play(3, true)
 				_spr2_off = Vector2(0.0, t * -80.0 - 30.0)
 				vel = Vector2.ZERO
 				if t > 1.0:
@@ -522,9 +523,9 @@ func _s_fly(dt: float) -> void:
 		13:   # slow down (v x 0.85 per frame) while the bat anims run 0x20 -> 0x21 -> 0x22 -> 0x23
 			if position.y < 594.0:
 				if a == 0x20 and fin():
-					play(0x21, false)
+					play(0x21, true)
 				elif a == 0x21 and fin():
-					play(0x22, false)
+					play(0x22, true)
 				elif a == 0x22 and fin():
 					play(0x23, true)
 				vel *= pow(0.85, dt * 60.0)
@@ -541,6 +542,8 @@ func _s_fly(dt: float) -> void:
 		14:   # fall (gravity 9.8 per frame, up to 3 s), land as the man in anim 0x27, then fade -> state 7
 			if position.y < 594.0 and t < 3.0:
 				vel.y += 9.8 * dt * 60.0
+			elif a != 0x27 and not pass_over():   # the running anim ends its first pass first (+0x49 / +0x4a)
+				vel = Vector2.ZERO
 			elif a != 0x27:
 				vel = Vector2.ZERO
 				position.y += 30.0   # the picture form's origin is 30 px above the man's feet
@@ -592,18 +595,18 @@ func _s_paint(dt: float) -> void:
 				picture.reset = true
 				picture.configure(variant, atk, Vector2(clampf(_tpt().x, CENTER.x - 0.35 * ARENA.size.x, CENTER.x + 0.35 * ARENA.size.x), position.y), 1 if facing != art_dir else -1)
 			ghosts_on = false
-			play(0x14, false)
+			play(0x14, true)
 			sub = 1
 		1:
 			if a == 0x14 and fin():
-				play(0x15, false)
+				play(0x15, true)
 				return
 			if a != 0x15 or not fin():
 				return
 			match variant:
-				0: play(0x16, false)
-				1: play(0x17, false)
-				_: play(0x18, false)
+				0: play(0x16, true)
+				1: play(0x17, true)
+				_: play(0x18, true)
 			sub = 2
 		2:
 			if a == 0x19 or not fin():
@@ -619,7 +622,7 @@ func _s_paint(dt: float) -> void:
 					on_picture.call(variant, clampf(_tpt().x, CENTER.x - 0.35 * ARENA.size.x, CENTER.x + 0.35 * ARENA.size.x))
 				if picture != null:   # aux sub 2: the stroke anim has ended -> fire (+0x170)
 					picture.fire = true
-				play(0x19, false)
+				play(0x19, true)
 				t = 0.0
 				_show_pic()
 				if wall != null:
@@ -648,12 +651,12 @@ func _s_shot(dt: float) -> void:
 		1:
 			t += dt
 			if a == 0x27 and t > 0.1:
-				play(8, false)
+				play(8, true)
 				t += dt
 				return
 			if a != 8 or not fin():
 				return
-			play(9, false)
+			play(9, true)
 			t = 0.0
 			t2 = 0.0
 			ink_count = 0
@@ -669,10 +672,10 @@ func _s_shot(dt: float) -> void:
 				sub = 3
 		3:
 			if a == 9 and fin():
-				play(10, false)
+				play(10, true)
 				_fire_shot()
 			elif a == 10 and fin():
-				play(11, false)
+				play(11, true)
 			if cur_anim() != 0xb:
 				return
 			t += dt
@@ -682,9 +685,9 @@ func _s_shot(dt: float) -> void:
 			sub = 4
 		4:
 			if a == 0xb and fin():
-				play(0xc, false)
+				play(0xc, true)
 			elif a == 0xc and fin():
-				play(0xd, false)
+				play(0xd, true)
 			if cur_anim() != 0xd:
 				return
 			t += dt
@@ -694,10 +697,10 @@ func _s_shot(dt: float) -> void:
 			sub = 5
 		5:
 			if a == 0xd and fin():
-				play(pre_a, false)
+				play(pre_a, true)
 			elif a == pre_a and fin():
 				_se("VX_BRN_WAZA_E")
-				play(last_a, false)
+				play(last_a, true)
 			if cur_anim() != last_a:
 				return
 			t += dt
@@ -787,17 +790,17 @@ func _s_death(dt: float) -> void:
 			if a == 0x27:
 				spr.speed_scale = maxf(1.0 - t * 1.5, 0.2)
 				if t > 1.0:
-					play(0x28, false)
+					play(0x28, true)
 					spr.speed_scale = 1.0
 					_se("VX_BRN_KIZU")
 			elif a == 0x28 and fin():
-				play(0x29, false)
+				play(0x29, true)
 				sub = 2
 				t2 = 0.0
 			if cur_anim() == 0x27:
 				_dissolve(t)
 			t += dt
-		2:   # the remains stay on anim 0x29's last frame; the exe never removes the boss in 0x82270168 (the stage does at unload)
+		2:   # the remains keep playing anim 0x29 (looped); the exe never removes the boss in 0x82270168 (the stage does at unload)
 			t2 += dt
 
 ## Death substate two closes the target even when the picture is still fading.

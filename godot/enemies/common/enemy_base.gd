@@ -180,8 +180,29 @@ func play(anim: int, loop := true, speed := -1.0) -> void:
 		return
 	sf.set_animation_loop(n, loop)
 	spr.speed_scale = part_speed
+	_pass_now = false
+	_pass_first = false
 	spr.play(n)
 	_place_sprite()   # a000 is already the current animation at setup: no animation_changed, so a still first frame was never placed
+
+# The part's advance bytes (0x8225c688): +0x4a = 0 in the frame an animation ends or wraps, +0x49 = 0 from its first end on. A looped animation (start argument 4 = 1) keeps moving
+# while a state waits for a timer, and the state goes on only at a wrap. For classes that call track_passes() in setup.
+var _pass_now := false
+var _pass_first := false
+
+func track_passes() -> void:
+	spr.animation_looped.connect(_on_pass)
+	spr.animation_finished.connect(_on_pass)
+
+func _on_pass() -> void:
+	_pass_now = true
+	_pass_first = true
+
+func pass_end() -> bool:      # +0x4a == 0
+	return _pass_now or not spr.is_playing()
+
+func pass_over() -> bool:     # +0x49 == 0
+	return _pass_first or not spr.is_playing()
 
 func anim_finished() -> bool:
 	return not spr.is_playing()
@@ -724,10 +745,12 @@ func _think_scoped(dt: float) -> void:
 	var tr := Engine.get_main_loop() as SceneTree   # null while a test script still runs in _init
 	if tr == null:
 		_think(dt)
+		_pass_now = false
 		return
 	tr.set_meta(THINK, int(tr.get_meta(THINK, 0)) + 1)
 	SePlayer.enemy_scope += 1
 	_think(dt)
+	_pass_now = false
 	SePlayer.enemy_scope -= 1
 	tr.set_meta(THINK, int(tr.get_meta(THINK)) - 1)
 ## Puppet only: the cosmetic clocks the host's think advances (a plant's sway, a death timer) run here too; state, facing and anim come from the snapshot.
