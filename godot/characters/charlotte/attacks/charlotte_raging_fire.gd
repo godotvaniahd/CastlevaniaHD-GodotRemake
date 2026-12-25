@@ -7,9 +7,7 @@
 ##   speed (200 +- 20) x range x 0.01 = 160 px/s braking, stops at a wall) takes its damage from `0x82533878(8, 4)` (the learning formula) and re-hit `0x82533c60(8, 4)` = o28 = 22 frames;
 ##   the particles pass through enemies (no attacker callback), so one cast burns every enemy it reaches;
 ## - sound 0x6c once at the first update (`0x8249a9f8`, repeats every 100 frames).
-## INFERRED: the spawn offset (30 x dir, 0) (the wrapper's vector is garbled in the decompile; the Fireball wrapper's is (25 x dir, 0)); **the lifetime**: the emitter ends when `+0x1ac`
-## < its age and the owner is a player, and the Charlotte wrapper leaves `+0x1ac` at 0 (the Spittle Bone sets 1.0): read literally the emitter would end on its second update and
-## spray nothing, which contradicts the guide ("a burst of flames, short range"), so the Spittle Bone's 1.0 s is used (roadmap M2/08, Questions for V).
+## Offset (30 dir, -5) and lifetime 0.5 s: CONFIRMED 2026-11-18 (docs/attacks/spell/raging-fire.md "Exe read").
 class_name CharlotteRagingFire extends Node2D
 
 const SPREAD := 0.5235988            # 0x821d7a9c
