@@ -3,7 +3,7 @@
 # Modelled (CONFIRMED order, USE_ITEM_EFFECTS.md): HP (type 0/2) and MP (type 1/2) amount, immediate when the period is 0 (the Blessed Ankh
 # scale x(1 + 0.01 x stat 0x25) on a positive amount of type 0 / 2 is applied), negative HP stops at 1. A period > 0 entry ticks `amount` every `period`
 # for `duration` seconds. A duration > 0 also adds the five signed values o1e..o26 to STR / INT / CON / MND / LCK until it ends; entries stack (0x830a80e8..0x830a81b8). Ailments (o1c mask {0x400 poison, 0x200 curse, 0x800 stone}): type 3 cures the ones the player has, other types
-# apply the ones it lacks (PlayerAilments.item, 0x8245b100). Gaps (listed in the doc): the use animation/sound/popup. A cure item with nothing to cure is not consumed (nothing applied).
+# apply the ones it lacks (PlayerAilments.item, 0x8245b100). What it shows: `_show` (docs/USE_ITEM_EFFECTS.md "What a used item shows"). A cure item with nothing to cure is not consumed (nothing applied).
 class_name UseItem extends Node
 var player: Node2D
 var amount := 0
@@ -29,6 +29,8 @@ static func use(p: Node2D, save: SaveData, char_id: int) -> bool:
 	if d.local_index() == ItemDef.USE_LOCAL_RESTRICTED:
 		return _philosophers_stone(p, save.count(id))
 	var applied := apply_effect(p, d)
+	if applied:
+		_show(p, d)
 	if not applied:
 		return false
 	save.acquire(id, -1)
@@ -38,6 +40,7 @@ static func use(p: Node2D, save: SaveData, char_id: int) -> bool:
 		save.set_use_count(char_id, 0)
 	return true
 
+const SE_USE := 0xb7
 const STONE_MP := 50.0   # 0x821c4524
 
 ## Philosopher's Stone (0x82449240, before the ordinary effect): 50 MP (HP - 1 with the Astral Ring) for a Heal zone at level = Stones held. Nothing is consumed.
@@ -47,6 +50,11 @@ static func _philosophers_stone(p: Node2D, held: int) -> bool:
 	p.spend_mp(STONE_MP)
 	(p.soul as CharacterSpells).stone_heal(mini(held, 9))
 	return true
+
+## The collect path (0x82460f40 -> 0x8245b100(inv, id, 0)): used at once, and shown even when nothing applied.
+static func collect(p: Node2D, d: ItemDef) -> void:
+	apply_effect(p, d)
+	_show(p, d)
 
 # Core effect 0x8245b100 minus the consume step (param3 = 0 = collect path 0x82460f40, no consume). Returns true when an effect applied.
 static func apply_effect(p: Node2D, d: ItemDef) -> bool:
@@ -66,10 +74,16 @@ static func apply_effect(p: Node2D, d: ItemDef) -> bool:
 ## The HP / MP part of the core effect: immediate when the period is 0, else a ticking UseItem node. Returns true when something applied.
 static func _apply_amount(p: Node2D, d: ItemDef, amt: int, hp_on: bool, mp_on: bool) -> bool:
 	if d.use_period() == 0:
-		if hp_on:
+		if hp_on and p.hp > 0.0:
+			var before: float = p.hp
 			apply_hp(p, amt)
+			if amt > 0:
+				PlayerStatusLook.healed(p, amt)
+			elif before > p.hp and p.has_method("body_rect"):
+				DamageNumber.spawn_player(p, int(before - p.hp), DamageNumber.ROW_PLAYER)
 		if mp_on:
 			apply_mp(p, amt)
+			PlayerStatusLook.healed(p, amt, true)
 	var ticks := d.use_period() > 0 and (hp_on or mp_on)
 	var values := d.use_stat_values()
 	var buffs := d.use_duration() > 0 and values.any(func(v: int) -> bool: return v != 0)
@@ -87,6 +101,21 @@ static func _apply_amount(p: Node2D, d: ItemDef, amt: int, hp_on: bool, mp_on: b
 		u.stats = values
 		add_stats(p, values)
 	return true
+
+## The end of 0x8245b100: SE 0xb7 unless the amount is negative, a text per raised stat (STR, INT, CON, MND, LCK), and the potion effect of the three potions.
+static func _show(p: Node2D, d: ItemDef) -> void:
+	if d.use_amount() >= 0:
+		SePlayer.play(SE_USE, p.position)
+	if not p.has_method("target_point") or p.get_parent() == null:
+		return
+	var at: Vector2 = p.target_point()
+	if d.use_duration() > 0:
+		var v := d.use_stat_values()
+		for k in 5:
+			if int(v[k]) > 0:
+				GuardText.spawn(p.get_parent(), at + Vector2(0.0, 8.0 * DamageNumber.next_index(p)), 5 + k)
+	if d.local_index() in PotionEffect.LOCALS:
+		PotionEffect.spawn(p.get_parent(), at)
 
 ## Sum of the running entries' stat values, for a rebuild that overwrites the player's totals (DebugInventory._sync_equip).
 static func timed_totals(p: Node) -> Array:

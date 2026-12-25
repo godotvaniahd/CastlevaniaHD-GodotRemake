@@ -163,7 +163,7 @@ static func apply(p: Object, pid: int) -> void:
 	if GOLD.has(pid):
 		p.gold = clampi(p.gold + GOLD[pid], 0, GOLD_MAX)
 	elif GimmickChest.category(pid) == 13 and p is Node2D and ItemDef.of(pid) != null:
-		UseItem.apply_effect(p, ItemDef.of(pid))   # message byte +0x18 = 1 for categories 2 / 13 / 14 (0x82374ed0): used at once, never stored (0x82460f40 -> 0x8245b100(inv, id, 0))
+		UseItem.collect(p, ItemDef.of(pid))   # message byte +0x18 = 1 for categories 2 / 13 / 14 (0x82374ed0): used at once, never stored (0x82460f40 -> 0x8245b100(inv, id, 0))
 	elif GimmickChest.category(pid) == 14 and p.get("save") is SaveData:   # +5000 score (on_collect) and nothing else: every effect field of the 12 records is 0
 		p.save.mark_seen(pid)
 		SePlayer.play(SE_TREASURE, p.position if p is Node2D else null)

@@ -4,15 +4,20 @@ class_name PlayerStatusLook extends Node2D
 ## colour 0x821de410 + 3 x type = type 1 (poison) ff00ff, type 2 (curse) ffff00. Life 1.5 s: fade-in 0.2 L, hold, fade-out 0.2 L, then the object ends.
 ## PlayerAilments creates the next one whenever the previous is gone and an ailment look is on. It is a child of the player (freed with it) and frees itself
 ## when the ailment look goes away (status 4) or the player dies.
+## The same object is the glow of a heal (0x824530c0, handle +0x9e4): type 0 (HP) 00ff00, type 3 (MP) 0000ff, one life; a further heal while it runs starts the fade-in again
+## from the present strength and takes the new colour (+0x48, +0x74).
 const LIFE := 1.5                         # +0x78 (DAT_821c67c8)
-const COLOURS := {1: Color(1, 0, 1), 2: Color(1, 1, 0)}
+const COLOURS := {0: Color(0, 1, 0), 1: Color(1, 0, 1), 2: Color(1, 1, 0), 3: Color(0, 0, 1)}
+const HEAL_HP := 0
+const HEAL_MP := 3
 const ALPHA_HI := 192.0 / 255.0           # corner alpha 192 f
 const ALPHA_LO := 16.0 / 255.0            # 16 f
 const RATE0 := 0.1                        # +0x7c start; each corner step is 0.25 x +0x7c
 const RATE_GROW := 0.3                    # +0x7c grows by 0.3 / s once t >= 0.5 L
 
 var player                                # owner (Player)
-var type := 1                             # +0x68-ish look type: 1 poison, 2 curse
+var type := 1                             # +0x74: 0 heal, 1 poison, 2 curse, 3 MP
+var heal := false                         # the glow of a heal: does not depend on an ailment
 var t := 0.0
 var f := 0.0                              # fade factor 0..1
 var corner := 0                           # start corner k (0..3)
@@ -26,6 +31,20 @@ static func spawn(p, look_type: int) -> PlayerStatusLook:
 	l.type = look_type
 	p.add_child(l)
 	return l
+
+## The number over the player and the glow of a heal (0x8244e268 / 0x8244e3c8 with flag 1): every positive HP heal, and the MP of a used item.
+static func healed(p: Node, amount: int, mp := false) -> void:
+	if amount < 1 or not p.has_method("body_rect") or p.get_parent() == null:
+		return
+	DamageNumber.spawn_player(p, amount, DamageNumber.ROW_MP if mp else DamageNumber.ROW_HEAL)
+	if not p is Player or p.dead or p.stone or p.spr == null or SkeletonForm.is_skeleton(p) or int(p.equip_stat.get(0x23, 0)) > 0:   # gate 0x82453440
+		return
+	for c in p.get_children():
+		if c is PlayerStatusLook and c.heal and not c.is_queued_for_deletion():
+			c.t = 0.0
+			c.type = HEAL_MP if mp else HEAL_HP
+			return
+	spawn(p, HEAL_MP if mp else HEAL_HP).heal = true
 
 func _ready() -> void:
 	var src: ShaderMaterial = player.spr.material as ShaderMaterial
@@ -47,7 +66,7 @@ func _process(dt: float) -> void:
 ## One update (0x8222cbe8). Returns false once the object has ended (it frees itself).
 func advance(dt: float) -> bool:
 	var pa = player.ailments if player != null and is_instance_valid(player) else null
-	if pa == null or pa.status == 4 or player.dead or player.stone:   # owner or ailment gone
+	if pa == null or (pa.status == 4 and not heal) or player.dead or player.stone:   # owner or ailment gone
 		queue_free()
 		return false
 	t += dt

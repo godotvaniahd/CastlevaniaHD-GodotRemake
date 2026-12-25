@@ -45,8 +45,7 @@ func heal_int(amount: int) -> void:
 	if own.equip_stat.get(0x25, 0) > 0:
 		amt = int(float(amt) * (1.0 + 0.01 * float(own.equip_stat[0x25])))
 	UseItem.apply_hp(own, amt)
-	if own.get_parent() != null:
-		DamageNumber.spawn_player(own, amt, DamageNumber.ROW_HEAL)
+	PlayerStatusLook.healed(own, amt)
 
 # 1 + 0.01 x block value of effect type t (the P+0x184..0x190 percents of PLAYER_PHYSICS.md).
 func _boost(t: int) -> float:

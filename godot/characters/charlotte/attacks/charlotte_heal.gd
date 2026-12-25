@@ -122,7 +122,7 @@ func _popup(at: Vector2, a: float, who: Node = null) -> void:
 	if get_parent() == null or a < 1.0:
 		return
 	if who != null and who.has_method("body_rect"):
-		DamageNumber.spawn_player(who, int(a), DamageNumber.ROW_HEAL)   # CH-P1-1: follows the player
+		PlayerStatusLook.healed(who, int(a))   # CH-P1-1: follows the player
 	else:
 		DamageNumber.spawn(get_parent(), at, int(a), DamageNumber.ROW_HEAL, 1.0)
 

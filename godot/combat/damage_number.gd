@@ -14,7 +14,7 @@ const LIFE := 1.0
 const ROW_PLAYER := 0xfc   # row 2 red, damage on a player
 const ROW_ENEMY := 0xfd    # row 3 orange, damage on an enemy
 const ROW_HEAL := 0xff     # row 5 green, HP heal
-const ROW_MP := 0          # row 6, the digits' own blue: MP gain (no caller yet)
+const ROW_MP := 0          # row 6, the digits' own blue: MP gain of a used item (0x8244e3c8 with flag 1)
 const RISE_ENEMY := 1.5
 const ADVANCE := 7.0       # digit pitch, right-aligned
 const STACK := 8.0         # per extra popup of one player in one physics frame, x S
@@ -81,18 +81,23 @@ static func spawn(parent: Node, pos: Vector2, value: int, shift := ROW_ENEMY, ri
 static func spawn_player(player: Node, value: int, shift := ROW_PLAYER) -> DamageNumber:
 	if player == null or player.get_parent() == null:
 		return null
-	var frame := Engine.get_physics_frames()
-	if player.get_meta("dn_frame", -1) != frame:
-		player.set_meta("dn_frame", frame)
-		player.set_meta("dn_n", 0)
-	var idx: int = player.get_meta("dn_n")
-	player.set_meta("dn_n", idx + 1)
+	var idx := next_index(player)
 	var n := spawn(player.get_parent(), _player_anchor(player), value, shift, 0.0 if shift == ROW_PLAYER else 1.0)
 	if n != null:
 		n.follow = player
 		n.stack_y = idx
 		n._frame_update()
 	return n
+
+## Popups of this player so far in this physics frame (+0xb88), counted up: the numbers and the stat texts of a used item stack 8 px each.
+static func next_index(player: Node) -> int:
+	var frame := Engine.get_physics_frames()
+	if player.get_meta("dn_frame", -1) != frame:
+		player.set_meta("dn_frame", frame)
+		player.set_meta("dn_n", 0)
+	var idx: int = player.get_meta("dn_n")
+	player.set_meta("dn_n", idx + 1)
+	return idx
 
 static func _player_anchor(player: Node) -> Vector2:
 	var r: Rect2 = player.body_rect()
