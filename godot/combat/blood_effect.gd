@@ -13,6 +13,9 @@
 #   the Dark Metamorphosis object), a droplet inside the player's body box (0x82448dc8) adds 0.1 to the emitter once (+0x88, 0x821037d8); when the emitter is
 #   destroyed (0x8222bd18) with an amount > 0 it sends 0x112 to the local player with ceil(amount): HP + amount, x (1 + Bloodstone stat 0x2a x 0.01) rounded up
 #   when the stat is set (0x82460b38 case 0x112, 0x82755140 = ceil), sound 0x17e (0x82453918).
+# - Attractor (class 0x821e5798, made by the Dual Crush Bloody Cross; read 2026-12-25): every droplet registers an object of category 1 (0x82225db0). While an attractor is active each droplet, however
+#   far, gets v += (d / |d|^2) x 50000 dt towards it (0x822271e8 / 0x822272b8 / 0x822273e0). It first goes on as before for 0.2 s, waits 0.1 s, then blends from its place to the pulled one over
+#   1 s and grows back to full life; closer than 16 px less its size it sticks to the attractor for 2 s (0x82227420, 0x82226908). When the attractor goes it falls again.
 class_name BloodEffect extends Node2D
 const COLORS := [0xff0000ff, 0x0c5ab0ff, 0x05742dff, 0x7807b3ff, 0xd0ce10ff]   # 0x828f5928..
 const COUNT := 100
@@ -24,6 +27,14 @@ const HEAL_PER_DROP := 0.1         # 0x821037d8
 const HIT_SPEED := 150.0           # 0x821f8fd0
 const KILL_SIZE := 0.75            # 0x82103380
 
+class Attractor:
+	var pos := Vector2.ZERO        # world
+	var active := true
+const PULL := 50000.0
+const CATCH := 16.0
+const STICK := 2.0
+static var attractors: Array = []
+
 # The local player's blood heal hook (AlucardSpells sets itself): blood_heal_active() -> bool, blood_box() -> Rect2, heal_blood(amount: float).
 static var healer: Object = null
 
@@ -34,6 +45,11 @@ class Drop:
 	var life := 1.0
 	var rate := 3.0
 	var counted := false
+	var pull_t := 0.0                 # object +0x30
+	var pull_v := Vector2.ZERO        # +0x10
+	var stuck: Attractor = null       # +0x20, state 2
+	var stuck_at := Vector2.ZERO
+	var stuck_t := 0.0
 
 var color := Color.RED
 var center := -0.75 * PI
@@ -112,20 +128,58 @@ func _physics_process(delta: float) -> void:
 	var h: Object = healer if is_instance_valid(healer) else null
 	var heal_on: bool = h != null and h.blood_heal_active()
 	var box: Rect2 = h.blood_box() if heal_on else Rect2()
+	var pullers: Array = attractors.filter(func(a): return a.active)
 	for d in drops:
-		d.pos += d.vel * dt
-		d.vel.y += gravity * dt
-		d.life -= d.rate * dt
+		if d.stuck != null or not pullers.is_empty():
+			_pulled(d, pullers, dt)
+		else:
+			d.pull_t = 0.0
+			_fall(d, dt)
+			if d.size * d.life < KILL_SIZE:
+				d.life = 0.0
 		if heal_on and not d.counted and box.has_point(position + d.pos):
 			amount += HEAL_PER_DROP
 			d.counted = true
-	drops = drops.filter(func(d): return d.life > 0.0 and d.size * d.life >= KILL_SIZE)
+	drops = drops.filter(func(d): return d.life > 0.0)
 	queue_redraw()
 	if emitted >= COUNT and drops.is_empty():
 		dead = true
 		if amount > 0.0 and h != null:
 			h.heal_blood(ceilf(amount - 0.00001))   # 0x8222bd18: ceil of the summed 0.1 steps
 		queue_free()
+
+func _fall(d: Drop, dt: float) -> void:
+	d.pos += d.vel * dt
+	d.vel.y += gravity * dt
+	d.life -= d.rate * dt
+
+func _pulled(d: Drop, pullers: Array, dt: float) -> void:
+	if d.stuck != null:
+		d.pos = d.stuck.pos + d.stuck_at - position
+		d.stuck_t += dt
+		if d.stuck_t >= STICK:
+			d.life = 0.0
+		return
+	d.pull_t += dt
+	var at := position + d.pos
+	var dv := Vector2.ZERO
+	for a: Attractor in pullers:
+		var to: Vector2 = a.pos - (at + d.pull_v * dt)
+		if to.length_squared() >= 1e-5:
+			dv += to * (PULL / to.length_squared() * dt)
+	d.pull_v += dv
+	at += d.pull_v * dt
+	for a: Attractor in pullers:
+		if at.distance_squared_to(a.pos) < pow(CATCH - d.size, 2.0):
+			d.stuck = a
+			d.stuck_at = at - a.pos
+			d.pos = at - position
+			return
+	if d.pull_t < 0.2:
+		_fall(d, dt)
+	elif d.pull_t >= 0.3:
+		d.pos = d.pos.lerp(at - position, clampf(d.pull_t - 0.3, 0.0, 1.0))
+		d.life = minf(d.life + dt, 1.0)
 
 func _draw() -> void:
 	for d in drops:

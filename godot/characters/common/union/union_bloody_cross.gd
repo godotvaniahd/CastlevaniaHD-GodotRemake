@@ -56,6 +56,7 @@ var release := false
 var shards: Array = []                # {pos (y up), v, acc, rot, spin, scale, cell, t}
 var _shard_t := 0.0
 var _side := false
+var blood := BloodEffect.Attractor.new()   # +0x2cc: draws in all blood of the stage while the cross grows and stands
 var _hit: StageHit = null
 var _tex: Array = []
 var _layers: Array = []
@@ -69,6 +70,8 @@ func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard 
 
 func _ready() -> void:
 	super._ready()
+	blood.pos = position
+	BloodEffect.attractors.append(blood)
 	z_index = DrawOrder.layer_depth(5, 0.0)
 	_outlines()
 	for i in 4:
@@ -87,6 +90,13 @@ func _ready() -> void:
 
 func request_release() -> void:
 	release = true
+
+func _drop_attractor() -> void:
+	blood.active = false
+	BloodEffect.attractors.erase(blood)
+
+func _exit_tree() -> void:
+	_drop_attractor()
 
 # --- shapes (0x82511780, 0x82511a28) ---------------------------------------------------------------------------------------------------
 static func _outlines() -> void:
@@ -259,6 +269,7 @@ func _life_step(dt: float) -> bool:
 	time += dt
 	match phase:
 		1:
+			blood.pos = position - Vector2(0.0, minf(v_up, BAR_Y))   # 0x825115d0
 			if t >= GROW:
 				phase = 2
 				t = 0.0
@@ -290,6 +301,7 @@ func _life_step(dt: float) -> bool:
 			if t >= HOLD or release:
 				phase = 3
 				t = 0.0
+				_drop_attractor()
 		3:
 			var f := clampf(t * 5.0, 0.0, 1.0)
 			tall_alpha = 1.0 - f
