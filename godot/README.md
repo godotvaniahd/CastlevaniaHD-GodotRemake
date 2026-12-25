@@ -1,13 +1,13 @@
 # godot/: project layout
 
-Godot 4.7 project of CastlevaniaHD-GodotRemake. Open this folder (`project.godot`) in the editor. The main scene is `res://main/flow.tscn` (title, menus, lobby, stage).
+Godot 4.7 project of CastlevaniaHD-GodotRemake. Open this folder (`project.godot`) in the editor. The main scene is `res://main/game_view.tscn`: it draws the game with at least 1080 lines and scales the picture to the window; inside it runs `res://main/flow.tscn` (title, menus, lobby, stage).
 
 Code conventions: one folder per thing (`enemies/<name>/`, `characters/<name>/`), `class_name` scripts, tests mirror the source folders. After adding a `class_name`, run the editor import once (`--import`).
 
 ## Top level
 | Path | What it holds |
 |---|---|
-| `main/` | `flow.tscn` / `scene_flow.gd` (screen flow: logo, title, menus, lobby, stage) and `main.tscn` / `main.gd` (the stage scene; `-- --stage 00_01` or `-- --selftest` boot straight into it) |
+| `main/` | `game_view.tscn` / `game_view.gd` (the picture in the window), `flow.tscn` / `scene_flow.gd` (screen flow: logo, title, menus, lobby, stage) and `main.tscn` / `main.gd` (the stage scene; `-- --stage 00_01` or `-- --selftest` boot straight into it) |
 | `characters/` | Playable characters, see below |
 | `enemies/` | Enemies, see below |
 | `stage/` | Stage runtime shared by all stages: `stage_session` (one play session), `stage_objects` (spawns set.dat content), `stage_hit` / `body_probe` / `stage_mover` (collision and movement helpers), `player_camera`, `stage_balance`, `suction_points` |

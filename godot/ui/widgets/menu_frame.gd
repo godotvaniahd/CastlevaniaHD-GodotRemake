@@ -304,7 +304,7 @@ func _close_book() -> void:
 	fx.layer = layer
 	fx.wall_tex = wall.texture if wall != null else null
 	fx.page_tex = _grab()
-	tree.root.add_child.call_deferred(fx)
+	GameView.host(tree).add_child.call_deferred(fx)
 
 class BookClose extends CanvasLayer:
 	var t := 0.0

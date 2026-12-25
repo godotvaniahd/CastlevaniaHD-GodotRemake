@@ -428,5 +428,5 @@ static func _get_host() -> Node:
 		return null
 	_host = Node2D.new()
 	_host.name = "SePlayer"
-	tree.root.add_child.call_deferred(_host)
+	GameView.host(tree).add_child.call_deferred(_host)   # in the game's own viewport: its camera pans the 2D players
 	return null

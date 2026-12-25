@@ -15,7 +15,7 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 [application]
 
 config/name="ReCastlevaniaHD"
-run/main_scene="res://main/flow.tscn"
+run/main_scene="res://main/game_view.tscn"
 config/features=PackedStringArray("4.7")
 run/max_fps=60
 
