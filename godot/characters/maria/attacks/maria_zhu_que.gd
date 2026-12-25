@@ -23,6 +23,7 @@ const SPEED0 := 300.0             # 0x821d9470
 const SPEED_GAIN := 50.0          # 0x821c4524
 const SINK_DECEL := 750.0         # 0x821ecd38
 const SOUND := 0x1eb
+const SE_CRY := 0x1ed              # SE_PL_SUZAKU: the main object's start slot 0x8254a6d0, once per cast
 const NEAR := 20.0                # 0x820f8cdc (= 20, CONFIRMED in honeb.md): state 1 -> 2 distance to the cast height; maria_zhu2 entries 20.0 / 16.2 / 16.7 px fit it
 
 var flag := 1                     # +0x194: 1 = left first
@@ -42,6 +43,8 @@ func _sign() -> float:
 
 func _start() -> void:
 	set_anim("mws00", 3)
+	if flag == 1:
+		Player.attack_se(self, SE_CRY, position)
 	if flag == 1 and get_parent() != null:   # ZQ-T1: afterimage on the flag-1 bird only (0.3, 1.0, 0.03)
 		after = AfterimageTrail.new()
 		after.z_index = z_index - 1

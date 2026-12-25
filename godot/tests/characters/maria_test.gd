@@ -202,6 +202,7 @@ func _bai_hu() -> void:
 func _zhu_que(birds: Array) -> void:
 	var l: MariaZhuQue = birds[0]
 	var r: MariaZhuQue = birds[1]
+	th.check_eq("Zhu Que's cry SE_PL_SUZAKU, once per cast (0x8254a6d0)", SePlayer.played.count(SePlayer.cue(0x1ed)), 1)
 	th.check_eq("Zhu Que birds: flag 1 starts left at 300, flag 0 right", [l.flag, snappedf(l.vel.x, 0.1), r.flag, snappedf(r.vel.x, 0.1)], [1, -300.0, 0, 300.0])
 	var top := 0.0
 	for i in 37:
