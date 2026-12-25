@@ -63,12 +63,9 @@ func _spawn_blade() -> void:
 
 ## One knife against every target. The shared re-hit list (key 0x20) lets one knife per frame hit a target; the knife that lands ends (vt+0x94), one that meets a guard
 ## region bounces (vt+0x90). Another player's copy (no walker) only looks whether the knife touches an enemy.
-func _knife_hits(k: BelmontKnife) -> void:
+func _knife_hits(k: BelmontKnife, w: CharacterAttack, near: Array) -> void:
 	var rects := k.hit_rects()
-	if rects.is_empty():
-		return
-	var w := walker if walker != null and is_instance_valid(walker) else ((owner_player as Player).attack if owner_player is Player else null)
-	if w == null:
+	if rects.is_empty() or not rects.any(func(r): return not (r is Rect2) or may_hit(r, near)):
 		return
 	var guard := false
 	var free := {}
@@ -104,11 +101,13 @@ func _life_step(dt: float) -> bool:
 		if interval_t > INTERVAL:
 			interval_t = 0.0   # the exe resets +0x174 to 0 after each spawn (leftover time discarded)
 			_spawn_blade()
+	var w := walker if walker != null and is_instance_valid(walker) else ((owner_player as Player).attack if owner_player is Player else null)
+	var near: Array = outlines_near(w, blades.filter(func(b): return is_instance_valid(b)).map(func(b): return Rect2(b.position - Vector2(16, 16), Vector2(32, 32))), 14.0) if w != null else []
 	for b in blades:
 		if is_instance_valid(b) and not b.dead:
 			b.step(dt)
-			if not b.dead:
-				_knife_hits(b)
+			if not b.dead and w != null:
+				_knife_hits(b, w, near)
 	blades = blades.filter(func(b): return is_instance_valid(b) and not b.dead)
 	return spawned >= COUNT and blades.is_empty()   # end when all 50 thrown and the last knife is gone
 

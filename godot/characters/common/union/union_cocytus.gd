@@ -286,7 +286,7 @@ func _push_out(s: Shard) -> void:
 	s.pos.y += up + down
 
 func _step_shards(dt: float) -> void:
-	var near := _near_targets()
+	var near := outlines_near(walker, shards.map(shard_rect)) if walker != null and is_instance_valid(walker) else []
 	for s: Shard in shards:
 		s.pos += s.vel * dt
 		if s.spr != null:
@@ -314,49 +314,10 @@ func _step_shards(dt: float) -> void:
 			s.spr.position = s.pos - position
 	shards = shards.filter(func(s): return not s.dead)
 
-const REACH := 200.0
-## The outlines of everything the shards could touch this frame. The full target walk (0.4 ms in a busy stage) runs only for a shard inside one of them.
-func _near_targets() -> Array:
-	var out: Array = []
-	if walker == null or not is_instance_valid(walker) or shards.is_empty():
-		return out
-	var area := Rect2(shards[0].pos, Vector2.ZERO)
-	for s: Shard in shards:
-		area = area.expand(s.pos)
-	area = area.grow(8.0)
-	var wide := area.grow(REACH)
-	var all: Array = walker._targets().duplicate()
-	if walker.stage != null:
-		all.append_array(walker.stage.candles)
-		all.append_array(walker.stage.bones)
-	for e in all:
-		if not is_instance_valid(e) or (e is Node2D and not wide.has_point(e.position)):
-			continue
-		var r := _outline(e)
-		if r.intersects(area, true):
-			out.append(r)
-	return out
-
-static func _outline(e: Object) -> Rect2:
-	if e.has_method("weapon_query_parts"):   # armour parts outside its hurt boxes
-		return Rect2(e.position - Vector2(REACH, REACH), Vector2(REACH, REACH) * 2.0)
-	for m: String in ["hurt_shapes", "hurt_boxes", "hurt_rects", "shapes", "hit_rects", "hurt_rect", "rect"]:
-		if not e.has_method(m):
-			continue
-		var v: Variant = e.call(m)
-		var r := Rect2()
-		for q in (v if v is Array else [v]):
-			var b: Rect2 = q if q is Rect2 else (q.bounds() if q is Object and q.has_method("bounds") else Rect2())
-			if b.size != Vector2.ZERO:
-				r = b if r.size == Vector2.ZERO else r.merge(b)
-		if r.size != Vector2.ZERO:
-			return r.grow(2.0)
-	return Rect2(e.position - Vector2(REACH, REACH), Vector2(REACH, REACH) * 2.0) if e is Node2D else Rect2()
-
 ## One shard against the targets; true when it landed on one (the shared re-hit list lets one shard per 0.2 s hit the same target).
 func _shard_hits(s: Shard, near: Array) -> bool:
 	var box := shard_rect(s)
-	if not near.any(func(r): return r.intersects(box, true)):
+	if not may_hit(box, near):
 		return false
 	var before := rehit_list.duplicate()
 	done = {}   # each shard is its own object

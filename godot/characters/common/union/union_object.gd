@@ -131,6 +131,59 @@ func apply_hits(shapes: Array) -> bool:
 	walker.skip_pvp = keep_pvp
 	return touched
 
+const REACH := 200.0
+## The outlines of everything `boxes` could touch in this frame (each grown by `margin`), for the moves made of many small shots: the full target walk (about 0.4 ms in a busy
+## stage) then runs only for a shot inside one of them that it could hit now (`may_hit`). [outline, object] each.
+static func outlines_near(w: CharacterAttack, boxes: Array, margin := 2.0) -> Array:
+	var out: Array = []
+	if boxes.is_empty():
+		return out
+	var area: Rect2 = boxes[0]
+	for b: Rect2 in boxes:
+		area = area.merge(b)
+	area = area.grow(margin)
+	var wide := area.grow(REACH)
+	var all: Array = w._targets().duplicate()
+	if w.stage != null:
+		all.append_array(w.stage.candles)
+		all.append_array(w.stage.bones)
+	for e in all:
+		if not is_instance_valid(e) or (e is Node2D and not wide.has_point(e.position)):
+			continue
+		var r := _outline(e)
+		if r.size == Vector2.ZERO:
+			continue
+		r = r.grow(margin)
+		if r.intersects(area, true):
+			out.append([r, e])
+	return out
+
+## False while `box` is inside no outline, or only inside enemies that are still in this object's re-hit time.
+func may_hit(box: Rect2, near: Array) -> bool:
+	for n in near:
+		if (n[0] as Rect2).intersects(box, true) and is_instance_valid(n[1]) and (rehit_list.get(n[1], 0.0) <= 0.0 or n[1].has_method("weapon_query_parts")):
+			return true
+	return false
+
+static func _outline(e: Object) -> Rect2:
+	if not e.has_method("weapon_query_parts"):   # Dullahan: armour outside its hurt boxes
+		var known := false
+		for m: String in ["hurt_shapes", "hurt_boxes", "hurt_rects", "shapes", "hit_rects", "hurt_rect", "rect"]:
+			if not e.has_method(m):
+				continue
+			known = true
+			var v: Variant = e.call(m)
+			var r := Rect2()
+			for q in (v if v is Array else [v]):
+				var b: Rect2 = q if q is Rect2 else (q.bounds() if q is Object and q.has_method("bounds") else Rect2())
+				if b.size != Vector2.ZERO:
+					r = b if r.size == Vector2.ZERO else r.merge(b)
+			if r.size != Vector2.ZERO:
+				return r
+		if known:   # nothing to hit now
+			return Rect2()
+	return Rect2(e.position - Vector2(REACH, REACH), Vector2(REACH, REACH) * 2.0) if e is Node2D else Rect2()
+
 ## Host release / finish (+0x16d = 1 via 0x824ce540 / vt+0x5c 0x8249c260): a no-op for most moves; UnionHolyCross blasts early.
 func request_release() -> void:
 	pass
