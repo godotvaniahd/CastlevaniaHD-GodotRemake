@@ -57,13 +57,13 @@ static func make_cast(skel: bool, facing: int, dmg: float, cast_point: Vector2, 
 func _ready() -> void:
 	var spr_dir := SKEL_SPR if skeleton else GUN_SPR
 	body = make_part(spr_dir, 0, false)
-	body.spr.flip_h = dir < 0
+	flip_part(body, dir > 0)
 	body.spr.modulate.a = 0.0
 	body.spr.position = FADE_OFFSET
 	if not skeleton:
 		flash = make_part(spr_dir, 5, false)
 		flash.spr.material = OpdLoader.make_material(spr_dir, OpdLoader.BLEND_ADD)   # 0x8257c858: the second part additive
-		flash.spr.flip_h = dir < 0
+		flip_part(flash, dir > 0)   # draw 0x8257c858: flip word +0x174, 2 = right; the art faces left
 		flash.spr.visible = false
 	_place()
 
@@ -111,7 +111,7 @@ func step(dt: float) -> void:
 					var spr_dir := SKEL_SPR
 					body.spr.queue_free()
 					body = make_part(spr_dir, 1, false)
-					body.spr.flip_h = dir < 0
+					flip_part(body, dir > 0)
 				else:
 					flash.spr.visible = true
 				body.spr.position = Vector2.ZERO   # draw offset (0, 0) while the shoot anim plays
