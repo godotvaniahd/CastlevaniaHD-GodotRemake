@@ -6,7 +6,7 @@ func _init() -> void:
 	var m := EnemyDullahan.new()
 	var jp := JntPlayer.new()
 	jp.sk = {"joints": [{"flipX": false, "flipY": false}], "points4": []}
-	jp.wx = PackedFloat32Array([0]); jp.wy = PackedFloat32Array([0]); jp.wa = PackedInt32Array([0])
+	jp.wx = PackedFloat32Array([0]); jp.wy = PackedFloat32Array([0]); jp.wa = PackedInt32Array([0]); jp.cur_a = PackedInt32Array([0])
 	for distance in [10, 100]:
 		for angle in [0, 0x40, 0x80, 0xc0]: jp.sk.points4.append([angle, 0, distance, 0])
 	m.jp = jp; m.sword = true

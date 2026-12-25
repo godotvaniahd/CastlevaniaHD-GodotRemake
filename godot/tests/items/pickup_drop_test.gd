@@ -3,11 +3,14 @@
 extends SceneTree
 var th := TestHarness.new(self)
 
-class Floor extends StageHit:   # solid below y >= 200
-	func solid(_px: int, py: int) -> bool:
-		return py >= 200
-	func point(p: Vector2) -> bool:
-		return p.y >= 200.0
+class Floor extends StageHit:   # solid from y 208 down (tile row 13)
+	func _init() -> void:
+		w = 80
+		h = 20
+		data.resize(w * h * 2)
+		for y in range(13, h):
+			for x in w:
+				data[(y * w + x) * 2 + 1] = 3
 
 class Stub extends Node2D:
 	var gold := 0
@@ -37,12 +40,12 @@ func _run(pk: Pickup, secs: float) -> void:
 
 func _init() -> void:
 	await process_frame
-	# fall: lands on the floor row above y 200, no pop-out velocity (starts at vy 0)
+	# fall: lands on the floor row above y 208, no pop-out velocity (starts at vy 0)
 	var pk := _make(3)
 	pk._physics_process(1.0 / 60.0)
 	th.check("money starts to fall slowly (gravity 500 from vy 0)", pk.position.y > 50.0 and pk.position.y < 52.0, str(pk.position.y))
 	_run(pk, 3.0)
-	th.check("money lands on the floor", absf(pk.position.y - 199.0) < 1.5 and pk._state == 4, str(pk.position.y))
+	th.check("money lands on the floor", absf(pk.position.y - 207.0) < 1.5 and pk._state == 4, str(pk.position.y))
 	# lifetime 5 s then 0.5 s fade then removed
 	pk._t = 0.0
 	_run(pk, 4.8)

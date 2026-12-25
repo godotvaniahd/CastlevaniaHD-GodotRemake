@@ -368,14 +368,14 @@ func _closing_pass_4(target: Node2D) -> void:
 		for i in 7:
 			var r: Array = m.jp.sk.points8[i]
 			var j := int(r[5])
-			var a := (-float(m.jp.wa[j]) if m.jp.flip else float(m.jp.wa[j])) * TAU / 65536.0 + float((int(r[0]) << 8) | int(r[1])) * TAU / 65536.0
+			var a := float(m.jp.cur_a[j]) * TAU / 65536.0 + float((int(r[0]) << 8) | int(r[1])) * TAU / 65536.0
 			var sx := -1.0 if m.jp.flip else 1.0
 			var c := m.position + m.jp.joint_pos(j) + Vector2(sx * cos(a), sin(a)) * float(r[2])
 			var want := Rect2(c.x - float(int(r[3]) >> 1), c.y - float(int(r[4]) >> 1), float(int(r[3]) >> 1) * 2.0, float(int(r[4]) >> 1) * 2.0)
 			if not (bx[i] as Rect2).is_equal_approx(want):
 				exact = false
 				print("  box %d facing %d: got %s want %s" % [i, fc, bx[i], want])
-	th.check("pts8 boxes follow 0x823cf090 in both facings (sx = facing only, sy = +1, byte 4 = height)", exact)
+	th.check("pts8 boxes follow 0x823cf090 in both facings (the joint's own angle, sx = facing only, sy = +1, byte 4 = height)", exact)
 	# Walk cut (0x82298e38 phase 3): changes no state, he walks on for the 0.1 s, then decides.
 	var w := _make(target, 3300.0)
 	_run(w, 2)

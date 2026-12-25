@@ -267,13 +267,14 @@ func joint_pos(j: int) -> Vector2:
 
 # Shared pts8 hit-region decoder 0x823cf090. Bytes 3/4 are width/height;
 # flip bits belong to the joint table, not to either extent byte.
-# Native pose solve 0x823cffc8 mirrors the solved angle when facing flips.
+# The angle is the joint's OWN pose angle (joint record +0x10, `lhz` at 0x823cf230), not the solved one (+0xc: parents added, negated when the facing flips);
+# a flip only reverses x. Until 2026-12-25 the solved angle was used: every box of a joint enemy facing its flipped side sat mirrored about its joint.
 # Detached parts supply their own point/rotation and only the vertical flip.
 func attachment_box(r: Array, origin := Vector2.ZERO, detached_point: Variant = null, detached_angle := 0.0, detached_flip_y := false) -> Rect2:
 	var j := int(r[5])
 	var offset := float((int(r[0]) << 8) | int(r[1])) * TAU / 65536.0
 	var point := origin + joint_pos(j)
-	var angle := (-float(wa[j]) if flip else float(wa[j])) * TAU / 65536.0 + offset
+	var angle := float(cur_a[j]) * TAU / 65536.0 + offset
 	var jf: Dictionary = sk.joints[j]
 	var sx := -1.0 if flip != bool(jf.get("flipX", false)) else 1.0
 	var sy := -1.0 if bool(jf.get("flipY", false)) else 1.0

@@ -45,7 +45,7 @@ func _init() -> void:
 	th.check("hurt and contact boxes are all 7", e.hurt_boxes().size() == 7 and e.contact_boxes().size() == 7)
 	# Box 0 = joint 10 + 28 px along the pts angle (raw u16 0x7301, sprite draws the joint at wx/wy with facing mirror).
 	var jp0: JntPlayer = e.jp
-	var th0 := (-jp0.wa[10] if jp0.flip else jp0.wa[10]) * TAU / 65536.0 + float(0x7301) * TAU / 65536.0
+	var th0 := jp0.cur_a[10] * TAU / 65536.0 + float(0x7301) * TAU / 65536.0
 	var jx0 := jp0.joint_pos(10).x
 	var sx0 := -1.0 if jp0.flip else 1.0   # b4 = 36: bit 3 clear, so x follows facing only
 	var c0 := Vector2(e.position.x + jx0 + sx0 * cos(th0) * 28.0, e.position.y + jp0.joint_pos(10).y + sin(th0) * 28.0)

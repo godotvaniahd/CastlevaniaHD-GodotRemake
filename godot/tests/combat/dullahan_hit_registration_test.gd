@@ -32,7 +32,7 @@ func _init() -> void:
 	jp.sk = {"joints": [{"flipX": false, "flipY": false}, {"flipX": false, "flipY": false}], "points8": []}
 	jp.wx = PackedFloat32Array([at.x + 500, at.x])
 	jp.wy = PackedFloat32Array([at.y + 500, at.y])
-	jp.wa = PackedInt32Array([0, 0])
+	jp.wa = PackedInt32Array([0, 0]); jp.cur_a = PackedInt32Array([0, 0])
 	for i in 9: jp.sk.points8.append([0, 0, 0, 8, 8, i % 2, 3, 0])
 	jp.frames = [{"boxes": [{"x": -4, "y": -4, "w": 8, "h": 8}]}]
 	m.jp = jp; m.head = {"cur": 0}; m.head_pos = at

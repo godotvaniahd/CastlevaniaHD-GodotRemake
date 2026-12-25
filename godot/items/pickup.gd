@@ -2,7 +2,7 @@
 # Pickup ids: 1..7 money (gold), 0x29 / 0x2a hearts (5 / 15 MP). Collected when Soma's body rect touches it.
 # Motion/lifetime from the original update functions (docs/STAGES.md "setItem" pickup flags, COMBAT.md "Pickups"): generic fall 0x82374718, small heart wave 0x82374440.
 # Look: money / hearts = p_com00 anim + palette from the 7-byte tables 0x821d7da4 / 0x821d7d94 (draw 0x82373ea0), items = 16x16 icon tile (0x82373fb8).
-# Gaps: the spawn flag 8 update 0x82374960, item icon quad placement (INFERRED: tile centred, bottom on the floor).
+# Gap: item icon quad placement (INFERRED: tile centred, bottom on the floor).
 class_name Pickup extends Node2D
 const GOLD := {1: 1, 2: 10, 3: 50, 4: 100, 5: 500, 6: 1000, 7: 2000}    # 0x823c9c98
 const HEART_MP := {0x29: 5, 0x2a: 15}                                     # 0x8245bca8
@@ -22,9 +22,9 @@ const FLY_ACC := 300.0         # 0x821d9470
 const FLY_STEP := 8.0          # 0x821c0328: px per update at most
 const FLY_PAST := 32.0
 const COM := "res://assets/fx/common/com00"
-# Money rows (ids 1..7, table 0x821d7da4): [anim, palette shift, rect half width, y offset byte 6]; anim 39 = ani_coin, 38 = ani_dol (bag). Hearts (table 0x821d7d94): 0x29 anim 42, 0x2a anim 41.
-const MONEY_LOOK := [[39, 2, 8, 4], [39, 4, 8, 4], [39, 6, 8, 4], [39, 0, 8, 4], [38, 0, 10, -1], [38, 3, 10, -1], [38, 254, 10, -1]]
-const HEART_LOOK := {0x29: [42, 0, 8, 4], 0x2a: [41, 0, 10, 5]}
+# Money rows (ids 1..7, table 0x821d7da4): [anim, palette shift, rect half width, y offset byte 6, rect bottom byte 5]; anim 39 = ani_coin, 38 = ani_dol (bag). Hearts (table 0x821d7d94): 0x29 anim 42, 0x2a anim 41.
+const MONEY_LOOK := [[39, 2, 8, 4, 6], [39, 4, 8, 4, 6], [39, 6, 8, 4, 6], [39, 0, 8, 4, 6], [38, 0, 10, -1, 0], [38, 3, 10, -1, 0], [38, 254, 10, -1, 0]]
+const HEART_LOOK := {0x29: [42, 0, 8, 4, 6], 0x2a: [41, 0, 10, 5, 8]}
 # Icon sheets by category (0x82595a68): weapon 3, armour 4, 5..12 sub sheet, rest item sheet; icon index = record field (0x823c9448)
 const ICON_FIELD := {3: "o2c", 4: "o40", 5: "o16", 6: "o30", 7: "o2e", 8: "o2e", 9: "o2e", 10: "o2e", 11: "o2e", 12: "o2c", 13: "o30", 14: "o30"}   # cat 14 case 0xe of 0x823c9448 reads rec+0x30
 static var _com: SpriteFrames
@@ -187,23 +187,23 @@ func _physics_process(dt: float) -> void:
 			_step_fly(dt)
 		elif hit == null:
 			_land()
-		elif id == HEART_SMALL:   # 0x82374440 state 1: sway x +-16 over 2 s, sink 16 px/s, rest on the first solid probe
+		elif id == HEART_SMALL:   # 0x82374440 state 1: sway x +-16 over 2 s, sink 16 px/s, rest on the first floor (jump-through floors too)
 			if _t == 0.0:
 				_x0 = position.x
 			_t += dt
 			var ph := _t / WAVE_PERIOD
-			position.x = _x0 + sin((ph - floorf(ph)) * TAU) * WAVE_AMP
-			position.y += WAVE_AMP * dt
-			if hit.solid(int(position.x), int(position.y) + 1):
+			var to := Vector2(_x0 + sin((ph - floorf(ph)) * TAU) * WAVE_AMP, position.y + WAVE_AMP * dt)
+			var lift := hit.floor_ofs(int(to.x), int(to.y), false, true)
+			position = to if lift == 0 else Vector2(position.x, to.y + lift)   # the x of the landing update is not taken over
+			if lift != 0:
 				_land()
-		else:   # 0x82374718 state 2: vy += 500 dt, step = vy dt clamped to 12 px, lands on the row above the first floor row crossed
-			if hit.solid(int(position.x), int(position.y) + 1):
+		else:   # 0x82374718 state 2: vy += 500 dt, step = vy dt clamped to 12 px; the floor probe 0x823c2d80 counts jump-through floors and room objects, and lifts it out
+			vy += GRAVITY * dt
+			position.y += minf(vy * dt, MAX_STEP)
+			var lift := hit.floor_ofs(int(position.x), int(position.y), false, true)
+			position.y += lift
+			if lift != 0:
 				_land()
-			else:
-				vy += GRAVITY * dt
-				position.y = BodyProbe.fall_y(hit.point, position + Vector2(0, 1), minf(vy, MAX_STEP / dt), dt) - 1.0
-				if hit.solid(int(position.x), int(position.y) + 1):
-					_land()
 	elif _state == 4 and not (persistent or flags & 1):   # rest: life 5 s (flag 4 30 s, flag 8 2.5 s), then fade
 		_t += dt
 		if _t >= _life():
@@ -233,8 +233,8 @@ func _physics_process(dt: float) -> void:
 			queue_free()
 			return
 
-# Update 0x82374960 (read for treasureBox, docs/gimmicks/treasureBox.md): rises with speed (30 - rise) x 2.5 for 0.4 s, alpha flickers 1 / 0.5 per frame,
-# fades over the last 0.4 s of its 2.5 s life, then freed. No collect call (display only, INFERRED from the listing: no player test).
+# Update 0x82374960 (read for treasureBox, docs/gimmicks/treasureBox.md): rises with speed (30 - rise) x 2.5 for 0.4 s, opaque; then the alpha flickers 1 / 0.5 per
+# frame until 0.4 s before the end of its 2.5 s life, then fades smoothly (alpha = time left x 2.5), then freed. No collect call (display only, INFERRED from the listing: no player test).
 const DISPLAY_LIFE := 2.5
 const DISPLAY_RISE_TIME := 0.4
 const DISPLAY_RISE := 30.0
@@ -250,11 +250,12 @@ func _step_display(dt: float) -> void:
 	if _t < DISPLAY_RISE_TIME:
 		_rise += (DISPLAY_RISE - _rise) * DISPLAY_RATE * dt
 		position.y = _y0 - _rise
+		return
+	if _t >= DISPLAY_LIFE - 0.4:
+		modulate.a = (DISPLAY_LIFE - _t) * DISPLAY_RATE
+		return
 	_flick = not _flick
-	var a := 1.0 if _flick else 0.5
-	if _t > DISPLAY_LIFE - 0.4:
-		a *= (DISPLAY_LIFE - _t) / 0.4
-	modulate.a = a
+	modulate.a = 0.5 if _flick else 1.0
 
 func _step_fly(dt: float) -> void:
 	var w := float(hit.w * 16)
@@ -300,6 +301,8 @@ func _draw() -> void:
 		return
 	draw_circle(Vector2(0, -8), 6.0, Color(1, 0.85, 0.2) if GOLD.has(id) else Color(0.9, 0.2, 0.3))
 
-func pick_rect() -> Rect2:   # collect box (width from the look table, 16 high above the feet point); the F3 overlay draws this same rect
-	var hw := float(_look[2]) if not _look.is_empty() else 8.0
-	return Rect2(position + Vector2(-hw, -16), Vector2(hw * 2.0, 16))
+func pick_rect() -> Rect2:   # collect box (0x82374ed0): look table bytes 2..5 about the sprite point (this node's point minus the y offset), items 16 x 16; the F3 overlay draws it
+	if _look.is_empty():
+		return Rect2(position + Vector2(-8, -16), Vector2(16, 16))
+	var hw := float(_look[2])
+	return Rect2(position + Vector2(-hw, -16.0 - float(_look[3])), Vector2(hw * 2.0, 16.0 + float(_look[4])))
