@@ -162,7 +162,7 @@ func art_rehit(art: int) -> float:
 	return float(d.row.get("o26", 0)) * TargetRehit.FRAME_S if d != null else 0.0
 
 ## World attack boxes of the running art this frame: the body frame's box 1 (Danger Knee, Uppercut), and for Sonic Strike the body-sized second
-## box from the dash start for STRIKE_BOX_TIME (its shape is INFERRED: the default body rect).
+## box from the dash start for STRIKE_BOX_TIME: the host builds it from the posture rect +0x980..+0x98c (0x8244a450, box index past the frame's own boxes).
 func art_boxes() -> Array:
 	if running < 0:
 		return []
@@ -171,7 +171,8 @@ func art_boxes() -> Array:
 	if r != null:
 		out.append(r)
 	elif String(table[running]["kind"]) == "strike" and phase >= 1 and phase_t < STRIKE_BOX_TIME:
-		out.append(player.body_rect())
+		var r2 := player.col_box()
+		out.append(Rect2(player.position + r2.position, r2.size))
 	return out
 
 # The art's boxes through the shared swing hit path (candles, bones, enemies, the art re-hit list).

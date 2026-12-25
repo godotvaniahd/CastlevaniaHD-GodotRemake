@@ -132,11 +132,11 @@ func _init() -> void:
 		var bs := arts.art_boxes()
 		if not bs.is_empty():
 			box_frames += 1
-			covers = covers and bs[0] == p.body_rect()
+			covers = covers and bs[0] == Rect2(p.position + Vector2(-4, -43), Vector2(8, 42))   # the host rect +0x980..+0x98c (dllJonathan 0x831307c4 pool: -4, -19 .. 4, 23 about the position 24 px above the feet)
 		await _tick()
 		n += 1
 	th.check_eq("body-sized box for ~0.2669 s (16 frames)", absi(box_frames - 16) <= 2, true)
-	th.check_eq("the box is the body rect", covers, true)
+	th.check_eq("the box is the posture rect (0x8244a450: a box index past the frame's boxes), not the frame's hurt box", covers, true)
 	th.finish()
 
 func _tick() -> void:
