@@ -34,7 +34,7 @@ var wall_stop := false               # other walkers (Minotaur): walls stop the 
 var wall_hw := 6.0                   # half width of the wall probe (_body_blocked); Minotaur 16 from its 33 px body box (INFERRED)
 var blocked_x := false               # last ground move stopped by a wall (zombie +0x115, INFERRED)
 var vel := Vector2.ZERO               # +0x80 px/s
-var facing := 1:                      # +1 right, -1 left; a change re-places the sprite at once (mirror about the body box, _pivot_x)
+var facing := 1:                      # +1 right, -1 left; a change re-places the sprite at once (mirror about the frame pivot, _pivot_x)
 	set(v):
 		if v != facing:
 			facing = v
@@ -215,18 +215,12 @@ func _place_sprite() -> void:
 	var o: Vector2 = sf.get_meta("offsets")[spr.animation][spr.frame]
 	SpriteFlip.place(spr, o + origin_shift, facing != art_dir, _pivot_x())
 
-# Mirror axis of the current frame in art space (relative to the enemy position): centre x of body box 0 (shifted). Facing changes mirror
-# the sprite AND all boxes about this line, so the body box stays where it is (V playtest 2026-10-18: enemies "teleported" on turning because
-# the mirror was the canvas origin, not the body). A frame without boxes keeps the previous axis. docs/ENEMY_AI.md "Flip pivot".
-var _pivot_cache := 0.0
+# Mirror axis of the sprite and all boxes in art space, relative to the enemy position: the part point, where the exe puts the frame pivot (draw 0x823d69e0, boxes 0x823d34e0).
+# `origin_shift` is minus that pivot. Until 2026-12-25 this was the body box's centre, a stand-in from before the pivots were known (docs/ENEMY_AI.md "Flip pivot").
 func _pivot_x() -> float:
-	if spr.sprite_frames != null:
-		var bs := HitCheck.frame_boxes(sf, spr.animation, spr.frame)
-		if not bs.is_empty():
-			_pivot_cache = float(bs[0].x) + origin_shift.x + float(bs[0].w) * 0.5
-	return _pivot_cache
+	return 0.0
 
-# Boxes of the current frame as world Rect2 (mirrored by facing about the body-box centre).
+# Boxes of the current frame as world Rect2 (mirrored by facing about the frame pivot).
 func boxes() -> Array:
 	var out := []
 	var px := _pivot_x()

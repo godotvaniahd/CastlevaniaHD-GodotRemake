@@ -1,7 +1,6 @@
 # Headless test: godot --headless --path godot --script res://tests/enemies/enemy_flip_test.gd
-# V playtest 2026-10-18: some enemies "teleported" when turning (mirror about the canvas origin, not the body). Every enemy class, every anim
-# frame: flipping facing keeps the body box (box 0) centre where it is and mirrors the drawn sprite rect about the same axis; plus
-# damage numbers appear on a damaging hit (docs/ENEMY_AI.md "Hit feedback").
+# Every enemy class, every anim frame: a turn mirrors the body box and the drawn sprite rect about the frame pivot (the exe's part point; which x that is: mirror_axis_test). V playtest
+# 2026-10-18 ("teleport" on turning) came from mirroring about the canvas origin; until 2026-12-25 the stand-in was the body box's centre. Plus: damage numbers appear on a damaging hit (docs/ENEMY_AI.md "Hit feedback").
 extends SceneTree
 const CLS := {"zombi": preload("res://enemies/zombie/enemy_zombie.gd"), "sf_bor": preload("res://enemies/ghost/enemy_ghost.gd"),
 	"armc02": preload("res://enemies/bat/enemy_bat.gd"), "ya_skl": preload("res://enemies/skeleton/enemy_skeleton.gd"), "axe_am": preload("res://enemies/axe_knight/enemy_axe_knight.gd"),
@@ -9,8 +8,6 @@ const CLS := {"zombi": preload("res://enemies/zombie/enemy_zombie.gd"), "sf_bor"
 	"honeb": preload("res://enemies/bone_pillar/enemy_bone_pillar.gd"), "mino_hd": preload("res://enemies/minotaur/enemy_minotaur.gd"),
 	"amala": preload("res://enemies/sniper/enemy_sniper.gd"), "boosk": preload("res://enemies/spittle_bone/enemy_spittle_bone.gd")}
 var th := TestHarness.new(self)
-# Classes the exe mirrors about the OPD frame pivot (the object point), not the body box centre: the body box is mirrored about that axis.
-const PIVOT_MIRROR := ["sf_bor", "amala", "axe_am", "ya_skl", "armc02", "fm68", "nirus", "honeb"]
 
 func _init() -> void:
 	var origin := Node2D.new()
@@ -43,19 +40,16 @@ func _init() -> void:
 				if not b0.is_empty() and b0.size() == b1.size():
 					var c0: Vector2 = b0[0].get_center()
 					var c1: Vector2 = b1[0].get_center()
-					if n in PIVOT_MIRROR:
-						if absf((c0.x + c1.x) * 0.5 - (e.position.x + e._pivot_x())) > 0.01 or absf(c0.y - c1.y) > 0.01:
-							bad.append("%s/%d body box not mirrored about the pivot %.1f / %.1f" % [an, i, c0.x, c1.x])
-					elif c0.distance_to(c1) > 0.01:
-						bad.append("%s/%d body box %.1f -> %.1f" % [an, i, c0.x, c1.x])
+					if absf((c0.x + c1.x) * 0.5 - e.position.x) > 0.01 or absf(c0.y - c1.y) > 0.01:
+						bad.append("%s/%d body box not mirrored about the pivot %.1f / %.1f" % [an, i, c0.x, c1.x])
 				if tex != null and not fr.boxes.is_empty():
 					var w := float(tex.get_width())
-					var axis: float = e.position.x + e._pivot_x()
+					var axis: float = e.position.x
 					var cx0 := e.position.x + p0.x + w * 0.5
 					var cx1 := e.position.x + p1.x + w * 0.5
 					if absf((cx0 + cx1) * 0.5 - axis) > 0.01 or absf(p0.y - p1.y) > 0.01:
 						bad.append("%s/%d sprite centre %.1f / %.1f axis %.1f" % [an, i, cx0, cx1, axis])
-		th.check("%s flip keeps body box and mirrors sprite about it (%d frames)" % [n, frames_seen], bad.is_empty(), str(bad.slice(0, 3)))
+		th.check("%s flip mirrors body box and sprite about the pivot (%d frames)" % [n, frames_seen], bad.is_empty(), str(bad.slice(0, 3)))
 		e.queue_free()
 	# damage number on a damaging hit
 	var z: EnemyBase = CLS["ya_skl"].new()

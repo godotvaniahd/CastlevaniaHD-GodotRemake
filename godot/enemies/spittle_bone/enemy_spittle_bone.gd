@@ -8,10 +8,10 @@
 # the turn to the body angle (exe angle = -rotation, sign CONFIRMED by 0x825c0d50 and the attach constants). 7 = death (parts fade by rand(2,5) alpha per frame), 8 = hidden. Spit: see _attack. Hooks: hit (StageHit), is_solid
 # (spray particles), spawn_shot(node).
 class_name EnemySpittleBone extends EnemyBase
-# The crawling body is anim A_KABSKL0 (frames 51.., 16x32 at canvas (8,8), body box (12,12,8,25)): feet centre = box bottom centre (16, 37) in that canvas.
+# The crawling body is anim A_KABSKL0 (frames 51.., 16x32 at canvas (8,8), body box (12,12,8,25)), pivot (15, 37) = the exe point.
 # (The old (-82,-127) was the A_BOOSK* canvas: it drew the body ~100 px off the surface it crawls on, V 2026-10-26.)
 func _init() -> void:
-	origin_shift = Vector2(-16, -37)
+	origin_shift = Vector2(-15, -37)   # the frame pivot (15, 37)
 const S_FLOOR := 1
 const S_CEIL := 2
 const S_LWALL := 3              # wall on its left (x - 1 solid: 0x823c2468 at x - 1), exe angle -pi/2 (0x821df738), rotation +pi/2

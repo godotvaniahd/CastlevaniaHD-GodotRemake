@@ -44,6 +44,8 @@ var wall_r := false               # +0x264 (probe 0x823c2720 at x + 32, y + 16)
 
 func setup(dir_path: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard := false) -> void:
 	super.setup(dir_path, enemy_json, p_target, is_hard)
+	sf = OpdLoader.load_object(dir_path, true)   # frame pivot (28, 16) on the object point
+	spr.sprite_frames = sf
 	max_spd = MAX_SPEED_HARD if hard else MAX_SPEED
 	acc = ACCEL_HARD if hard else ACCEL
 	wait_s = WAIT_HARD if hard else WAIT
@@ -58,7 +60,7 @@ func _add_dead_frame() -> void:   # part B0 shows OPD frame 14 (static)
 	sf.set_animation_loop(DEAD_ANIM, false)
 	sf.add_frame(DEAD_ANIM, load(asset_dir + "/" + f.png), 1.0)
 	var offs: Dictionary = sf.get_meta("offsets")
-	offs[DEAD_ANIM] = [Vector2(f.ox, f.oy)]
+	offs[DEAD_ANIM] = [Vector2(f.ox - f.px, f.oy - f.py)]
 
 func _init_state() -> void:   # Init 0x887117d8: dir and the record flip from the facing vector, anim 0 from Load
 	flags = 0x40000009

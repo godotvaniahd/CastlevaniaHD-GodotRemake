@@ -1,6 +1,6 @@
 # Shared horizontal mirror of OPD art and its boxes (task 65; the only copy). Art-space x is mirrored about the line x = pivot
-# (relative to the owner position): x' = 2*pivot - (x + w). Player, weapon and shots mirror about their origin (pivot 0); enemies mirror
-# about the centre of body box 0 so the body stays in place on a turn (ENEMY_AI.md "Flip pivot", EnemyBase._pivot_x).
+# (relative to the owner position): x' = 2*pivot - (x + w). Players, weapons, shots and enemies all mirror about their
+# origin, the frame pivot (pivot 0).
 class_name SpriteFlip
 
 static func mirror_x(x: float, w: float, mirror: bool, pivot := 0.0) -> float:

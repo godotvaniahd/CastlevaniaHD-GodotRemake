@@ -101,8 +101,10 @@ var m_time := 0.0
 var m_mode := 0
 var m_len := 0.0
 
+func _init() -> void:
+	origin_shift = Vector2(-72, -64)   # the head frames' pivot (72, 64) on the neck's end; the neck frame has its own, (64, 64)
+
 func _init_state() -> void:   # Init 0x823684b0 (+ the wall snap 0x82368278)
-	origin_shift = Vector2(-64, -64)
 	_snap_to_wall()
 	var f5 = sf.get_meta("frames")[5]
 	spacing = float(f5.w) * SPACING_K
@@ -128,7 +130,7 @@ func _init_state() -> void:   # Init 0x823684b0 (+ the wall snap 0x82368278)
 			s.texture = tex
 			s.centered = false
 			s.material = spr.material
-			s.position = Vector2(f5.ox, f5.oy) + origin_shift
+			s.position = Vector2(f5.ox - f5.px, f5.oy - f5.py)
 			h.add_child(s)
 			add_child(h)
 			neck.append(h)

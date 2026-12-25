@@ -52,7 +52,7 @@ func _init() -> void:
 	exe_pt = PART0
 
 func _init_state() -> void:   # Init 0x82355b48: the skull at the spawn point
-	origin_shift = Vector2(-67, -96)   # body box bottom centre (64..72, 96) of the canvas frames (INFERRED feet point)
+	origin_shift = Vector2(-69, -96)   # the frame pivot (69, 77) on the exe point PART0, 19 px above the feet
 	register_frame_box(0, 3, 3)   # box 0 top / bottom + 3 -> 0x82243b90 (else 0x82243b08(this, 0)); +0x11d = 1 (Init)
 	if skull == null or not is_instance_valid(skull):
 		skull = EnemyYorickSkull.new()

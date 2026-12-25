@@ -31,6 +31,16 @@ func _step(b: EnemyBase, n: int) -> void:
 
 func _init() -> void:
 	SePlayer.enabled = false
+	# the frame pivot (28, 16) of p_uo sits on the object point (0x823d34e0 box - pivot, the draw 0x823d69e0): art x -28..36 / -36..28, body box 32 x 16 about the point (y -6..10)
+	for face in [1, -1]:
+		var pv := _fish(Vector2(700, 300), face)
+		pv._ensure_init()
+		pv._set_anim(1, true)
+		var tex: Vector2 = pv.spr.sprite_frames.get_frame_texture("a001", 0).get_size()
+		var left: float = pv.spr.position.x + pv.spr.offset.x
+		th.check_eq("art about the pivot, facing %d" % face, [left, pv.spr.position.y + pv.spr.offset.y, tex], [-28.0 if pv.spr.flip_h == false else -36.0, -16.0, Vector2(64, 40)])
+		th.check_eq("body box about the point, facing %d" % face, pv.hurt_boxes(), [Rect2(pv.position + Vector2(-16, -6), Vector2(32, 16))])
+		pv.free()
 	var f := _fish(Vector2(300, 100), 1)
 	_step(f, 1)
 	th.check("state 0 -> wait", f.state == EnemyDllPSkillerf.S_WAIT and f.dir == 1.0)
