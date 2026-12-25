@@ -60,7 +60,7 @@ func _show(o: Dictionary, n: int) -> void:
 		spr.texture = null
 		return
 	spr.texture = load(BelmontShot.UY + "uy00/" + f.png)
-	spr.material = OpdLoader.make_material(BelmontShot.UY + "uy00")
+	spr.material = OpdLoader.make_material(BelmontShot.UY + "uy00", OpdLoader.BLEND_ADD)   # ghost 0x8251cc88 / sparkle 0x8251d150: vt+0xb8(1)
 	spr.centered = false
 	spr.flip_h = dir < 0
 	spr.position = Vector2(f.ox, f.oy) if dir > 0 else Vector2(-(f.ox + f.w), f.oy)

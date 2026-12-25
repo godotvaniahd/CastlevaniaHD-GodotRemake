@@ -79,6 +79,7 @@ func _contact_bursts() -> void:
 		var a := randf_range(0.0, TAU)
 		s.vel = Vector2(cos(a), sin(a)) * randf_range(0.0, 80.0)
 		s.scale = Vector2.ONE * 2.0
+		s.material = FxSprite.spark_material(0)   # +0x5b = 1: additive
 		s.rotation = a)
 	FxBurst.start(p, position, 5.0, 0.3, 3, func(q: Vector2) -> void:
 		var s := FxSprite.spawn(p, 0x21, q, true)   # smoke
@@ -95,6 +96,7 @@ func _contact_bursts() -> void:
 			return
 		var a := randf_range(0.0, TAU)
 		s.vel = Vector2(cos(a), sin(a)) * randf_range(60.0, 90.0)
+		s.material = FxSprite.spark_material(0)   # +0x5b = 1: additive
 		s.life = 0.8
 		s.fade_out = true)
 

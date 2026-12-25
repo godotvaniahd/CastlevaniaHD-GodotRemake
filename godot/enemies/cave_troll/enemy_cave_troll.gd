@@ -68,7 +68,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	super.setup(dir, enemy_json, p_target, is_hard)
 	for f in [fx1, fx2]:
 		f.sprite_frames = sf
-		f.material = OpdLoader.make_material(dir)
+		f.material = OpdLoader.make_material(dir, OpdLoader.BLEND_ADD)   # Init 0x822fd578: sprite +0x8c = 1 on both
 		f.centered = false
 		f.visible = false
 		f.z_index = 1
@@ -512,10 +512,10 @@ func _puff(death: bool) -> void:
 		return
 	var s := Sprite2D.new()
 	s.texture = load(asset_dir + "/" + f.png)
-	s.material = spr.material
+	s.material = fx1.material   # both modes additive (0x82300800)
 	if death:   # mode 1 (0x82300800): +0x58 = 0x3e -> sprite +0x54 = palette shift 0x3e on every pixel (maze.md / frdm.md, shift_all)
-		if _death_puff_mat == null and spr.material is ShaderMaterial:
-			_death_puff_mat = (spr.material as ShaderMaterial).duplicate()
+		if _death_puff_mat == null and fx1.material is ShaderMaterial:
+			_death_puff_mat = (fx1.material as ShaderMaterial).duplicate()
 			_death_puff_mat.set_shader_parameter("palette_offset", DEATH_PUFF_PAL)
 			_death_puff_mat.set_shader_parameter("shift_all", true)
 		if _death_puff_mat != null:

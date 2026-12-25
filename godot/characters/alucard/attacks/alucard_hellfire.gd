@@ -25,7 +25,7 @@
 # Blob draw (CONFIRMED 2026-10-29, 0x824975d0 -> 0x8223ce18 -> 0x8223c9e0): no texture (pointer 0 = the default white), one 1 x 1 px quad per point (blob + 5 sub-blobs),
 # +0x30 = 3 = layer 3, untextured 1 px quads (CONFIRMED, HF-R1 read).
 # Box = the frame boxes unscaled (AL-I-9, CONFIRMED 0x824844b8 -> 0x8225c398 -> 0x823d34e0, +0xc1 = 0). Facing left = a 180 degree turn of the sprite about its origin (angle +0x180, set once in state 0; part flip byte stays 0), the box is never mirrored (HF-R1, CONFIRMED); sub-blob wobble built 2026-11-21 (HF-W1, cos law of 0x82497288);
-# blend mode 3 = a draw layer, normal alpha; the spark of the burst (generic hit spark anim). No Hellfire screenshot yet (roadmap Questions for V).
+# the blobs' +0x30 = 3 = a draw layer, normal alpha, the flame sprite additive (0x824d8640); the spark of the burst (generic hit spark anim). No Hellfire screenshot yet (roadmap Questions for V).
 class_name AlucardHellfire extends Node2D
 const SPRITE := "res://assets/fx/skill/ub/ub11"
 const ANIM := "a001"
@@ -92,7 +92,7 @@ func _ready() -> void:
 	add_child(vis)
 	if ResourceLoader.exists(SPRITE + "/object.json") or FileAccess.file_exists(SPRITE + "/object.json"):
 		spr.sprite_frames = OpdLoader.load_object(SPRITE)
-		spr.material = OpdLoader.make_material(SPRITE)
+		spr.material = OpdLoader.make_material(SPRITE, OpdLoader.BLEND_ADD)   # load 0x824d8640 / 0x824d9c90: every part additive
 		spr.centered = false
 		vis.add_child(spr)
 		spr.frame_changed.connect(_place)

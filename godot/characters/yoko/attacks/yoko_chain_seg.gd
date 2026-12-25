@@ -14,7 +14,7 @@ static func make(frame: int, a: Vector2, b: Vector2) -> YokoChainSeg:
 	var f: Dictionary = o.frames[frame]
 	var s := YokoChainSeg.new()
 	s.texture = load("res://assets/fx/common/com00/" + f.png)
-	s.material = OpdLoader.make_material("res://assets/fx/common/com00")
+	s.material = OpdLoader.make_material("res://assets/fx/common/com00", OpdLoader.BLEND_ADD)   # 0x82546230
 	s.centered = false
 	s.offset = Vector2(f.ox, f.oy)
 	var d := b - a

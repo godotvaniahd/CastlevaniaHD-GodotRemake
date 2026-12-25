@@ -75,6 +75,7 @@ func _ready() -> void:
 	p.cur = -1
 	_show(p, 0.0)
 	spr = p.spr
+	spr.material = OpdLoader.make_material(SPR, OpdLoader.BLEND_ADD)   # start 0x824d0060
 	spr.rotation = 0.0 if dir > 0 else PI
 	spr.modulate.a = 0.0
 	Player.attack_se(self, SE_START, position)
@@ -93,7 +94,7 @@ func _trail() -> void:
 	var c := FrostCrystal.make(11 + randi() % 7, position + Vector2(-20.0 * dir + randf_range(-100.0, 100.0) * 0.1, 0.0))
 	get_parent().add_child(c)
 
-## The frost crystal particle (class 0x824d0f98): static p_mg06 frame, normal blend, stays until the stage / scene is freed (IN-T2: no fade, no timer, no cull in the exe).
+## The frost crystal particle (class 0x824d0f98): static p_mg06 frame, additive (0x824d10a8), stays until the stage / scene is freed (IN-T2: no fade, no timer, no cull in the exe).
 class FrostCrystal extends Sprite2D:
 	static func make(frame: int, at: Vector2) -> FrostCrystal:
 		var c := FrostCrystal.new()
@@ -102,7 +103,7 @@ class FrostCrystal extends Sprite2D:
 		c.texture = load(SPR + "/" + f.png)
 		c.centered = false
 		c.offset = Vector2(float(f.ox), float(f.oy))
-		c.material = OpdLoader.make_material(SPR)
+		c.material = OpdLoader.make_material(SPR, OpdLoader.BLEND_ADD)
 		c.position = at
 		c.z_index = DrawOrder.WEAPON
 		return c

@@ -459,6 +459,7 @@ func _impact_burst(at: Vector2) -> void:
 		var a := rng.randf_range(0.0, TAU)
 		s.vel = Vector2(cos(a), sin(a)) * rng.randf_range(SPARK_SPD[0], SPARK_SPD[1])
 		s.scale = Vector2.ONE * BURST_SCALE
+		s.material = FxSprite.spark_material(0)   # +0x5b = 1: additive
 		s.rotation = a
 		fx_n += 1)
 	FxBurst.start(p, at, BURST_R, BURST_T, BURST_N, func(q: Vector2) -> void:

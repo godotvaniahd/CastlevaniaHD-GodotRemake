@@ -62,6 +62,7 @@ func _ready() -> void:
 	body.spr.position = FADE_OFFSET
 	if not skeleton:
 		flash = make_part(spr_dir, 5, false)
+		flash.spr.material = OpdLoader.make_material(spr_dir, OpdLoader.BLEND_ADD)   # 0x8257c858: the second part additive
 		flash.spr.flip_h = dir < 0
 		flash.spr.visible = false
 	_place()

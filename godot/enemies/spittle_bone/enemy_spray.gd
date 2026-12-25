@@ -155,7 +155,7 @@ class SprayParticle extends Node2D:
 		z_index = 5
 		if _sf == null and FileAccess.file_exists(DIR + "/object.json"):
 			_sf = OpdLoader.load_object(DIR, true)
-			_mat = OpdLoader.make_material(DIR)
+			_mat = OpdLoader.make_material(DIR, OpdLoader.BLEND_ADD)   # start 0x8249aff8: every part additive
 		if _sf != null:
 			spr = StepSprite.new()
 			spr.sprite_frames = _sf

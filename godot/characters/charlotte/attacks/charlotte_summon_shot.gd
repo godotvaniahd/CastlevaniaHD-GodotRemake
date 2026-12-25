@@ -68,6 +68,7 @@ func _ready() -> void:
 			part.spr.offset = Vector2(fr.ox - fr.get("px", 0), fr.oy - fr.get("py", 0))
 	else:
 		part = make_part(COM_SPR, 12, false)
+		part.spr.material = OpdLoader.make_material(COM_SPR, OpdLoader.BLEND_ADD)   # load 0x824d63f8
 		part.spr.visible = false
 
 func hit_rects() -> Array:

@@ -33,6 +33,7 @@ static func _fire(p: Vector2, parent: Node) -> void:
 	if s != null:
 		_fly(s)
 		s.scale = Vector2.ONE * randf_range(2.0, 2.5)
+		s.material = FxSprite.spark_material(0)   # 0x822abd98: additive
 
 static func _smoke2(p: Vector2, parent: Node) -> void:
 	var s := FxSprite.smoke(parent, p, 0.2, 2.5, 3.0, 0.0)

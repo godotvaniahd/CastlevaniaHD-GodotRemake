@@ -124,7 +124,7 @@ class DraculaFireball extends Node2D:
 		z_index = DrawOrder.FRONT
 		spr = StepSprite.new()
 		spr.sprite_frames = DraculaFx.frames1()
-		spr.material = DraculaFx.mat1()
+		spr.material = DraculaFx.mat1_add()   # load 0x824c34a8: sprite +0x8c = 1
 		spr.centered = false
 		spr.frame_changed.connect(_place)
 		add_child(spr)

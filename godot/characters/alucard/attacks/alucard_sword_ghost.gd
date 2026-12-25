@@ -14,6 +14,7 @@ static func make(at: Vector2, rot: float, facing: int, palette: int) -> AlucardS
 	if g.part.sprite != null:
 		g.part.sprite.rotation = rot
 		if g.part.sprite.material is ShaderMaterial:
+			(g.part.sprite.material as ShaderMaterial).shader = OpdLoader.SHADERS[OpdLoader.BLEND_ADD]   # 0x82582e70: +0x5b = 1
 			(g.part.sprite.material as ShaderMaterial).set_shader_parameter("palette_offset", palette)
 	return g
 

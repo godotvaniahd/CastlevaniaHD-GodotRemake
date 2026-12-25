@@ -232,6 +232,7 @@ func step(dt: float) -> void:
 			var fx := AttackFx.fx_sprite(get_parent(), SPARK_ANIM, link_pos(tip))
 			if fx != null:
 				fx.life = SPARK_FADE
+				fx.material = FxSprite.spark_material(0)   # +0x5b = 1: additive
 				fx.fade_out = true
 		queue_redraw()
 

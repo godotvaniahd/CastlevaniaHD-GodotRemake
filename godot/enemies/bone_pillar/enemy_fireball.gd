@@ -59,9 +59,13 @@ func setup(dir: String, sf: SpriteFrames, mat: Material) -> void:
 # The class's draws, shared with Charlotte's Fireball (the same exe class "honeb", vtable 0x821ec4e0): anim 5 twice (draw 0x824da8e8: depth 10065.536 with
 # x scale +0x17c, 10131.07 with 0.8 of it, both opaque) and the glow object 0x821eb500. Sets owner.z_index. Returns [spr, spr2, glow, glow_mat].
 static func build_draws(owner: Node2D, sf: SpriteFrames, mat: Material, face: int) -> Array:
+	var add: Material = mat   # state 0 (0x824da3b0) vt+0xb8(1): the ball itself is additive too
+	if mat is ShaderMaterial:
+		add = mat.duplicate()
+		(add as ShaderMaterial).shader = OpdLoader.SHADERS[OpdLoader.BLEND_ADD]
 	var a := StepSprite.new()
 	a.sprite_frames = sf
-	a.material = mat
+	a.material = add
 	a.centered = false
 	owner.add_child(a)
 	a.play("a005")
@@ -70,7 +74,7 @@ static func build_draws(owner: Node2D, sf: SpriteFrames, mat: Material, face: in
 	a.position = Vector2(SpriteFlip.mirror_x(o.x, 64, face < 0), o.y)   # 64 px art width
 	var b := StepSprite.new()
 	b.sprite_frames = sf
-	b.material = mat
+	b.material = add
 	b.centered = false
 	b.flip_h = a.flip_h
 	b.position = a.position

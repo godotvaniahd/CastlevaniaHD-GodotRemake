@@ -177,7 +177,7 @@ func setup_glyph(glyph_id: int, facing: int, dmg: float, at: Vector2, n := 1, i 
 func _ready() -> void:
 	var path: String = _dir()
 	sf = OpdLoader.load_object(path)
-	mat = OpdLoader.make_material(path)
+	mat = OpdLoader.make_material(path, OpdLoader.BLEND_ADD)   # every part of all four glyphs: Ignis 0x824dd7d8, Grando 0x824d42b8, Fulgur 0x824fe740, Nitesco
 	body = Node2D.new()
 	add_child(body)
 	match kind:
@@ -205,8 +205,8 @@ func _ready() -> void:
 			shat.visible = false
 			add_child(shat)
 			fx.append(shat)
-			shat.material = OpdLoader.make_material(_dir())   # the burst frame keeps palette row 0
-			glow_mat = OpdLoader.make_material(_dir())
+			shat.material = OpdLoader.make_material(_dir(), OpdLoader.BLEND_ADD)   # the burst frame keeps palette row 0
+			glow_mat = OpdLoader.make_material(_dir(), OpdLoader.BLEND_ADD)
 			for s: Sprite2D in fx:
 				s.flip_h = dir < 0
 				s.position.x = SpriteFlip.mirror_x(s.position.x, s.texture.get_width(), dir < 0)
