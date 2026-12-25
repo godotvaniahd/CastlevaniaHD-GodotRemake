@@ -5,7 +5,8 @@
 # - Update: anim frame +0x178 = next of 8 every 0.05 s (0x821bfa40); pulse += rate x dt, bounced at 0.5 and 1 (rate x -1); speed += 100 x dt up to 300 (0x821d9470).
 #   State 0 (spiral): angle += pi x dt while <= 3pi/4 (0x821df744, so 0.75 s), v = (cos a x speed x s, -sin a x speed);
 #   then state 1 (homing): v = steer(v, pos, caster centre, k) (0x82534650, like the spirit), k += 0.05 x dt up to 0.8 (0x821c497c).
-# - Touch: its 8 x 8 box (+-4, 0x8253de08) meeting a player object (bit 1 of +8) -> state 2 -> removed (0x8253e6b0). No heal (alucard_soul_steal.gd).
+# - Touch: its 8 x 8 box (+-4, 0x8253de08) is registered as an attack on players (flags | 0x40000000) with power **-1** and no re-hit time: the player it meets, whoever that is, heals 1 HP
+#   (0x8244bf10: power < 0 -> 0x8244e268(1), Blessed Ankh included; only on that player's own console), and the sparkle is removed (0x8253e6b0). Read 2026-12-25; older notes said 0 power, no heal.
 # - Look (docs/attacks/spell/soul-steal.md "Sparkle look", CONFIRMED 2026-11-27): star = kirakira0.dds cell (4 x 2 grid, row-major) as an axis-aligned square of 32 x scale
 #   (scale rand[0.8, 1.0) once), no spin, no pulse, normal alpha, layer 6; halo = two additive 12-segment rings (128, 255, 255) breathing with the pulse, layer 5;
 #   trail = one "+" particle per update behind the players (layer 3, depth 10000) that outlives the sparkle by up to 1 s.
@@ -23,6 +24,7 @@ const FRAME_T := 0.05
 const HALO_COL := Color8(128, 255, 255)
 const HALO_STEPS := 12
 const TIP_ALPHA := 64.0 / 255.0
+const HEAL := 1
 
 ## A child canvas item that draws through a callable (star, halo and trail sit in different z bands).
 class Layer extends Node2D:
@@ -128,8 +130,20 @@ func _physics_process(delta: float) -> void:
 	trail.append(m)
 	star.queue_redraw()
 	halo.queue_redraw()
-	if caster.has_method("body_rect") and HitCheck.overlap(caster.body_rect() as Rect2, Rect2(position - Vector2(4, 4), Vector2(8, 8))):
-		_end()
+	for p in _players():
+		if is_instance_valid(p) and p.has_method("body_rect") and p.get("dead") != true and HitCheck.overlap(p.body_rect() as Rect2, Rect2(position - Vector2(4, 4), Vector2(8, 8))):
+			if p is Player and (p as Player)._is_local():
+				(p as Player).heal_int(HEAL)
+			_end()
+			return
+
+func _players() -> Array:   # everybody in the stage, the caster first
+	var out: Array = [caster]
+	if caster is Player and (caster as Player).attack != null and (caster as Player).attack.stage != null:
+		for p in (caster as Player).attack.stage.players:
+			if p != caster:
+				out.append(p)
+	return out
 
 func _update_trail(dt: float) -> void:   # 0x8253fee0
 	for m in trail:

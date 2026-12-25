@@ -10,9 +10,8 @@
 #   reaches 2.0 s (0x821d8f38; MEASURED: state 4 at 2.04 s) -> 3: the flash shrinks (phase pi/2 -> pi, 0.25 s) -> 4: removed when the flash and the ribbon
 #   are gone. MEASURED (Xenia log `alu_steal`, 138 ticks): total life 2.29 s (not 4.5 s): grow 0.25 + active 1.75 + shrink 0.25 + 1 tick.
 # - Every target the region hits (0x8253d550 collects enemy / player handles, 0x8253d040 spawns per handle) gets a homing sparkle (AlucardSoulParticle,
-#   class 0x821efd00) that flies to the caster and vanishes on touch. The sparkle carries NO heal: the only HP gain on a hit is the generic message 0x114
-#   (0x8245f228, sent after every damaging hit by a player's attack) = player +0xb6c, the enchant-soul HP drain total (block[4] of 0x8245b008), 0 for Alucard.
-#   So Soul Steal heals nothing by itself in the code ([web] "1 HP per hit" not found): V check.
+#   class 0x821efd00) that flies to the caster and vanishes on touch. It heals 1 HP
+#   there (its box is an attack of power -1; read 2026-12-25, [web] "1 HP per hit" was right).
 # - Sound: none found in the object (vtable start slot 0x8253cf18 only sets a flag).
 # SS-F1 (built 2026-11-21): the flash look is the exe ring (see the shader). INFERRED: draw order.
 class_name AlucardSoulSteal extends Node2D
