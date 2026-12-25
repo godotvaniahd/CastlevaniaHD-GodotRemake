@@ -76,7 +76,12 @@ static func make_material(dir: String, blend: int = BLEND_NORMAL) -> ShaderMater
 	var m := ShaderMaterial.new()
 	m.shader = SHADERS.get(blend, SHADER)
 	m.set_shader_parameter("palette", load(dir + "/" + data.palette))
+	m.set_shader_parameter("shift_all", not is_player_body(dir))
 	return m
+
+## The palette shift +0x54 moves every pixel's row (0x823d2648 / 0x823d31c8). The player bodies are the exception: their variants are rows 0..7, the other rows stay (V 2026-10-25: Alucard's wolf went black).
+static func is_player_body(dir: String) -> bool:
+	return dir.begins_with("res://assets/players/") or dir == "res://assets/soma"
 
 # Original sprite clock endpoint / loop period (exe 0x823d3330): total authored
 # ticks minus one. Keep authored frame durations intact; this is a clock bound.

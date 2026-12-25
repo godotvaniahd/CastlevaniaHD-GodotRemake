@@ -29,8 +29,7 @@ func _init() -> void:
 	th.check("spark: types 0..7 -> anims {0, 1, 2, 3, 4, 5, 10, 11}, additive shader", ok)
 	var sm: ShaderMaterial = made[0].material
 	var po: Variant = sm.get_shader_parameter("palette_offset")
-	var sa: Variant = sm.get_shader_parameter("shift_all")
-	th.check("spark: palette row 0 (no shift)", (po == null or int(po) == 0) and (sa == null or not bool(sa)))
+	th.check("spark: palette row 0 (no shift)", (po == null or int(po) == 0))
 	var norm := FxSprite.spawn(h, 0, Vector2.ZERO)
 	th.check("spawn / smoke stay normal blend (0x8222de38 chunks, 0x8222dd18 smoke)", (norm.material as ShaderMaterial).shader != add_shader and (FxSprite.smoke(h, Vector2.ZERO, 1.0, 1.0, 1.0, 0.0).material as ShaderMaterial).shader != add_shader)
 	var lay := FxSprite.spark(h, 0, Vector2.ZERO, 5, 5)
