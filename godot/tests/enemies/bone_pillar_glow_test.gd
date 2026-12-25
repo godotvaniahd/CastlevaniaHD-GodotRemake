@@ -44,7 +44,7 @@ func _init() -> void:
 			lit = true
 	th.check("hit flame on layer 5", lit)
 	for i in 6: await physics_frame
-	th.check("glow does not fade with the shot", is_instance_valid(f) and f.modulate.a < 1.0 and (g.material as ShaderMaterial).get_shader_parameter("amount") == 1.0)
+	th.check("the ball narrows (x scale, 0x8225c168), it does not turn see-through; the glow keeps its size", is_instance_valid(f) and f.modulate.a == 1.0 and f.spr.scale.x < 0.5 and is_equal_approx(f.spr2.scale.x, f.spr.scale.x * 0.8) and f.spr.scale.y == 1.0 and g.scale == Vector2(1.5, 1.5) and (g.material as ShaderMaterial).get_shader_parameter("amount") == 1.0)
 	for i in 30: await physics_frame
 	th.check("glow gone with the shot", not is_instance_valid(g))
 	# wall: same slot, once per event

@@ -5,8 +5,8 @@
 # from the owner: setup vt+0x08 0x824da258 stores +0x110 = 0x82533878(owner) = owner ATK, CONFIRMED; it also picks anim 5, CONFIRMED).
 # Update 0x824da3b0 (traced 2026-10-18): state 0 plays cue SE_EN_HONEBASHIRA_KAENDAN at the shot (0x825993b0, string 0x821ec4c0)
 # and sets vx = 300*facing; state 1 spawns a fire effect (0x824d9eb0 -> burst emitter 0x82228780 of 2 flame blobs, FxBlob.fire_trail) every 0.1 s at
-# position - (20*facing, 0) and after 10 s goes to state 2: alpha +0x17c 1 -> 0 at 8/s, then dead. CONFIRMED flow.
-# Draw 0x824da8e8 (read 2026-11-07): the sprite twice at the shot point, depth base + 65.536 with alpha +0x17c and base + 131.07 with alpha x 0.8
+# position - (20*facing, 0) and after 10 s goes to state 2: x scale +0x17c (vt+0x54) 1 -> 0 at 8/s, then dead. CONFIRMED flow.
+# Draw 0x824da8e8 (read 2026-11-07): the sprite twice at the shot point, depth base + 65.536 with x scale +0x17c and base + 131.07 with 0.8 of it, both opaque
 # (0x821c497c). Wall: the base shot integrator 0x824823a0 probes the tile at the shot point after each move; a solid tile (thin one-way rows
 # with bit 0x10 / 0x20 excluded) calls 0x82482ac0 -> vt+0x6c = 0x824da878 (state 2: stop, fade). Godot: the stage solid test at the point.
 # Depth base 0x8292b0d0 = 10000 (static init 0x82839d88 <- 0x8292b0bc = 5000 + 5000): both draws are on layer 3 between the enemy parts (10000 + index x
@@ -33,14 +33,14 @@ var atk := 0.0
 var flags: int = 0x40000109
 var age := 0.0
 var trail_t := 0.0
-var fade := 1.0                  # +0x17c
+var fade := 1.0                  # +0x17c: x scale
 var trails := 0
 var broken := false              # a player hit: vt+0x7c / 0x80 / 0x84 = 0x824da878 -> state 2 (stops, fades), +0xc0 = 0
 var _cued := false
 var harmful := true
 var dead := false
 var spr: AnimatedSprite2D = null
-var spr2: AnimatedSprite2D = null   # the second draw (alpha x 0.8, in front)
+var spr2: AnimatedSprite2D = null   # the second draw (0.8 as wide, in front)
 var glow: AnimatedSprite2D = null   # glow object 0x821eb500
 var glow_mat: ShaderMaterial = null
 const GLOW_SCALE := 1.5            # vt+0x28(0x821c67c8)
@@ -57,7 +57,7 @@ func setup(dir: String, sf: SpriteFrames, mat: Material) -> void:
 	glow_mat = d[3]
 
 # The class's draws, shared with Charlotte's Fireball (the same exe class "honeb", vtable 0x821ec4e0): anim 5 twice (draw 0x824da8e8: depth 10065.536 with
-# the fade alpha, 10131.07 with alpha x 0.8) and the glow object 0x821eb500. Sets owner.z_index. Returns [spr, spr2, glow, glow_mat].
+# x scale +0x17c, 10131.07 with 0.8 of it, both opaque) and the glow object 0x821eb500. Sets owner.z_index. Returns [spr, spr2, glow, glow_mat].
 static func build_draws(owner: Node2D, sf: SpriteFrames, mat: Material, face: int) -> Array:
 	var a := StepSprite.new()
 	a.sprite_frames = sf
@@ -74,7 +74,6 @@ static func build_draws(owner: Node2D, sf: SpriteFrames, mat: Material, face: in
 	b.centered = false
 	b.flip_h = a.flip_h
 	b.position = a.position
-	b.modulate.a = 0.8
 	b.z_index = 1
 	owner.add_child(b)
 	b.play("a005")
@@ -91,7 +90,17 @@ static func build_draws(owner: Node2D, sf: SpriteFrames, mat: Material, face: in
 	g.z_index = DrawOrder.FRONT - 1    # layer 5, depth 9868.9: behind the other layer-5 enemy parts (10000 + index x 0.001)
 	owner.add_child(g)
 	g.play("a005")
+	a.set_meta("x0", a.position.x)
+	b.set_meta("x0", b.position.x)
+	squeeze(a, b, 1.0)
 	return [a, b, g, gm]
+
+## +0x17c goes to the parts' X SCALE (vt+0x54 `0x8225c168`), 0.8 of it for the second draw; both opaque, scaled about the shot point. The glow keeps its size.
+static func squeeze(a: Node2D, b: Node2D, f: float) -> void:
+	for s in [[a, f], [b, f * 0.8]]:
+		if s[0] != null:
+			s[0].scale.x = s[1]
+			s[0].position.x = float(s[0].get_meta("x0")) * s[1]
 
 ## A co-op client's copy of the host's fireball (StageObjects.spawn_net_shot: `new()` + variables, no `setup`) builds the same draws from the honeb object.
 ## Its process is off (the host drives it), so the glow quad is refreshed when the glow draws.
@@ -147,7 +156,7 @@ func _physics_process(dt: float) -> void:
 				FxBlob.fire_trail(get_parent(), position - Vector2(20 * facing, 0))   # 0x824d9eb0: 2 flame blobs (combat/fx_blob.gd)
 	else:
 		fade -= FADE * dt
-		modulate.a = maxf(fade, 0.0)
+		squeeze(spr, spr2, maxf(fade, 0.0))   # state 2: the ball narrows to nothing, 8 / s
 		if fade <= 0.0:
 			dead = true
 			visible = false
@@ -159,7 +168,7 @@ func hit_rects() -> Array:
 	return [Rect2(position + Vector2(SpriteFlip.mirror_x(BOX.position.x, BOX.size.x, facing < 0), BOX.position.y), BOX.size)]
 
 # Breakable (rule 9, SHOT_FLAGS.md): the load slot 0x824da258 ORs 8 into +0xb0 for an enemy owner, and the shot's after-hit slot is the base 0x82484918, which for a
-# player's attack calls vt+0x7c / 0x80 / 0x84 = 0x824da878: state 2 (alpha fade), velocity 0, +0xc0 = 0 (no more hit region). So a hit stops it and it fades out harmless.
+# player's attack calls vt+0x7c / 0x80 / 0x84 = 0x824da878: state 2 (narrows to nothing), velocity 0, +0xc0 = 0 (no more hit region). So a hit stops it and it narrows away harmless.
 func hurt_rect() -> Rect2:
 	var r := hit_rects()
 	return r[0] if not r.is_empty() else Rect2(Vector2(-1e9, -1e9), Vector2.ZERO)

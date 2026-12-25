@@ -2,7 +2,7 @@
 ## (ctor 0x8248d238 -> base 0x82481d60 with the sprite name "honeb", vtable 0x821ec4e0, setup 0x824da258, update 0x824da3b0), CHARLOTTE.md 3a. CONFIRMED from the decompile:
 ## - spawn = cast point + (25 x dir, 0) (0x821bd494 = 25), sprite set `honeb` anim 5 (frames 17..20, the fireball), sound SE_EN_HONEBASHIRA_KAENDAN at the first update;
 ## - state 0 sets the velocity (300 x dir, 0) (0x821d9470); state 1 adds a fire trail every 0.1 s (0x821037d8) 20 px behind the shot (0x824d9eb0: 2 flame blobs, FxBlob.fire_trail) and lasts 10 s (0x82103b00);
-##   state 2 fades the alpha at 8 / s (0x821c0328), state 3 removes it;
+##   state 2 narrows it (x scale +0x17c, vt+0x54) to nothing at 8 / s (0x821c0328), state 3 removes it;
 ## - damage category 8 id 8 (`0x82533878`, the learning formula), re-hit `0x82533c60(8, 8)` = o28 = 1 frame;
 ## - the attacker callbacks vt+0x7c (guard box) and vt+0x80 / +0x84 (victim hurt box) and the tile contact vt+0x6c are all `0x824da878`: **stops (velocity 0), hit off, state 2
 ##   (fade)** - so unlike the soul shots of chapter 1 the fireball does NOT pass through an enemy: the first hit ends it. (The enemy-side EnemyFireball uses the same class; it
@@ -45,13 +45,15 @@ func _ready() -> void:
 		_sf = OpdLoader.load_object(DIR)
 		_mat = OpdLoader.make_material(DIR)
 	if _sf != null and _sf.has_animation(ANIM):
-		# the class's draws (EnemyFireball.build_draws): anim 5 twice (alpha x 0.8 on the second), the optcam glow 0x821eb500, depth 10065.536 =
+		# the class's draws (EnemyFireball.build_draws): anim 5 twice (the second 0.8 as wide), the optcam glow 0x821eb500, depth 10065.536 =
 		# DrawOrder.ENEMY_FIRE (behind the players, Charlotte included: the draw 0x824da8e8 does not look at the owner; was WEAPON)
 		var d := EnemyFireball.build_draws(self, _sf, _mat, dir)
 		spr = d[0]
+		spr2 = d[1]
 		glow = d[2]
 		glow_mat = d[3]
 
+var spr2: AnimatedSprite2D = null
 var glow: AnimatedSprite2D = null
 var glow_mat: ShaderMaterial = null
 func _process(_dt: float) -> void:
@@ -97,7 +99,7 @@ func _physics_process(dt: float) -> void:
 			_stop()
 	else:
 		fade -= FADE * dt
-		modulate.a = maxf(fade, 0.0)
+		EnemyFireball.squeeze(spr, spr2, maxf(fade, 0.0))
 		if fade <= 0.0:
 			dead = true
 			queue_free()

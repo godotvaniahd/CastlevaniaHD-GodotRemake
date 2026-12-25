@@ -84,7 +84,7 @@ func _init() -> void:
 	for c in root.get_children():
 		if c is FxSprite or c is FxBlob or c is EnemyFireball: left += 1
 	th.check("no effect object left (the class creates none; the parts are children of the skull)", left == 0, str(left))
-	# fireball: a solid tile at the shot point stops it (0x824823a0 -> 0x82482ac0 -> vt+0x6c 0x824da878); the sprite is drawn twice (alpha x 0.8)
+	# fireball: a solid tile at the shot point stops it (0x824823a0 -> 0x82482ac0 -> vt+0x6c 0x824da878); the sprite is drawn twice (the second 0.8 as wide)
 	var fb := EnemyFireball.new()
 	fb.facing = 1
 	fb.position = Vector2(100, 50)
@@ -93,6 +93,6 @@ func _init() -> void:
 	root.add_child(fb)
 	for i in 7: await physics_frame   # 300 px/s: 30 px to the wall in 6 frames; the fade (8 / s) frees it ~8 frames later
 	th.check("fireball stops at a wall and fades", fb.wall_hit and fb.broken and not fb.harmful and fb.position.x < 140.0, str(fb.position))
-	th.check("fireball second draw alpha 0.8 in front", fb.spr2 != null and absf(fb.spr2.modulate.a - 0.8) < 0.001 and fb.spr2.z_index > 0)
+	th.check("fireball second draw opaque, 0.8 as wide as the first, in front", fb.spr2 != null and fb.spr2.modulate.a == 1.0 and is_equal_approx(fb.spr2.scale.x, 0.8 * fb.spr.scale.x) and fb.spr2.z_index > 0)
 	for i in 30: await physics_frame
 	th.finish()
