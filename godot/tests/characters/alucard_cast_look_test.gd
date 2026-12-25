@@ -42,10 +42,16 @@ func _initialize() -> void:
 	await process_frame
 	await process_frame
 	th.check("Laevatain flame: additive", fl._fx != null and _add(fl._fx.material))
-	var pal: Image = ((fl._fx.material as ShaderMaterial).get_shader_parameter("palette") as Texture2D).get_image()
-	var off: Variant = (fl._fx.material as ShaderMaterial).get_shader_parameter("palette_offset")
-	var row := (int(off) if off != null else 0) & 0xff
-	th.check("Laevatain flame: not the green marker row", pal.get_pixel(row * 16 + 4, 0) != Color(0, 1, 0), "row %d" % row)
+	var fm := fl._fx.material as ShaderMaterial
+	var pal: Image = (fm.get_shader_parameter("palette") as Texture2D).get_image()
+	var img: Image = fl._fx.sprite_frames.get_frame_texture(fl._fx.animation, 3).get_image()
+	var px := Color()
+	for y in img.get_height():
+		for x in img.get_width():
+			if img.get_pixel(x, y).a > 0.0:
+				px = img.get_pixel(x, y)
+	var row := (((px.r8 + px.g8 * 256) >> 4) + int(fm.get_shader_parameter("palette_offset"))) & 0xff
+	th.check_eq("Laevatain flame: the picture's own row 111 + shift 0x9d = row 12, orange", [row, pal.get_pixel(row * 16 + 7, 0).r8 > 200, pal.get_pixel(row * 16 + 7, 0).b8 < 80], [12, true, true])
 	var cr := AlucardStreamChild.new()
 	cr.setup_child(0x20, 1, Vector2(300, 100))
 	w.add_child(cr)

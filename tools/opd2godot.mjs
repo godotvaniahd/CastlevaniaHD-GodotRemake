@@ -1,7 +1,7 @@
 // Bake one OPD object into per-frame PNGs + JSON for Godot.
 //   node tools/opd2godot.mjs <path/to/p_x.opd> <outdir> [--rgb] [--pal N] [--gray] [--preview] [--only-sheet prefix] [--check] [--part-pngs 2,5] [--layer-split]
 // Default (indexed): <outdir>/frames/NNN.png = per pixel R = low byte, G = high byte of the palette-bank entry 16*palette+v (each 8x8 cell of a CSR sheet
-//   picks its palette, tableA[cell] & 0xff), A = 0 where transparent; <outdir>/palette.png = the object's .col as a 4096x1 RGBA texture; object.json
+//   draws with the palette row of its part, record byte +14), A = 0 where transparent; <outdir>/palette.png = the object's .col as a 4096x1 RGBA texture; object.json
 //   (+ "palette":"palette.png", "indexed":true). Rendered by godot/formats/palette_sprite.gdshader. See docs/SPRITES.md.
 // --rgb: old coloured frames (debug/previews; --pal N picks one palette for all cells, --gray = grey ramp).
 // --check: after baking, decode the written index PNGs + palette.png and compare every pixel with the direct RGB colour (exit 1 on mismatch).
@@ -25,9 +25,11 @@ const lf = n => fs.readdirSync(dir).find(x => x.toLowerCase() === n.toLowerCase(
 const colName = o.names.find(n => /\.col$/i.test(n)), colFile = (colName && lf(colName)) || fs.readdirSync(dir).find(x => /\.col$/i.test(x));
 if (!colFile) console.warn('no .col palette found, using grey');
 const col = colFile ? parseCol(fs.readFileSync(path.join(dir, colFile))) : null;
-const color = (v, s, sx, sy) => { if (v === 0) return [0, 0, 0, 0]; if (gray || !col) { const g = s.bpp === 4 ? v * 17 : v; return [g, g, g, 255]; }
-  const pal = palOver ?? (s.tableA[(sy >> 3 & 15) * 16 + (sx >> 3)] & 0xff); return col.color(pal, v); };
-const entryOf = (v, s, sx, sy) => 16 * (s.tableA[(sy >> 3 & 15) * 16 + (sx >> 3)] & 0xff) + v;   // palette-bank entry (bank has 4096 entries)
+// The palette row of a pixel = part record byte +14 (`layer` in opdinfo.mjs): the exe's frame compositors 0x823d42b0 / 0x823d55a8 write byte x 16 + pixel and never read the
+// sheet's table A (docs/SPRITES.md; fixed 2026-12-25, 2387 of 32297 parts had another row).
+const color = (v, s, p) => { if (v === 0) return [0, 0, 0, 0]; if (gray || !col) { const g = s.bpp === 4 ? v * 17 : v; return [g, g, g, 255]; }
+  const pal = palOver ?? p.layer; return col.color(pal, v); };
+const entryOf = (v, p) => 16 * p.layer + v;   // palette-bank entry (bank has 4096 entries)
 fs.mkdirSync(path.join(outDir, 'frames'), { recursive: true });
 const raw = [], only = rest.includes('--only-sheet') ? rest[rest.indexOf('--only-sheet') + 1].toLowerCase() : null;
 const frames = o.entries.map((e, i) => {
@@ -38,16 +40,16 @@ const frames = o.entries.map((e, i) => {
   for (const p of e.parts) { const s = sheets[p.sheet]; if (!s) continue;
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
       const sy = p.sy + (p.flag & 1 ? p.h - 1 - y : y), sx = p.sx + (p.flag & 2 ? p.w - 1 - x : x); if (sy >= s.H || sx >= s.W) continue;
-      const v = s.px[sy*s.W + sx]; if (!v) continue; const c = color(v, s, sx, sy), d = ((p.oy - y0 + y) * W + (p.ox - x0 + x)) * 4; px.set(c, d);
-      const e = entryOf(v, s, sx, sy) % 4096; ix.set([e & 255, e >> 8, 0, 255], d); } }
+      const v = s.px[sy*s.W + sx]; if (!v) continue; const c = color(v, s, p), d = ((p.oy - y0 + y) * W + (p.ox - x0 + x)) * 4; px.set(c, d);
+      const e = entryOf(v, p) % 4096; ix.set([e & 255, e >> 8, 0, 255], d); } }
   if (partPngs.has(i)) e.parts.forEach((p, k) => { const s = sheets[p.sheet]; if (!s) return; const pp = new Uint8Array(p.w * p.h * 4), pi = new Uint8Array(p.w * p.h * 4);
-    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const sy = p.sy + (p.flag & 1 ? p.h - 1 - y : y), sx = p.sx + (p.flag & 2 ? p.w - 1 - x : x); if (sy >= s.H || sx >= s.W) continue; const v = s.px[sy*s.W + sx]; if (!v) continue; const d = (y * p.w + x) * 4; pp.set(color(v, s, sx, sy), d); const en = entryOf(v, s, sx, sy) % 4096; pi.set([en & 255, en >> 8, 0, 255], d); }
+    for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) { const sy = p.sy + (p.flag & 1 ? p.h - 1 - y : y), sx = p.sx + (p.flag & 2 ? p.w - 1 - x : x); if (sy >= s.H || sx >= s.W) continue; const v = s.px[sy*s.W + sx]; if (!v) continue; const d = (y * p.w + x) * 4; pp.set(color(v, s, p), d); const en = entryOf(v, p) % 4096; pi.set([en & 255, en >> 8, 0, 255], d); }
     fs.writeFileSync(path.join(outDir, `frames/${String(i).padStart(3, '0')}_p${k}.png`), rgbaPng(p.w, p.h, RGB ? pp : pi)); });
   if (LAYER && e.parts.some(p => p.layer === 0) && e.parts.some(p => p.layer === 1)) for (const L of [0, 1]) { const lx = new Uint8Array(W * H * 4);
     for (const p of e.parts) { if (p.layer !== L) continue; const s = sheets[p.sheet]; if (!s) continue;
       for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w; x++) {
         const sy = p.sy + (p.flag & 1 ? p.h - 1 - y : y), sx = p.sx + (p.flag & 2 ? p.w - 1 - x : x); if (sy >= s.H || sx >= s.W) continue;
-        const v = s.px[sy*s.W + sx]; if (!v) continue; const en = entryOf(v, s, sx, sy) % 4096; lx.set([en & 255, en >> 8, 0, 255], ((p.oy - y0 + y) * W + (p.ox - x0 + x)) * 4); } }
+        const v = s.px[sy*s.W + sx]; if (!v) continue; const en = entryOf(v, p) % 4096; lx.set([en & 255, en >> 8, 0, 255], ((p.oy - y0 + y) * W + (p.ox - x0 + x)) * 4); } }
     fs.writeFileSync(path.join(outDir, `frames/${String(i).padStart(3, '0')}_l${L}.png`), rgbaPng(W, H, lx)); }
   raw[i] = { W, H, px, ix }; const png = `frames/${String(i).padStart(3, '0')}.png`; fs.writeFileSync(path.join(outDir, png), rgbaPng(W, H, RGB ? px : ix));
   return { png, ox: x0, oy: y0, w: W, h: H, boxes: e.boxes, name: e.name, px: e.pivot.x, py: e.pivot.y, parts: e.parts.map(p => LAYER ? [p.ox - x0, p.oy - y0, p.w, p.h, p.layer] : [p.ox - x0, p.oy - y0, p.w, p.h]) };   // px/py = frame pivot (SPRITES.md); parts = [x, y, w, h] of each part inside the baked PNG, in OPD (draw) order
