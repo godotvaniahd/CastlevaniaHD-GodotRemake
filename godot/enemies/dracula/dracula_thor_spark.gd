@@ -1,8 +1,10 @@
 # Thor bolt wall spark 0x8254ec18 (0x1a8 bytes, vtable 0x821f0890; docs/enemies/DRA3.md "RE pass 6"): made by the bolt every second 0.08 s tick while its beam ends on a wall. NO OPD part, so
-# no region: harmless (INFERRED from the Load). Two sub-sprites i = 0 / 1 (sp05_04 / sp05_05): cell = rand(0, 2) of a 2 x 2 atlas {(0, 0), (0.5, 0), (0, 0.5)}, alpha frand(0.7, 1) falling 2 / s,
+# no region: harmless (INFERRED from the Load). Two sub-sprites i = 0 / 1 (sp05_04 / sp05_05): cell = 0x825c08c8(0, 2) = 0 or 1 (the end is exclusive) of a 2 x 2 atlas {(0, 0), (0.5, 0), (0, 0.5)}, alpha frand(0.7, 1) falling 2 / s,
 # angle frand(0, pi), scale frand(0.7, 1) growing 0.8 / s; every 0.08 s the cell and angle are re-rolled; removed when both alphas are 0 (<= 0.5 s). Quad +-32 x scale turned by the angle,
 # white with alpha int(255 x alpha), additive, layer 5. Rule 9: no box, not breakable.
 class_name DraculaThorSpark extends Node2D
+
+var pictures := ["sp05_04", "sp05_05"]   # Thunder Cross's own spark class (0x825518f0) is the same with sp04_04 / sp04_05
 
 const CELLS := [Vector2(0.0, 0.0), Vector2(0.5, 0.0), Vector2(0.0, 0.5)]
 const REROLL := 0.08
@@ -25,9 +27,9 @@ func hit_rects() -> Array:
 func _ready() -> void:
 	z_index = DrawOrder.EFFECT_ORTHO
 	material = DraculaFx.add_material()
-	_tex = [DraculaFx.tex("sp05_04"), DraculaFx.tex("sp05_05")]
+	_tex = [DraculaFx.tex(pictures[0]), DraculaFx.tex(pictures[1])]
 	for i in 2:
-		cell[i] = randi() % 3
+		cell[i] = randi() % 2
 		alpha[i] = randf_range(0.7, 1.0)
 		angle[i] = randf_range(0.0, PI)
 		scale_[i] = randf_range(0.7, 1.0)
@@ -44,7 +46,7 @@ func _physics_process(delta: float) -> void:
 	if clock > REROLL:
 		clock -= REROLL
 		for i in 2:
-			cell[i] = randi() % 3
+			cell[i] = randi() % 2
 			angle[i] = randf_range(0.0, PI)
 	for i in 2:
 		alpha[i] = maxf(alpha[i] - FALL * dt, 0.0)
