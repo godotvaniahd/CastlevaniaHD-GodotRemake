@@ -174,7 +174,6 @@ func _physics_process(dt: float) -> void:
 func _draw() -> void:
 	if tex == null or dead:
 		return
-	var w := float(tex.get_width())
 	for i in 8:
 		var a: Vector2 = pts[i]
 		var b: Vector2 = pts[i + 1]

@@ -372,7 +372,6 @@ func _digit_codes(v: int) -> Array:   # 0x825a54b8: 4 digits, leading blanks (-1
 func _update_digits() -> void:
 	if players.is_empty() or _font_frames.is_empty():
 		return
-	var p = players[0]
 	var g: _Gauge = _g[0]
 	var rows := [[int(g.hp), LY + 77.0], [int(g.mp), LY + 112.0]]   # baseline y = Y + 0x4d / Y + 0x70
 	var need := 8

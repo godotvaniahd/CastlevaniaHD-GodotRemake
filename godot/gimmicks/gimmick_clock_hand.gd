@@ -54,7 +54,6 @@ func build() -> void:
 	if not ResourceLoader.exists(DIR + "/clockhand00.png"):
 		return
 	var tex: Texture2D = load(DIR + "/clockhand00.png")
-	var mat = OpdLoader.make_material(DIR) if FileAccess.file_exists(DIR + "/object.json") else null
 	for k in 2:   # quad 0 = hour hand, quad 1 = minute hand
 		var plat: bool = hour_platform if k == 0 else min_platform
 		var u := (32.0 if plat else 96.0) if k == 0 else (0.0 if plat else 64.0)

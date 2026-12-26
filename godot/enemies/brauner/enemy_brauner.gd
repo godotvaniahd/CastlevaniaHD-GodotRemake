@@ -362,7 +362,6 @@ func _s_fly(dt: float) -> void:
 				if not spr2.visible:
 					part1(1, false)
 		2:
-			var ang := atan2(position.y - CENTER.y, position.x - CENTER.x)
 			t2 += dt
 			if a == 0x21 and fin():
 				play(0x22, true)

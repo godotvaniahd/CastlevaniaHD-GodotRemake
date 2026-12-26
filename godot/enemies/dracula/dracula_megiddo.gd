@@ -320,7 +320,6 @@ func _draw() -> void:
 	var sn := sin(u)
 	if sn <= 0.001 and parts.is_empty():
 		return
-	var origin := Vector2(0.0, -rise_px * sn)   # local: the node sits on the floor point
 	var al := alpha()
 	var R := radius * sn
 	# floor ring (32 quads, inner R s, outer s (R + 33 s), black: alpha inside, 0 outside)

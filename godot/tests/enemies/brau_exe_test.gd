@@ -72,6 +72,7 @@ func _run() -> void:
 	var mfl := _make(tg)
 	mfl.position = Vector2(3400, 560)
 	mfl.picker = 99
+	mfl.rng.seed = 7   # the dive keeps the speed of the wander (0x8226b498 case 4, no minimum far from the point): an unlucky roll glides for a minute
 	mfl.state = EnemyBrauner.S_HOVER
 	mfl._go(EnemyBrauner.S_FLY)
 	var subs := {}

@@ -609,23 +609,11 @@ func _open_martial_arts() -> void:
 
 # Controller Settings (page 0x17, M3/17): a MenuFrame on top; Done closes it and returns to this list (it saves itself, never in a stage).
 func _open_controller_settings() -> void:
-	var c := ControllerSettings.create(save, in_stage)
-	list.set_active(false)
-	c.closed.connect(func(_changed):
-		compendium = null
-		list.set_active(true))
-	compendium = c
-	add_child(c)
+	_open_settings_page(ControllerSettings.create(save, in_stage))
 
 # Sound Settings (page 0x15): a MenuFrame on top; Done / B closes it (it saves itself when changed, never in a stage).
 func _open_sound_settings() -> void:
-	var c := SoundSettings.create(save, in_stage)
-	list.set_active(false)
-	c.closed.connect(func(_changed):
-		compendium = null
-		list.set_active(true))
-	compendium = c
-	add_child(c)
+	_open_settings_page(SoundSettings.create(save, in_stage))
 
 # Camera / Window / Screen Settings (pages 0x3a / 0x16 / 0x39): a MenuFrame on top, as Sound Settings
 func _open_settings_page(c: MenuFrame) -> void:
@@ -1054,7 +1042,6 @@ func _desc_box(f: Font, id: int, slot: int) -> void:
 
 # A / B glyph cells with "OK" / "Back"; the list page adds X "Sort" (offered when the list is not empty, chooser closed) and Y "Unequip" (chooser closed)
 func _draw_legend(list_page: bool) -> void:
-	var f: Font = font if font else ThemeDB.fallback_font
 	var ay := 650.67 if list_page else 651.33
 	var ok_w := 74 if list_page else (_table().count() - 2)   # legend widgets: OK, Back (the list page also Sort 76, Unequip 77)
 	ButtonPrompts.draw_glyph(pages, &"menu_ok", Rect2(Vector2(400, ay), Vector2(GLYPH_PX, GLYPH_PX)))

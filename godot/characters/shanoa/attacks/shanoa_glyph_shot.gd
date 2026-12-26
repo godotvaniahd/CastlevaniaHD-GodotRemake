@@ -501,7 +501,6 @@ func _spawn_tip() -> void:
 	var fr: Dictionary = (sf.get_meta("frames") as Array)[TIP_FRAME]
 	var chunks: Array = fr.get("parts", [])
 	for k in mini(SHARD_COUNT, chunks.size()):
-		var c: Array = chunks[k]
 		var sp := Sprite2D.new()
 		var path := "%s/frames/%03d_p%d.png" % [_dir(), TIP_FRAME, k]
 		if ResourceLoader.exists(path):
