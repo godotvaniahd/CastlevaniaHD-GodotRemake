@@ -72,7 +72,6 @@ func _spit() -> void:
 	s.atk = g.atk * g.SPIT_POWER
 	var art := _tongue_assets()
 	s.setup(art.dir, art.frame, art.mat)
-	s.spr.flip_v = d.x < 0.0
 	g.spits_n += 1
 	g._shots.append(s)
 	if g.spawn_shot.is_valid():

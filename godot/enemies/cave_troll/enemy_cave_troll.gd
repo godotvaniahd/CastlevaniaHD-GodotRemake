@@ -419,7 +419,6 @@ func _spawn_tongue(at: Vector2, d: Vector2, max_len: float) -> void:
 	tg.life = 1.5                     # +0x1d8 = 1.5 (0x821c67c8)
 	tg.atk = atk
 	tg.setup(asset_dir, sf.get_meta("frames")[0x22], spr.material)
-	tg.spr.flip_v = d.x < 0.0          # +0x1bc flip when the direction points left (INFERRED look)
 	tongue = tg
 	if spawn_shot.is_valid():
 		spawn_shot.call(tg)

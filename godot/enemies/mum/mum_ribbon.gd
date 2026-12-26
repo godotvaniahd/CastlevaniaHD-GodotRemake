@@ -171,20 +171,17 @@ func _physics_process(dt: float) -> void:
 			return
 	queue_redraw()
 
+## The ribbon mesh (0x824ed0f0): 8 joined segments of half width 4, the hand cut into four u bands 0.1 .. 0.9. The facing only flips u in the grid, and this draw overwrites u,
+## so v stays 0 on side A: thrown left, the hand is upside down.
+func strip() -> Array:
+	var u := PackedVector2Array()
+	for i in 8:
+		var band := float(i & 3)
+		u.append(Vector2(band * 0.2 + 0.1, (band + 1.0) * 0.2 + 0.1))
+	var s: Array = RibbonStrip.sides(PackedVector2Array(pts), HALF_WIDTH)
+	return [s[0], s[1], u]
+
 func _draw() -> void:
 	if tex == null or dead:
 		return
-	for i in 8:
-		var a: Vector2 = pts[i]
-		var b: Vector2 = pts[i + 1]
-		var d := b - a
-		if d.length() < 0.001:
-			continue
-		var nrm := Vector2(-d.y, d.x).normalized() * HALF_WIDTH
-		var band := i & 3
-		var u0 := float(band) * 0.2 + 0.1
-		var u1 := float(band + 1) * 0.2 + 0.1
-		var v0t := 1.0 if left else 0.0
-		var v1t := 1.0 - v0t
-		draw_polygon(PackedVector2Array([a - nrm, b - nrm, b + nrm, a + nrm]), PackedColorArray([Color.WHITE, Color.WHITE, Color.WHITE, Color.WHITE]),
-			PackedVector2Array([Vector2(u0, v0t), Vector2(u1, v0t), Vector2(u1, v1t), Vector2(u0, v1t)]).duplicate(), tex)
+	RibbonStrip.draw(self, strip(), tex)
