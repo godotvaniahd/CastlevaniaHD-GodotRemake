@@ -21,7 +21,7 @@ func _floor_below(p: Vector2) -> Variant:
 
 func _local_female() -> bool:   # the charm / hearts have power 0 when the local player (0x8245cce8) is a female character
 	var lp: Node2D = own.players[0] if not own.players.is_empty() and is_instance_valid(own.players[0]) else own.target
-	return lp != null and "def" in lp and lp.def != null and bool(lp.def.slide_se2)
+	return lp != null and "def" in lp and lp.def != null and bool(lp.def.slide_se2) and not SkeletonForm.is_skeleton(lp)   # 0x824c5540
 
 func _bodies() -> Array:   # the players' body points in the room (the web's target list 0x82448730)
 	var out := []

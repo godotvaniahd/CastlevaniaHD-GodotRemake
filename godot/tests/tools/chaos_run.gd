@@ -191,6 +191,8 @@ func _aftermath(so: StageObjects, hit: StageHit) -> void:
 			break
 	var info := "%s at %s state %d ground %s visible %s alpha %.2f modulate %s held %s possessed %s ailments %s" % [p.def.key, p.position, p.exe_state, p.on_ground, p.visible, p.modulate.a,
 		p.modulate, p.held_by, p.possessed_by, p.ailments.has if p.ailments != null else []]
+	if p.damage != null: p.damage.post_inv = 60.0   # a touch now would swallow the key press (0.2 s flinch, seed 9409)
+	for i in 30: await physics_frame
 	var bad := []
 	if not p.on_ground: bad.append("not on the ground")
 	if not p.is_visible_in_tree() or p.modulate.a < 0.99: bad.append("not visible")

@@ -224,7 +224,7 @@ func _physics_process(dt: float) -> void:
 		cands = [lp] if lp != null else []
 	for q in cands:
 		var cb: Rect2 = q.col_box() if is_instance_valid(q) and q.has_method("col_box") else Rect2(-4, -44, 8, 43)   # a stand-in without a collision rect (tests) gets the default body
-		if is_instance_valid(q) and q.get("dead") != true and Rect2(q.position + cb.position, cb.size).intersects(pick_rect()):
+		if is_instance_valid(q) and q.get("dead") != true and not SkeletonForm.is_skeleton(q) and Rect2(q.position + cb.position, cb.size).intersects(pick_rect()):
 			apply(q, id)
 			collect_sound(id, position)
 			PhraseBubble.show_item(q, id)

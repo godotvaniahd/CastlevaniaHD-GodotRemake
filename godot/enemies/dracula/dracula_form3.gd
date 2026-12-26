@@ -234,7 +234,7 @@ func _held() -> bool:
 
 func _woman() -> Node2D:   # 0x8228cef8: a living female character in the room who is not held (vt+0x248 = CharacterDef.slide_se2)
 	for p in _plist():
-		if bool(p.get("dead")) or p == charm_target and _held():
+		if bool(p.get("dead")) or p == charm_target and _held() or p.get("possessed_by") != null or SkeletonForm.is_skeleton(p):
 			continue
 		if "def" in p and p.def != null and bool(p.def.slide_se2) and _in_room(_pt_of(p)):
 			return p

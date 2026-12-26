@@ -87,7 +87,7 @@ func hits_rect(rect: Rect2) -> bool:
 		return false
 	for p in owner_boss.get("players"):
 		if is_instance_valid(p) and p.has_method("body_rect") and p.body_rect() == rect:
-			return owner_boss.immune(p)
+			return owner_boss.immune(p) or SkeletonForm.is_skeleton(p)   # 0x824fbd10
 	return false
 
 func on_player_hit() -> void:
