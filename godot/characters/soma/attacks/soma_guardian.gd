@@ -43,7 +43,7 @@ func setup(p: Node2D, w: Node2D, s: SomaSouls, sa: SomaSoulAttack = null) -> voi
 	soul_attack = sa
 
 static func drives(id: int) -> bool:
-	return id != 0 and SomaSouls._f(SomaSouls.row(id), "o0c") in CLASSES
+	return id != 0 and SomaSouls._f(SomaSouls.row(id), SomaSouls.COL_CLASS) in CLASSES
 
 static func is_built(id: int) -> bool:
 	return SomaSouls.local_index(id) in BUILT

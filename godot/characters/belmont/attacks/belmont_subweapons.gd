@@ -83,17 +83,27 @@ func slot_for(dir: int) -> int:
 static func is_known(id: int) -> bool:
 	return (id >= KNIFE and id <= GRENADE) or (id >= JAVELIN and id <= RETRO_DAGGER)
 
+## Columns of a subweapon row (`subweaponset`): item type, element flags, blow (negative = throws back), power at level 1 and 9, MP cost, re-hit frames.
+const COL_TYPE_HI := "o00"
+const COL_TYPE_LO := "o02"
+const COL_FLAGS := "o06"
+const COL_BLOW := "o08"
+const COL_ATK := "o0a"
+const COL_ATK_MAX := "o0c"
+const COL_MP := "o10"
+const COL_REHIT := "o14"
+
 static func row_of(id: int) -> Dictionary:
 	return ItemCatalog.row(id)
 
 ## MP cost of a throw (subweapon record `o10`).
 static func cost_of(id: int) -> float:
-	return float(row_of(id).get("o10", 0))
+	return float(row_of(id).get(COL_MP, 0))
 
 ## Item type (0x823ca4e0): the u32 at the record start; 1 = held throw (only the Wrecking Ball).
 static func subweapon_type(id: int) -> int:
 	var r := row_of(id)
-	return (int(r.get("o00", 0)) << 16) | int(r.get("o02", 0))
+	return (int(r.get(COL_TYPE_HI, 0)) << 16) | int(r.get(COL_TYPE_LO, 0))
 
 ## Level 1..9 of a subweapon from the character's use counter (SaveData.subweapon_level; 0 there = not owned). A start item that was never acquired
 ## in the save counts as level 1.
@@ -106,8 +116,8 @@ func level_of(id: int) -> int:
 ## for the Cross and the R. Boomerang), then + (d/64 + 0.25) x INT.
 func damage_of(id: int, level: int) -> float:
 	var r := row_of(id)
-	var lo := float(r.get("o0a", 0))
-	var hi := float(r.get("o0c", 0))
+	var lo := float(r.get(COL_ATK, 0))
+	var hi := float(r.get(COL_ATK_MAX, 0))
 	var d := lo + (hi - lo) * 0.125 * float(clampi(level, 1, 9) - 1)
 	d *= 1.0 + 0.01 * _stat(STAT_SHOT_DAMAGE)
 	if id == CROSS or id == RETRO_BOOMERANG:   # rows 3 and 0xd
@@ -118,7 +128,7 @@ func damage_of(id: int, level: int) -> float:
 static func flags_of(id: int) -> int:
 	var r := row_of(id)
 	var f := 0
-	var bits := int(r.get("o06", 0))
+	var bits := int(r.get(COL_FLAGS, 0))
 	for i in 8:   # FU-H3: bits 0..7 -> 0x20 << i; 9 / 10 / 11 / 12 -> 0x2000 / 0x4000 / 0x8000 / 0x800000, bit 8 none (builder 0x82533088)
 		if bits & (1 << i):
 			f |= 0x20 << i
@@ -130,7 +140,7 @@ static func flags_of(id: int) -> int:
 		f |= 0x8000
 	if bits & (1 << 12):
 		f |= 0x800000
-	if int(r.get("o08", 0)) < 0:
+	if int(r.get(COL_BLOW, 0)) < 0:
 		f |= 0x20000
 	return f
 
@@ -297,13 +307,13 @@ func _object_for(id: int) -> BelmontShot:
 func _configure(s: Node2D, id: int, slot: int) -> void:
 	var record: Dictionary = row_of(id)
 	# The original Axe keeps its target bit. The DLC axe uses a separate shell.
-	set_shot_contact(s, int(record.o06), int(record.o08), 8 if id == AXE else 0)
+	set_shot_contact(s, int(record[COL_FLAGS]), int(record[COL_BLOW]), 8 if id == AXE else 0)
 	s.set_meta("subweapon", id)
 	if s is BelmontShot:
 		s.thrower = player
 		s.host_ref = weakref(self)
 		s.add_shot = func(c: BelmontShot) -> void: _configure(c, id, slot)
-	_add_shot(s, slot + 2, float(record.o14) * TargetRehit.FRAME_S)
+	_add_shot(s, slot + 2, float(record[COL_REHIT]) * TargetRehit.FRAME_S)
 
 ## Every enemy hit by one of the subweapon shots adds use-counter points.
 func _on_shot_hit(s: Node2D, _e: Node2D) -> void:

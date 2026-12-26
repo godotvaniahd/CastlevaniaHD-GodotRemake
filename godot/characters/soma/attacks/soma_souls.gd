@@ -66,6 +66,16 @@ static func row(id: int) -> Dictionary:
 			_rows[int(t[i].id)] = t[i]
 	return _rows.get(id, {})
 
+## Columns of a soul row (SOULS.md): effect class, stat id of an enchant soul, ATK at level 1 and at the cap, MP cost, re-hit frames, type (bullet / enchant / guardian), cap.
+const COL_CLASS := "o0c"
+const COL_STAT := "o0e"
+const COL_ATK := "o22"
+const COL_ATK_CAP := "o24"
+const COL_MP := "o2a"
+const COL_REHIT := "o2e"
+const COL_TYPE := "o30"
+const COL_CAP := "o34"
+
 static func _f(r: Dictionary, k: String) -> int:
 	return int(r.get(k, 0))
 
@@ -89,17 +99,17 @@ static func effective_level(level: int, cap: int) -> int:
 
 # Float form of the same value (0x8245ede8 divides as floats): The Creature / Treant 1..3, R. The Creature 2..4, Succubus 1 / 1.5 / 2.
 static func scaled_f(r: Dictionary, level: int) -> float:
-	var lo := float(_f(r, "o22"))
-	var cap := _f(r, "o34")
+	var lo := float(_f(r, COL_ATK))
+	var cap := _f(r, COL_CAP)
 	var e := effective_level(level, cap)
 	if cap <= 1 or e <= 0:
 		return lo
-	return lo + (float(_f(r, "o24")) - lo) * float(e - 1) / float(cap - 1)
+	return lo + (float(_f(r, COL_ATK_CAP)) - lo) * float(e - 1) / float(cap - 1)
 
 static func scaled(r: Dictionary, level: int) -> int:
-	var lo := _f(r, "o22")
-	var hi := _f(r, "o24")
-	var cap := _f(r, "o34")
+	var lo := _f(r, COL_ATK)
+	var hi := _f(r, COL_ATK_CAP)
+	var cap := _f(r, COL_CAP)
 	var e := effective_level(level, cap)
 	if cap <= 1 or e <= 0:
 		return lo
@@ -139,7 +149,7 @@ const SLOT_KIND_NAMES := {8: "bullet", 12: "guardian (RB)", 13: "enchant"}
 
 # Soul drop colour kind (0x8246ec70, CONFIRMED): enchant classes -> 2, RB classes -> 1, bullets -> 0 (SoulDrop palettes, table 0x821de128).
 static func drop_kind(id: int) -> int:
-	var cls := _f(row(id), "o0c")
+	var cls := _f(row(id), COL_CLASS)
 	if cls in CLASS_ENCHANT:
 		return 2
 	if cls in CLASS_RB:
@@ -150,12 +160,12 @@ static func drop_kind(id: int) -> int:
 const CLASS_REVEAL := 11
 func reveals_walls() -> bool:
 	for id in [enchant, guardian]:
-		if id != 0 and _f(row(id), "o0c") == CLASS_REVEAL:
+		if id != 0 and _f(row(id), COL_CLASS) == CLASS_REVEAL:
 			return true
 	return false
 
 static func slot_kind(id: int) -> int:
-	var cls := _f(row(id), "o0c")
+	var cls := _f(row(id), COL_CLASS)
 	if cls in CLASS_ENCHANT:
 		return SLOT_KIND_ENCHANT
 	if cls in CLASS_RB:
@@ -217,16 +227,16 @@ func mastery() -> float:
 
 func soul_damage(id: int, intel: float) -> float:
 	var r := row(id)
-	var lo := float(_f(r, "o22"))
-	var d := lo + (float(_f(r, "o24")) - lo) * DMG_LEVEL_K * float(fire_level(id) - 1) * mastery()
+	var lo := float(_f(r, COL_ATK))
+	var d := lo + (float(_f(r, COL_ATK_CAP)) - lo) * DMG_LEVEL_K * float(fire_level(id) - 1) * mastery()
 	return d + (d / 64.0 + 0.25) * intel
 
 # The same formula for an explicit soulset record (local index) and type: the Persephone vacuum reads Brauner's row (local 5) at type = tier (SO-E6).
 func soul_damage_at(local: int, type: int, intel: float) -> float:
 	var t := table()
 	var r: Dictionary = t[local] if local >= 0 and local < t.size() else {}
-	var lo := float(_f(r, "o22"))
-	var d := lo + (float(_f(r, "o24")) - lo) * DMG_LEVEL_K * float(type) * mastery()
+	var lo := float(_f(r, COL_ATK))
+	var d := lo + (float(_f(r, COL_ATK_CAP)) - lo) * DMG_LEVEL_K * float(type) * mastery()
 	return d + (d / 64.0 + 0.25) * intel
 
 # Re-hit time of the soul's shots (0x82533c60 category 0: soulset u16 +0x2e * 1/59.94 s, CONFIRMED 2026-10-23). It rides the hit record
@@ -234,7 +244,7 @@ func soul_damage_at(local: int, type: int, intel: float) -> float:
 # clamped by rehit_clamp. Skeleton 25 -> 0.417 s, Axe Knight 25, Sniper 15, Spittle Bone 32, Une 30, Fleaman 30, Merman 1 (one frame).
 const FRAME_S := TargetRehit.FRAME_S   # 0x821d4848 = 1/59.94
 static func rehit_time(id: int) -> float:
-	return float(_f(row(id), "o2e")) * FRAME_S
+	return float(_f(row(id), COL_REHIT)) * FRAME_S
 
 # 0x8224e4e8 clamp of the record time t: t < 0 -> 0.25; 0 <= t < 2 -> t; t > 2 -> 2.0; t == 2 -> 0.25 (CONFIRMED branch order).
 static func rehit_clamp(t: float) -> float:
@@ -314,7 +324,7 @@ static func _soul_fits(id: int, want_type: int) -> bool:
 	return d != null and d.kind == ItemDef.KIND_SOUL and d.soul_type() == want_type and d.can_equip(SOMA_CHAR)
 
 func bullet_cost(id: int) -> float:
-	return float(_f(row(id), "o2a"))
+	return float(_f(row(id), COL_MP))
 
 func level_of(id: int) -> int:
 	return level_for(int(absorbed[id]) if absorbed.has(id) else save.count(item_id(id)))
@@ -333,10 +343,10 @@ func enchant_stats() -> Dictionary:
 	if enchant == 0:
 		return out
 	var r := row(enchant)
-	if _f(r, "o30") != TYPE_ENCHANT:
+	if _f(r, COL_TYPE) != TYPE_ENCHANT:
 		return out
-	var cls := _f(r, "o0c")
-	var sid := _f(r, "o0e")
+	var cls := _f(r, COL_CLASS)
+	var sid := _f(r, COL_STAT)
 	var off := -1
 	if cls == ENCHANT_CLASS_STAT_UP:
 		off = ENCHANT_OFFSET.get(sid, -1)
