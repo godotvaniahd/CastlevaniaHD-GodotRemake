@@ -58,6 +58,25 @@ func _init() -> void:
 	th.check("Yes: the save is a fresh new game", SaveData.current().gold() == 0 and not SaveData.current().cleared(1, false))
 	th.check("Yes: the page now edits the fresh save", h.save == SaveData.current())
 
+	# --- the page underneath: Help & Options must not keep the dropped save (its next Settings page would edit that one)
+	SaveData.set_current(_dirty())
+	var top := HelpOptions.create(SaveData.current(), false)
+	root.add_child(top)
+	await process_frame
+	top.list.index = top.list.rows.map(func(r): return r.id).find("settings")
+	top._on_confirm(top.list.index)
+	await process_frame
+	top.sub._on_reset_answer(1)
+	top.sub._on_back()
+	await process_frame
+	th.check("back on Help & Options: it uses the fresh save", top.save == SaveData.current())
+	top._on_confirm(top.list.index)
+	await process_frame
+	top.sub._on_confirm(top.sub.list.rows.map(func(r): return r.id).find("sound"))
+	await process_frame
+	top.sub.sub.set_volume(0, 37)
+	th.check_eq("a volume set afterwards goes into the current save", int(SaveData.current().block[SaveData.O_VOLUMES]), 37)
+	top.queue_free()
 	h.queue_free()
 	await process_frame
 	th.finish()

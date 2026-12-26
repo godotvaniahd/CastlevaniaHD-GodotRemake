@@ -402,7 +402,7 @@ var max_mp := 100.0
 	_eq("list: frame 60 at (320, 330.67) own size x 2/3; portrait (320, 154.67) 213.33 x 160", [ge.pick_frame.visible, ge.pick_frame.position, snappedf(ge.pick_frame.size.x, 0.01), ge.face.position, ge.face.size], [true, Vector2(320, 330.67), 410.67, Vector2(320, 154.67), Vector2(213.33, 160)])
 	_eq("list: right page picture equip_R0 (black header strip) at (778.67, 96), none on the other modes", [ge.pic_r != null and ge.pic_r.texture.resource_path.ends_with("equip_R0.png"), ge.pic_r.position], [true, Vector2(778.67, 96)])
 	ge.list.pen_check_hold(2.0)
-	_eq("pen holds the check (a001) after an equip", [String(ge.list.pen.animation), ge.list.pen_hold], ["a001", 2.0])
+	_eq("pen holds the check (a001) after an equip: 13 ticks of animation + 2.0 s", [String(ge.list.pen.animation), ge.list.pen_hold], ["a001", 2.2])
 	ge.list.pen_hold = 0.01
 	await th.wait_until(func(): return ge.list.pen.animation == "a000")
 	_eq("pen back to idle (a000) when the 2.0 s run out", ge.list.pen.animation, "a000")

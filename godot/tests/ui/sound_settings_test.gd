@@ -93,6 +93,28 @@ func _jukebox() -> void:
 	_check_highlights(s, [26])
 	s.handle_jukebox("menu_lb", true)
 	th.check_eq("LB: cursor - 2 and the window with it", [s.slot_cur, s.slot_top], [2, 0])
+	# the windows scroll before the edge (0x823f0158): slots down from row top + 1, up from top + 1; songs down from top + 8, up from top + 3
+	var seq := func(cur: String, top: String, d: String, n: int) -> Array:
+		var out := []
+		for i in n:
+			s.handle_jukebox(d, true)
+			out.append([s.get(cur), s.get(top)])
+		return out
+	s.slot_cur = 0
+	s.slot_top = 0
+	th.check_eq("slots down: the cursor stays on the middle row", seq.call("slot_cur", "slot_top", "menu_down", 5), [[1, 0], [2, 1], [3, 2], [4, 2], [0, 0]])
+	s.handle_jukebox("menu_up", true)
+	th.check_eq("slots up: the same", seq.call("slot_cur", "slot_top", "menu_up", 4), [[3, 2], [2, 1], [1, 0], [0, 0]])
+	for m in s.markers: for h in m: h.pulse_t = 0.0
+	s.handle_jukebox("menu_rb", true)
+	th.check_eq("RB in the slot list lights the song list's marker (as compiled)", [s.markers[4][1].pulse_t > 0.0, s.markers[5][1].pulse_t > 0.0], [false, true])
+	s.enter_songs()
+	s.song_cur = 0
+	s.song_top = 0
+	th.check_eq("songs down: from row top + 8", seq.call("song_cur", "song_top", "menu_down", 10).slice(7), [[8, 0], [9, 1], [10, 2]])
+	th.check_eq("songs up: from row top + 3", seq.call("song_cur", "song_top", "menu_up", 7).slice(4), [[5, 2], [4, 1], [3, 0]])
+	s.handle_jukebox("menu_cancel", true)
+	s.slot_top = 0
 	s.slot_cur = 1
 	s.song_cur = 20
 	s.handle_jukebox("menu_ok", true)

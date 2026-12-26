@@ -138,6 +138,7 @@ func handle(a: String, fresh := true) -> void:
 			match a:
 				"menu_up", "menu_down":
 					row = posmod(row + (-1 if a == "menu_up" else 1), 4)
+					MenuList.pen_idle(row_pen)
 					MenuList.sfx(MenuList.SE_MOVE)
 				"menu_ok":
 					match row:
@@ -166,6 +167,7 @@ func handle(a: String, fresh := true) -> void:
 					state = ZOOM
 				"menu_cancel":
 					MenuList.sfx(MenuList.SE_CANCEL)
+					MenuList.pen_idle(row_pen)
 					state = ROWS
 		TRANSITION:
 			match a:
@@ -178,9 +180,11 @@ func handle(a: String, fresh := true) -> void:
 						MenuList.sfx(2)
 				"menu_ok":
 					MenuList.sfx(MenuList.SE_OK)
+					MenuList.pen_idle(row_pen)
 					state = ROWS
 				"menu_cancel":
 					MenuList.sfx(MenuList.SE_CANCEL)   # no undo: the value already changed
+					MenuList.pen_idle(row_pen)
 					state = ROWS
 		ZOOM:
 			match a:
@@ -190,9 +194,11 @@ func handle(a: String, fresh := true) -> void:
 				"menu_ok":
 					apply_zoom(slot_cur, ZOOM_VALUES[zoom_cur])
 					MenuList.sfx(MenuList.SE_OK)
+					MenuList.pen_idle(slot_pen)
 					state = SLOTS
 				"menu_cancel":
 					MenuList.sfx(MenuList.SE_CANCEL)
+					MenuList.pen_idle(slot_pen)
 					state = SLOTS
 	_refresh()
 

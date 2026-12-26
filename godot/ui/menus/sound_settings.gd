@@ -170,7 +170,6 @@ func _ready() -> void:
 	add_child(preview)
 	_refresh_jukebox()
 	list.confirmed.connect(_on_confirm)
-	list.moved.connect(_clear_defaults_check)
 	back.connect(func(): _leave())
 
 func _picture(frame: int, at: Vector2) -> void:   # at + the frame's OPD origin (as Window Settings), own size x 2/3
@@ -310,6 +309,7 @@ func slot_move(d: int, fresh := true, jump := false) -> void:
 	if n == 0:
 		return
 	var c := slot_cur
+	var wraps := c + d < 0 or c + d >= n
 	if jump:
 		c = clampi(slot_cur + d * SLOT_JUMP, 0, n - 1)
 		slot_top = clampi(slot_top + (c - slot_cur), 0, maxi(n - SLOT_VISIBLE, 0))
@@ -321,9 +321,10 @@ func slot_move(d: int, fresh := true, jump := false) -> void:
 			c = posmod(c, n)
 	if c == slot_cur:
 		return
+	if not jump:
+		slot_top = _scrolled(slot_cur, slot_top, d, wraps, SLOT_VISIBLE, n, 1, 1)
 	slot_cur = c
-	slot_top = _follow(slot_cur, slot_top, SLOT_VISIBLE, n)
-	markers[4][0 if d < 0 else 1].pulse_t = MenuMarker.PULSE_TIME
+	markers[5 if jump else 4][0 if d < 0 else 1].pulse_t = MenuMarker.PULSE_TIME   # LB / RB light the song list's marker (0x823f0b58, as compiled)
 	MenuList.sfx(MenuList.SE_MOVE)
 	_refresh_jukebox()
 
@@ -332,6 +333,7 @@ func song_move(d: int, fresh := true, jump := false) -> void:
 	if n == 0:
 		return
 	var c := song_cur
+	var wraps := c + d < 0 or c + d >= n
 	if jump:
 		c = clampi(song_cur + d * SONG_JUMP, 0, n - 1)
 		song_top = clampi(song_top + (c - song_cur), 0, maxi(n - SONG_VISIBLE, 0))
@@ -343,18 +345,21 @@ func song_move(d: int, fresh := true, jump := false) -> void:
 			c = posmod(c, n)
 	if c == song_cur:
 		return
+	if not jump:
+		song_top = _scrolled(song_cur, song_top, d, wraps, SONG_VISIBLE, n, 8, 3)
 	song_cur = c
-	song_top = _follow(song_cur, song_top, SONG_VISIBLE, n)
 	markers[5][0 if d < 0 else 1].pulse_t = MenuMarker.PULSE_TIME
 	MenuList.sfx(MenuList.SE_MOVE)
 	_refresh_jukebox()
 
-static func _follow(cur: int, top: int, vis: int, n: int) -> int:
-	if cur < top:
-		top = cur
-	elif cur >= top + vis:
-		top = cur - vis + 1
-	return clampi(top, 0, maxi(n - vis, 0))
+# 0x823f0158: the window's top after a step from row `cur`: it scrolls before the edge, down from row top + `down` on, up from row top + `up`.
+static func _scrolled(cur: int, top: int, d: int, wraps: bool, vis: int, n: int, down: int, up: int) -> int:
+	var last := maxi(n - vis, 0)
+	if wraps:
+		return 0 if d > 0 else last
+	if d > 0:
+		return top + 1 if cur >= top + down and top < last else top
+	return top - 1 if cur <= top + up and top > 0 else top
 
 func enter_songs() -> void:   # A in mode 1: the song cursor from the last visit, window top = clamp(cursor - 6, 0, songs - 12)
 	mode = 2
@@ -527,12 +532,6 @@ func _refresh_jukebox() -> void:
 	_update_legend()
 	_redraw()
 
-## Moving to another row ends the Defaults check before the next selection.
-func _clear_defaults_check(_index: int) -> void:
-	if list.pen_hold > 0.0:
-		list.pen_hold = 0.0
-		list.pen.play("a000")
-
 func _on_confirm(i: int) -> void:
 	match ROWS[i].id:
 		"jukebox": enter_slots()
@@ -540,7 +539,7 @@ func _on_confirm(i: int) -> void:
 			defaults()
 			if list.pen:
 				list.pen.stop()
-				list.pen_check_hold(list._check_time() + 2.0)
+				list.pen_check_hold(2.0)
 		"done": _leave()
 
 var _leaving := false

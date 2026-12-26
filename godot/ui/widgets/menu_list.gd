@@ -191,6 +191,9 @@ func move(d: int, fresh := true) -> void:
 		else:
 			_scroll()
 		_place_pen()
+		if pen_hold > 0.0:   # 0x823dc940 with every pen move
+			pen_hold = 0.0
+			pen.play("a000")
 		sfx(SE_MOVE)
 		moved.emit(index)
 		queue_redraw()
@@ -231,27 +234,45 @@ static func make_pen(parent: Node) -> AnimatedSprite2D:
 	p.play("a000")
 	return p
 
-# the check once, then back to idle (0x823dca50 on a pen whose page stays)
-static func pen_check(p: AnimatedSprite2D) -> void:
+# 0x823dca50(hold) on a pen whose page stays: the check mark; `hold` < 0 = it stays until pen_idle, else it ends `hold` s after its animation (0x823dcb20).
+static func pen_check(p: AnimatedSprite2D, hold := -1.0) -> void:
 	if p == null:
 		return
+	pen_idle(p)
 	p.play("a001")
-	p.animation_finished.connect(func(): p.play("a000"), CONNECT_ONE_SHOT)
+	if hold >= 0.0:
+		var t := p.create_tween()
+		t.tween_callback(pen_idle.bind(p)).set_delay(_frames_time(p) + hold)
+		p.set_meta("check_end", t)
+
+# 0x823dc940: the idle nib (every pen move, and the return to the pen's own list).
+static func pen_idle(p: AnimatedSprite2D) -> void:
+	if p == null:
+		return
+	var t = p.get_meta("check_end", null)
+	if t != null:
+		(t as Tween).kill()
+		p.remove_meta("check_end")
+	if p.animation != &"a000":
+		p.play("a000")
+
+static func _frames_time(p: AnimatedSprite2D) -> float:
+	var t := 0.0
+	for i in p.sprite_frames.get_frame_count("a001"):
+		t += p.sprite_frames.get_frame_duration("a001", i)
+	return t / 60.0
 
 # "check" anim length: the sum of its step durations at 60 ticks/s (13 ticks)
 func _check_time() -> float:
 	if pen == null:
 		return 13.0 / 60.0
-	var t := 0.0
-	for i in pen.sprite_frames.get_frame_count("a001"):
-		t += pen.sprite_frames.get_frame_duration("a001", i)
-	return t / 60.0
+	return _frames_time(pen)
 
-# the pen shows the check and returns to idle after `seconds` (equipment list: 2.0 s)
-func pen_check_hold(seconds: float) -> void:
+# the list's own pen: the check, then idle `hold` s after its animation (Defaults rows, equipment list: 2.0 s) or at the next cursor move
+func pen_check_hold(hold: float) -> void:
 	if pen:
 		pen.play("a001")
-		pen_hold = seconds
+		pen_hold = _check_time() + hold
 
 func _process(delta: float) -> void:
 	if pen_hold > 0.0:

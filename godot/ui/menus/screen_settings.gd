@@ -78,6 +78,7 @@ func handle(a: String, _fresh := true) -> void:
 			match a:
 				"menu_up", "menu_down":
 					row = posmod(row + (-1 if a == "menu_up" else 1), 3)
+					MenuList.pen_idle(pen)
 					MenuList.sfx(MenuList.SE_MOVE)
 				"menu_ok":
 					match row:
@@ -87,7 +88,7 @@ func handle(a: String, _fresh := true) -> void:
 							state = VALUE
 						1:
 							value = 1
-							MenuList.pen_check(pen)
+							MenuList.pen_check(pen, 2.0)
 							MenuList.sfx(MenuList.SE_OK)
 						2:
 							MenuList.pen_check(pen)
@@ -105,9 +106,11 @@ func handle(a: String, _fresh := true) -> void:
 					MenuList.sfx(2)
 				"menu_ok":
 					MenuList.sfx(MenuList.SE_OK)
+					MenuList.pen_idle(pen)
 					state = ROWS
 				"menu_cancel":
 					MenuList.sfx(MenuList.SE_CANCEL)   # no undo: the value is committed on leaving
+					MenuList.pen_idle(pen)
 					state = ROWS
 	_refresh()
 

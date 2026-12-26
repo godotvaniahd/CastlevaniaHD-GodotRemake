@@ -178,8 +178,7 @@ func defaults() -> void:
 	Controls.reset_pad(save)
 	MenuList.sfx(MenuList.SE_OK)
 	if list.pen != null:   # the pen check plays (0x823dca50) but the page stays
-		list.pen.play("a001")
-		list.pen.animation_finished.connect(func(): list.pen.play("a000"), CONNECT_ONE_SHOT)
+		list.pen_check_hold(2.0)
 	_update_hilite()
 	_update_icons()
 	pages.queue_redraw()

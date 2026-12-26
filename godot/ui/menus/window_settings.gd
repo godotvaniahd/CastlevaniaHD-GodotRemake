@@ -191,14 +191,16 @@ func handle(a: String, fresh := true) -> void:
 			var n := 9 if c == 0 else 8
 			var base := 0 if c == 0 else 9
 			row = base + posmod(row - base + (-1 if a == "menu_up" else 1), n)
+			MenuList.pen_idle(pen)
 			MenuList.sfx(MenuList.SE_MOVE)
 		"menu_left", "menu_right":
 			row = 16 if row == DONE_ROW else (row + 9 if row < DONE_ROW else row - 9)
+			MenuList.pen_idle(pen)
 			MenuList.sfx(MenuList.SE_MOVE)
 		"menu_ok":
 			if row in DEFAULTS_ROW:
 				defaults(column_of(row))
-				_pen_check()
+				MenuList.pen_check(pen, 2.0)
 				MenuList.sfx(MenuList.SE_OK)
 			elif row == DONE_ROW:
 				MenuList.sfx(MenuList.SE_OK)
@@ -219,6 +221,7 @@ func _end_edit() -> void:
 	editing = false
 	MenuInput.rate_override = -1.0
 	_set_animated(row, false)
+	MenuList.pen_idle(pen)
 
 ## left / right in edit mode; `fresh` = a new press (a held repeat stops at the ends)
 func step(dir: int, fresh := true) -> void:

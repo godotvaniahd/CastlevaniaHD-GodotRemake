@@ -214,6 +214,8 @@ func _open_controls() -> void:   # 0x82427100 row 1: the overlay object 0x825a85
 func _open(f: MenuFrame) -> void:
 	list.set_active(false)
 	f.connect("closed", func(_a = null):   # compendiums: closed(); Controller Settings: closed(changed); the Settings page: closed()
+		if f is HelpOptions:   # Reset / Import Save on the Settings page: this page goes on with the new save too
+			save = f.save
 		if is_instance_valid(f) and not f.is_queued_for_deletion():
 			f.queue_free()
 		sub = null
