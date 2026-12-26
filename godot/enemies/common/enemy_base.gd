@@ -106,6 +106,10 @@ func _tp() -> Vector2:   # +0x60: the target player's body middle (own position 
 func _pt_of(p: Node2D) -> Vector2:   # the body middle of any player (the one the class locked on)
 	return p.target_point() if p.has_method("target_point") else p.position
 
+## The set.dat point -> the Godot position, before the exe's first-frame drop. A class whose exe point is not its Godot position (the feet) overrides it.
+func place_at(set_point: Vector2) -> void:
+	position = set_point
+
 func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard := false) -> void:
 	asset_dir = dir
 	z_index = DrawOrder.ENEMY   # ORTHO2D layer, depth 10000: behind Soma, in front of the tile atlas (formats/draw_order.gd)

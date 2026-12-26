@@ -67,6 +67,10 @@ var on_se: Callable = Callable()
 var parts: Array = []              # death pieces [sprite, velocity, spin, restitution]
 var _hit_power := 0.0              # +0x1cc: the attack object's +0x18 knock speed (floor 0), hit routine 0x82246df0
 var _hit_dir := Vector2.ZERO       # +0x1b4: unit(attacking region +0x20 vector) or unit(victim centre - attacker centre) (0x823c7010)
+## same frame set as the Skeleton: the set.dat point is the exe position = the frame pivot (69, 77), 19 px above the feet; Init 0x822ea548 -> 0x82243b08(this, 0) -> EXE_DROP
+func place_at(set_point: Vector2) -> void:
+	position = set_point + Vector2(0, FEET_BELOW)
+	staged = true   # the stage runs the exe's first-frame drop (StageObjects.EXE_DROP)
 
 func _init() -> void:
 	art_dir = -1

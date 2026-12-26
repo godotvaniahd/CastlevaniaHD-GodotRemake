@@ -819,42 +819,52 @@ func _add_static_enemy(en: Dictionary) -> void:
 		e.find_enemy = _find_enemy
 	if "param" in e and en.has("param"):
 		e.param = int(en.param)
-	e.position = Vector2(int(en.x), int(en.y))
 	e.facing = 1 if int(en.flip) != 0 else -1
 	e.hit = hit
+	e.place_at(Vector2(int(en.x), int(en.y)))
+	if exe_drops(en) and hit != null:   # base first-update drop 0x82240cb0 (+0x11d = 1): 100 px ray from the origin, probe point on the surface
+		e.position.y = spawn_drop_y(hit, e.position, en.name)
+	_wire_enemy(e)
+	add_child(e)
+	e.n_players = session.scaling_players()
+	if e.boss and focus_enemy == null:
+		focus_enemy = e
+	e.stat_f = boss_stat_floats() if e.boss else normal_stat_floats()   # set.dat floats [3..5] with obj+0xec else [0..2] (0x82240538): normal file / _set_hard.dat (Dracula Hard: x2 HP / ATK / DEF per form)
+	e.setup(dir, json, session.nearest_player(e.position), hard)
+	if e.has_method("seed_stream"):   # Dullahan: own stream G + id + 1; id = 1 + the set.dat list position (same order on every console; stands in for the manager's handle 0x825beae8)
+		e.seed_stream(world_seed, static_enemies.size() + 1)
+	static_enemies.append(e)
+	if en.name in BOSS_NAMES or e.boss:
+		if boss == null:
+			boss = e
+		bosses.append(e)
+		if "maiden_points" in e:   # Puppet Master: the Iron Maiden objects are his anchors (set.dat param[1] != 0 = boss-room maiden); the gimmick itself is not built
+			for m in iron_maidens:
+				m.boss = e
+				e.maiden_points.append({"pos": m.position, "flag": m.boss_room, "node": m})
+	# No stage-start `arm()` (exe vt+0x54 30 s wake clock): V 2026-10-24, Gergoth wakes on a hit or when a player enters his room (enemy_gergoth.gd).
+	enemy_count += 1
+	if e is EnemySkeletonGunman:   # vt+0x4c 0x822e2198: a param 0 gunman makes two more (params 1, 2) behind it
+		for m in EnemySkeletonGunman.mates(en):
+			_add_static_enemy(m)
+	if e.has_method("make_stack"):
+		hit.movers.append(e.column())   # Bone Pillar: the set.dat entry builds the skulls above it; one solid column for the whole pillar (driver 0x82328998)
+		var stack: Array = e.make_stack()
+		e.link_stack(stack)
+		for s in stack:
+			add_child(s)
+			s.n_players = session.scaling_players()
+			s.stat_f = normal_stat_floats()
+			s.setup(dir, json, e.target, hard)
+			static_enemies.append(s)
+			enemy_count += 1
+
+## The stage hooks an enemy asks for: every Callable / list it declares is filled here, before `setup`.
+func _wire_enemy(e: EnemyBase) -> void:
 	if "fafni_floors" in e:   # Gergoth: the fafniFloor objects he breaks (enemy_gergoth.gd)
 		e.fafni_floors = fafni_floors
 	if "beam_row" in e and hit != null:   # Gergoth's state 6 beam traces its band like Soma's Gergoth soul
 		e.beam_row = hit.beam_row
-	if e is EnemyMinotaur:   # walls / ground are the base terrain probes of Init (BT-2); Init runs on the set.dat point, before the first-frame drop
-		e.init_pos = e.position   # Init (anim 1 start time) runs on the set.dat point, before the first-frame drop
-	if e is EnemyAxeKnight:   # Init 0x822f28d8: y = set.dat y - 24 (0x821f8ee0) before the drop; the exe point is part 0 (Godot position - PART0)
-		e.init_pos = Vector2(int(en.x), int(en.y) - 24)
-		e.position = e.init_pos - EnemyAxeKnight.PART0
-	if e is EnemySkeleton:   # the set.dat point is the exe position = the frame pivot, 19 px above the feet (Godot position); Init 0x82243b08 probes the body box bottom - 1 -> EXE_DROP
-		e.position.y += EnemySkeleton.FEET_BELOW
-	if e is EnemyNovaSkeleton:   # same frame set as the Skeleton: the set.dat point is the exe position = the frame pivot (69, 77), 19 px above the feet; Init 0x822ea548 -> 0x82243b08(this, 0) -> EXE_DROP
-		e.position.y += EnemyNovaSkeleton.FEET_BELOW
-		e.staged = true   # the stage runs the exe first-frame drop (EXE_DROP["YA_SK7"] = 0)
-	if e is EnemyCaveTroll:   # the set.dat point is the exe position = the frame pivot (81, 39), 25 px above the feet; Init 0x822fd578 -> 0x82243b08(this, 0) = body box 0 bottom - 1 (1 px above the feet) -> EXE_DROP
-		e.position.y += EnemyCaveTroll.FEET_BELOW
-		e.staged = true
-	if e is EnemySkeletonGunman:   # the set.dat point is the exe position = the frame pivot (102, 24), 16 px above the feet; Init 0x822e2538 registers the floor probe (0, box bottom - 1) -> EXE_DROP
-		e.position.y += EnemySkeletonGunman.FEET_BELOW
-	if e is EnemyDeadWarrior:   # the set.dat point is the exe position = the frame pivot (75, 67); Init 0x8232e910 -> 0x82243b08(this, 0) = body box 0 bottom - 1 -> EXE_DROP 37 (box bottom below the pivot)
-		e.staged = true
-	if e is EnemyDiscArmor:   # the set.dat point is the exe position = the frame origin at the feet (pivot (0, 0)); Init 0x822dabc8 floor probe (0, box bottom - 1 = 0) -> EXE_DROP 0
-		e.staged = true
-	if e is EnemyBuer:   # the set.dat point is the exe position = the ball centre (frame 0 pivot); Init 0x822c97d8 floor probe (0, 22) -> EXE_DROP 22
-		e.staged = true
-	if e is EnemyLerajie:   # frame pivot (0, 0): the set.dat point is the feet; Init 0x822e3d60 probes box 0 bottom - 1 -> EXE_DROP
-		e.staged = true
-	if e is EnemyFleaman:   # the set.dat point is the exe position = the frame pivot (75, 50), 11 px above the feet; the class drops itself in state 0 (modes 0 / 1)
-		e.position.y += EnemyFleaman.FEET_BELOW
-	if e is EnemyMerman:   # the set.dat point is the exe position = the frame pivot (79, 33), 27 px above the feet; Init 0x822df398 tests the water at the head there
-		e.position.y += EnemyMerman.FEET_BELOW
-	if exe_drops(en) and hit != null:   # base first-update drop 0x82240cb0 (+0x11d = 1): 100 px ray from the origin, probe point on the surface
-		e.position.y = spawn_drop_y(hit, e.position, en.name)
 	if "spawn_bone" in e:
 		e.spawn_bone = func(b: Node2D) -> void:   # EnemyBone (skeleton) or EnemyAxe (axe knight)
 			if "is_solid" in b: b.is_solid = hit.point
@@ -903,39 +913,6 @@ func _add_static_enemy(en: Dictionary) -> void:
 		e.touch_attacks = player_attacks
 	if "on_se" in e:   # enemy sounds at the enemy position (fleaman 0x9a/0xab, merman 0x9b/0x38)
 		e.on_se = func(id: int, p: Vector2) -> void: SePlayer.play(id, p)
-	add_child(e)
-	e.n_players = session.scaling_players()
-	if e.boss and focus_enemy == null:
-		focus_enemy = e
-	e.stat_f = boss_stat_floats() if e.boss else normal_stat_floats()   # set.dat floats [3..5] with obj+0xec else [0..2] (0x82240538): normal file / _set_hard.dat (Dracula Hard: x2 HP / ATK / DEF per form)
-	e.setup(dir, json, session.nearest_player(e.position), hard)
-	if e.has_method("seed_stream"):   # Dullahan: own stream G + id + 1; id = 1 + the set.dat list position (same order on every console; stands in for the manager's handle 0x825beae8)
-		e.seed_stream(world_seed, static_enemies.size() + 1)
-	static_enemies.append(e)
-	if en.name in BOSS_NAMES or e.boss:
-		if boss == null:
-			boss = e
-		bosses.append(e)
-		if "maiden_points" in e:   # Puppet Master: the Iron Maiden objects are his anchors (set.dat param[1] != 0 = boss-room maiden); the gimmick itself is not built
-			for m in iron_maidens:
-				m.boss = e
-				e.maiden_points.append({"pos": m.position, "flag": m.boss_room, "node": m})
-	# No stage-start `arm()` (exe vt+0x54 30 s wake clock): V 2026-10-24, Gergoth wakes on a hit or when a player enters his room (enemy_gergoth.gd).
-	enemy_count += 1
-	if e is EnemySkeletonGunman:   # vt+0x4c 0x822e2198: a param 0 gunman makes two more (params 1, 2) behind it
-		for m in EnemySkeletonGunman.mates(en):
-			_add_static_enemy(m)
-	if e.has_method("make_stack"):
-		hit.movers.append(e.column())   # Bone Pillar: the set.dat entry builds the skulls above it; one solid column for the whole pillar (driver 0x82328998)
-		var stack: Array = e.make_stack()
-		e.link_stack(stack)
-		for s in stack:
-			add_child(s)
-			s.n_players = session.scaling_players()
-			s.stat_f = normal_stat_floats()
-			s.setup(dir, json, e.target, hard)
-			static_enemies.append(s)
-			enemy_count += 1
 
 # Debug-only stand-in (V 2026-10-26): a boss chest beside start point 0 so an empty stage can be finished. Not a set.dat object.
 func _add_debug_boss_chest() -> void:

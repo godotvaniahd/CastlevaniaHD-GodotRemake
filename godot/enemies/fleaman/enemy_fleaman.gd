@@ -13,6 +13,10 @@ class_name EnemyFleaman extends EnemyBase
 const PIVOT_X := 75.0
 const PIVOT_Y := 50.0
 const FEET_BELOW := 11.0       # body box bottom canvas 61 - pivot 50
+## the set.dat point is the exe position = the frame pivot (75, 50), 11 px above the feet; the class drops itself in state 0 (modes 0 / 1)
+func place_at(set_point: Vector2) -> void:
+	position = set_point + Vector2(0, FEET_BELOW)
+
 func _init() -> void:
 	origin_shift = Vector2(-PIVOT_X, -(PIVOT_Y + FEET_BELOW))
 

@@ -58,6 +58,10 @@ var _cells: Node2D = null      # the 240 ash cells
 var _ash: Array = []           # +0xf3ec records
 var _ash_made := 0             # +0xf3f8
 var staged := false            # placed by StageObjects (first-frame exe drop there); tests drop it in Init
+## frame pivot (0, 0): the set.dat point is the feet; Init 0x822e3d60 probes box 0 bottom - 1 -> EXE_DROP
+func place_at(set_point: Vector2) -> void:
+	position = set_point
+	staged = true   # the stage runs the exe's first-frame drop (StageObjects.EXE_DROP)
 
 func _init() -> void:
 	exe_terrain = EnemyTerrain.new()   # BT-3: the base terrain step (EnemyBase._terrain_frame); the exe point = the position (frame pivot (0, 0) = the feet)

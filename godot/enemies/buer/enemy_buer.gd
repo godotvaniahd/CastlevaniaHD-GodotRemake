@@ -88,6 +88,10 @@ var hib_spr := StepSprite.new()
 var hib_mirror := false
 var die := Node2D.new()
 var die_spr := StepSprite.new()
+## the set.dat point is the exe position = the ball centre (frame 0 pivot); Init 0x822c97d8 floor probe (0, 22) -> EXE_DROP 22
+func place_at(set_point: Vector2) -> void:
+	position = set_point
+	staged = true   # the stage runs the exe's first-frame drop (StageObjects.EXE_DROP)
 
 func setup(dir_path: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard := false) -> void:
 	super.setup(dir_path, enemy_json, p_target, is_hard)

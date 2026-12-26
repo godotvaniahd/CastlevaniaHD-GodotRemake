@@ -68,6 +68,9 @@ var debris_t := 0.0                     # +0xf3b0 in state 6
 var shots := 0
 var debris := 0
 var home_facing := 0                    # +0x78 as placed (set.dat flip); the sprite facing turns, the walk direction does not
+## the set.dat point is the exe position = the frame pivot (102, 24), 16 px above the feet; Init 0x822e2538 registers the floor probe (0, box bottom - 1) -> EXE_DROP
+func place_at(set_point: Vector2) -> void:
+	position = set_point + Vector2(0, FEET_BELOW)
 
 func _init() -> void:
 	origin_shift = Vector2(-PIVOT.x, -(PIVOT.y + FEET_BELOW))   # frame pivot = the exe position; Godot position = the feet

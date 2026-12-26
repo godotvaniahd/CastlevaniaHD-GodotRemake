@@ -5,6 +5,11 @@
 # the 1:1 port of the mover 0x82241f10 + resolve 0x82243ea8) with g = 0.7 and the probe lists Init registers from body box 0.
 # Stage hooks: is_solid (stage_objects), spawn_shot(node) for the tongue.
 class_name EnemyCaveTroll extends EnemyBase
+## the set.dat point is the exe position = the frame pivot (81, 39), 25 px above the feet; Init 0x822fd578 -> 0x82243b08(this, 0) = body box 0 bottom - 1 (1 px above the feet) -> EXE_DROP
+func place_at(set_point: Vector2) -> void:
+	position = set_point + Vector2(0, FEET_BELOW)
+	staged = true   # the stage runs the exe's first-frame drop (StageObjects.EXE_DROP)
+
 func _init() -> void:
 	origin_shift = Vector2(-81, -64)   # frame pivot (81, 39) = exe position; feet (box bottom, canvas y 64) = Godot position
 const FEET_BELOW := 25.0

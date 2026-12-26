@@ -56,6 +56,10 @@ var disc: DiscArmorDisc = null         # +0xf3c0
 var dying := false                     # +0x1d2
 var pieces: Array = []                 # {pos, vy, landed, node}
 var landed_seen := 0
+## the set.dat point is the exe position = the frame origin at the feet (pivot (0, 0)); Init 0x822dabc8 floor probe (0, box bottom - 1 = 0) -> EXE_DROP 0
+func place_at(set_point: Vector2) -> void:
+	position = set_point
+	staged = true   # the stage runs the exe's first-frame drop (StageObjects.EXE_DROP)
 
 func _init() -> void:
 	art_dir = -1

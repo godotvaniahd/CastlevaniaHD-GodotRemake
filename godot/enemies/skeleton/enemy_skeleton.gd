@@ -49,6 +49,9 @@ var skull_flag := false      # +0xf414
 var skull_t := 0.0           # +0xf418
 var _hit_power := 0.0        # +0x1cc: the attack object's +0x18 knock speed (floor 0), written by the hit routine 0x82246df0
 var _hit_dir := Vector2.ZERO # +0x1b4: unit(attacking region +0x20 vector), or unit(victim centre - attacker centre) (0x823c7010) when that is zero
+## the set.dat point is the exe position = the frame pivot, 19 px above the feet (Godot position); Init 0x82243b08 probes the body box bottom - 1 -> EXE_DROP
+func place_at(set_point: Vector2) -> void:
+	position = set_point + Vector2(0, FEET_BELOW)
 
 func _init() -> void:
 	origin_shift = Vector2(-PIVOT_X, -(PIVOT_Y + FEET_BELOW))   # frame pivot = the exe position; Godot position = feet (box bottom, 19 px lower)

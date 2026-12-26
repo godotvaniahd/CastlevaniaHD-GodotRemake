@@ -9,6 +9,11 @@ class_name EnemyDeadWarrior extends EnemyBase
 
 const PIVOT := Vector2(75, 67)
 const FEET := 37.0                     # frame 0 body box bottom (canvas 104) below the pivot: the stage drop puts this on the floor
+## the set.dat point is the exe position = the frame pivot (75, 67); Init 0x8232e910 -> 0x82243b08(this, 0) = body box 0 bottom - 1 -> EXE_DROP 37 (box bottom below the pivot)
+func place_at(set_point: Vector2) -> void:
+	position = set_point
+	staged = true   # the stage runs the exe's first-frame drop (StageObjects.EXE_DROP)
+
 func _init() -> void:
 	origin_shift = -PIVOT
 	exe_terrain = EnemyTerrain.new()   # BT-3: the base terrain step (EnemyBase._terrain_frame) on the exe point = the frame pivot = the position

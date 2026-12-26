@@ -9,6 +9,11 @@
 # 0x8233b450 (MinoFlame), body fade darkens rgb with alpha (state 10). Sounds are recorded in `sounds` (cue ids) as well as played.
 # Stage hooks: is_solid(p) point probe; `hit` (StageHit) for the exe rays / room ids when the stage provides it.
 class_name EnemyMinotaur extends EnemyBase
+## walls / ground are the base terrain probes of Init (BT-2); Init runs on the set.dat point, before the first-frame drop
+func place_at(set_point: Vector2) -> void:
+	super(set_point)
+	init_pos = position   # Init (anim 1 start time) runs on the set.dat point, before the first-frame drop
+
 # mino_hd frames use a canvas origin: Godot feet = canvas (64, 128) (lowest art row 127); the exe object position is the frame pivot (64, 88).
 func _init() -> void:
 	origin_shift = Vector2(-64, -128)

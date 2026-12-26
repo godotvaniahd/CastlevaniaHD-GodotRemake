@@ -64,6 +64,10 @@ var a_t := 0.0               # s since the anim start (incl. the start time)
 var a_loop := true
 var a_stop := false          # sprite +0x4c = 0 (death sub 2)
 var a_end := false           # the anim ended a pass this frame (+0x4a clear)
+## Init 0x822f28d8: y = set.dat y - 24 (0x821f8ee0) before the drop; the exe point is part 0 (Godot position - PART0)
+func place_at(set_point: Vector2) -> void:
+	init_pos = set_point - Vector2(0, 24)
+	position = init_pos - PART0
 
 func _init() -> void:
 	origin_shift = Vector2(-60, -96)

@@ -16,6 +16,10 @@ class_name EnemyMerman extends EnemyBase
 const PIVOT_X := 79.0
 const PIVOT_Y := 33.0
 const FEET_BELOW := 27.0
+## the set.dat point is the exe position = the frame pivot (79, 33), 27 px above the feet; Init 0x822df398 tests the water at the head there
+func place_at(set_point: Vector2) -> void:
+	position = set_point + Vector2(0, FEET_BELOW)
+
 func _init() -> void:
 	origin_shift = Vector2(-PIVOT_X, -(PIVOT_Y + FEET_BELOW))
 	exe_terrain = EnemyTerrain.new()   # BT-6: the base terrain step (EnemyBase._terrain_frame); the exe point = the pivot
