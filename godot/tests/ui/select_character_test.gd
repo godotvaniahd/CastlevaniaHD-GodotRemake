@@ -181,6 +181,8 @@ func _init() -> void:
 	SePlayer.played.clear()
 	lob.bio_input("menu_cancel")
 	th.check_eq("B: back to the list on the same row, kind 0 + 6", [lob.mode, l.index, SePlayer.played], [SoloLobby.Mode.CHARS, 1, ["SE_SYS_CANSEL", "SE_SYS_PAGE"]])
+	l.handle("menu_down")
+	th.check_eq("after the biography the list answers again (it stayed off: the lobby was locked)", [l.active, l.index], [true, 2])
 	lob._enter(SoloLobby.Mode.CHARS)
 	th.check_eq("MN-select-character-7: markers MenuMarker at (523.33, 195.33) / (523.33, 595.33)", [lob.smk_up.position, lob.smk_down.position, lob.smk_up.kind, lob.smk_down.kind], [Vector2(523.33, 195.33), Vector2(523.33, 595.33), MenuMarker.UP, MenuMarker.DOWN])
 	lob.smk_up.pulse_t = 0.0; lob.smk_down.pulse_t = 0.0

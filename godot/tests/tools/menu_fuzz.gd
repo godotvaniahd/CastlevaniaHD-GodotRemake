@@ -61,6 +61,7 @@ func _init() -> void:
 		same_t = same_t + d if sig == last_sig else 0.0
 		if same_t > 60.0 and flow.current_name != "stage":
 			print("BAD nothing changes for 60 s in ", flow.current_name, " ", sig.left(300))
+			print("STATE ", _vars(flow.current))
 			same_t = 0.0
 			flow.go("main_menu")
 		last_sig = sig
@@ -72,6 +73,13 @@ func _init() -> void:
 	print("SEEN ", ", ".join(seen.keys().map(func(k: String) -> String: return "%s %d" % [k, seen[k]])))
 	print("NODES peak ", peak, " end ", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), " in ", flow.current_name)
 	quit()
+
+func _vars(n: Node) -> String:
+	var out := []
+	for p in n.get_property_list():
+		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.type in [TYPE_INT, TYPE_BOOL, TYPE_STRING, TYPE_FLOAT, TYPE_OBJECT]:
+			out.append("%s=%s" % [p.name, str(n.get(p.name)).left(40)])
+	return ", ".join(out)
 
 # Cheap fingerprint: every int / bool / String member of the screen and its scripted children
 func _state(n: Node) -> int:

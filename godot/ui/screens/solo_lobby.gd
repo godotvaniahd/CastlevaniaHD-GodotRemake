@@ -746,6 +746,7 @@ func bio_input(action: String) -> void:
 		var keep := list.index
 		var keep_top := list.top
 		turn_page(true, _enter.bind(Mode.CHARS))
+		list.set_active(true)   # _open_bio switched it off
 		list.index = keep   # the cursor returns on this character
 		list.top = keep_top
 		list._place_pen()
