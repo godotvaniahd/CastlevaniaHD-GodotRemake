@@ -61,7 +61,7 @@ static func skill_record(row: int) -> Dictionary:
 
 ## Art row of an item: o2a - 1, -1 = no art.
 static func row_of(d: ItemDef) -> int:
-	return int(d.row.get("o2a", 0)) - 1 if d != null and d.kind == ItemDef.KIND_WEAPON else -1
+	return d.weapon_art_row() if d != null else -1
 
 ## The DLL gate (vt+0x17c): Soma rows < 6 and 0x12, Alucard 6..0x18.
 static func gate(is_alucard: bool, row: int) -> bool:

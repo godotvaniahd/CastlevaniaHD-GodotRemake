@@ -63,6 +63,32 @@ func weapon_type() -> int:
 func weapon_attack() -> int:
 	return _f("o1c") if kind == KIND_WEAPON else -1
 
+## Highest ATK of the weapon (the end of a growing weapon's range; the same as weapon_attack for the others).
+func weapon_attack_max() -> int:
+	return _f("o1e") if kind == KIND_WEAPON else -1
+
+## Sound id of its swing.
+func weapon_se() -> int:
+	return _f("o2e") if kind == KIND_WEAPON else 0
+
+## Re-hit times in frames, packed: high byte = everyone's, low byte = Alucard's (0xff = none). PlayerSystems.rehit_seconds reads it.
+func weapon_rehit_raw() -> int:
+	return _f("o28") if kind == KIND_WEAPON else 0
+
+## Row of its weapon art, -1 = none.
+func weapon_art_row() -> int:
+	return _f("o2a") - 1 if kind == KIND_WEAPON else -1
+
+## Alucard: steps until the next swing may start, first body animation, palette row.
+func weapon_busy_steps() -> int:
+	return _f("o26") & 0xff if kind == KIND_WEAPON else 0
+
+func weapon_anim_base() -> int:
+	return _f("o40") if kind == KIND_WEAPON else 0
+
+func weapon_palette_row() -> int:
+	return _f("o42") if kind == KIND_WEAPON else 0
+
 # Soma's weapon OPD number: first non-0xff byte of the u32 at rec+0x50 (charId 1; o50 high half, o52 low half), low byte first.
 # -1 = none: exactly the weapons Soma cannot equip (equip mask o36 bit 0 clear, 55 rows); every weapon Soma can equip lists exactly one byte
 # (checked on all 135 rows, ATTACK_AND_CANDLES.md 3b), so "first byte" is the whole list.

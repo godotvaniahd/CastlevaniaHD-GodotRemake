@@ -297,7 +297,7 @@ func guard_rect() -> Rect2:
 func bash_power() -> float:
 	if hand < 0:
 		return 0.0
-	return atk.hand_power(hand) if float(item.row.get("o1c", 0)) > 0.0 else 0.0
+	return atk.hand_power(hand) if item.weapon_attack() > 0 else 0.0
 
 func is_guarding() -> bool:
 	return hand >= 0
@@ -306,5 +306,5 @@ func is_guarding() -> bool:
 func bash_rehit() -> float:
 	if item == null:
 		return -1.0
-	var b := (int(item.row.get("o28", 0)) >> 8) & 0xff
+	var b := (item.weapon_rehit_raw() >> 8) & 0xff
 	return -1.0 if b == 0xff else float(b) / 59.94

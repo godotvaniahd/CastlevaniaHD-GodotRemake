@@ -85,8 +85,8 @@ func set_default_weapon() -> void:
 func _load_hand(k: int) -> void:
 	super._load_hand(k)
 	var d: ItemDef = hand_defs[k]
-	anim_base = int(d.row.get("o40", 0)) if d != null else 0
-	palette_row = int(d.row.get("o42", 0)) if d != null else 0
+	anim_base = d.weapon_anim_base() if d != null else 0
+	palette_row = d.weapon_palette_row() if d != null else 0
 
 func weapon_palette_row() -> int:
 	return palette_row
@@ -387,7 +387,7 @@ func _arm_busy() -> void:
 				_w_steps += 1
 			prev = t
 	var d: ItemDef = hand_defs[kind]
-	busy_steps = (int(d.row.get("o26", 0)) & 0xff) if d != null else 0
+	busy_steps = d.weapon_busy_steps() if d != null else 0
 	if busy_steps == 0 or (air and _w_steps < busy_steps):
 		busy_steps = _w_steps
 

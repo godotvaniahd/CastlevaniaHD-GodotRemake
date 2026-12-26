@@ -63,7 +63,7 @@ static func compute(save: SaveData, char_id: int, words := {}) -> Dictionary:
 	var out := {}
 	for k in BASE:
 		out[k] = int(base[k]) + int(bonus.get(k, 0))
-	var wk := WeaponGrowth.atk(save, char_id, d0.local_index(), float(d0.weapon_attack()), float(d0.row.get("o1e", 0))) if d0 != null else 0.0
+	var wk := WeaponGrowth.atk(save, char_id, d0.local_index(), float(d0.weapon_attack()), float(d0.weapon_attack_max())) if d0 != null else 0.0
 	out["ATK"] = int(wk + (wk / 64.0 + 0.25) * float(out["STR"]) + EquipStats.gold_atk(fold.stat, save.gold())) if d0 != null else 0
 	out["DEF"] = int(float(fold.def) + 0.5 * float(out["CON"]))
 	out["HP"] = hp

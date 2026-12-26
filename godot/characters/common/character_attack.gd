@@ -222,15 +222,14 @@ func _load_hand(k: int) -> void:
 	if d == null:
 		_load_default()
 		return
-	var r := d.row
-	atk_min = float(r.get("o1c", 0))
-	atk_max = float(r.get("o1e", 0))
-	mp_cost = float(r.get("o24", 0))
+	atk_min = float(d.weapon_attack())
+	atk_max = float(d.weapon_attack_max())
+	mp_cost = float(d.mp_cost())
 	item_type = d.weapon_type()
 	weapon_row = d.local_index()
-	weapon_se = int(r.get("o2e", 0))
+	weapon_se = d.weapon_se()
 	_apply_flags(d.weapon_flags_raw(), d.weapon_knockback())
-	rehit_time = PlayerSystems.rehit_seconds(int(r.get("o28", 0)), overrides())
+	rehit_time = PlayerSystems.rehit_seconds(d.weapon_rehit_raw(), overrides())
 	weapon_id = d.id
 	_load_sprite(_weapon_dir(d))
 	_resolve_body()
@@ -337,7 +336,7 @@ func y_ready() -> bool:
 	var d: ItemDef = hand_defs[1]
 	if d == null or PlayerSystems.press_refused(d.weapon_type()):
 		return false
-	return not player.has_method("mp_available") or player.mp_available() >= float(d.row.get("o24", 0))
+	return not player.has_method("mp_available") or player.mp_available() >= float(d.mp_cost())
 
 ## RequestAttack: refused in non-accepting states or without MP; refused while a swing runs; otherwise starts the swing at once, no buffer.
 ## `req_kind` 0 = X (hand 1), 1 = Y (hand 2): its own weapon record, cooldown and re-hit key; the busy flag (a swing runs) is shared.
@@ -647,7 +646,7 @@ func hand_power(k: int) -> float:
 	var d: ItemDef = hand_defs[k]
 	if d == null:
 		return 0.0 if k == 1 else power()
-	return weapon_power(_grown(d.local_index(), float(d.row.get("o1c", 0)), float(d.row.get("o1e", 0))))
+	return weapon_power(_grown(d.local_index(), float(d.weapon_attack()), float(d.weapon_attack_max())))
 
 func _targets() -> Array:
 	var out := enemies.duplicate()

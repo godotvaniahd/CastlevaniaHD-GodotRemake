@@ -43,7 +43,7 @@ func owned(_row: Dictionary) -> bool:
 	if whip == null:
 		return false
 	var d: ItemDef = whip.hand_defs[0] if whip.hand_defs[0] != null else ItemDef.of(whip.start_whip)
-	return d != null and int(d.row.get("o2a", 0)) - 1 == SKILL
+	return d != null and d.weapon_art_row() == SKILL
 
 func cost_of(_row: Dictionary) -> float:
 	return SKILL_COST

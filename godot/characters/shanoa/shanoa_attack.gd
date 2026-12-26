@@ -204,7 +204,7 @@ func hand_power(k: int) -> float:
 	var d: ItemDef = hand_defs[k]
 	if d == null:
 		return 0.0 if k == 1 else power()
-	return _atk(float(d.row.get("o1c", 0)), float(d.row.get("o1e", 0)))
+	return _atk(float(d.weapon_attack()), float(d.weapon_attack_max()))
 
 func _atk(lo: float, hi: float) -> float:
 	return weapon_power(lo + (hi - lo) * mastery())
