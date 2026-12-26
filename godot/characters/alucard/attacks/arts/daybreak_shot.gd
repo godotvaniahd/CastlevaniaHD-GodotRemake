@@ -13,6 +13,7 @@ class_name DaybreakShot extends AlucardCastObject
 enum { ARROW, SPELL, FIRE }
 
 const X1DR := "res://assets/enemies/"
+const ARROW_PROBE := 7.0   # 0x821f8b80 (0x8255c990)
 
 var kind := ARROW
 var terrain: StageHit = null
@@ -85,7 +86,7 @@ func _arrow(dt: float) -> void:
 				Player.attack_se(self, 0x57, position)
 			vel.y += 100.0 * dt
 			ang = -dir * atan2(vel.y, absf(vel.x))
-			probe = vel.normalized() * 0.1
+			probe = vel.normalized() * ARROW_PROBE
 			if age >= 30.0:
 				_stop()
 			elif _tile(position + probe) != 0:

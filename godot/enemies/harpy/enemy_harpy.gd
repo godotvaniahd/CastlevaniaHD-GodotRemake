@@ -26,8 +26,7 @@ const PATROL_Y := 20.0           # 0x821f8990 / 0x821f8b00 band y
 const JITTER := 20.0             # 0x825c0958(-20, 20) per frame (0x821cb31c / 0x820f8cdc)
 const HOVER_X := 100.0           # 0x821f8f10 / 0x821f8d10 around the player x
 const HOVER_Y := 30.0            # home y = target.y - 30 (0x821f8c30)
-const FLAP_ON := 16.0
-const FLAP_OFF := 30.0           # flap stops higher than home.y - 30 (0x821f8c30), starts again lower than home.y - 16 (0x821f8e78 lane, the -40 lane is subsumed)
+const FLAP_OFF := 30.0           # the downstroke lifts him from home.y - 30 (0x821f8c30) on down; the second test y > home.y - 40 (0x821f8e80) always holds then
 const NOTICE := Vector2(150, 100) # 0x8224eeb8(-150, -100, 150, 100)
 const FLY := 100.0               # approach speed 0x821f8f10
 const NEAR := 5.0                # 0x821d8700
@@ -69,6 +68,10 @@ var sub := 0
 var t := 0.0                      # +0xf3c8
 var has_knife := true             # +0xf3d8
 var flap_up := true               # +0xf3da
+
+static func flap_latch(y: float, home_y: float) -> bool:   # hover, 0x822d3590
+	return y >= home_y - FLAP_OFF
+
 var go_right := true              # +0xf3db
 var home := Vector2.ZERO          # +0xf3b0 point of the current move
 var tilt := 0.0                   # +0xf3d0
@@ -231,10 +234,7 @@ func _hover(dt: float) -> void:
 		go_right = false
 	elif position.x < home.x - HOVER_X:
 		go_right = true
-	if position.y < home.y - FLAP_OFF:   # hysteresis: between home.y - 30 and home.y - 16 the latch keeps its value
-		flap_up = false
-	elif position.y > home.y - FLAP_ON:
-		flap_up = true
+	flap_up = flap_latch(position.y, home.y)
 	if not _wrapped or target == null or not _sees() or rng.randi_range(0, 4) != 0:   # only at an anim loop end (+0x4a clear); rand(0, 5) excludes 5
 		return
 	var r := rng.randi_range(0, 2)   # rand(0, 3) excludes 3: 0 kick (no knife), 1 knife, 2 feathers

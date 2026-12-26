@@ -11,6 +11,8 @@ class_name HeavensSwordArt extends AlucardCastObject
 
 const ROWS := [1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2]
 const SPAWN_DT := 0.02667
+const PROBE := 20.0          # 0x821f8990: tile probe ahead
+const ROOM_AHEAD := 100.0    # 0x821f8f10 (0x82565760): room test ahead
 const SPIN := 17.952
 const LEAD_T := 0.7
 const STRIKE_T := 0.3
@@ -170,10 +172,10 @@ func _step(b: Dictionary, dt: float) -> void:
 			b.ang = DaybreakShot._turn(b.ang, 0.0, 4.0 * PI * dt)
 			if (start.x - b.pos.x) * f < 0.0:
 				b.passed = true
-			var probe: Vector2 = b.vel.normalized() * 8.0 if b.vel != Vector2.ZERO else Vector2.ZERO
+			var probe: Vector2 = b.vel.normalized() * PROBE if b.vel != Vector2.ZERO else Vector2.ZERO
 			if b.wall and _tile(b.pos + probe) == 0:
 				b.wall = false
-			if b.passed and b.vel != Vector2.ZERO and _room(b.pos) != _room(b.pos + b.vel.normalized() * 18.0):
+			if b.passed and b.vel != Vector2.ZERO and _room(b.pos) != _room(b.pos + b.vel.normalized() * ROOM_AHEAD):
 				AttackFx.hit_spark(get_parent() if get_parent() != null else self, b.pos, 0x20)
 				_stop(b)
 			elif b.t >= STRIKE_T:

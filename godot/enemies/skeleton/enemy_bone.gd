@@ -113,12 +113,12 @@ func _bounce(guard := false) -> void:
 # Player attack touches the bone: vt+0x30 0x8249e568 (2026-11-14, ya_skl.md "Shots"): runs for a hit whose own region has flag bit 3 and whose attacker region
 # has an attack type (flags & 7); every player weapon / spell / shot region qualifies. Direction d = unit(bone centre - attacker centre) (0x823c7010); when the
 # attacking region has its own vector v (+0x20: a swing (held x or facing, 0), a shot its velocity) d = (d + v) x 0.5. Enemy-side bone (flags 0x40000000):
-# vy <= 16 px/s (rising or at the top) -> deflected: +0x08 = 8, knock speed +0x18 = 200, velocity = unit(d) x 27, flags (f | 0x80420000) ^ 0x40000008
+# vy <= 16 px/s (rising or at the top) -> deflected: +0x08 = 8, knock speed +0x18 = 200, velocity = unit(d) x 400, flags (f | 0x80420000) ^ 0x40000008
 # (= 0x80420041: a player-side region), owner = the attacker's owner (+0xa4), power +0x110 x 2, re-hit +0x114 = 0.25 s; it keeps flying with gravity and
 # hits enemies until its first bounce. Faster falling -> breaks: effect object 0x8222d4d0 type 0 (p_com00 ani_fire00) at the bone, hidden, state 2 (removed).
 # A player-side bone struck again breaks only in Survival (play mode +0xfb8 == 2, PvP), else nothing happens.
 const DEFLECT_VY := 16.0        # 0x821bdd38
-const DEFLECT_SPEED := 27.0     # 0x821f8e98
+const DEFLECT_SPEED := 400.0    # 0x821f8ea0
 const DEFLECT_KNOCK := 200.0    # +0x18 = 200
 const DEFLECT_REHIT := 0.25     # +0x114 = 0x82103a2c
 static var survival := false    # play mode 2 (COOP.md); Survival is not built yet, so a struck player-side bone never breaks

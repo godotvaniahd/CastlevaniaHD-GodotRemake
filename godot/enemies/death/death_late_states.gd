@@ -1,6 +1,8 @@
 class_name DeathLateStates extends RefCounted
 # Split out of EnemyDeath (M10 P4, pure move): the code below is the enemy's own, with member access through `own`.
 
+const THROWN_PUSH := 2.0   # 0x821f8940 (0x822c38d0): px per step of the thrown scythe's start vector
+
 var own: EnemyDeath
 
 func _init(p_g: EnemyDeath) -> void:
@@ -187,7 +189,7 @@ func _thrown_update(dt: float) -> void:   # 0x822c3ad0, at 59.94 Hz
 		own.f_scythe.place()
 		return
 	own.th_acc += dt
-	var w := Vector2(-0.3 if own.facing > 0 else 0.3, -1.0).normalized() * 0.4
+	var w := Vector2(-0.3 if own.facing > 0 else 0.3, -1.0).normalized() * THROWN_PUSH
 	while own.th_acc >= own.THROWN_STEP and not own.th_landed:
 		own.th_acc -= own.THROWN_STEP
 		own.th_c += own.THROWN_STEP

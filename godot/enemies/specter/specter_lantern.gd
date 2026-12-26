@@ -43,9 +43,9 @@ var sf: SpriteFrames
 var mat: Material
 var spr := Sprite2D.new()
 var glow: SpecterGlow = null              # +0x198 handle
-# Thrown branch (player owner, first update 0x824f4680; Soma's Specter soul, SO-E2, docs/attacks/soul/specter.md): cast point + (16 s, -16), v (120 s, -100), mode 1, spin pi rad/s,
+# Thrown branch (player owner, first update 0x824f4680; Soma's Specter soul, SO-E2, docs/attacks/soul/specter.md): cast point + (16 s, -12), v (120 s, -100), mode 1, spin pi rad/s,
 # no box (it hurts nothing); on a tile: SE 0xb0, shards and a fire WITH hit boxes; 10 s without a tile -> gone, no fire.
-const SOUL_OFFSET := Vector2(16.0, -16.0)
+const SOUL_OFFSET := Vector2(16.0, -12.0)   # y 0x821f8a00
 const SOUL_V := Vector2(120.0, -100.0)
 const SOUL_SPIN := PI
 const SOUL_DIR := "res://assets/enemies/spec00"

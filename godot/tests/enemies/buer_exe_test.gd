@@ -64,7 +64,7 @@ func _init() -> void:
 	await _frames(30)
 	th.check("spin -2 rad/s x dir: angle decreases by about 1 per 30 updates", absf((m.angle - a0) - (-1.0)) < 0.06, str(m.angle - a0))
 	th.check("five flames on a 16 px circle", m.rec.size() == 5 and absf(m.rec[0].pos.distance_to(m.position) - 16.0) < 1.0 and absf(m.rec[3].pos.distance_to(m.position) - 16.0) < 1.0)
-	th.check("flame tilt = pi x 0.25 at speed 30 (clamped)", is_equal_approx(m.rec[0].rot, PI * 0.25), str(m.rec[0].rot))
+	th.check("flame tilt = pi x 0.25 x 30 / 120 at speed 30", is_equal_approx(m.rec[0].rot, PI * 0.0625), str(m.rec[0].rot))
 
 	# trigger: ahead and < 128 px
 	p.position = m.position + Vector2(-100, 20.5)   # behind: no trigger

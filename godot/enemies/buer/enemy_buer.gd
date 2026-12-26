@@ -44,7 +44,7 @@ const WALL_SPARK_X := -22.0            # offset x = new dir x -22 (0x821daf38)
 const FLAMES := 5
 const FLAME_R := 16.0                  # offset (0, -16) (0x821f8e70) rotated by i x 2 pi / 5 (0x821dfae0 = 1.2566) - angle
 const FLAME_STEP := 1.2566370964050293
-const TILT_K := 22.0 / 400.0           # tilt = clamp(vx x 22 / 400, +-0.25) x pi, eased in over 1 s (0x821f8ea8, 0x821f8ba8, 0x821dd1cc, 0x82103a2c)
+const TILT_K := 0.25 / 120.0           # tilt = clamp(vx / 120 x 0.25, +-0.25) x pi, eased in over 1 s (0x821f8eb0, 0x821f8bb0, 0x821dd1cc, 0x82103a2c)
 const TILT_MAX := 0.25
 const DEATH_DECEL_V := 15.0 * 0.05     # death roll: speed -= t x 15 x 0.05 per update (0x821c4528, 0x821bfa40)
 const DEATH_DECEL_W := 0.05            # spin -= t x 0.05 per update

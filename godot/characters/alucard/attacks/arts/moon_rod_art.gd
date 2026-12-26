@@ -13,6 +13,7 @@ const DELAY := [0.2, 0.1, 0.1, 0.0, 0.0]
 const SPIN_HI := 17.453
 const MAX_SPEED := 500.0
 const LIFE := 30.0
+const PROBE := 25.0          # 0x821f89c0: tile probe ahead
 
 var terrain: StageHit = null
 var cast := Vector2.ZERO
@@ -112,7 +113,7 @@ func _step_moon(m: Dictionary, dt: float) -> void:
 				m.passed = true
 			var probe := Vector2.ZERO
 			if m.vel != Vector2.ZERO:
-				probe = m.vel.normalized() * 35.0
+				probe = m.vel.normalized() * PROBE
 			if m.wall and _tile(m.pos + probe) == 0:
 				m.wall = false
 			if _check_end(m, probe):

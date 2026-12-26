@@ -11,7 +11,9 @@ const S_HEADLESS := 6
 const S_DEAD := 7
 
 const WALK := 35.0                    # 0x821d8ecc
-const REACH := 12.0                   # strict radius around part 0 + (0, 8)
+const REACH := 12.0                   # strict radius around part 0 + PICKUP
+const PICKUP := Vector2(0, 20)        # 0x821f8990
+const SPAWN_AT := Vector2(-15, 20)    # Init 0x82355b48: the skull's start, for both facings
 const NEAR := Vector2(200, 100)       # vt+0xb0 box (0x821d7aa4, 0x821c4464)
 const REPICK := 0.5                   # 0x82103838
 # Skull placement = sprite part 0 (0x822400e0 = the object position = OPD pivot (69, 77) of the body frames, 19 px above our feet anchor at
@@ -34,7 +36,7 @@ const FADE := 2.0                     # death: alpha -2 per frame
 const HOP_VY := -175.0
 const HOPS := 3
 const BLIND_WALK := 70.0
-const BLIND_PROBE := 25.0
+const BLIND_PROBE := 10.0             # 0x821f89d0
 
 var sub := 0
 var t := 0.0                          # +0xf428 re-pick timer
@@ -56,7 +58,7 @@ func _init_state() -> void:   # Init 0x82355b48: the skull at the spawn point
 	register_frame_box(0, 3, 3)   # box 0 top / bottom + 3 -> 0x82243b90 (else 0x82243b08(this, 0)); +0x11d = 1 (Init)
 	if skull == null or not is_instance_valid(skull):
 		skull = EnemyYorickSkull.new()
-		skull.position = position + Vector2(0, -6)
+		skull.position = position + PART0 + SPAWN_AT
 		skull.atk = atk
 		skull.hit = hit
 		if is_solid.is_valid():
@@ -122,7 +124,7 @@ func _think(dt: float) -> void:
 		S_INIT:
 			state = S_WALK
 		S_WALK:
-			var pickup: Vector2 = position + PART0 + Vector2(0, 8)
+			var pickup: Vector2 = position + PART0 + PICKUP
 			if skull.position.distance_squared_to(pickup) >= REACH * REACH:
 				_face(skull.position)
 				vel.x = facing * WALK

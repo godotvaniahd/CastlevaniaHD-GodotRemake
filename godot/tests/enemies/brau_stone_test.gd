@@ -96,12 +96,12 @@ func _run() -> void:
 	th.check("state 2: vx constant 60", absf((c.position.x - x0) - 60.0 * 2.0) < 0.5, str(c.position.x - x0))
 	# knock-back
 	var dmg := c.take_player_hit(10.0, 1, c.position - Vector2(20, 0))
-	th.check("hit: state 3, knocked away at 58 px/s, damage off HP 20", c.state == 3 and is_equal_approx(c.vel.length(), 58.0) and c.vel.x > 0.0 and c.hp == 20.0 - dmg and dmg >= 1.0, "dmg=%s v=%s" % [dmg, c.vel])
+	th.check("hit: state 3, knocked away at 300 px/s, damage off HP 20", c.state == 3 and is_equal_approx(c.vel.length(), 300.0) and c.vel.x > 0.0 and c.hp == 20.0 - dmg and dmg >= 1.0, "dmg=%s v=%s" % [dmg, c.vel])
 	var n3 := 0
 	while c.state == 3 and n3 < 200:
 		c._physics_process(DT)
 		n3 += 1
-	th.check("knocked: v x 0.95 per frame until |v| <= 5, back to state 2", c.state == 2 and n3 == ceili(log(5.0 / 58.0) / log(0.95)), "n=%d" % n3)
+	th.check("knocked: v x 0.95 per frame until |v| <= 5, back to state 2", c.state == 2 and n3 == ceili(log(5.0 / 300.0) / log(0.95)), "n=%d" % n3)
 	# power 0 against the player = the 1-damage floor
 	th.check("child power 0 -> 1 damage to a player (0x82227b70 floor)", CvDamage.enemy_hits_player(c.atk, c.flags, 10.0, 0.0, 300.0, []) >= 1.0)
 	# break

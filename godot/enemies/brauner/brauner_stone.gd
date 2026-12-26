@@ -16,7 +16,7 @@ class_name BraunerStone extends Node2D
 const DIR := "res://assets/enemies/sekika"
 const FLAGS := 0x4000800a
 const HP_MAX := 20.0          # 0x820f8cdc
-const KNOCK := 58.0           # 0x821f8d68
+const KNOCK := 300.0          # 0x821f8d70
 const LIFE := 7.0             # 0x821d87bc
 const CAP := 120.0            # 0x821c3110
 const CAP_HARD := 150.0       # 0x821c4468
@@ -109,7 +109,7 @@ func hurt_rect() -> Rect2:
 		return Rect2(-1e9, -1e9, 0.0, 0.0)
 	return _box()
 
-# Hit callback 0x824aa358 (the re-hit list +0x164 is the caller's): knock = the attacking region's vector when non-zero, else the hit direction; v = unit x 58, state 3;
+# Hit callback 0x824aa358 (the re-hit list +0x164 is the caller's): knock = the attacking region's vector when non-zero, else the hit direction; v = unit x 300, state 3;
 # damage 0x82227b70(power, DEF, flags, resist) off HP with the damage number and the hit spark; HP <= 0 the first time -> broken (vt+0x88).
 func take_player_hit(power: float, p_flags: int, from: Vector2, _kick := false) -> float:
 	if dead or not boxes_on:

@@ -1,6 +1,8 @@
 class_name PuppetSwitch extends RefCounted
 # Split out of EnemyPuppet (M10 P4, pure move): the code below is the enemy's own, with member access through `own`.
 
+const SPARKLE_K := 0.8   # 0x821f8c10
+
 var own: EnemyPuppet
 
 func _init(p_g: EnemyPuppet) -> void:
@@ -32,7 +34,7 @@ func _switch_step(dt: float) -> void:
 				own._hand4(i, false)
 				own.sw_rep[i] = 0
 			var h0: AnimatedSprite2D = own.arms[own.sw_limb][2]
-			own.sparkle = PuppetFx.sparkles(own.get_parent(), own.position + h0.position + (Vector2(s, 74.0) * 0.85).rotated(h0.rotation))   # 0x822b7978, handle +0xf6e8
+			own.sparkle = PuppetFx.sparkles(own.get_parent(), own.position + h0.position + (Vector2(s, 74.0) * SPARKLE_K).rotated(h0.rotation))   # 0x822b7978, handle +0xf6e8
 			own.sub = 1
 		1:
 			for i in 4:   # 0x822b3908: a free hand whose anim 4 has ended (+0x49 clear) replays it while its counter < 3 (DAT_821be748), then holds the last frame
@@ -44,7 +46,7 @@ func _switch_step(dt: float) -> void:
 			l.want = l.from.lerp(l.to, l.et / l.edur)
 			if own.sparkle != null and is_instance_valid(own.sparkle):   # the emitter follows the hand: hand + rot(-hand angle) x (s, 74) x 0.8
 				var h: AnimatedSprite2D = own.arms[own.sw_limb][2]
-				own.sparkle.move_to(own.position + h.position + (Vector2(s, 74.0) * 0.8).rotated(h.rotation))
+				own.sparkle.move_to(own.position + h.position + (Vector2(s, 74.0) * SPARKLE_K).rotated(h.rotation))
 			if l.et >= l.edur:
 				own._se("VX_PAPET_ATK4")
 				own.sparkle = null   # +0xf6e8 = -1: the emitter runs out on its own

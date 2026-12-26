@@ -10,6 +10,7 @@
 # NOT BUILT / INFERRED (docs/enemies/brau.md, roadmap): the ink's knocked state 4 (entry unknown), online branches.
 class_name EnemyBrauner extends EnemyBase
 
+const INK_DY := -70.0                 # 0x821f93f0: the ink's start above part 0 (0x8226e780 / 0x8226f028 / 0x8226f8c0)
 const ARENA := Rect2(3169.0, 464.0, 639.0, 160.0)   # 0x821dd554 / 558 / 55c / 560, 0x828f608c / 6090
 const CENTER := Vector2(3488.5, 544.0)              # 0x8291f51c / 0x8291f520
 const FLOOR_Y := 594.0                              # 0x821e01f4
@@ -757,11 +758,11 @@ func _fire_shot() -> void:
 			i.recall(s.position)
 	_inks.clear()
 
-func _spawn_ink() -> void:   # aux flag +0xf4ac: ink bit at (x, y - 150), heading (cos, sin) of 250..289 degrees
+func _spawn_ink() -> void:   # aux flag +0xf4ac: ink bit at (x, y - 70), heading (cos, sin) of 250..289 degrees
 	var n: int = _ink_slots[int(t * 60.0) % 20] % 20 if _ink_slots.size() >= 20 else 0
 	var ang := (250 + n if int(t * 60.0) % 2 == 0 else 270 + n) * 0.01745329238474369
 	var b = INK.new()
-	b.position = position + Vector2(0.0, -150.0)
+	b.position = position + Vector2(0.0, INK_DY)
 	b.heading = Vector2(cos(ang), sin(ang))
 	b.is_solid = is_solid
 	ink_count += 1

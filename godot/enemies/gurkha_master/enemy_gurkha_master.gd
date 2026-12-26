@@ -542,7 +542,7 @@ func _reset() -> void:
 	vel = Vector2.ZERO
 
 ## Guard-region clash (AL-P2-2; vt+0x30 `0x82366ca8`, base `0x82246df0`; shield.md "Enemy bodies / melee boxes on the guard"): only the boomerang hand going out (state S_THROW sub 1,
-## speed > 0) and only its attack records (flags 0x40000021, joint HAND, not the body's 0x40000009): hit spark at the hand + 25 x the unit direction, velocity reversed
+## speed > 0) and only its attack records (flags 0x40000021, joint HAND, not the body's 0x40000009): hit spark at the hand + 10 x the unit direction, velocity reversed
 ## (it then returns by the normal sub 1 rule). `guard` = the shield's guard rect.
 func on_guarded(guard: Rect2) -> void:
 	if state != S_THROW or sub != 1 or not hand_away or hand_v.x * facing <= 0.0:   # going out only
@@ -551,7 +551,7 @@ func on_guarded(guard: Rect2) -> void:
 		if int(r[6]) != 1 or int(r[5]) != HAND:
 			continue
 		if HitCheck.overlap(_pts_box(r), guard):
-			_spark(hand_pos + hand_v.normalized() * 25.0)
+			_spark(hand_pos + hand_v.normalized() * HAND_PROBE)
 			hand_v = -hand_v
 			return
 

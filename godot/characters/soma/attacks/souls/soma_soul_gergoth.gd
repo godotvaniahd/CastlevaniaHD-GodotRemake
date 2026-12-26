@@ -25,6 +25,7 @@
 # not part of the row probe in Godot. Not drawn from the es10 textures: a plain band per box (visual GAP); the +0x5d4 edge points, sparks
 # (0x824b28e8, every 0.1 s along the beam) and the charge glow are not built.
 class_name SomaSoulGergoth extends Node2D
+const DASH_ACC := 90.0   # 0x821f9330 (0x824b7500): brake of the after-glow dashes
 const OFFSET := Vector2(32, -16)
 const CHARGE := 2.5            # of the doubled counter
 const PARTICLES := 0.625       # same counter: no new charge particle after this (+0xffc cleared, 0x824b2470; boss mode 2.5)
@@ -352,7 +353,7 @@ func _make_dashes() -> void:
 	for i in n:
 		var t := float(i) / float(n)
 		var life := t + 0.5
-		dashes.append({"pos": p, "vel": Vector2(k * rng.randf_range(0.25, 0.5) * 480.0, 0.0), "acc": Vector2(-k * 112.0 * t, 0.0),
+		dashes.append({"pos": p, "vel": Vector2(k * rng.randf_range(0.25, 0.5) * 480.0, 0.0), "acc": Vector2(-k * DASH_ACC * t, 0.0),
 			"sc": 2.0 * t, "life": life, "age": 0.0, "a": 255.0})
 		p += Vector2(32.0 * k, 0.0)
 

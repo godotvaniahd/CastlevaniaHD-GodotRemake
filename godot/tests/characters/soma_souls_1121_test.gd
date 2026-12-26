@@ -542,7 +542,7 @@ func _e2_batch() -> void:
 	for fc in [1, -1]:
 		var sp := _cast(0x1a, 1, fc)
 		var l: SpecterLantern = sp[0]
-		th.check("E2 lantern at the cast point + (16 s, -16), v (120 s, -100) facing %d" % fc, sp.size() == 1 and l.thrown and _near(l.position, atk.cast_origin() + Vector2(16 * fc, -16)) and l.vel == Vector2(120.0 * fc, -100.0), str(l.position))
+		th.check("E2 lantern at the cast point + (16 s, -12), v (120 s, -100) facing %d" % fc, sp.size() == 1 and l.thrown and _near(l.position, atk.cast_origin() + Vector2(16 * fc, -12)) and l.vel == Vector2(120.0 * fc, -100.0), str(l.position))
 	var sp2 := _cast(0x1a, 9)
 	var lan: SpecterLantern = sp2[0]
 	th.check("E2 flags 0x80000102 knock 200 re-hit 12 f on the row", lan.get_meta("hit_flags") == 0x80000102 and lan.get_meta("knock_speed") == 200.0 and absf(lan.get_meta("rehit_time") - 12.0 * SomaSouls.FRAME_S) < 1e-6)

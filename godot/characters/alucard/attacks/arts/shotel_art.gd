@@ -29,7 +29,7 @@ func _ready() -> void:
 	part.play_frame(self, WeaponArtPart.AR, "arsw0c", 0x39, dir)   # WA-AL15b: static frame 0x39, no anim steps
 	part.trail_on(self, 0.2, 0.9, 0.05)
 
-const PROBE := 25.0
+const PROBE := 10.0
 const FALL := 1000.0
 
 ## The shared shot tile filter (0x824823a0 -> 0x82482ac0).

@@ -1,6 +1,6 @@
 # Headless test: godot --headless --path godot --script res://tests/enemies/mum_ribbon_test.gd   (docs/enemies/mum.md "Ribbon shot", roadmap M4)
 # MumRibbon from the exe (0x824ec878 / 0x824ed238 / 0x824ed9c8): aim modes, v0 = dir x 80, out 0.2 s (s = u (2 - u)), return 0.15 s (s = 1 - u^2),
-# status 1 / 2 / gone (3), 9 hit points of +-0.4 px, flags 0x40000042, not breakable, frees itself; the Mummy attack waits on the status.
+# status 1 / 2 / gone (3), 9 hit points of +-2 px, flags 0x40000042, not breakable, frees itself; the Mummy attack waits on the status.
 extends SceneTree
 var th := TestHarness.new(self)
 const DT := 1.0 / 60.0
@@ -19,7 +19,7 @@ func _init() -> void:
 	th.check("no hit points before the first update", r.hit_rects().is_empty())
 	await physics_frame
 	await physics_frame
-	th.check("9 hit points of 0.8 px after the first update", r.hit_rects().size() == 9 and absf(r.hit_rects()[0].size.x - 0.8) < 0.001, str(r.hit_rects().size()))
+	th.check("9 hit points of 4 px after the first update", r.hit_rects().size() == 9 and absf(r.hit_rects()[0].size.x - 4.0) < 0.001, str(r.hit_rects().size()))
 	var st1 := -1.0
 	var t := 0.0
 	while r.status == 0 and t < 1.0:
