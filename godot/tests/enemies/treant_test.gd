@@ -75,6 +75,13 @@ func _fx_left() -> int:
 			n += 1
 	return n
 
+class _Ways extends EnemyTreant:   # the two path probes answered by the test
+	var ways := {}
+	func _path_ok(side: int) -> bool:
+		return ways[side]
+	func _enter(s: int) -> void:
+		state = s
+
 func _init() -> void:
 	SePlayer.enabled = false
 	var target := Node2D.new()
@@ -189,6 +196,23 @@ func _init() -> void:
 	for i in 3: await physics_frame
 	th.check("forward probe: a wall only 100 px ahead (< 120) fails it", not wc._path_ok(1))
 	th.check("back probe: the wall 2000 px behind passes (>= 70), the floor 40 px behind exists", wc._path_ok(-1))
+	# idle cycle end (0x8230aefc / 0x8230afbc): forward when the player is in front and the way ahead is clear, back when he is behind and the way back is
+	var way := {1: true, -1: true}
+	var tw := _Ways.new()
+	var tp2 := Node2D.new()
+	tw.target = tp2
+	tw.ways = way
+	var picks := []
+	for c in [[200, true, true], [-200, true, true], [-200, false, true], [200, false, true], [-200, true, false]]:   # player x ahead of him, way ahead, way back
+		way[1] = c[1]; way[-1] = c[2]
+		tw.facing = 1
+		tw.state = EnemyTreant.S_IDLE
+		tp2.position = tw.ep() + Vector2(c[0], 0)
+		tw._decide_idle()
+		picks.append(tw.state)
+	th.check_eq("idle: front -> forward, behind -> back, else stay", picks, [EnemyTreant.S_FWD, EnemyTreant.S_BACK, EnemyTreant.S_BACK, EnemyTreant.S_IDLE, EnemyTreant.S_IDLE])
+	tw.free()
+	tp2.free()
 	var nw := EnemyTreant.new()
 	nw.position = Vector2(9000, FLOOR - 25.0)
 	nw.facing = 1
@@ -216,7 +240,8 @@ func _init() -> void:
 		await physics_frame
 		target.position = b.ep() + Vector2(-200, 0)
 		if b.state != EnemyTreant.S_IDLE: left_idle = true
-	th.check("idle, player behind: stays idle (no turn, no walk)", not left_idle and absf(b.position.x - bx) < 0.5, str(b.state))
+	th.check("idle, player behind: walks back toward him, no turn (0x8230af5c)", left_idle and b.position.x < bx - 5.0 and b.facing == 1, "%s %s" % [b.state, b.position.x - bx])
+	bx = b.position.x
 	b._enter(EnemyTreant.S_FWD)
 	var backed := false
 	var back_x0 := 0.0
@@ -240,6 +265,8 @@ func _init() -> void:
 		if fwd: break
 	th.check("walking back, player in front (any distance): walks forward", fwd)
 	b.queue_free()
+	for o in root.get_children():   # the others would go on walking and raising dust
+		if o is EnemyTreant and o != e: o.queue_free()
 	# death
 	var smoke0 := e.puffs
 	e.receive_hit(99999.0)

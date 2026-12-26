@@ -269,8 +269,8 @@ func _roll() -> int:
 	return rng.randi_range(0, 1)
 
 # End of an idle cycle (0x8230aa28 case 1): r 0 + player 0..100 ahead -> swing A (no probe); r 1 + 0..150 ahead -> swing B if the
-# forward probe passes, else stay idle; otherwise the player anywhere in front -> walk forward, or walk back when only the back
-# probe passes; player behind -> stay idle (it never turns).
+# forward probe passes, else stay idle; otherwise forward when that probe passes and the player is in front, back when the back
+# probe passes and he is behind, else stay (it never turns).
 func _decide_idle() -> void:
 	var r := _roll()
 	if r == 0 and _ahead(REACH_A):
@@ -280,11 +280,9 @@ func _decide_idle() -> void:
 		if _path_ok(1):
 			_enter(S_ATK_B)
 		return
-	if not _in_front_strict():
-		return
-	if _path_ok(1):
+	if _path_ok(1) and _in_front_strict():
 		_enter(S_FWD)
-	elif _path_ok(-1):
+	elif _path_ok(-1) and target != null and _rel().x < 0.0:   # 0x8230af5c / 0x8230afac: strictly behind
 		_enter(S_BACK)
 
 # End of a forward walk cycle (case 2): the same swing picks (both need the forward probe); else the player behind within 300 ->
