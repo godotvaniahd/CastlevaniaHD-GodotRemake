@@ -14,6 +14,7 @@ var combo_t := 0.0
 var gave_up := false
 var pen_broken := false   # A late row was chosen during this stage.
 var multiplayer_pen := false
+var ended := false        # the stage result is set: a pause opened from now on closes itself (0x825ab6a8)
 
 func setup(p: Node2D, h: Hud, network_members: int = 1) -> void:
 	player = p
@@ -29,6 +30,7 @@ func open_pause() -> PauseMenu:
 	pause = PauseMenu.new()
 	pause.multiplayer_pen = multiplayer_pen
 	pause.pen_broken = pen_broken
+	pause.stage_over = ended
 	pause.late_row_chosen.connect(func(): pen_broken = true)
 	pause.exit_game.connect(func(): exit_requested.emit())
 	add_child(pause)
@@ -36,6 +38,7 @@ func open_pause() -> PauseMenu:
 
 # the stage result is set (0x82479998 state 10 clears the play phase flag): the pause closes itself (0x825ab6a8)
 func stage_ended() -> void:
+	ended = true
 	if pause != null and is_instance_valid(pause) and pause.state != PauseMenu.State.CLOSING:
 		pause.close()
 

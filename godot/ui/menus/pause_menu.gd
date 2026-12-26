@@ -42,6 +42,7 @@ var state := State.OPENING
 var p := 0.0
 var pen_broken := false
 var multiplayer_pen := false
+var stage_over := false     # opened after the stage result: the first update of the open state closes it (0x825ab6a8: stage flag bit 0x40 clear)
 var panel := ColorRect.new()
 var rows_ctl := Control.new()
 var legend := Control.new()
@@ -153,6 +154,8 @@ func advance(dt: float) -> void:
 				state = State.OPEN
 				if popup == null:
 					list.cursor_only = false
+		State.OPEN when stage_over:
+			close()
 		State.CLOSING:
 			p = maxf(p - OPEN_RATE * dt, 0.0)
 			if p <= 0.0:

@@ -139,6 +139,15 @@ func _init() -> void:
 	th.check_eq("stage end closes the pause", [pm.state, GameInput.menu_mode], [PauseMenu.State.CLOSING, 0])
 	pm.queue_free()
 	await process_frame
+	# opened after the stage end (0x825ab338 state 2 has no gate): it slides open and the first update of the open state closes it (0x825ab6a8: stage flag bit 0x40 is clear)
+	pm = sm.open_pause()
+	th.check("after the stage end Start still opens it", pm != null)
+	for i in 8:
+		pm.advance(1.0 / 60.0)
+	th.check_eq("and it closes itself at once", [pm.state, GameInput.menu_mode], [PauseMenu.State.CLOSING, 0])
+	pm.queue_free()
+	await process_frame
+	sm.ended = false   # the next checks play in a running stage
 	# Exit Game: popup, No stays, Yes exits
 	sm.exit_requested.connect(func(): exited += 1)
 	pm = sm.open_pause()
