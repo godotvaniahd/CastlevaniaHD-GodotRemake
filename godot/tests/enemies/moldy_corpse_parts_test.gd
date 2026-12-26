@@ -36,6 +36,20 @@ func _init() -> void:
 	for p in _of(MoldPart): p.queue_free()
 	await physics_frame
 
+	# --- 0x8232f0dc: while it rises, the threads already run from sub 3 on (the wiggles are over, it breaks open)
+	var ri := _corpse(Vector2(400, 480), 1, null)
+	for i in 3: await physics_frame
+	ri.state = EnemyMoldyCorpse.S_RISE
+	ri.sub = 0
+	var born := []
+	for i in 900:
+		await physics_frame
+		if born.is_empty() and not _of(MoldPart).is_empty(): born = [ri.state, ri.sub, _of(MoldPart).size()]
+		if ri.state != EnemyMoldyCorpse.S_RISE: break
+	th.check_eq("rising: the 4 threads fly from sub 3", born, [EnemyMoldyCorpse.S_RISE, 3, 4])
+	ri.free()
+	for i in 3: await physics_frame
+
 	# --- threads: armed on the first Think in state 3, one flight each
 	var m := _corpse(Vector2(400, 100), 1, target)
 	m.rng.seed = 7

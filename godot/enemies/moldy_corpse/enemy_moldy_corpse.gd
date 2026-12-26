@@ -79,12 +79,8 @@ func _think(dt: float) -> void:
 	var dir := facing   # +0xf4e8 (1 = flipped sprite = facing right)
 	# Think head: the four thread parts 0x8232fa00(this, 0..3) run in every state but 0 / 1 / 2 (also 8 / 9: a corpse killed before it stood
 	# up starts them at death). The first call arms each record; MoldPart then steps itself once per frame.
-	if state != S_SETUP and state != S_WAIT and state != S_RISE and not threads_on:
-		threads_on = true
-		for i in 4:
-			var p := MoldPart.thread(self, i, part_flip)
-			if p != null:
-				parts.append(p)
+	if state != S_SETUP and state != S_WAIT and state != S_RISE:
+		_start_threads()
 	match state:
 		S_SETUP:
 			play(0, true)
@@ -116,6 +112,8 @@ func _think(dt: float) -> void:
 				4:
 					if anim_finished():
 						play(5, true); sub = 0; state = S_STAND; t = 0.0; wiggles = 0
+			if sub >= 3:   # 0x8232f0dc: rising, they already fly once it breaks open
+				_start_threads()
 		S_STAND:
 			vel.x = 0.0
 			t += dt
@@ -203,6 +201,15 @@ func _walkable() -> bool:
 	if floor_below.is_valid() and not floor_below.call(p, EDGE_DEPTH):
 		return false
 	return _walk_ray_clear(position + Vector2(0, WALL_Y), walk_dir * EDGE_AHEAD)
+
+func _start_threads() -> void:
+	if threads_on:
+		return
+	threads_on = true
+	for i in 4:
+		var p := MoldPart.thread(self, i, part_flip)
+		if p != null:
+			parts.append(p)
 
 func _spores() -> void:   # vt+0x6c 0x8232ebd0: burst 0x824dac28 at pos + (10 dir, -30), type 2; damage = owner ATK (0x82533878 returns +0xa8 for an enemy owner)
 	var at := position + Vector2(SPORE_AT.x * facing, SPORE_AT.y)
