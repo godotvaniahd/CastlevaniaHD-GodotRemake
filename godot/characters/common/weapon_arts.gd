@@ -2,7 +2,7 @@
 ## art of weapon skill row o2a - 1 (weaponskillset.json index). Soma's state 0x25 (rows < 6 and 0x12) and Alucard's state 0x27 (rows 6..0x18) differ only in their gate and per-row
 ## state tables (SOMA_SPEC / ALUCARD_SPEC). Runs on the shared Belmont matcher (BelmontCommands, matcher kind 9 = no owned-item check: the host resolver checks the hand's weapon).
 ## It is the player's `skill`, wrapping the character's RB skill (Alucard's Mist) as `inner`. Cost = WSKL o22 MP, paid at acceptance; power = hand weapon power x o1c x 0.01 (int);
-## re-hit o26 / 59.94; flags = element bits of o0c | 0x20000 when o08 < 0; knock |o08| (`art_snap`). Row 0x13 (Heaven's Sword) needs the same item in both hands.
+## re-hit o26 / 59.94; flags = element bits of o0c | 0x20000 when o08 < 0; knock |o08| (`art_snap`), or 0x20000 when o08 != 0 and max(o08, 0) for the weapon hit object (`hit_object_snap`). Row 0x13 (Heaven's Sword) needs the same item in both hands.
 class_name WeaponArts extends BelmontArts
 
 const X := BelmontCommands.X
@@ -189,7 +189,6 @@ func _enter(k: int) -> void:
 	super._enter(k)
 	var p := player
 	var atk := p.attack
-	atk.knock_speed = art_knock_of(art_row)
 	if spec.has("speed"):
 		p.spr.speed_scale = float(spec["speed"])
 		anim_s /= float(spec["speed"])
@@ -197,7 +196,7 @@ func _enter(k: int) -> void:
 		p.spr.sprite_frames.set_animation_loop("a%03d" % p.def.opd_of(int(spec["anim"])), true)
 	var mode := int(spec.get("mode", 0))
 	if mode > 0:
-		atk.art_start(art_hand, mode, art_snap(), float(spec.get("speed", 1.0)), false)
+		atk.art_start(art_hand, mode, hit_object_snap(), float(spec.get("speed", 1.0)), false)
 	if spec.has("vx"):
 		vx = float(spec["vx"]) * p.facing
 		decel = float(spec["brake"])
@@ -217,10 +216,19 @@ var _dust_done := false
 var _updates := 0   # updates of the running state (param_1[5] of 0x830a3830: the 1st only counts, the row code runs from the 2nd)
 var _froze := false
 
-## The art's weapon numbers for the hit walk (kind 2 = the art re-hit list).
+## The art's numbers of an art object for the hit walk (kind 2 = the art re-hit list; 0x82533088 / 0x82533418 category 4).
 func art_snap() -> Dictionary:
 	var hp := player.attack.hand_power(art_hand)
-	return {"kind": ART_REHIT_KIND, "power": art_power_of(art_row, hp), "flags": art_flags_of(art_row), "rehit_time": art_rehit_of(art_row)}
+	return {"kind": ART_REHIT_KIND, "power": art_power_of(art_row, hp), "flags": art_flags_of(art_row), "rehit_time": art_rehit_of(art_row), "knock": art_knock_of(art_row)}
+
+## The same for the weapon hit object in art mode 2 (0x82450fa8): it is flagged for any blow other than 0, and a negative one has no speed.
+func hit_object_snap() -> Dictionary:
+	var s := art_snap()
+	var blow := float(skill_record(art_row).get("o08", 0))
+	if blow != 0.0:
+		s.flags = int(s.flags) | FLAG_KNOCK
+	s.knock = maxf(blow, 0.0)
+	return s
 
 func invulnerable() -> bool:
 	if running >= 0 and spec.has("inv"):
@@ -308,7 +316,7 @@ func _run_hop(_dt: float) -> void:
 			_anim(0x93)   # obj+8 = 1: restart from tick 0; animmap mode 0 = play once (no loop)
 			p.spr.sprite_frames.set_animation_loop("a%03d" % p.def.opd_of(0x93), false)
 			p.spr.speed_scale = 1.5
-			p.attack.art_start(art_hand, 2, art_snap(), 1.5, false)   # weapon speed obj+0x1f0 = 1.5 (vt+0x398); the weapon anim never loops
+			p.attack.art_start(art_hand, 2, hit_object_snap(), 1.5, false)   # weapon speed obj+0x1f0 = 1.5 (vt+0x398); the weapon anim never loops
 	elif phase == 0:
 		# 0x830a3830 t > 0.6: anim 0x91 with obj+7 = obj+8 = 0 (vt+0x370 / vt+0x378): the host 0x82449c30 swaps the OPD anim WITHOUT restarting its
 		# clock, so the axe stand swing OPD 54 goes on from the air swing's tick (~27 = the lunge frame 132). Speeds obj+0xc / obj+0x1f0 = 1.0; phase

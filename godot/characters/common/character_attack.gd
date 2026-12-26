@@ -571,7 +571,7 @@ func tick_rehit(dt: float) -> void:
 
 ## --- Weapon art hit object (docs/attacks/art/README.md state 0x25 / 0x27: the hand's weapon object in mode 1 = shown without damage, mode 2 = art damage) ---
 var art_mode := 0                  ## 0 off, 1 shown (no boxes), 2 art damage
-var art_snap := {}                 ## {kind, power, flags, rehit_time} of the art (WeaponArts.art_snap)
+var art_snap := {}                 ## {kind, power, flags, rehit_time, knock} of the art (WeaponArts.hit_object_snap)
 var art_speed := 1.0               ## weapon anim speed (row 3: 2.0, row 4: 1.5)
 var art_loop := false              ## the weapon anim loops (row 4)
 var art_tick := 0.0
@@ -759,7 +759,10 @@ func _physics_process(dt: float) -> void:
 func _apply_boxes(bs: Array, done: Dictionary, snap := {}, source: Node = null, region_pt := Vector2.INF) -> bool:
 	var was := skip_pvp
 	skip_pvp = was or snap.has("replayed")   # a recorded cast object / art: judged on the victim's console
+	var hand_knock := knock_speed
+	knock_speed = snap.get("knock", knock_speed)   # a weapon art's own blow
 	var touched := hit_targets(bs, done, snap.get("power", power()), snap.get("flags", flags), rehit_of(snap.get("kind", kind)), snap.get("rehit_time", rehit_time), false, source, region_pt)
+	knock_speed = hand_knock
 	skip_pvp = was
 	return touched
 
