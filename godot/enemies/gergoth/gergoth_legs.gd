@@ -32,6 +32,7 @@ func _leggings_off() -> void:
 		var jj := 6 if k == 0 else 14
 		var ja := float(own.jp.wa[jj]) * TAU / 65536.0
 		d.setup(load(path), Vector2(f.ox, f.oy), mat, own.jp.flip, own.rng, -ja if own.jp.flip else ja, k, Callable(own, "_solid"))
+		d.hit = own.hit
 		parent.add_child(d)
 		own.leg_debris += 1
 

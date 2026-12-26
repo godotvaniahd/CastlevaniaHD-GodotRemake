@@ -531,8 +531,8 @@ func _spawn_pieces() -> void:
 	# 0x8231a520: the impact burst at slot 13's position (+0x584) + slot 13's centre offset (+0x594), i.e. the head piece's offset counted twice
 	_impact_burst(head_at + head_ofs)
 
-# 0x82247fd0 per piece: pos += v dt; a point in the floor is pushed out along one axis (StageHit probes, the shorter push as for the Spittle
-# Bone: INFERRED pick), that component reflected, then v x 0.6 and spin x 0.6 (v = 0, spin = 0 when 0.6 |v| < 1) and the event hook runs;
+# 0x82247fd0 per piece: pos += v dt; a point in the floor is pushed out by EnemyParts.push_out
+# (0x822486b0), that component reflected, then v x 0.6 and spin x 0.6 (v = 0, spin = 0 when 0.6 |v| < 1) and the event hook runs;
 # otherwise v.y += 250 dt and angle += spin dt.
 func _move_pieces(dt: float) -> void:
 	for pc in pieces.duplicate():
@@ -543,14 +543,9 @@ func _move_pieces(dt: float) -> void:
 		if hit != null:
 			if hit.floor_ofs(int(q.x), int(q.y), false, true) != 0:
 				contact = true
-				var px := hit.edge_r(int(q.x), int(q.y), true) if v.x > 0.0 else hit.edge_l(int(q.x), int(q.y), true)
-				var py := hit.floor_ofs(int(q.x), int(q.y), false, true) if v.y > 0.0 else hit.ceil_ofs(int(q.x), int(q.y), true)
-				if py != 0 and (px == 0 or absi(py) <= absi(px)):
-					q.y += py
-					v.y = -v.y
-				else:
-					q.x += px
-					v.x = -v.x
+				var r := EnemyParts.push_out(hit, q, v)
+				q = r[0]
+				v = r[1]
 		elif is_solid.is_valid() and is_solid.call(q):   # tests without a StageHit: stay at the last free point
 			contact = true
 			q = s.global_position

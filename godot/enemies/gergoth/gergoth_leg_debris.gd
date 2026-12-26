@@ -17,6 +17,7 @@ var _spin: Array = []
 var _fade: Array = []     # alpha units (0..255) lost per update, rand(2, 10)
 var _alpha: Array = []
 var solid: Callable = Callable()
+var hit: StageHit = null        # the stage's hit map: the shared push-out (EnemyParts.push_out); without it (tests) `solid`
 
 # tex: baked frame PNG (frames/061.png), frame_off: the frame's (ox, oy) in object.json, mirror: facing flip, angle: the joint's world angle (rad), leg: 0 = A, 1 = B.
 func setup(tex: Texture2D, frame_off: Vector2, mat: Material, mirror: bool, rng: RandomNumberGenerator, angle := 0.0, leg := 0, p_solid: Callable = Callable()) -> void:
@@ -54,8 +55,18 @@ func _physics_process(dt: float) -> void:
 		var s: Sprite2D = get_child(i)
 		var v: Vector2 = _vel[i]
 		var q := s.position + v * dt
-		if _solid(global_position + q):
-			if v.y > 0.0:   # floor: push out upward (Godot picks the floor push for a falling piece, INFERRED axis pick as the Spittle Bone)
+		if hit != null and hit.floor_ofs(int(global_position.x + q.x), int(global_position.y + q.y), false, true) != 0:
+			var c := EnemyParts.push_out(hit, global_position + q, v)
+			q = c[0] - global_position
+			v = c[1]
+			if BOUNCE * v.length() < 1.0:
+				v = Vector2.ZERO
+				_spin[i] = 0.0
+			else:
+				v *= BOUNCE
+				_spin[i] *= BOUNCE
+		elif hit == null and _solid(global_position + q):
+			if v.y > 0.0:   # floor: push out upward (stand-in without a hit map)
 				var n := 0
 				while _solid(global_position + q) and n < 32:
 					q.y -= 1.0

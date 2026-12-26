@@ -525,41 +525,6 @@ func _fling() -> void:
 		parts.append([s, v, spin, 255, rng.randi_range(2, 4)])   # rand(2, 5) = 2..4
 
 ## Resolve an embedded death piece against the neighbours behind its motion.
-## A blocked horizontal neighbour selects vertical reflection, even if both
-## coordinates need a correction. Only an isolated tile compares push lengths.
-func _part_contact(q: Vector2, v: Vector2) -> Array[Vector2]:
-	var x: int = int(q.x)
-	var y: int = int(q.y)
-	var dx: int = -int(signf(v.x)) if absf(v.x) > 0.00001 else 0
-	var dy: int = -int(signf(v.y)) if absf(v.y) > 0.00001 else 0
-	var px: int = 0
-	var py: int = 0
-	var blocked_x: bool = false
-	var blocked_y: bool = false
-	if dx != 0:
-		px = hit.edge_r(x, y) if dx < 0 else hit.edge_l(x, y)
-		blocked_x = hit.tile_px(x + 16 * dx, y) not in [0, 8]
-	if dy != 0:
-		py = hit.floor_ofs(x, y) if dy < 0 else hit.ceil_ofs(x, y)
-		blocked_y = hit.tile_px(x, y + 16 * dy) not in [0, 8]
-	if blocked_x or blocked_y:
-		if blocked_x and py * dy > 0:
-			q.y += py
-		if blocked_y and px * dx > 0:
-			q.x += px
-		if blocked_x and dy != 0:
-			v.y = -v.y
-		elif not blocked_x and dx != 0:
-			v.x = -v.x
-	elif px == 0 or (py != 0 and absi(py) < absi(px)):
-		q.y += py
-		if dy != 0:
-			v.y = -v.y
-	else:
-		q.x += px
-		v.x = -v.x
-	return [q, v]
-
 ## Apply the shared restitution and stop threshold after the contact response.
 func _dying(dt: float) -> void:
 	var any := false
@@ -571,7 +536,7 @@ func _dying(dt: float) -> void:
 		var v: Vector2 = p[1]
 		var q := s.global_position + v * dt
 		if hit != null and hit.floor_ofs(int(q.x), int(q.y)) != 0:
-			var contact: Array[Vector2] = _part_contact(q, v)
+			var contact: Array[Vector2] = EnemyParts.push_out(hit, q, v)
 			q = contact[0]
 			v = contact[1]
 			if BOUNCE * v.length() < 1.0:

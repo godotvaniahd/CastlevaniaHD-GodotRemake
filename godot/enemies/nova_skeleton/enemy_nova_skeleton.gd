@@ -432,14 +432,9 @@ func _integrate(dt: float) -> void:
 		var v: Vector2 = p[1]
 		var q := s.global_position + v * dt
 		if hit != null and hit.floor_ofs(int(q.x), int(q.y), false, true) != 0:
-			var px := hit.edge_r(int(q.x), int(q.y), true) if v.x > 0.0 else hit.edge_l(int(q.x), int(q.y), true)
-			var py := hit.floor_ofs(int(q.x), int(q.y), false, true) if v.y > 0.0 else hit.ceil_ofs(int(q.x), int(q.y), true)
-			if py != 0 and (px == 0 or absi(py) <= absi(px)):
-				q.y += py
-				v.y = -v.y
-			else:
-				q.x += px
-				v.x = -v.x
+			var r := EnemyParts.push_out(hit, q, v)
+			q = r[0]
+			v = r[1]
 			if float(p[3]) * v.length() < 1.0:
 				v = Vector2.ZERO
 				p[2] = 0.0
