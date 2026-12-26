@@ -2,7 +2,8 @@
 # APPDATA=<empty dir> godot --headless --fixed-fps 60 --path godot --script res://tests/tools/menu_fuzz.gd -- <seconds> <seed> [rich]
 # Always run it with its own APPDATA: it saves, buys and changes settings. The server address is set to a dead local port, so nothing leaves the machine.
 # Judged by the engine output (SCRIPT ERROR / ERROR lines), by the printed list of screens reached and by BAD lines (a screen that reacts to nothing for 60 s,
-# nodes that pile up). "rich": the save owns 9 of everything and money. A stage ends by itself after 4 to 14 s (cleared, time over or
+# nodes that pile up). "rich": the save owns 9 of everything and money. "empty", "full", "lost" or
+# "broke": an odd save, made again at every jump, and mostly Shop and Grimoire (_odd_save). A stage ends by itself after 4 to 14 s (cleared, time over or
 # death, so the results pages come) and is left for the main menu after 50 s, the online pages after 12 s. Exit leads to the title here. Every 20 to 45 s the run
 # goes to another page as another character.
 extends SceneTree
@@ -24,6 +25,9 @@ func _init() -> void:
 			if ItemDef.of(i) != null: sv.set_count(i, 9)
 		sv.set_gold(9999999)
 	var flow: Node = GameView.current.view.get_child(0)
+	for k in ["empty", "full", "lost", "broke"]:
+		if k in a: odd = k
+	_odd_save(a)
 	var pool := []
 	for k in W:
 		for i in W[k]: pool.append(k)
@@ -96,7 +100,11 @@ func _init() -> void:
 			SaveData.sel_hard = randf() < 0.3
 			for i in 30: await process_frame
 			SaveData.sel_char = randi_range(1, 11)
-			flow.go(["main_menu", "lobby", "help", "help", "stage", "stage", "ending"].pick_random())
+			_odd_save(a)
+			flow.go((["main_menu", "lobby", "help", "help", "stage", "stage", "ending"] if odd == "" else ["lobby", "lobby", "lobby", "lobby", "stage", "help"]).pick_random())
+			if odd != "" and flow.current is SoloLobby:   # straight into the pages that read the items
+				for i in 60: await process_frame
+				if flow.current is SoloLobby and flow.current.mode == SoloLobby.Mode.LOBBY: flow.current.call(["_open_shop", "_open_grimoire"].pick_random())
 	print("END ", t)
 	print("SEEN ", ", ".join(seen.keys().map(func(k: String) -> String: return "%s %d" % [k, seen[k]])))
 	print("NODES peak ", peak, " end ", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), " in ", flow.current_name)
@@ -108,6 +116,24 @@ func _vars(n: Node) -> String:
 		if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.type in [TYPE_INT, TYPE_BOOL, TYPE_STRING, TYPE_FLOAT, TYPE_OBJECT]:
 			out.append("%s=%s" % [p.name, str(n.get(p.name)).left(40)])
 	return ", ".join(out)
+
+var odd := ""
+
+# "empty": nothing owned, equip words cleared; "full": 9 of everything, 99999999 G; "lost": equipped things no longer owned, unknown ids and sort bytes in the
+# words; "broke": 1 to 60 G and single copies.
+func _odd_save(_a: PackedStringArray) -> void:
+	if odd == "": return
+	var sv := SaveData.current()
+	for i in SaveData.ITEM_COUNT:
+		if ItemDef.of(i) == null: continue
+		sv.set_count(i, {"empty": 0, "full": 9, "lost": randi_range(0, 1) * randi_range(0, 9), "broke": randi_range(0, 1)}[odd])
+	sv.set_gold({"empty": 0, "full": 99999999, "lost": randi_range(0, 99999999), "broke": randi_range(1, 60)}[odd])
+	sv.set_cleared(6, false)
+	for c in range(1, 12):
+		for slot in 15:
+			if odd == "empty": sv.set_equip(c, slot, 0)
+			elif odd == "lost": sv.set_equip(c, slot, [0, randi_range(1, SaveData.ITEM_COUNT - 1), randi_range(1, 9999), sv.equip(c, slot)].pick_random())
+			if odd == "lost": sv.set_sort_choice(c, slot, randi_range(0, 255))
 
 # Cheap fingerprint: every int / bool / String member of the screen and its scripted children
 func _state(n: Node) -> int:

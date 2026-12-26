@@ -72,7 +72,7 @@ static func sort_ids(ids: Array, mode: int) -> Array:
 	var out := _stable(ids, ids.map(func(id: int): return order_of(id)))
 	match mode:
 		MODE_ALPHA:   # raw code point order like the byte compare
-			return _stable(out, out.map(func(id: int): return ItemDef.of(id).item_name))
+			return _stable(out, out.map(func(id: int) -> String: return ItemDef.of(id).item_name if ItemDef.of(id) != null else "#%d" % id))   # a damaged save may name no item
 		MODE_STRENGTH:
 			return _stable(out, out.map(func(id: int): return GrimoireSort.sort_key(1, id)), true)
 		MODE_VALUE:

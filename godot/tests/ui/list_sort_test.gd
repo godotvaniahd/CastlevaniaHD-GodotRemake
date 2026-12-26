@@ -112,4 +112,15 @@ func _init() -> void:
 	g.list.handle("menu_cancel")
 	th.check_eq("Grimoire B in the chooser: kind 0 only", [MenuList.recorded, g.choosing], [[0], false])
 	MenuList.record = false
+	# a number that is no item in a slot (damaged save): the list still sorts by name
+	s.set_equip(1, 0, 9999)
+	s.set_sort_choice(1, 0, 0)
+	var g2 := Grimoire.create(s, false)
+	root.add_child(g2)
+	await process_frame
+	g2.open_slot(0)
+	var nm := g2.list.rows.map(func(r: Dictionary) -> String: return r.text)
+	var sorted_nm := nm.duplicate()
+	sorted_nm.sort_custom(func(x: String, y: String) -> bool: return x < y)
+	th.check("an unknown number in the slot: %d rows, by name" % nm.size(), nm.size() > 40 and nm == sorted_nm and "#9999" in nm, str(nm.slice(0, 4)))
 	th.finish()
