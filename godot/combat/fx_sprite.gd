@@ -91,6 +91,17 @@ static func _spark_material(palette_row: int) -> ShaderMaterial:
 		_sf.set_meta(key, m)
 	return _sf.get_meta(key)
 
+# The normal-blend material with the palette shift `palette_row`, one per row, cached on the frames.
+static func _shifted_material(palette_row: int) -> ShaderMaterial:
+	var key := "shift_mat%d" % palette_row
+	if not _sf.has_meta(key):
+		var m := OpdLoader.make_material(DIR)
+		if m != null:
+			m.set_shader_parameter("palette_offset", palette_row)
+			m.set_shader_parameter("shift_all", true)
+		_sf.set_meta(key, m)
+	return _sf.get_meta(key)
+
 # The contact puff of effect 0x82233840 with p_com00 (zombie part-contact hook 0x82370490): anim 8, render layer 5, additive, palette row 5, played once, full alpha
 # until 0.1 s before the anim ends, then linear to 0 (docs/enemies/zombi.md "Part-contact puff").
 static func contact_puff(parent: Node, at: Vector2, anim := 8, palette_row := 5) -> FxSprite:
@@ -113,10 +124,12 @@ static func contact_puff(parent: Node, at: Vector2, anim := 8, palette_row := 5)
 
 # p_com00 smoke 0x8222dd18 (anim 0x21 ani_smoke02, looping) from its argument block {pos, life, start scale, end scale, colour 0xffffff80,
 # rise, type 2} (grasha.md): scale start -> end linear over the life, alpha 0x80 -> 0, velocity (0, -rise); depth 65535 (layer 3).
-static func smoke(parent: Node, at: Vector2, life_s: float, s0: float, s1: float, rise: float, alpha_byte := 128, rgb := Color(1, 1, 1)) -> FxSprite:
+static func smoke(parent: Node, at: Vector2, life_s: float, s0: float, s1: float, rise: float, alpha_byte := 128, rgb := Color(1, 1, 1), palette_row := 0) -> FxSprite:
 	var s := spawn(parent, 0x21, at, true)
 	if s == null:
 		return null
+	if palette_row != 0:   # effect +0x58 / sprite +0x54
+		s.material = _shifted_material(palette_row)
 	s.life = life_s
 	s.scale = Vector2.ONE * s0
 	s.grow = (s1 - s0) / life_s

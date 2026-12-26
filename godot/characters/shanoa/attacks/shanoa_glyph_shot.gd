@@ -37,6 +37,7 @@ const GRANDO_V_MAX := 400.0                # 0x821eb7e0
 const GRANDO_ACCEL := 5.0                  # 0x821d8700, added per update (no dt)
 const GRANDO_LIFE := 10.0                  # 0x82103b00
 const GRANDO_BOX := Rect2(0, -9, 53, 16)   # ram02 frame 0
+const GRANDO_MIST_AT := 0.2                # 0x82103d38: the growing lance gives off mist from here on
 # Fulgur (0x824fe9c0 / 0x824fffa0)
 const FULGUR_WAIT := 0.1                   # 0x821037d8
 const FULGUR_RANGE := 256.0                # 0x100 of 0x82533fa0
@@ -143,6 +144,7 @@ var tip_chunks: Array = []                  # GR-T1 {spr, pos, dir}
 var crystals: Array = []                    # {spr, frame, vel(a, b, s), age, fade, on}
 var _crystal_counter := 0
 var _crystal_acc := 0.0
+var _mist_acc := 0.0                       # updates owed to the mist (one puff each)
 var glow_c := 1                             # GR-P1 ping-pong 1..14
 var glow_dir := 1
 var glow_mat: ShaderMaterial = null         # the crystals' own material (they keep glowing after the lance ends)
@@ -393,6 +395,15 @@ func _grando_boxes() -> Array:
 		return []
 	return [SpriteFlip.box({"x": GRANDO_BOX.position.x, "y": GRANDO_BOX.position.y, "w": GRANDO_BOX.size.x, "h": GRANDO_BOX.size.y}, position, dir < 0)]
 
+## 0x824d5a30: one puff of cold mist per update, ahead of the lance's point (further with its speed) and the closer the more scattered in height.
+func _mist_step(dt: float) -> void:
+	_mist_acc += dt * 60.0
+	while _mist_acc >= 0.999:
+		_mist_acc -= 1.0
+		var d := absf(0.05 * vel.x + randf_range(20.0, 40.0))
+		var at := position + Vector2(d * dir, randf_range(-250.0, 250.0) / maxf(d, 0.001) - 2.0)
+		FxSprite.smoke(get_parent(), at, randf_range(0.5, 1.0), 0.2, 1.0, randf_range(0.0, 6.0), 0x26, Color.WHITE, 5)
+
 func _grando_step(dt: float) -> void:
 	_glow_step(dt)
 	match state:
@@ -411,11 +422,14 @@ func _grando_step(dt: float) -> void:
 				(fx[0] as Sprite2D).visible = true
 				_spawn_tip()
 				Player.attack_se(self, 0x50, position)
+			elif t > GRANDO_MIST_AT:
+				_mist_step(dt)
 		2:
 			t += dt
 			speed = minf(speed + GRANDO_ACCEL * dt * 60.0, GRANDO_V_MAX)
 			vel = Vector2(float(dir) * speed, 0.0)
 			position += vel * dt
+			_mist_step(dt)
 			var tip := position + Vector2(45.0 * float(dir), 0.0)   # tile probe +0x34 = unit(v) x 45 (0x824d4848)
 			var tile := ShotTileHit.touch(is_solid, tip)
 			if tile != 0:
