@@ -110,7 +110,7 @@ static func _make(id: int, facing: int, dmg: float, at: Vector2, level: int, fol
 		R_SUMMON_SKELETON:
 			return [CharlotteDlcShot.make_skeleton(facing, dmg, at, level - 1, on_shot)]   # 1 .. 5 bones, row power
 		R_DEATHSCYTHE:
-			return [CharlotteDlcShot.make_deathscythe(facing, at, level - 1, on_shot)]   # 5 .. 13 scythes, hurt enemies (row flags 0x80000022)
+			return [CharlotteDlcShot.make_deathscythe(facing, dmg, at, level - 1, on_shot)]   # 5 .. 13 scythes, hurt enemies (row flags 0x80000022)
 		SICKLE_MOON:
 			return [CharlotteSickleMoon.make(facing, dmg, at, level - 1, follow)]
 		PIERCING_BEAM:

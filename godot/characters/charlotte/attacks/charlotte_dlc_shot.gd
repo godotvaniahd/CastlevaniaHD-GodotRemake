@@ -96,10 +96,11 @@ static func make_skeleton(facing: int, dmg: float, at: Vector2, rk := 0, hand_ov
 	s.spec_pos = at + Vector2(SKELETON_OFFSET.x * s.dir, SKELETON_OFFSET.y)
 	return s
 
-static func make_deathscythe(facing: int, at: Vector2, rk := 0, hand_over := Callable()) -> CharlotteDlcShot:
+static func make_deathscythe(facing: int, dmg: float, at: Vector2, rk := 0, hand_over := Callable()) -> CharlotteDlcShot:
 	var s := CharlotteDlcShot.new()
 	s.on_shot = hand_over
 	s.scythe = true
+	s.power = dmg
 	s.dir = -1 if facing < 0 else 1
 	s.rank = rk
 	s.rng.randomize()

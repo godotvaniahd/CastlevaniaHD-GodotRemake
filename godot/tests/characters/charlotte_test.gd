@@ -947,6 +947,7 @@ func _spells_log() -> void:
 			await physics_frame
 		rds = spells.shots.filter(func(x): return x is CharlotteDlcShot)
 		th.check_eq("R. Deathscythe level %d: %d scythes emitted" % [lv, sc_want[lv]], [rds.size(), rds[0].emitted, rds[0].scythes.size()], [1, sc_want[lv], sc_want[lv]])
+		th.check_eq("R. Deathscythe level %d: the scythes hit with the row power (it was 0)" % lv, rds[0].power, spells.spell_damage(1886))
 		th.check_eq("R. Deathscythe level %d: row flags 0x80000022 knock 100, row power, re-hit 1 f" % lv, [rds[0].get_meta("hit_flags"), rds[0].get_meta("knock_speed"), spells.spell_damage(1886) > 0.0, snappedf(rds[0].get_meta("rehit_time"), 0.0001)], [0x80000022, 100.0, true, snappedf(TargetRehit.FRAME_S, 0.0001)])
 	var emit_pt: Vector2 = spells.cast_origin() + Vector2(15.0 * rds[0].dir, 0.0)
 	var dist_ok := true
