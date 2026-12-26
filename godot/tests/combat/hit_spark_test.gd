@@ -17,7 +17,7 @@ func _run() -> void:
 		var z = load("res://enemies/zombie/enemy_zombie.gd").new()
 		var w := Node2D.new()
 		root.add_child(w)
-		z.set_physics_process(false)   # not set up (no sprite frames)
+		z.process_mode = Node.PROCESS_MODE_DISABLED   # not set up (no sprite frames); set_physics_process before add_child is undone at _ready
 		w.add_child(z)
 		z.max_hp = 100.0; z.hp = 100.0
 		z.receive_hit(50.0)
