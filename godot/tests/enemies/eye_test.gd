@@ -33,6 +33,7 @@ func _init() -> void:
 	var w := _make(2, Node2D.new())
 	for i in 600: await physics_frame
 	th.check("param 2 wanders", w.state == EnemyEye.S_WANDER, "state=%d" % w.state)
+	th.check("wandering: the pupil rests in the centre (no pupil routine in 0x822ccccc)", w.pupil != null and w.pupil.position == Vector2.ZERO, str(w.pupil.position))
 	th.check("wander stays near home (pull-back past 150 px is only 0.5 x speed)", w.position.distance_to(w.spawn_pos) < 300.0, str(w.position.distance_to(w.spawn_pos)))
 	# 0x822ce5b0: farther than 150 px from home -> vel = dir x speed + normalize(home - part) x 0.5 x speed x dt x 60
 	w.position = w.spawn_pos + Vector2(400, 0)

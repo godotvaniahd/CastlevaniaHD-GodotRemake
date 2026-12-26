@@ -164,8 +164,7 @@ func _think(dt: float) -> void:
 				if aggro or _in_wake_box():
 					state = S_CHASE; sub = 0
 					play(4, true)
-				t += f
-				_aim()
+				t += f   # no pupil routine here (0x822ccccc): it does not look at the player
 		S_CHASE:
 			if sub == 0:
 				dirv.y -= 1000.0                          # 0x822ccb68: points the start vector up
@@ -344,7 +343,7 @@ func _joint_of(k: int) -> Vector2:   # offset of list part k (tail 0..5 = tip ->
 func _tail(_dt: float) -> void:
 	var c := spr.visible
 	if pupil != null and state != S_DEATH:
-		pupil.position = Vector2.from_angle(pupil_angle) * 2.0   # centre + 2 (cos, sin), the pupil routine after the tail
+		pupil.position = Vector2.ZERO if state == S_WANDER else Vector2.from_angle(pupil_angle) * 2.0   # centre + 2 (cos, sin), the pupil routine after the tail
 		pupil.visible = c
 		ball.visible = c
 	var phi := phase
