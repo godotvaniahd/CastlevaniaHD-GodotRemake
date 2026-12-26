@@ -2,7 +2,8 @@
 # APPDATA=<empty dir> godot --headless --fixed-fps 60 --path godot --script res://tests/tools/menu_fuzz.gd -- <seconds> <seed> [rich]
 # Always run it with its own APPDATA: it saves, buys and changes settings. The server address is set to a dead local port, so nothing leaves the machine.
 # Judged by the engine output (SCRIPT ERROR / ERROR lines), by the printed list of screens reached and by BAD lines (a screen that reacts to nothing for 60 s,
-# nodes that pile up). "rich": the save owns 9 of everything and money. A stage is left for the main menu after 25 s, the online pages after 12 s. Exit leads to the title here. Every 20 to 45 s the run
+# nodes that pile up). "rich": the save owns 9 of everything and money. A stage ends by itself after 4 to 14 s (cleared, time over or
+# death, so the results pages come) and is left for the main menu after 50 s, the online pages after 12 s. Exit leads to the title here. Every 20 to 45 s the run
 # goes to another page as another character.
 extends SceneTree
 const W := {"menu_up": 9, "menu_down": 14, "menu_left": 7, "menu_right": 9, "menu_ok": 24, "menu_cancel": 9, "menu_x": 4, "menu_y": 4, "menu_lb": 3, "menu_rb": 3,
@@ -32,6 +33,7 @@ func _init() -> void:
 	var same_t := 0.0
 	var peak := 0
 	var jump_t := 30.0
+	var end_at := 0.0
 	var t := 0.0
 	while t < secs:
 		var act: String = pool.pick_random()
@@ -74,11 +76,24 @@ func _init() -> void:
 		last_sig = sig
 		peak = maxi(peak, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
 		stage_t = stage_t + d if flow.current_name == "stage" or flow.current_name.begins_with("online") else 0.0
-		if stage_t > (25.0 if flow.current_name == "stage" else 12.0):
+		if stage_t == 0.0:
+			end_at = randf_range(4.0, 14.0)
+		elif flow.current_name == "stage" and end_at > 0.0 and stage_t > end_at:   # the stage ends: cleared, time over, or the player dies
+			end_at = -1.0
+			var ses: Array = flow.stage.find_children("*", "StageSession", true, false)
+			if not ses.is_empty():
+				var how := randi_range(0, 3)
+				print("ENDS ", SaveData.sel_chapter, " ", ["clear", "clear", "time over", "death"][how])
+				if how < 2: ses[0].end(1)
+				elif how == 2: ses[0].end(-1)
+				else: ses[0].local_player().damage.take_hit(99999.0, ses[0].local_player().position.x + 20.0)
+		if stage_t > (50.0 if flow.current_name == "stage" else 12.0):
 			flow.go("main_menu")
 		jump_t -= d
 		if jump_t <= 0.0:   # enter somewhere else, as another character
-			jump_t = randf_range(20.0, 45.0)
+			jump_t = randf_range(25.0, 70.0)
+			SaveData.sel_chapter = randi_range(1, 6)
+			SaveData.sel_hard = randf() < 0.3
 			for i in 30: await process_frame
 			SaveData.sel_char = randi_range(1, 11)
 			flow.go(["main_menu", "lobby", "help", "help", "stage", "stage", "ending"].pick_random())
