@@ -289,8 +289,7 @@ func _think(dt: float) -> void:
 				speed = 2.0
 				cloth_on = true   # +0xf7fe = 1
 				play(3, true)
-		S_MATERIALISE:   # 0x822ee94c: step = (0,-1) * speed px/frame, speed 2 - 0.03/frame. V-OBSERVED: it drops a little in mid-air while
-			# fading in, so the exe -1 lane is screen-down here (y-up vector, INFERRED; the entrance path sign is left as read)
+		S_MATERIALISE:   # 0x822ee94c: step = (0, -1) (0x821f8a50) x speed px/frame, speed 2 - 0.03/frame: it rises about 104 px while fading in
 			# alpha (vt+0x54) = frames x 0.02 + +0xf818, +0xf818 += 0.03 per update while <= 1 (2026-11-07: was frames x 0.02 alone)
 			var av := frames * 0.02 + appear_acc
 			if av <= 1.0:
@@ -304,7 +303,7 @@ func _think(dt: float) -> void:
 			modulate.a = 1.0
 			spr.self_modulate.a = alpha * _flick
 			speed = 2.0 if loop_pass else speed - 0.03 * df   # 0x822ee9e4: back to 2 at each pass end
-			position.y += speed * df
+			position.y -= speed * df
 			if frames > 50.0 and loop_pass:   # 0x821c4524 = 50 and the body anim flag +0x4a clear: the second pass of the 35 ticks
 				spr.self_modulate.a = 1.0
 				play(0, true)

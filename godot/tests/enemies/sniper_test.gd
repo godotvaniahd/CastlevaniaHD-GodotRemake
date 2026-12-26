@@ -59,8 +59,8 @@ func _init() -> void:
 	var my0 := e.position.y
 	await physics_frame
 	await physics_frame
-	var rise := e.position.y - my0
-	th.check("materialise drops ~2 px/frame (V-OBSERVED)", rise > 3.0 and rise < 4.5, "%.2f px / 2 f" % rise)
+	var rise := my0 - e.position.y
+	th.check("materialise rises ~2 px/frame (0x822ee94c: (0, -1) x speed)", rise > 3.0 and rise < 4.5, "%.2f px / 2 f" % rise)
 	th.check("appear sound 0x59", sounds.has(0x59))
 	th.check("materialising", e.state == EnemySniper.S_MATERIALISE, "state=%d" % e.state)
 	var t0 := 0.0

@@ -96,7 +96,7 @@ func _sniper(tg: Node2D) -> void:   # Think 0x822ee1f8 / driver 0x822ed590: ever
 		if e.state >= EnemySniper.S_MATERIALISE: break
 	var y0 := e.position.y
 	var r: Array = await _still(e, func(): return e.state == EnemySniper.S_MATERIALISE, 200)
-	th.check("  and moves 2 - 0.03 px per frame, back to 2 at the pass end (about 104 px)", absf(absf(e.position.y - y0) - 103.0) < 5.0, str(e.position.y - y0))
+	th.check("  and rises 2 - 0.03 px per frame, back to 2 at the pass end (about 104 px)", absf(y0 - e.position.y - 103.0) < 5.0, str(e.position.y - y0))
 	th.check("Sniper materialises for two passes of anim 3 (70 ticks)", r[0] >= 66 and r[0] <= 74, str(r))
 	e._go(EnemySniper.S_SHOOT); e.bow_played = false; e.shot_fired = false
 	e.play(2, true)
