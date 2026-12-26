@@ -28,7 +28,7 @@ const BOW_BOX := Vector3(120, 120, 150)    # 0x821c3110, 0x821c4468
 const NEAR_BOX := Vector3(180, 180, 150)   # 0x821db888
 const ATTACK_BOX := Vector3(60, 60, 150)   # 0x821c3000
 const CLOAK_BOX := Vector3(80, 80, 150)    # 0x821d64d0
-const BOX_DOWN := 0.0                      # 4th argument (0x821030c4): no room below her feet
+const SEE_DOWN := 100.0                    # 4th argument where she first sees the player (0x82343bec); 0 in every other box
 const SPEED_CLOAK := 60.0                  # 0x821c3000
 const SPEED_WALK := 50.0                   # 0x821c4524
 const SPEED_APPROACH := 30.0               # 0x821bfa84
@@ -108,11 +108,14 @@ func ended() -> bool:   # body +0x4a clear: the anim ended (non-loop) or wrapped
 func has_target() -> bool:   # +0x1280b clear and a target handle +0x128b4
 	return target != null and is_instance_valid(target)
 
-func in_box(b: Vector3) -> bool:   # 0x82346420(left, right, up, down): the target inside [x - l, x + r] x [y - up, y + down]
+func in_box(b: Vector3, down := 0.0) -> bool:   # 0x82346420(left, right, up, down): the target inside [x - l, x + r] x [y - up, y + down]
 	if not has_target():
 		return false
-	var p := target.position
-	return p.x >= position.x - b.x and p.x <= position.x + b.y and p.y >= position.y - b.z and p.y <= position.y + BOX_DOWN
+	var p := _tp()
+	return p.x >= position.x - b.x and p.x <= position.x + b.y and p.y >= position.y - b.z and p.y <= position.y + down
+
+func _tp() -> Vector2:   # 0x8224f358: the player's body centre
+	return target.target_point() if target.has_method("target_point") else target.position
 
 func face_player() -> bool:   # 0x82346618: turn toward the target; true when it turned
 	if not has_target():
@@ -282,10 +285,10 @@ func _states(dt: float) -> void:
 				return
 			if state == S_WAIT:
 				var up := Vector2(0, -8)   # +0xe4 spawn room vs the target's room (0x823c3150); points just above the floor line
-				var same_room: bool = not room_at.is_valid() or room_at.call(target.position + up) == room_at.call(spawn_pos + up)
-				if not woke and (not same_room or not in_box(SEE)):   # +0x12818 (damaged) skips both tests
+				var same_room: bool = not room_at.is_valid() or room_at.call(_tp() if target.has_method("target_point") else target.position + up) == room_at.call(spawn_pos + up)
+				if not woke and (not same_room or not in_box(SEE, SEE_DOWN)):   # +0x12818 (damaged) skips both tests
 					return
-			elif not in_box(SEE):
+			elif not in_box(SEE, SEE_DOWN):
 				return
 			face_player()
 			if cloaked:

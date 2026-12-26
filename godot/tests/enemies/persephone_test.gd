@@ -2,6 +2,10 @@
 extends SceneTree
 var th := TestHarness.new(self)
 
+class Body extends Node2D:   # a player: the target point is the body centre
+	func target_point() -> Vector2:
+		return position + Vector2(0, -24)
+
 func _make(target: Node2D, x: float) -> EnemyPersephone:
 	var p := EnemyPersephone.new()
 	p.position = Vector2(x, 200)
@@ -41,6 +45,31 @@ func _init() -> void:
 	th.check("face: equal x -> left (dust offset +10)", q.face_player() and q.facing == -1 and q._dust_dx == 10.0)
 	target.position.x = 1000.0
 	q.queue_free()
+
+	# 0x82346420 tests the player's body centre (0x8224f358) about her origin (the feet); down = 0 in the attack boxes, 100 where she first sees him (0x82343bec)
+	var bd := Body.new()
+	root.add_child(bd)
+	var b := _make(bd, 400)
+	await _frames(3, b)
+	var got := []
+	for dy in [16, 23, 25]:
+		b.state = EnemyPersephone.S_WALK
+		b._looped = true
+		bd.position = Vector2(340, 200 + dy)
+		b._start(3)
+		b._looped = true
+		b._states(0.0)
+		got.append(b.state == EnemyPersephone.S_BOW)
+	th.check_eq("walk: a player 16 / 23 / 25 px lower is close enough", got, [true, true, false])
+	got.clear()
+	for dy in [100, 123, 125]:
+		b.state = EnemyPersephone.S_WAIT
+		bd.position = Vector2(300, 200 + dy)
+		b._states(0.0)
+		got.append(b.state != EnemyPersephone.S_WAIT)
+	th.check_eq("waiting: sees a player 100 / 123 / 125 px lower", got, [true, true, false])
+	b.queue_free()
+	bd.queue_free()
 
 	var p := _make(target, 400)
 	await _frames(60, p)
