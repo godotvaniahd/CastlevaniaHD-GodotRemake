@@ -148,6 +148,7 @@ static func _set_magic_contact(shot: Node2D, id: int) -> void:
 
 func _push_hellfire(c: Dictionary, tap: bool) -> void:
 	_voice(0x21 if tap else 0x22)   # no voice at the Hellfire Enter; the 1/3 s push plays the tap / hold variant
+	AlucardCastRing.spawn(player)   # event 4
 	var facing: int = player.facing if "facing" in player else 1
 	var id: int = c.id
 	if tap:

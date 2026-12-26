@@ -14,6 +14,7 @@ const ANIM_WALK := 4       # SH01_ARUKI_ROOP (the only looping anim)
 const ANIM_AIR := 7        # SH01_J_UTN: the held pose in every posture
 const ANIM_TURN := 0
 const ANIM_WALK_START := 1
+const ANIM_JUMP_WALK := 8  # SH01_J_NANAME: the jump with a direction
 const ANIM_STOP := 9
 const FLAG_GUARD := 0x80000010
 const DARK_SHIELD_ROW := 98
@@ -179,6 +180,8 @@ func _machine() -> void:
 	var turned := player.facing != last_facing
 	last_facing = player.facing
 	var ended := _ended()
+	if _jumps_with_direction():   # looked at first, before the index
+		_set_anim(ANIM_JUMP_WALK)
 	match anim_index:
 		-1:
 			_set_anim(ANIM_CROUCH if pos == 1 else ANIM_STAND)
@@ -212,7 +215,14 @@ func _machine() -> void:
 						_set_anim(ANIM_STOP)
 					_:
 						_set_anim(ANIM_AIR)
-		# 8 (host mode 0x1f) is not modelled; any other index is kept
+		ANIM_JUMP_WALK:
+			if pos != 2:
+				_set_anim(ANIM_AIR)
+		# any other index is kept
+
+## The body plays anim 0x1f (player +0x38), the jump started with a direction.
+func _jumps_with_direction() -> bool:
+	return player._last_dll_anim_id == 0x1f and player.jump_walk and not player.on_ground and player.air == Player.Air.RISE
 
 func _anim_total() -> float:
 	var n := sf.get_frame_count(_anim_name())
