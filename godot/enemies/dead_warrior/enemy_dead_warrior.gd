@@ -210,6 +210,7 @@ func _walk(dt: float) -> void:
 		state = S_LUNGE
 		timer = 0.0
 		sub = 0
+		play(0, true)   # 0x823243d8: the lance levelled; the landing starts no anim, so it stays until the next skid
 
 # ---- 2 skid: anim 2 (20 ticks); speed 240 -> 0 in steps of 12 per update with dust, then the facing flips, anim 1, speed 0 -> 240 in steps of 48.
 func _turn(dt: float) -> void:

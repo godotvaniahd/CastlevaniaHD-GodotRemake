@@ -109,6 +109,22 @@ func _init() -> void:
 		await physics_frame
 		if m.state == EnemyDeadWarrior.S_LUNGE: n += 1
 	th.check("armed, player 100 ahead: about 1 in 20 updates", n > 5 and n < 50, str(n))
+	# 0x823243d8: the lunge starts anim 0 (lance levelled); the landing 0x82323b04 starts none, so he gallops in it until the next skid
+	m.state = EnemyDeadWarrior.S_WALK
+	m.play(1, true)
+	for i in 400:
+		m.timer = 0.0
+		await physics_frame
+		if m.state == EnemyDeadWarrior.S_LUNGE: break
+		m.position = Vector2(1000, FLOOR - FEET)
+		p.position = m.position + Vector2(m.dir.x * 100.0, 0)
+	th.check_eq("the lunge levels the lance (anim 0)", String(m.spr.animation), "a000")
+	p.position = Vector2(3000, FLOOR)
+	m.home = m.position
+	await _until(func(): return m.state == EnemyDeadWarrior.S_WALK, 120)
+	th.check_eq("still levelled after the landing", String(m.spr.animation), "a000")
+	await _until(func(): return m.state == EnemyDeadWarrior.S_TURN and m.sub == 2, 200)
+	th.check_eq("up again after the skid", String(m.spr.animation), "a001")
 	p.position = Vector2(3000, FLOOR)
 	m.queue_free()
 	await _frames(1)
