@@ -27,8 +27,51 @@ func _init() -> void:
 		y.skull.position = pickup + offset
 		y._think(0.0)
 		th.check_eq("skull outside strict radius " + str(offset), [y.state, absf(y.vel.x)], [EnemyYorick.S_WALK, EnemyYorick.WALK])
+	# 0x82357ac8: he turns toward the skull at most once per lock (+0xf428 = 1 s, counted down by Think and vt+0x6c = 0.5 s) and never stands still for it
+	var turns := []
+	for q in [[1.0, 0.0], [0.4, 0.0], [0.0, 0.0], [0.0, 0.4]]:   # lock, re-pick timer
+		y.state = EnemyYorick.S_WALK
+		y.set("walk_dir", 1)
+		y.set("lock", q[0])
+		y.t = q[1]
+		y.skull.position = pickup + Vector2(-60, 0)
+		y._think(0.0)
+		y._think(0.0)
+		turns.append(signf(y.vel.x))
+	th.check_eq("turns only with both timers out", turns, [1.0, 1.0, -1.0, 1.0])
+	y.state = EnemyYorick.S_WALK
+	y.t = 0.3
+	y.skull.position = pickup
+	y._think(0.0)
+	th.check_eq("at the skull before the next pick: walks on", [y.state, absf(y.vel.x)], [EnemyYorick.S_WALK, EnemyYorick.WALK])
+	# 0x82359460: a solid cell at (10, 15) ahead with a free one at (10, 5) above it is jumped (vy -200); only half-height floors give that
+	var hops := []
+	for above in [0, 3]:
+		var g := StageHit.new()
+		g.w = 40; g.h = 40
+		g.data = PackedByteArray(); g.data.resize(40 * 40 * 2)
+		g.set_type(26, 19, 3)
+		g.set_type(26, 18, above)
+		var keep: StageHit = y.hit
+		y.hit = g
+		var at := y.position
+		y.position = Vector2(26 * 16 - 5, 19 * 16 + 8)
+		y.state = EnemyYorick.S_WALK
+		y.facing = 1
+		y.set("walk_dir", 1)
+		y.t = 0.3
+		y.vel = Vector2.ZERO
+		y.exe_terrain.in_air = false
+		y.skull.position = y.position + Vector2(200, 0)
+		y._think(0.0)
+		hops.append(y.vel.y)
+		y.hit = keep
+		y.position = at
+	th.check_eq("hops a step ahead, not a wall", hops, [-200.0, 0.0])
+	y.t = 0.0
+	y.set("lock", 0.0)
 	y.state = initial_state
-	y.vel.x = 0.0
+	y.vel = Vector2.ZERO
 	y.skull.position = spawn
 	y.facing = 1
 	var tossed := false

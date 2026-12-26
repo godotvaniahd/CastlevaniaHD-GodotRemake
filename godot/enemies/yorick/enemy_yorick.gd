@@ -16,6 +16,8 @@ const PICKUP := Vector2(0, 20)        # 0x821f8990
 const SPAWN_AT := Vector2(-15, 20)    # Init 0x82355b48: the skull's start, for both facings
 const NEAR := Vector2(200, 100)       # vt+0xb0 box (0x821d7aa4, 0x821c4464)
 const REPICK := 0.5                   # 0x82103838
+const TURN_LOCK := 1.0                # 0x82102fdc
+const STEP_VY := -200.0               # 0x821c0694
 # Skull placement = sprite part 0 (0x822400e0 = the object position = OPD pivot (69, 77) of the body frames, 19 px above our feet anchor at
 # canvas y 96) + offset (vt+0x6c 0x82355e58, ppcd 0x823561a4 / 0x823567b8, CONFIRMED 2026-10-30).
 const PART0 := Vector2(0, -19)
@@ -39,7 +41,9 @@ const BLIND_WALK := 70.0
 const BLIND_PROBE := 10.0             # 0x821f89d0
 
 var sub := 0
-var t := 0.0                          # +0xf428 re-pick timer
+var t := 0.0                          # +0xf440 re-pick timer (counts while he walks)
+var lock := 0.0                       # +0xf428: no turn while > 0
+var walk_dir := -1                    # +0xf40c
 var kicked := false                   # +0xf430
 var hops := 0                         # state 6 hop counter +0xf430
 var skull: EnemyYorickSkull = null
@@ -114,7 +118,7 @@ func _grounded() -> bool:
 	return not exe_terrain.in_air
 
 func _think(dt: float) -> void:
-	t -= dt
+	lock -= dt   # vt+0x6c 0x82355e80, every update
 	if _skull_ok() and skull.hit == null and hit != null:   # zone enemies get `hit` after setup()
 		skull.hit = hit
 	if state < S_HEADLESS and not _skull_ok():   # vt+0x6c: no skull -> headless state 6
@@ -122,33 +126,17 @@ func _think(dt: float) -> void:
 		sub = 0
 	match state:
 		S_INIT:
+			walk_dir = -1   # 0x82357d40
 			state = S_WALK
 		S_WALK:
-			var pickup: Vector2 = position + PART0 + PICKUP
-			if skull.position.distance_squared_to(pickup) >= REACH * REACH:
-				_face(skull.position)
-				vel.x = facing * WALK
-				if spr.animation != &"a000":
-					play(0, true)
-				return
-			vel.x = 0.0
-			if skull.moving() or not _grounded() or t > 0.0:
-				return
-			t = REPICK
-			sub = 0
-			kicked = false
-			if _player_near() and rng.randi_range(0, 2) != 0:
-				state = S_KICK if rng.randi_range(0, 4) == 0 else S_TURN
-				_face(target.position)
-			else:
-				state = S_TOSS
-		S_TOSS:   # vt+0x6c state 2: the skull tossed ahead
-			vel.x = 0.0
+			_walk(dt)
+		S_TOSS:   # vt+0x6c state 2: the skull tossed ahead; Think 0x823575a4 leaves the velocity alone, two updates
 			if not kicked:
 				kicked = true
 				skull.position = position + PART0 + Vector2(TOSS_AT.x * facing, TOSS_AT.y)
 				skull.launch(Vector2(TOSS_V.x * facing, TOSS_V.y), EnemyYorickSkull.M_TOSS)
-			state = S_WALK
+			else:
+				state = S_WALK
 		S_KICK, S_TURN:
 			vel.x = 0.0
 			if sub == 0:
@@ -165,6 +153,7 @@ func _think(dt: float) -> void:
 					skull.launch(Vector2(HARD_V.x * facing, HARD_V.y), 2)
 			elif not spr.is_playing():
 				play(0, true)
+				walk_dir = 1 if skull.position.x >= position.x else -1   # 0x82357514 / 0x823571bc
 				sub = 0
 				state = S_WALK
 		S_HEADLESS:   # state 6 (see HOP_VY)
@@ -195,6 +184,45 @@ func _think(dt: float) -> void:
 			if death == null or not death.step(dt):
 				visible = false
 				removed = true
+
+# State 1, 0x82357628: always 35 px/s along +0xf40c, also at the skull; a turn needs both timers out.
+func _walk(dt: float) -> void:
+	var dx := skull.position.x - position.x
+	if _grounded() and vel.y >= 0.0 and _step_ahead():
+		vel.y = STEP_VY
+	if skull.position.distance_squared_to(position + PART0 + PICKUP) < REACH * REACH and _grounded() and t <= 0.0:
+		t = REPICK
+		lock = TURN_LOCK
+		sub = 0
+		kicked = false
+		if _player_near() and rng.randi_range(0, 2) != 0:
+			state = S_KICK if rng.randi_range(0, 4) == 0 else S_TURN
+			_face(target.position)
+		else:
+			state = S_TOSS
+		return
+	vel.x = walk_dir * WALK
+	if spr.animation != &"a000":
+		play(0, true)
+	if lock <= 0.0 and dx * vel.x < 0.0:   # walking away from it
+		if t <= 0.0:
+			walk_dir = 1 if dx >= 0.0 else -1
+		lock = TURN_LOCK
+	facing = 1 if vel.x > 0.0 else -1   # 0x82242960
+	t -= dt
+	lock -= dt   # a second time in this state
+
+# 0x82359460: a solid cell (type 1..3) 10 px ahead at part 0 + 15 with an empty one at + 5; not from a slope cell (0x41..0xc5) underfoot.
+func _step_ahead() -> bool:
+	if hit == null:
+		return false
+	var p := position + PART0
+	var x := int(p.x + 10.0 * facing)
+	var low := hit.tile_px(x, int(p.y + 15.0))
+	if low < 1 or low > 3:
+		return false
+	var own := hit.tile_px(int(p.x), int(p.y + 16.0))
+	return (own < 0x41 or own > 0xc5) and hit.tile_px(x, int(p.y + 5.0)) == 0
 
 func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: Array = []) -> float:
 	if puppet: return forward_hit(power, flags)   # online copy: the host runs this hit rule (EnemyBase.forward_hit)
