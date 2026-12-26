@@ -31,7 +31,7 @@ static func skill_ids(char_id: int) -> Array:
 	return out
 
 # A decoded table from the json folder, else from the repo's assets/json (the packaged copy holds only the tables the game reads at run time).
-static func _json(file: String):
+static func _json(file: String) -> Variant:
 	var dir := ItemCatalog.json_dir if ItemCatalog.json_dir != "" else ItemCatalog.default_json_dir()
 	for d in [dir, ProjectSettings.globalize_path("res://").path_join("../assets/json")]:
 		var path: String = d.path_join(file)

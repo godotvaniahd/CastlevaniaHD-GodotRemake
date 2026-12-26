@@ -113,7 +113,7 @@ func stop() -> void:
 	active = false
 
 # the step with the largest alpha > 0 (ties: the first), or null
-func brightest():
+func brightest() -> Variant:
 	var best = null
 	for s in steps:
 		if int(s.alpha) > 0 and (best == null or int(s.alpha) > int(best.alpha)):

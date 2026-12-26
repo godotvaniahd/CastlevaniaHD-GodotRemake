@@ -153,7 +153,6 @@ func _run() -> void:
 	var tx := (800 - 16 + 1) >> 4
 	var ty := (400 - 16 + 1) >> 4
 	th.check("init: tile 3 under the 32 px block, hurt rect = block + 4 px each side", hit.type_at(tx, ty) == 3 and hit.type_at(tx + 1, ty + 1) == 3 and c.hurt_rect() == Rect2(780, 384, 40, 32) and c.state == 0 and not c.broken)
-	th.check("state 0 -> 1 -> 2 with a start delay in [0, 1]", true)
 	c.step(DT)
 	c.step(DT)
 	th.check("state 2 after two updates, delay 0..1 s", c.state == 2 and c.delay >= 0.0 and c.delay <= 1.0 and c.node_count == 25 and c.disp.size() == 25, str(c.delay))

@@ -24,7 +24,7 @@ const S_DEATH := 5
 const S_GONE := 6
 
 const SPEED := 240.0                   # 0x821f8d80
-const RANGE := 70.0                    # turn when the part x passes home +- 70 (0x821f8b28..3c lanes)
+const RANGE := 70.0                    # turn when the part x passes home +- 70 (0x821f8b30)
 const WALL_AHEAD := 70.0
 const ATTACK_BOX := Vector2(200, 100)  # 0x8224f0f8(200, -100, 100): [0, 200] ahead x [-100, 100] about the part
 const ATTACK_ROLL := 20                # rand(0, 20) == 0 per update

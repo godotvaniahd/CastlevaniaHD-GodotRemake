@@ -493,7 +493,7 @@ func shot_state(s: Node) -> Dictionary:   # every plain script variable + the tr
 		d["@z"] = s.z_index
 	return d
 
-func shot_by_id(id: int):   # may be a freed node (it removed itself on a hit): callers check is_instance_valid
+func shot_by_id(id: int) -> Variant:   # may be a freed node (it removed itself on a hit): callers check is_instance_valid
 	return net_shots.get(id)
 
 # Client: build a host shot. Returns the node (null when the class cannot be loaded).
@@ -1259,7 +1259,7 @@ const DLC_SPRITES := {"DLL_Ryukotsu": "03/dll_ryukotsu/ryukotsu", "DLL_FuDokugan
 
 static var _dlc_rows := {}
 
-static func _dlc_stats(n: String):   # {name, record} of the first DLC EnemyParam row with this class name, or null
+static func _dlc_stats(n: String) -> Variant:   # {name, record} of the first DLC EnemyParam row with this class name, or null
 	if _dlc_rows.is_empty():
 		_dlc_rows["_"] = null
 		var d := DirAccess.open("res://assets/json")
@@ -1301,7 +1301,7 @@ static func _enemy_dir(n: String) -> String:
 	return ENEMY_DIR + str(_dir_by_name.get(n, n))
 
 # enemy.json of an asset folder, or null (warning, counted in `skipped`) when missing.
-func _enemy_json(dir: String, n: String):
+func _enemy_json(dir: String, n: String) -> Variant:
 	if DLC_SPRITES.has(n):   # no enemy.json: the stats row comes from the DLC package's EnemyParamNN.dat (tools/dlc_enemyparam.mjs -> json/EnemyParam_dlcNN.json)
 		return {"stats": _dlc_stats(n)}
 	var f := dir + "/enemy.json"

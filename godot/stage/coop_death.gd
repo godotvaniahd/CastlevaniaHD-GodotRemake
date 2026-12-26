@@ -57,7 +57,7 @@ func _rec(slot: int) -> Dictionary:
 		recs[slot] = {"grave": false, "t": 0.0, "penalized": false}
 	return recs[slot]
 
-func player(slot: int):
+func player(slot: int) -> Variant:
 	return session.players[slot] if slot >= 0 and slot < session.players.size() and is_instance_valid(session.players[slot]) else null
 
 func _physics_process(dt: float) -> void:

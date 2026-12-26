@@ -400,7 +400,7 @@ func _eligible() -> Array:   # 0x89193a30: indices of the players whose room equ
 			out.append(i)
 	return out
 
-func _eligible_target():   # the record chosen by +0x4508, or null
+func _eligible_target() -> Variant:   # the record chosen by +0x4508, or null
 	if target_idx >= player_recs.size() or target_idx < 0:
 		return null
 	return player_recs[target_idx].pos

@@ -93,7 +93,7 @@ func magnet_points() -> Array:
 	return GimmickMagnetHook.query(player.get_tree(), room)
 
 ## The hook search (host 0x8244fee8): the nearest hook point of the body centre's room (0x823c3440, no distance cap), then the latch test d^2 <= 4096 (64 px).
-func find_magnet():
+func find_magnet() -> Variant:
 	var c := centre()
 	var best = GimmickMagnetHook.nearest(magnet_points(), c)
 	if best != null and c.distance_squared_to(best) > GRAB_R2:

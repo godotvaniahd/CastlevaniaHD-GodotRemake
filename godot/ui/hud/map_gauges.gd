@@ -4,7 +4,7 @@
 class_name MapGauges extends Node2D
 const DIR := "res://assets/ui/menu/"
 const FRAME_AT := Vector2(-96, -90)      # 0x821f9270 / 0x821f96e0
-const ARROW_AT := Vector2(-9, -35)       # 0x821f97d0 / 0x821f97b8
+const ARROW_AT := Vector2(-9, -35)       # 0x821f97d0 / 0x821f97c0
 const HP_AT := Vector2(10, 10)           # 0x821f89d0
 const MP_AT := Vector2(10, 26)           # 0x821f9050
 const BAR := Vector2(173.5, 12.0)

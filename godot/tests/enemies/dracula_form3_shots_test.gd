@@ -191,7 +191,6 @@ func _run() -> void:
 	var pa := h0.position
 	_step(hearts, 0.1)
 	th.check("after 0.1 s the speed is 240 + 480 x 0.1 = 288", absf(h0.vel.length() - 288.0) < 8.0, str(h0.vel.length()))
-	th.check("ring ends 2 s after the release", true)
 	_step([ring], 2.1)
 	th.check("the ring and its hearts are gone 2 s after the release", ring.dead and _live(DraculaHeart).is_empty() and SePlayer.played.has("SE_SW_JEWEL"))
 	# grab only a female

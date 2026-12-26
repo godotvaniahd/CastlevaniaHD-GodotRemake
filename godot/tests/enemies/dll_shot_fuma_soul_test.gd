@@ -146,7 +146,6 @@ func _init() -> void:
 	th.check("wisp 0x24: aims 32 px above the owner point (y offset -16 x 2)", w0.off_y == -32.0)
 	w0.queue_free()
 	var wn := _spawn({"pos": Vector2(0, 0), "vel": Vector2(1, 0), "mode": 4, "flags": 0x40000042, "power": 0.0}, Vector2(-5000, 0))
-	th.check("wisp turns back toward a target behind it", true)
 	_step(wn, 120)
 	th.check("wisp: after 2 s it flies at the target (vx < 0)", wn.vel.x < 0.0, str(wn.vel))
 	wn.queue_free()

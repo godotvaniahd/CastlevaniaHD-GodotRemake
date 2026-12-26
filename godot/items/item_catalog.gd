@@ -145,7 +145,7 @@ static func default_json_dir() -> String:
 		return "res://assets/json"
 	return ProjectSettings.globalize_path("res://").path_join("../assets/json")
 
-static func _read_json(file: String):
+static func _read_json(file: String) -> Variant:
 	var dir := json_dir if json_dir != "" else default_json_dir()
 	var p := dir.path_join(file + ".json")
 	if not FileAccess.file_exists(p):

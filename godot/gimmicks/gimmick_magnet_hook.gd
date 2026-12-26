@@ -67,7 +67,7 @@ func build() -> void:
 
 # 0x823c3440(x, y): the NEAREST hook point of `pts` (the room's 0x40000000 colliders) by the distance to the shape centre, no distance cap (batch 5 read);
 # the caller's own latch test (Shanoa d^2 <= 4096, Julius: inside the weapon box) comes after. null when there is none.
-static func nearest(pts: Array, from: Vector2):
+static func nearest(pts: Array, from: Vector2) -> Variant:
 	var best = null
 	var bd := INF
 	for q: Vector2 in pts:

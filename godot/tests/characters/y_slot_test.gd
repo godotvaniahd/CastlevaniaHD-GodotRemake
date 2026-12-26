@@ -75,8 +75,15 @@ func _init() -> void:
 	a.set_hands(null, null)
 	th.check("hands (Axe, empty): Y refused", not a.request(1))
 	# 6. MP: Y refused when hand 2's MP cost is above current MP
-	var cost := ItemDef.of(45 + 51)
-	th.check("y_ready checks MP of the Y weapon", true)
+	var cost := ItemDef.of(45 + 51)   # no weapon of the data costs MP: the record gets a cost for this check
+	var keep = cost.row.get("o24", 0)
+	cost.row["o24"] = 12
+	a.set_hands(null, cost)
+	p.mp = 11.0
+	th.check("Y not ready with 1 MP too few", not a.y_ready(), str(p.mp))
+	p.mp = 12.0
+	th.check("Y ready with just enough MP", a.y_ready(), str(p.mp))
+	cost.row["o24"] = keep
 	# 7. debug model hands
 	var m := DebugInventoryModel.for_soma()
 	th.check("start: Axe two-handed fills hand 2", m.hand(0) != 0 and m.hand(1) == m.hand(0))

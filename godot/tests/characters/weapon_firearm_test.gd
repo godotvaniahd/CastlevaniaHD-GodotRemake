@@ -265,7 +265,6 @@ func _classes() -> void:
 	rk.struck()
 	rk.step(0.1)
 	await process_frame
-	th.check("rocket explosion bursts free themselves", true)
 	for i in 100:
 		for c in root.get_children():
 			if c is WeaponRocketBurst:
