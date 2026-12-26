@@ -76,6 +76,10 @@ func _init() -> void:
 		for code: int in job[2]:
 			var act: String = {0: "up", 1: "down", 2: "left", 3: "right", 4: button if job[0] == "W" else "attack2", 5: "guardian", 6: "jump", 7: "slide", 8: button}.get(code, "")
 			if code == 9 or act == "slide" or (job[0] == "M" and code == 8): continue
+			if {"up": "down", "down": "up", "left": "right", "right": "left"}.get(act, "") == last_dir and last_dir != "":   # opposite directions: neutral between
+				Input.action_release(last_dir)
+				await physics_frame
+				last_dir = ""
 			Input.action_press(act)
 			for i in 2: await physics_frame
 			if last_dir != "": Input.action_release(last_dir)
