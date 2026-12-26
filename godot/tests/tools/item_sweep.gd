@@ -1,6 +1,6 @@
 # Tool: godot --headless --fixed-fps 60 --path godot --script res://tests/tools/item_sweep.gd -- <char 1..11> [first slot] [last slot] [water | slope | hurt | fall]
 # Every item the character may wear, in every slot that takes it, used with each action button (standing, up, down, in the air, held for a second). After each
-# use the player must be able to walk again within 8 s. "water": stage 00_09 on its flooded floor; "slope": on a slope; "hurt": hit by an enemy 4 frames after the
+# use the player must be able to walk again within 8 s. "water": stage 00_03 on its flooded floor; "slope": on a slope; "hurt": hit by an enemy 4 frames after the
 # press; "fall": pressed while falling from 120 px. Prints BAD with item, slot and use when he cannot, and the usual script errors show up by themselves.
 extends SceneTree
 const BUTTONS := ["attack", "attack2", "soul", "guardian"]
@@ -21,7 +21,7 @@ func _init() -> void:
 	var host := Node2D.new()
 	root.add_child(host)
 	var l := StageLoader.new()
-	l.build(host, "00_09" if how == "water" else "00_00", [{"char": ch, "color": 0}], 0, false)
+	l.build(host, "00_03" if how == "water" else "00_00", [{"char": ch, "color": 0}], 0, false)
 	so = l.objs
 	p = so.players[0]
 	var sv := SaveData.current()
@@ -114,20 +114,13 @@ func _walks() -> int:   # frames until a walk of 6 px works, -1 = not within 8 s
 
 # The spot for the run: the start, or the first wide flooded / sloping floor.
 func _place() -> Vector2:
-	if how != "water" and how != "slope": return p.position
+	if how == "water": return Vector2(440, 368)
+	if how != "slope": return p.position
 	var hit := so.hit
 	var best := p.position
 	for ty in range(4, hit.h - 2):
 		for tx in range(8, hit.w - 8):
 			var q := Vector2(tx * 16 + 8, ty * 16)
-			var ok := true
-			for k in range(-5, 6):
-				var under := hit.tile_px(int(q.x) + 16 * k, int(q.y) + 8)
-				if how == "water" and ((under & 3) != 3 or not _wet(q + Vector2(16 * k, -20))): ok = false
-				for up in range(1, 6):
-					if how == "water" and hit.solid(int(q.x) + 16 * k, int(q.y) - 16 * up + 8): ok = false
-				if not ok: break
-			if how == "water" and ok: return q
 			if how == "slope" and hit.tile_px(int(q.x), int(q.y) + 8) in [129, 131] and hit.tile_px(int(q.x) + 16, int(q.y) + 8) in [161, 163]:
 				var free := true
 				for up in range(1, 6):
