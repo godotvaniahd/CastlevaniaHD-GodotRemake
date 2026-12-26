@@ -131,7 +131,7 @@ func _contact(prev: Vector2) -> void:
 	if same_room and not flag191 and not (overlay_at.is_valid() and overlay_at.call(position)):
 		return
 	contacts += 1
-	var vy0 := vel.y   # the push-out follows the direction the axe moved into the surface (INFERRED: the doc does not say before / after the reflection)
+	var vy0 := vel.y   # the push-out follows the direction the axe moved into the surface (CONFIRMED: 0x82499e6c calls it before the new speed is stored)
 	grav = true
 	n += 1
 	spin /= float(n)
@@ -142,6 +142,12 @@ func _contact(prev: Vector2) -> void:
 		vel = Vector2(sgn * 0.33 / n * vel.x, -0.33 / n * vel.y)
 	if vel.y < 0.0:
 		g_t = 0.0
+	if stage_hit != null:   # 0x82499eec..0x82499fec: ground 16 px ahead in the new direction and none 16 px behind and below (a thin floor, an edge) -> vx x -1
+		var ahead_x := 16 if vel.x >= 0.0 else -16
+		var cx := int(position.x)
+		var cy := int(position.y)
+		if stage_hit.floor_ofs(cx + ahead_x, cy, false, true) < 0 and stage_hit.floor_ofs(cx - ahead_x, cy + 16, false, true) >= 0:
+			vel.x = -vel.x
 	if stage_hit != null and absf(vy0) > 1e-5:   # A-S1: 0x82483aa0 = vertical push-out (floor probe moving down, ceiling probe moving up), y += depth when |depth| < 16
 		var px := int(floor(position.x))
 		var py := int(floor(position.y))
