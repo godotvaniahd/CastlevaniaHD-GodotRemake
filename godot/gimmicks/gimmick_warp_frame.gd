@@ -275,13 +275,14 @@ func _make_copy() -> void:   # the player's body sprite taken over by the frame 
 		return
 	swallowed = Node2D.new()
 	swallowed.top_level = true
-	swallowed.global_position = user.global_position
+	var org: Vector2 = user.get("def").sprite_origin if user.get("def") != null else Vector2.ZERO
+	swallowed.global_position = user.global_position + org   # the part point: the OPD pivot (the feet, or the point `sprite_origin` above them)
 	swallowed.z_index = DrawOrder.PLAYER
 	_copy_spr = Sprite2D.new()
 	_copy_spr.texture = tx
 	_copy_spr.centered = false
 	_copy_spr.flip_h = a.flip_h
-	_copy_spr.position = a.position   # the player's own placement (SpriteFlip: OPD offset, mirrored) relative to its origin
+	_copy_spr.position = a.position - org   # the player's own placement (SpriteFlip: OPD offset, mirrored), from the pivot
 	swallowed.add_child(_copy_spr)
 	so.add_child(swallowed)
 	_saved_pos = a.position
@@ -348,7 +349,7 @@ func _show_frame(idx: int) -> void:
 	var mirror: bool = user.get("facing") != null and int(user.facing) < 0
 	_copy_spr.texture = tx
 	_copy_spr.flip_h = mirror
-	_copy_spr.position = Vector2(SpriteFlip.mirror_x(float(fr.ox), float(tx.get_width()), mirror), float(fr.oy))
+	_copy_spr.position = Vector2(SpriteFlip.mirror_x(float(fr.ox) - float(fr.get("px", 0)), float(tx.get_width()), mirror), float(fr.oy) - float(fr.get("py", 0)))
 
 func _last_frame_of_anim_38() -> int:   # the last frame of the player's DLL anim 0x38 (0x8244a250 + 0x823d3460 length - half a frame)
 	if user == null:
