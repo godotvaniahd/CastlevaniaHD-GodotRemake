@@ -47,6 +47,7 @@ var atk := 0.0
 var power := 0.0                   # Soma soul mode: the soul host reads `power` (= atk); player_owner skips the enemy palette cycle (row 1 from the post-init)
 var player_owner := false
 var flags := 0x40000042
+var player_rehit := 1.0   # launch record +0x2c, 0x89181d14; the rain (mode 4) 0.0, 0x89181d5c
 func _init() -> void:
 	harmful = false   # hit box off until the shot arms
 var hit_flag := false
@@ -77,6 +78,8 @@ static func make(spec: Dictionary, p_rng: RandomNumberGenerator = null) -> DllSh
 	s._spec_vel = spec.get("vel", Vector2.ZERO)
 	s._left = bool(spec.get("face_left", false))
 	s.flags = int(spec.get("flags", 0x40000042))
+	if int(spec.get("mode", 0)) == 4:
+		s.player_rehit = 0.0
 	s.atk = float(spec.get("power", 0.0))
 	s.power = s.atk
 	s.player_owner = bool(spec.get("player_owner", false))

@@ -33,6 +33,7 @@ var vel := Vector2.ZERO
 var atk := 0.0
 var power := 0.0            # player mode (Soma's Kung Fugu soul): the hit power the soul host reads
 var flags := 0x40000042
+var player_rehit := 0.0   # launch record +0x2c, 0x88e81cd4
 var burst_flag := false     # +0x329
 var pending := false        # +0xca
 var wall_probes := true     # bytes +0x232 / +0x233

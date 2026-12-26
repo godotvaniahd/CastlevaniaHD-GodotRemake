@@ -16,6 +16,7 @@ const POP_ANIM := "a002"      # FCcommon anim 2 "fire small"
 var vel := Vector2.ZERO
 var atk := 0.0
 var flags := 0x4000010a       # spec word 10 (bigbat / bonep): bit 3 = breakable by the player's attacks (project rule 9)
+var player_rehit := 0.0   # launch record +0x2c
 var dir := 1.0                # +0x324
 var state := 0                # +0x318
 var life := 0.0               # +0x320

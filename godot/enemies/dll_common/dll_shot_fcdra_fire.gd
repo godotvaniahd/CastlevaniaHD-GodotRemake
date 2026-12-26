@@ -13,6 +13,7 @@ const LIFE := 1.5
 var vel := Vector2.ZERO
 var atk := 0.0
 var flags := 0x40020102
+var player_rehit := 0.2   # launch record +0x2c, 0x8bf01d8c
 var dir := 1.0
 var param := 0.0               # acceleration
 var type_b := false

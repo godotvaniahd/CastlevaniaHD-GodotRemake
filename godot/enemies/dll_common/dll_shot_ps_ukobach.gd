@@ -24,6 +24,7 @@ const SE_FIRE := 0x107
 var atk := 0.0
 var player_owner := false         # +0x330 = vt+0x57c (AL-P2-3): a player-owned copy does nothing on a player contact
 var flags := 0x4000010a
+var player_rehit := 0.0   # launch record +0x2c, 0x88781d00
 var dir := 1.0
 var state := 0                    # +0x318: 0 burning, 1 shrinking, 2 gone
 var clock := 0.0                  # +0x31c

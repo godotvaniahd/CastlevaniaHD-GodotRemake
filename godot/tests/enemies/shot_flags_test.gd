@@ -41,6 +41,10 @@ func _init() -> void:
 			[PuppetDoll.new(), 0x4002210a], [EnemyCreatureBall.new(), 0x4002010a], [EnemyCreatureBolt.new(), 0x40020402], [EnemyGroundBlade.new(), 0x40000082]]:
 		_eq(c[0], c[1], 1.0)
 	_eq(EnemyRicochetShot.new(), 0x40000002, 0.0)   # category -1: no row, time 0
+	# DLC shots: the time is the launch record's float +0x2c (host shell 0x8248db90), each read in its enemy's DLL
+	for c: Array in [[DllShotFireball.new(), 0.0], [DllShotPsUkobach.new(), 0.0], [DllShotFumaFugubara.new(), 0.0], [DllShotFcDraFire.new(), 0.2], [DllShotFcDraMaku.new(), 0.2],
+			[DllShotPsBeelFly.new(), 0.5], [DllShotFumaDokugan.make({"mode": 4, "flags": 0x40001042}), 0.0], [DllShotFumaDokugan.make({"mode": 1, "flags": 0x40001102}), 1.0], [DllShotPsGaibon.new(), 1.0]]:
+		_eq(c[0], int(c[0].get("flags")), c[1])
 	th.finish()
 
 

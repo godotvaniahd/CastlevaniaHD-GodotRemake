@@ -16,6 +16,7 @@ var speed := START_SPEED
 var cap := 0.0
 var atk := 0.0
 var flags := 0x40021002
+var player_rehit := 0.2   # launch record +0x2c, 0x8bf01d8c
 var tiles := true
 var life := 0.0
 var is_solid: Callable = Callable()
