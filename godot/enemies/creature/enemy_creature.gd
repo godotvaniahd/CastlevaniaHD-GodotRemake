@@ -474,20 +474,14 @@ func _impact_burst(at: Vector2) -> void:
 		fx_n += 1)
 
 # 0x8224f498 (rect burst 0x8222b9b8, 0.8 s, 30 objects; factory 0x8231b9c8): P_FRANK anim 0xb (FRANK0B) body pieces, layer 5, that fade
-# over 0.05 s, at the fallen body (frame 95). Position = the chunk sprite centre (the frame-part offsets INFERRED).
+# over 0.05 s. The caller 0x8231a298 gives the rect x -10 f .. +30 f, y -20 .. +50 about the part point (45 above the feet); the emitter starts at its bottom centre and
+# moves up at 1.25 x its height per second: a 40 px line that sweeps over the fallen body once (CONFIRMED 2026-12-26).
 func _chunk_flames() -> void:
 	var p := _fx_parent()
-	var at := _chunk_center()
-	FxBurst.start_rect(p, at, 30.0, 0.0, CHUNK_BURST_T, CHUNK_N, func(q: Vector2) -> void:
+	var at := position + Vector2(10.0 * facing, -45.0 + 50.0)
+	FxBurst.start_rect(p, at, 20.0, -70.0 * 1.25, CHUNK_BURST_T, CHUNK_N, func(q: Vector2) -> void:
 		if CreatureChunk.spawn(p, q) != null:
 			fx_n += 1)
-
-func _chunk_center() -> Vector2:
-	var f = _opd.frames[CHUNK_FRAME]
-	var c := Vector2(f.ox + f.w * 0.5, f.oy + f.h * 0.5) + origin_shift
-	if facing != art_dir:
-		c.x = -c.x   # mirrored about the pivot like _show_chunk (was -f.ox - f.w + origin_shift.x: 134 px off when facing right)
-	return position + c
 
 # ---- death pieces (0x8231a520 + 0x82247d00 slots + integrator 0x82247fd0 + event hook vt+0xa4 0x8231a7a0) ---------------------------
 # Each part i of frame 95 (14 parts, OPD order) is registered with spin = table[i].spin x facing, restitution 0.6, velocity
