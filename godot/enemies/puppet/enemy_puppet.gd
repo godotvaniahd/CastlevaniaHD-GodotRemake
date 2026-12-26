@@ -203,7 +203,7 @@ func _init_state() -> void:   # Init 0x822ace58
 func _exit_tree() -> void:
 	for d in _dolls:
 		if is_instance_valid(d):
-			d.cancel()
+			d.cancel.call_deferred()   # the parent takes no new child (the fire) inside this call
 	_dolls.clear()
 
 func _awake_check() -> bool:   # driver 0x822ad018: a player in the boss's room starts the fight

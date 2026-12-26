@@ -180,7 +180,7 @@ func _aftermath(so: StageObjects, hit: StageHit) -> void:
 		for i in 60: await physics_frame
 		if GameInput.menu_mode != 0: print("BAD the input stays off: menu mode ", GameInput.menu_mode)
 	for i in 600:   # he may still be falling down a shaft (the tower whose floors Gergoth broke)
-		if p.on_ground or p.dead: break
+		if (p.on_ground and p.held_by == null) or p.dead: break   # nor inside an iron maiden
 		await physics_frame
 	var info := "%s at %s state %d ground %s visible %s alpha %.2f modulate %s held %s possessed %s ailments %s" % [p.def.key, p.position, p.exe_state, p.on_ground, p.visible, p.modulate.a,
 		p.modulate, p.held_by, p.possessed_by, p.ailments.has if p.ailments != null else []]

@@ -130,4 +130,19 @@ func _init() -> void:
 	th.check("puff / doll fire / death fire + smoke / shard smoke / sparkles free themselves", fxp.get_child_count() == 0 and not is_instance_valid(sp), str(fxp.get_child_count()))
 	m.queue_free()
 	await _frames(2)
+	# the owner removed with live dolls: they explode, and the fire is really added (the tree is busy inside _exit_tree)
+	var stage := Node2D.new()
+	root.add_child(stage)
+	var boss := EnemyPuppet.new()
+	stage.add_child(boss)
+	boss.set_physics_process(false)
+	var live := PuppetDoll.make(DIR, Vector2(100, 100), p, 1.0)
+	stage.add_child(live)
+	boss._dolls = [live]
+	stage.remove_child(boss)
+	await process_frame
+	await process_frame
+	th.check("removed boss: the doll is gone and burns", not is_instance_valid(live) and stage.get_child_count() > 0, str(stage.get_child_count()))
+	boss.free()
+	stage.queue_free()
 	th.finish()
