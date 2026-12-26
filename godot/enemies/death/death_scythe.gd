@@ -9,7 +9,7 @@
 #   Spin (RE pass 7): exe angle += w per update (flipped: -= w); Godot rotation = -exe angle.
 # - flags 0x40000029, power ATK x 0.75 (0x82103380), re-hit 0.5 s (toss) / 0.25 s (off-room); no tile callback for kinds >= 2 (passes walls).
 # - BREAKABLE (rule 9: yes): the hurt callback 0x824f08e8 -> 0x824f0a80 pops it on a player hit (flag 0x8 region): effect 0x8222d4d0, SE 0x177, removed.
-class_name DeathScythe extends Node2D
+class_name DeathScythe extends EnemyProjectile
 
 const DIR := "res://assets/enemies/boss_sgami00"
 const ANIM := 0x1e
@@ -31,13 +31,10 @@ static var _mat: Material = null
 var kind := 2
 var heading := Vector2.RIGHT
 var flipped := false
-var atk := 0.0
 var rehit := 0.5
 var player_rehit: float:   # +0x114
 	get: return rehit
 var flags := 0x40000029
-var harmful := false
-var dead := false
 var boss: Node = null
 var target: Node2D = null       # kind 3 homing
 var start_angle := 0.0
@@ -46,9 +43,11 @@ var t := 0.0                    # +0x17c
 var w := 0.0                    # +0x178
 var speed_scale := 0.0          # +0x180
 var home_t := 0.0               # +0x190
-var vel := Vector2.ZERO
 var part: DeathPart = null
 var se_done := false
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 static func frames() -> SpriteFrames:
 	if _sf == null:

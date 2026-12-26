@@ -9,7 +9,7 @@
 # - vt+0x6c 0x824eb188 (an event other than type 1 / 8) and vt+0x84 0x824eb280: state 2, velocity 0, box off. State 2: part 0 alpha 204 - n
 #   with n += 400 dt (0x821eb7e0), parts 1 / 2 alpha 204 - f with f += 800 dt (0x821d64c4), a spark 0x824eb540 every 0.05 s (0x821bfa40);
 #   removed once part 0's alpha is below 1. Godot raises state 2 from on_player_hit (which event type the exe sends there: INFERRED).
-class_name EnemyMazeOrb extends Node2D
+class_name EnemyMazeOrb extends EnemyProjectile
 const DIR := "res://assets/enemies/maze"
 const HOLD := 0.5
 const FADE_STEP := 8.0
@@ -22,21 +22,18 @@ const BURST_FADE := 400.0
 const BURST_STREAK_FADE := 800.0
 const SPARK_EVERY := 0.05
 
-var atk := 0.0
 var flags := 0x40000001
-var harmful := true
-var dead := false
 var t := 0.0
 var n := 0.0                 # +0x2c8
 var alpha := 204.0           # part 0
 var streak_f := 0.0          # slot +0x178 (both streak slots run at the same rate)
 var dir := 1.0               # +0x2c0
-var vel := Vector2.ZERO      # +0x44 (the maze sets 0)
+# vel: +0x44 (the maze sets 0)
 var state := 1               # +0x2a4
 var spark_t := 0.0           # +0x2ac in state 2
 var sparks := 0              # tests
 var spr: AnimatedSprite2D = null
-var is_solid := Callable()   # StageHit.point
+# is_solid: StageHit.point
 var streaks: Array = []
 var _sf: SpriteFrames
 var _mat: ShaderMaterial

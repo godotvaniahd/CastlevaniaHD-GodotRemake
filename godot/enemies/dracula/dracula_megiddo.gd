@@ -10,7 +10,7 @@
 # Dome built to RE pass 5 (DRA3.md): ring table from the pole, segment oscillators, colour fronts, UV 4 x 8 + scroll clocks, pass 1 dchd_dm (sp02_00), pass 2 dchd_notex (black shell).
 # RE pass 8 (2026-11-14): floor ring 0x8251ffb8 = 32 quads (inner radius R s, outer s (R + 33 s)), dchd_notex, colour dword int(255 x +0x190) inside (black, alpha) and 0 outside,
 # normal blend (layer 3, blend 0); particles 0x8251f900 = sp02_01 (+0x1a4) through dchd_default, vertex colour white x int(255 x alpha), ADDITIVE (layer 3, blend 1), back list then front list.
-class_name DraculaMegiddo extends Node2D
+class_name DraculaMegiddo extends EnemyProjectile
 
 const TILT := 0.349
 const RINGS := 32
@@ -23,10 +23,7 @@ const PARTICLE_EVERY := 0.1
 const SE_START := "SE_WAZA_MEGIDO3"
 
 var boss: Node = null
-var atk := 0.0
 var flags := 0x40000102
-var harmful := true
-var dead := false
 var radius := R0
 var rise_px := RISE_PX           # +0x208: DRA3 sets 58; the player union ctor leaves 16
 var floor_pt := Vector2.ZERO     # +0x210 (the centre at u = 0: +0x30 = +0x210 - +0x208 sin u)

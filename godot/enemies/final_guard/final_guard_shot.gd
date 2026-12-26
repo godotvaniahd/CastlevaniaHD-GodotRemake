@@ -15,7 +15,7 @@
 # - Region vt+0x78: x [x - 7.5 sx, x + 7.5 sx] (0x821c7f00), y [y - 30 sy, y] (0x821bfa84), flags +0xb0 = 0x40000002 (base, enemy owner) | 0x20100
 #   (ctor) = fire (0x100) + 0x20000, power int(+0x110) = ATK x 1.25, re-hit +0x114 = 1.0 s (base, enemy owner).
 # Rule 9: NOT breakable: the region has no bit 3 (8), vt+0x5c (hit response) is the empty stub 0x825f4170, no HP.
-class_name FinalGuardShot extends Node2D
+class_name FinalGuardShot extends EnemyProjectile
 
 const DIR := "res://assets/fx/common/com00"
 const FRAME_FIRE := 217           # 0xd9
@@ -41,16 +41,13 @@ const REHIT := 1.0                # +0x114 (base ctor, enemy owner)
 const SE_START := 0x36            # SE_UNI_BOMB_M
 
 var type := 0                     # +0x16c: 0 = runs left, 2 = runs right (and drawn x-flipped)
-var atk := 0.0                    # +0x110
+# atk: +0x110
 var flags := 0x40020102           # +0xb0
-var harmful := true
-var dead := false
 var t := 0.0                      # +0x168
 var sx := 0.0                     # +0x17c
 var sy := 0.0                     # +0x180
 var made_next := false            # +0x184
 var tip_n := 0                    # +0x185
-var is_solid: Callable = Callable()
 var spawn_shot: Callable = Callable()
 var on_se: Callable = Callable()
 var spr: Sprite2D = null          # part 0

@@ -25,17 +25,15 @@
 # (room id at (ghost.x, y0)) differs from the start room; A gone -> removed. Boxes: ghost A (alpha > 127.5) x A.x +- 40, y A.y - 20 .. A.y + 60, ghost B
 # x B.x +- 40, y B.y - 60 .. B.y + 20; flags 0x40002002 (base enemy-owner + curse), power ATK x 1.25. h = 1.5 on Hard. The blob and splash carry no box.
 # Rule 9: none of the three ctors writes flag bit 3 -> NOT breakable (D11).
-class_name BraunerShot extends Node2D
+class_name BraunerShot extends EnemyProjectile
 
 const DIRS := ["res://assets/enemies/noroi", "res://assets/enemies/doku", "res://assets/enemies/sekika"]
 const BRAU := "res://assets/enemies/brau00"
 const FLAGS := [0x40002002, 0x40004002, 0x40000002]   # base ctor 0x82481d60 (enemy owner) 0x40000002 | curse 0x2000 / poison 0x4000 (ctors); the stone adds none
 
 var kind := 0
-var atk := 0.0
 var aim := Vector2.ZERO
 var facing_dir := -1
-var is_solid: Callable = Callable()
 var flags := 0x40002002
 var hard := false                  # save +0xfc4 (Hard): h = 1.5
 var room_at: Callable = Callable()  # room id at a world point (stage hook): the curse ghosts fade outside the start room
@@ -59,10 +57,7 @@ var _sp_a := 0.0                   # +0x1b8
 var _sp_b := 0.0                   # +0x1b4
 var _se13b := false
 var _se13b2 := false
-var harmful := true
-var dead := false
 var t := 0.0
-var vel := Vector2.ZERO
 var sub := 0
 var _spr := Sprite2D.new()
 var _anim: Array = []

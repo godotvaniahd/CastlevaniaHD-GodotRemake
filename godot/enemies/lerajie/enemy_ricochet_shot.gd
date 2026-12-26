@@ -5,7 +5,7 @@
 # PS3-snip0-1 / -2: at the release the shot also starts a line trail (0x82235320, keep 0.5 s, new 0xb0d0ffff -> old 0xb0d0ff00) fed with the bullet every flight
 # frame, and shows the enemy's own sprite frame 29 (anim 18 "cb", 8 x 8; load 0x824f1ef0 index 0x1d, the rifle is index 0x1e = frame 30 "rifle") turned by
 # pi - atan2(dir) at the release and at each corner (Godot rotation = -angle, as the other effect angles).
-class_name EnemyRicochetShot extends Node2D
+class_name EnemyRicochetShot extends EnemyProjectile
 
 const STEP := 0.5               # 0x82103838
 const BOUNCE_JUMP := 8.0        # 0x821f8980: after a bounce the point moves 8 steps (4 px) along the new heading
@@ -20,13 +20,10 @@ const BULLET_ANIM := "a018"      # frame 29 only
 const TRAIL_KEEP := 0.5         # 0x82103d38 (0.2) + 0x821c1240 (0.3)
 const TRAIL_FULL := 0.2
 
-var atk := 0.0
 var flags := 0x40000001   # no target bit 8 (SHOT_FLAGS.md)
-var harmful := false            # only the moving bullet hurts
-var dead := false
+# harmful: only the moving bullet hurts
 var held := true                # +0x179 = 0 until Lerajie fires
 var path: Array[Vector2] = []   # +0x1a8 corner list, world space
-var is_solid: Callable = Callable()
 var hit: StageHit = null   # the raw tile flag bytes (slope bits 0xc0); null = all flat
 var on_sound: Callable = Callable()
 var sounds: Array = []
@@ -41,6 +38,9 @@ var _dot: Node2D                # the bullet point (+0x2c); carries the sprite
 var frames: SpriteFrames = null # the enemy's own OPD frames (set by Lerajie); null = no sprite (tests)
 var bullet_material: Material = null
 var _trail: LineTrail = null
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 # muzzle world position, angle in radians (0 = right, y down), facing -1 mirrors x
 func aim(muzzle: Vector2, angle_deg: float, facing: int) -> void:

@@ -1,6 +1,6 @@
 # Headless: godot --headless --path godot --script res://tests/enemies/plant_shot_room_test.gd
-# Man-eating Plant shots (docs/enemies/syoku.md "Shots"): no timer; the shot driver 0x82482128 keeps the launch room (+0x15f) and the contact check 0x82482ac0
-# treats a point in another room as a tile contact: the seed ball bounces (then bursts on the third contact), the Demonseed bursts at once.
+# Man-eating Plant shots (docs/enemies/syoku.md "Shots"): flying into another room is no contact by itself (read 2026-12-25: 0x824823a0 asks the check
+# 0x82482ac0 only for a tile or a room object at the probe point, and both classes leave +0x15e at 0), so the ball and the Demonseed fly on until a tile.
 extends SceneTree
 
 var th := TestHarness.new(self)
@@ -8,40 +8,41 @@ var th := TestHarness.new(self)
 func _init() -> void:
 	var root := Node2D.new()
 	get_root().add_child(root)
-	var room := func(p: Vector2) -> int: return 0 if p.x < 200.0 else 1   # room border at x = 200
-	# seed ball flying right across the border: one contact (bounce) at the border, no 10 s cull
-	var b := EnemySeedBall.make(Vector2(190, 100), 1, 80.0, 10.0)
-	b.room_at = room
-	root.add_child(b)
-	var bounced := false
-	for i in 120:
-		b._physics_process(1.0 / 60.0)
-		if b.dead:
-			break
-		if b.hits >= 1:
-			bounced = true
-			break
-	th.check("seed ball: crossing into another room is a tile contact (bounce)", bounced and not b.dead, "hits %d x %.1f" % [b.hits, b.position.x])
-	var b2 := EnemySeedBall.make(Vector2(100, 100), 1, 0.0, 10.0)
-	b2.room_at = room
-	root.add_child(b2)
-	b2.age = 11.0
-	b2._physics_process(1.0 / 60.0)
-	th.check("seed ball: no 10 s cull once a room callback is wired", not b2.dead)
-	# Demonseed: bursts when it enters another room
-	var s: EnemyDemonseed = CharlotteDemonseed.make_cast(1, 10.0, Vector2(158, 106), 0, EnemyDemonseed)[0]   # cast + (37, -6) = (195, 100)
-	s.room_at = room
-	s.vel = Vector2(60, 0)
-	var holder := Node2D.new()   # outside the scene tree: the test drives step() itself
-	holder.add_child(s)
-	s._ready()
-	s.position = Vector2(195, 100)
-	s.vel = Vector2(60, 0)
-	var burst := false
-	for i in 30:
-		s.step(1.0 / 60.0)
-		if s.dead:
-			burst = true
-			break
-	th.check("Demonseed: bursts on entering another room", burst and s.position.x >= 200.0, "x %.1f" % s.position.x)
+	var wall := func(p: Vector2) -> bool: return p.x >= 300.0
+	for free in [true, false]:
+		var b := EnemySeedBall.make(Vector2(190, 100), 1, 80.0, 10.0)
+		if not free:
+			b.is_solid = wall
+		root.add_child(b)
+		var hit_x := INF
+		for i in 120:
+			b._physics_process(1.0 / 60.0)
+			if b.hits >= 1 or b.dead:
+				hit_x = b.position.x
+				break
+		if free:
+			th.check("seed ball: 2 s across the room border without a tile, no contact", hit_x == INF and b.position.x > 325.0, "x %.1f hits %d" % [b.position.x, b.hits])
+		else:
+			th.check("seed ball: bounces at the wall", hit_x > 280.0 and hit_x < 302.0 and not b.dead, "x %.1f" % hit_x)
+		b.queue_free()
+	for free in [true, false]:
+		var s: EnemyDemonseed = CharlotteDemonseed.make_cast(1, 10.0, Vector2(158, 106), 0, EnemyDemonseed)[0]
+		var holder := Node2D.new()   # outside the scene tree: the test drives step() itself
+		holder.add_child(s)
+		s._ready()
+		s.is_solid = Callable() if free else wall
+		s.position = Vector2(195, 100)
+		s.vel = Vector2(60, 0)
+		var burst := INF
+		for i in 180:
+			s.vel = Vector2(60, 0)
+			s.step(1.0 / 60.0)
+			if s.dead:
+				burst = s.position.x
+				break
+		if free:
+			th.check("Demonseed: 180 px without a tile, no burst", burst == INF, "x %.1f" % s.position.x)
+		else:
+			th.check("Demonseed: bursts at the wall", burst > 280.0 and burst < 312.0, "x %.1f" % burst)
+		holder.free()
 	th.finish()

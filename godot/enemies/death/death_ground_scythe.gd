@@ -9,7 +9,7 @@
 # Flags 0x40000021 (no bit 3): NOT breakable (rule 9: no hit / hurt slot). Power = owner ATK x 1.0 (weapon base 0x82481d60: an enemy owner's +0xa8 into +0x110, +0x114 = 1.0; RE pass 7).
 # Box (RE pass 7): the OPD boxes of the current frame as quads rotated with the sprite (+0xc1 = 1, hit_quads); speed is px/s (weapon tick 0x824823a0: pos += v dt), the turn
 # constants are per 60 Hz update (scaled by dt x 60); sprite rotation = -a (CONFIRMED 2026-11-12, FACTS "Sprite angle handedness").
-class_name DeathGroundScythe extends Node2D
+class_name DeathGroundScythe extends EnemyProjectile
 
 const ANIM_APPEAR := 0x20
 const ANIM_TRAIL := 0x21
@@ -31,11 +31,8 @@ var target: Node2D = null
 var aim := Vector2.ZERO
 var delay := 0.0
 var flipped := false
-var atk := 0.0
 var flags := 0x40000021
-var is_solid := Callable()   # StageHit.point
-var harmful := false
-var dead := false
+# is_solid: StageHit.point
 var state := 0
 var t := 0.0
 var speed := 0.0
@@ -44,9 +41,11 @@ var home_t := 0.0
 var angle := 0.0
 var side := 0
 var heading := Vector2.RIGHT
-var vel := Vector2.ZERO
 var part: DeathPart = null
 var trail: AfterimageTrail = null
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 func _ready() -> void:
 	z_index = DrawOrder.EFFECT_ORTHO

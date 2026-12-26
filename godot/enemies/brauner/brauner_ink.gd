@@ -10,7 +10,7 @@
 # point +0x17c / +0x180 = the shot's spawn point. In state 1 (still flying) that moves the ink to state 4: drag v *= rand(0, 0.05) x 60 x dt + 0.8 per update
 # while +0x184 <= rand(0, 0.5) + 0.1, then spin and a flight to the point (v components += +-10 per update toward it, clamped +-100), gone within 7 px.
 # Landed / hit inks (state 3 / 2) are not recalled.
-class_name BraunerInk extends Node2D
+class_name BraunerInk extends EnemyProjectile
 
 const DIR := "res://assets/enemies/brau00"
 const SPEED_MIN := 180.0    # 0x821db888
@@ -22,12 +22,7 @@ const ROOM_MAX_Y := 624.0   # 0x821dd560, ink +0x194 via SetRoomMaxY
 const GUARD := 8.0         # not in the exe: stages with no solid in reach (tests / render)
 
 var heading := Vector2.UP
-var is_solid: Callable = Callable()
 var flags := 0x40000008
-var atk := 0.0
-var harmful := false
-var dead := false
-var vel := Vector2.ZERO
 var t := 0.0
 var hp := 1.0
 var hit_on := true                   # +0xc0: its regions (and its mask-3 query, 0x824823a0 tail) exist while set; the hit callback clears it
@@ -38,6 +33,9 @@ var _t2 := 0.0                       # +0x184 (state 2 clock)
 var _recalled := false               # +0x190
 var _target := Vector2.ZERO          # +0x17c / +0x180
 var _t4 := 0.0                       # +0x184 (state 4 clock)
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 func recall(point: Vector2) -> void:   # 0x82271ae0 per live ink
 	_target = point

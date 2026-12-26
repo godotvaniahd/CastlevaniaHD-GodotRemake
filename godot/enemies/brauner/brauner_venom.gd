@@ -6,7 +6,7 @@
 # vy += 9.8 per frame; a tile probe 5 px along the unit velocity: on a hit it snaps to the surface, velocity 0, state 3. State 3: anim 2 once, removed when it ended.
 # Any contact with a player (OnHitObject) -> state 3. Gap (~99 %): the exe picks the splat rotation by its three tile probes (0x823c2720 / 0x823c2468 / 0x823c2d80, rotations
 # 3 pi / 2, pi / 2, 0); here a floor hit (solid just below) = 0, a wall hit = 3 pi / 2 when vx < 0 else pi / 2. The 8 s guard is not in the exe (stages with no solid in reach).
-class_name BraunerVenom extends Node2D
+class_name BraunerVenom extends EnemyProjectile
 
 const DIR := "res://assets/enemies/doku"
 const GRAVITY := 9.8        # 0x821f9240, per 60 Hz update
@@ -15,12 +15,7 @@ const PROBE := 5.0          # 0x821f8a10
 const GUARD := 8.0
 
 var heading := Vector2.DOWN
-var atk := 0.0
 var flags := 0x40000002
-var is_solid: Callable = Callable()
-var harmful := true
-var dead := false
-var vel := Vector2.ZERO
 var state := 0
 var t := 0.0
 var _part: BraunerShot.Part = null

@@ -11,7 +11,7 @@
 # Box (vt+0x78 0x824aa7d0): while alpha >= 127.5 and +0xc0 is set, a square of half size scale x 10 around the point, flags +0xb0 = 0x40000002 (base ctor 0x82481d60,
 # enemy owner) | 0x8008 (ctor) = 0x4000800a: an enemy attack that petrifies (0x8000) and that player attacks can hit (bit 3). Rule 9: BREAKABLE (hit callback 0x824aa358:
 # attacker bits 0..2 vs our bit 3; damage 0x82227b70(power, DEF, flags, resist); HP <= 0 -> state 4).
-class_name BraunerStone extends Node2D
+class_name BraunerStone extends EnemyProjectile
 
 const DIR := "res://assets/enemies/sekika"
 const FLAGS := 0x4000800a
@@ -29,17 +29,15 @@ var start := Vector2.ZERO     # +0x1a0 / +0x1a4
 var side := false             # +0x19c (Brauner's flip flag)
 var def := 0.0                # +0x1bc
 var resist: Array = []        # +0x1e6
-var atk := 0.0                # +0x110 (0 for Brauner's stone)
+# atk: +0x110 (0 for Brauner's stone)
 var flags := FLAGS
 var hp := HP_MAX              # +0x4c
 var hard := false
 var room_at: Callable = Callable()
-var is_solid: Callable = Callable()
-var harmful := true
-var dead := false             # removed (state 5)
+# dead: removed (state 5)
 var broken := false           # +0x1e4
 var state := 0                # +0x194
-var vel := Vector2.ZERO       # +0x44
+# vel: +0x44
 var scale_v := 0.0            # +0x1d0
 var t := 0.0                  # +0x1c4
 var t2 := 0.0                 # +0x1c8 (life in state 2, puff clock in state 4)

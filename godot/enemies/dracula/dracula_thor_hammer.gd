@@ -7,7 +7,7 @@
 #   are made in; flash alpha = int(t / 0.7 x 221);
 # - state 1 (0.25 s): flash alpha = int((1 - min(1, 4 t)) x 255), no hits; at 0.25 s the object is dead (lives 0.95 s).
 # Power = the Thor union's p' x 1.2 (int); re-hit 0.0667 s = the victim's list entry (PlayerDamage.rehit_list; matters after a blocked hit, the hurt state freezes it); flags 0x40000402 (enemy | 2 | element 0x400, NO bit 3: NOT breakable, rule 9).
-class_name DraculaThorHammer extends Node2D
+class_name DraculaThorHammer extends EnemyProjectile
 
 const SE_SPAWN := 0x7f
 const RADIUS := 48.0
@@ -19,12 +19,10 @@ const REHIT := 0.0667   # 0x82533c60 (4, 10): o26 4 / 59.94
 const FLAGS := 0x40000402
 
 var boss: Node = null
-var atk := 0.0               # int(union p' x 1.2): set with set_union_power
+# atk: int(union p' x 1.2): set with set_union_power
 var flags := FLAGS
 var rehit := REHIT
 var player_rehit := REHIT    # the victim's re-hit list entry (filter 0x8224e4e8, key = this attacker; counts down only while the player is not invincible; PlayerDamage)
-var harmful := false
-var dead := false
 var state := 0
 var t := 0.0
 var clock := 0.0             # +0x178
@@ -35,6 +33,9 @@ var sparks_made := 0
 var flash_a := 0
 var spawn_shot: Callable = Callable()
 var rng := RandomNumberGenerator.new()
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 func set_union_power(p: float) -> void:   # the union overwrites the object's power the update after its creation: p' x 1.2
 	atk = float(int(p * POWER_MULT))

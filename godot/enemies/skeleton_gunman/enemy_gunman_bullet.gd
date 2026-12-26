@@ -7,7 +7,7 @@
 # overlay byte, before an empty cell; AL-I-15) passes, and the bullet's slot vt+0x6c 0x824ef830 then removes it unless the tile byte has bit 0x20 or 0x10 (one-way ledges 0x21 / 0x31, the 0xa1 / 0xd1 .. slope cells): it flies
 # through those and ends on solid tiles, plain slope cells and water. Rule 9: NOT breakable: no bit 8 in +0xb0 (0x40020081; SHOT_FLAGS.md). Power = owner ATK (0x82533878).
 # Owned by the enemy: hurts players through stage.bones (harmful, dead, atk, flags, hit_rects()). Godot draws the flash (anim 5) at the exe position.
-class_name EnemyGunmanBullet extends Node2D
+class_name EnemyGunmanBullet extends EnemyProjectile
 
 const SPEED := 500.0
 const BOX := Rect2(-2, -1, 4, 2)
@@ -16,14 +16,9 @@ const UP := 10.0                    # 0x821f89d0
 const PIVOT := Vector2(102, 24)     # fu_sg frame pivot (the flash frames use it too)
 const DIR := "res://assets/enemies/fu_sg"
 
-var atk := 0.0
 ## The rifle flash passes its piercing and strong knockback flags to the bullet.
 var flags: int = 0x40020081
-var harmful := true
-var dead := false
-var vel := Vector2.ZERO
 var t := 0.0
-var is_solid: Callable = Callable()
 var hit: StageHit = null           # tile bytes (0x823c2230)
 var room_at: Callable = Callable()   # room id at a point (0x823c3150)
 var room0 := -999                    # +0x15f

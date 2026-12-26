@@ -1,17 +1,17 @@
 # Axe Knight axe: spawn 0x822f6de0 -> ctor 0x82498ea8 (vtable 0x821ea310, 0x1b4 B; base shot 0x82481d60), docs/enemies/axe_am.md "Shots" (CONFIRMED
 # unless tagged). Same interface as EnemyBone for player_damage.gd (harmful, dead, atk, flags, hit_rects()); breakable (rule 9) via take_player_hit.
 # Update 0x82499240 (state +0x1b0): 0 launch, 1 fly, 2 removed (+0x17 = 1). Sprite p_ub01 frame 8 (32 x 32, box 24 x 24 centred).
-class_name EnemyAxe extends Node2D
+class_name EnemyAxe extends EnemyProjectile
 const LIFETIME := 5.0        # 0x821d8700: age > 5 -> +0x178 += 1 (the fade)
 const FADE_RATE := 240.0     # 0x82103b5c: +0x17c += 240 dt, colour (255 - v) in all four bytes, removed at 255
 const GRAVITY := 588.0       # type 0 (0x821c95c8), vy clamped at 600 (0x821c6d4c)
 const MAX_FALL := 600.0
 const BASE_G := 9.8          # base shot gravity 0x824822b8 while +0x106: T += dt, vy += 9.8 T per frame (0x821c9b20)
 const AHEAD := 40.0          # 0x821f8910: room test point along the velocity
-var vel := Vector2.ZERO      # +0x44
+# vel: +0x44
 var v0 := 0.0                # +0x198: launch vx
 var launch_vx := 0.0
-var atk := 0.0               # owner +0xa8
+# atk: owner +0xa8
 var flags := 0x40000009
 var knock_strong := true     # V-OBSERVED (Xenia 2026-10-18): the knight's axe throws Soma back
 var type := 0                # +0x188
@@ -24,9 +24,8 @@ var angle := 0.0             # +0x16c
 var grav := false            # +0x106
 var g_t := 0.0               # +0x108
 var room0 := 0               # +0x174: room id at the launch point
-var harmful := true          # +0xc0
-var dead := false
-var is_solid: Callable = Callable()   # stage point probe (StageHit.point), set by the stage spawn hook
+# harmful: +0xc0
+# is_solid: stage point probe (StageHit.point), set by the stage spawn hook
 var type_at: Callable = Callable()    # tile type at a pixel (0x823c31d8), set by the stage spawn hook
 var overlay_at: Callable = Callable()   # AL-I-12: the overlay byte at a pixel (0x823c2230, StageHit.overlay_point)
 var stage_hit: StageHit = null           # floor / ceiling probes of the push-out (A-S1), set by the thrower / spawner

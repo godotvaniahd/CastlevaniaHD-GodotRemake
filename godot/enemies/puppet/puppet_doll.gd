@@ -3,7 +3,7 @@
 # explodes (SE_SW_GRENADE + fire burst) after its lifetime (12 s, 4 s for the crawl dolls), when the boss is gone, or when hit (flag 8: breakable,
 # rule 9). Damage = the boss's ATK. Same shot interface as the other enemy shots (harmful, dead, atk, flags, hit_rects()).
 # Homing read from the listing 2026-11-05 (0x824baaf0 turn blend, speed record +0x1b8, amplitude / rate records +0x184 / +0x198); ctor 0x824b9cd8: amplitude / rate / speed records 0, bob timer +0x1b4 = 1.6, speed timer +0x1cc = 1.0, wobble sign +0x1b0 = +-1 (all CONFIRMED).
-class_name PuppetDoll extends Node2D
+class_name PuppetDoll extends EnemyProjectile
 
 const LIFE := 12.0           # 0x821bf80c
 const TURN_EARLY := 0.3      # 0x821c1240, first second of homing
@@ -12,11 +12,8 @@ const SE_EXPLODE := "SE_SW_GRENADE"   # id 0x1a
 const ANIM_POP := 8
 const ANIM_FLY := 10
 
-var atk := 0.0
 ## Both summon and crawl dolls carry element 0x100, curse, strong knockback and the breakable bit.
 var flags: int = 0x40022109
-var harmful := true
-var dead := false
 var hp := 1.0
 var life := LIFE
 var target: Node2D = null

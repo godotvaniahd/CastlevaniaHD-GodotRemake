@@ -1,15 +1,14 @@
 # Skeleton bone shot, class 0x8249dc40 (vtable 0x821ea5f0, sprite p_ub01.opd frame 0x11 + type). Traced values: docs/ENEMY_AI.md "Bone shot".
 # Boxes: quad regions (0x821e1948) turned with the sprite (vt+0x78 0x8249ea50); deflection / break: slot +0x30 0x8249e568 (struck());
 # bounce probe is the host's is_solid(Vector2) -> bool (point in solid) and wall_hit(Vector2) -> bool (horizontal normal); sounds not hooked.
-class_name EnemyBone extends Node2D
+class_name EnemyBone extends EnemyProjectile
 const GRAV_BASE := 9.8          # 0x824822b8: vy += 9.8 * T      (T = seconds since launch, += dt first)
 const GRAV_DERIVED := 10.0      # 0x8249dfd0: vy += (10 + 5*type) * T
 const LIFETIME := 10.0          # s, then removed
 const BOUNCE_K := 0.3           # bounce 1 and 2: vel * -0.3 (x: sign by wall)
 const BOUNCE_REST := 0.33       # bounce 3+: vel * 0.33 / count (x wall sign, y reversed); AL-P3-3
 const FADE_PER_FRAME := 2.0     # alpha 255 -> 0 after the first bounce
-var vel := Vector2.ZERO
-var atk := 0.0                  # = owner enemy +0xa8 (CONFIRMED 0x82533878)
+# atk: = owner enemy +0xa8 (CONFIRMED 0x82533878)
 ## The bone retains its blunt element when deflected.
 var flags: int = 0x40000049
 var type := 0                   # 0..2 (frames 0x11..0x13); skeleton always 0
@@ -22,9 +21,7 @@ var alpha := 255.0
 var age := 0.0
 var t_fall := 0.0               # +0x108
 var bounces := 0                # +0x178
-var harmful := true             # +0xc0; cleared after the first bounce
-var dead := false
-var is_solid: Callable = Callable()
+# harmful: +0xc0; cleared after the first bounce
 var wall_hit: Callable = Callable()
 var room_of: Callable = Callable()      # room id at a pixel (0x823c3150)
 var overlay_at: Callable = Callable()   # the overlay byte at a pixel (0x823c2230)

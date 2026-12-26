@@ -22,7 +22,7 @@
 # 0xa0a0a0a0 / 0xa0a0a000 (grey, fading out), mode 2 0xa000a0a0 / 0xa000a000 / 0xff00a0a0 / 0xff00a000. The ribbon outlives the skull until empty.
 # Shield contact reaches the same live-state rebound from either query.
 # The summoned version uses make_soul and its owner's kick rules.
-class_name EnemyYorickSkull extends Node2D
+class_name EnemyYorickSkull extends EnemyProjectile
 const SPR := "res://assets/enemies/succ"
 const GRAVITY := 300.0        # 0x821d9470
 const MOVING := 10.0          # 0x82103b00
@@ -71,14 +71,10 @@ var power := 0.0              # the soul host's hit power (atk, x 5 once kicked)
 var life_t := 0.0             # +0x1b0
 var kicked := false           # +0x1ae
 
-var vel := Vector2.ZERO
-var atk := 0.0
 ## Enemy skulls carry the blunt element and can be struck.
 var flags: int = 0x40000049
-var harmful := false
 var _guard_pending: bool = false
 
-var dead := false
 var mode := 0                 # +0x164
 var bounces := 1              # +0x1a8
 var spin := 0.0               # +0x1c0
@@ -91,9 +87,12 @@ var hit_from := Vector2.INF   # HitCheck.mark_attack: attacker centre
 var hit_knock := 0.0          # attacker +0x18
 var hit_vec := Vector2.ZERO   # attacking region +0x20
 var hit: StageHit = null
-var is_solid: Callable = Callable()   # tests without a StageHit: solid point = type 3
+# is_solid: tests without a StageHit: solid point = type 3
 var spr: Sprite2D = null
 var ribbon: EdgeRibbon = null   # handle +0x198
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 func _ready() -> void:
 	# Player guard selection must precede motion regardless of spawn order.

@@ -10,7 +10,7 @@
 # (0x824ee058: one box per ribbon point, 9 points, half size 2, 0x821f8940) and the draw (0x824ed0f0:
 # 8 segments of half width 4, hand frame 25 sliced in four u bands 0.1..0.9) use the points of that evaluation.
 # Enemy ribbons carry blunt damage at the owner's ATK and have no breakable target bit.
-class_name MumRibbon extends Node2D
+class_name MumRibbon extends EnemyProjectile
 
 const SPEED := Vector2(80.0, 80.0)          # table 0x821c6268 index 8
 const ANGLES := [0.8, 0.25, -0.25]          # 0x821c497c / 0x82103a2c / 0x821dd1cc
@@ -22,10 +22,7 @@ const HALF_WIDTH := 4.0
 const BOX := 2.0
 const FLAGS: int = 0x40000042
 
-var atk := 0.0
 var flags := FLAGS
-var harmful := true
-var dead := false
 var status := 0                             # +0x194: 0 out, 1 out done, 2 return done
 var p0 := Vector2.ZERO                      # +0x16c
 var m := Vector2.ZERO                       # +0x174

@@ -6,7 +6,7 @@
 # from the start, sparkle every 0.01 s, SE 0x138 when int(60 t) % 8 == 0) until the run distance; 3 `done` = 1 (the picture may spawn sweeper 1), speed x 0.8 per
 # frame, heads fade 600 / s; 4 hold (100 s); 5 fade (heads 200 / s, segments 320 / s), removed after t2 > 2 s. Boxes are off in sub 5.
 # Rule 9 (D11): NOT breakable (no flag bit 3); the exe's hit callback 0x824a1ba0 pops a struck segment only for a player-owned picture, never for Brauner: not built.
-class_name BraunerSweeper extends Node2D
+class_name BraunerSweeper extends EnemyProjectile
 
 const BRAU := "res://assets/enemies/brau00"
 const FLAGS := 0x40021002        # 0x40000002 (base enemy-owner) | 0x21000 (0x20000 strong + 0x1000 dark element)
@@ -15,10 +15,8 @@ const SEG_MAX := 60
 var start := Vector2.ZERO        # +0x80c
 var dir := Vector2.DOWN          # +0x844
 var run := 300.0                 # +0x85c
-var atk := 0.0                   # +0x110
+# atk: +0x110
 var flags := FLAGS
-var harmful := true
-var dead := false
 var done := false                # +0x860: the run is finished
 var sub := 0                     # +0x7f4
 var t := 0.0                     # +0x824
@@ -26,7 +24,6 @@ var t2 := 0.0                    # +0x828
 var tick := 0.0                  # +0x82c
 var speed := 0.0                 # +0x834
 var count := 0                   # +0x840
-var vel := Vector2.ZERO
 var head_a := 0.0                # head colour channel (a, a, a, a) 0..255
 var segs: Array = []             # {pos, spr}
 var h2 := Vector2.ZERO           # +0x814 head 2

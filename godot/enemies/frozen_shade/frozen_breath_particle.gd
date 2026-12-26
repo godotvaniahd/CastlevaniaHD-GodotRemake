@@ -11,7 +11,7 @@
 #   (0x821f89d0) probed with the wall edge 0x823c2720 (x) and the floor probe 0x823c2d80 (y): inside -> wall flag + a push value (clamped
 #   to >= -15; the exe's x clamp writes the y push, kept), velocity += push x 8 (0x821c0328) per frame; removed at age > 10 s or alpha <= 0.
 # - box 0x824dd2b0: square +-5 (0x821f8a10) while hit is on and alpha >= 127.5; vt+0x84 0x824dd4a0 (after its hit lands): hit off.
-class_name FrozenBreathParticle extends Node2D
+class_name FrozenBreathParticle extends EnemyProjectile
 const DIR := "res://assets/enemies/oferia"
 const ANIM := "a005"
 const HALF := 5.0
@@ -31,19 +31,16 @@ static var _mat: ShaderMaterial = null
 var dir := Vector2.RIGHT          # +0x164
 var spread := PI / 6.0            # +0x174
 var range_px := 60.0              # +0x178
-var vel := Vector2.ZERO           # +0x44
+# vel: +0x44
 var start := Vector2.ZERO         # +0x16c
 var age := 0.0                    # +0x180
 var fade := 0.0                   # +0x18c
 var alpha := 255.0
 var sc := 0.0
 var wall := false                 # +0x1a4
-var atk := 0.0
 var flags := 0x40000202           # 0x40000002 (enemy shot) | 0x200 (ice); no target bit 8
-var harmful := true               # +0x1a5
-var dead := false
+# harmful: +0x1a5
 var hit: StageHit = null
-var is_solid: Callable = Callable()
 var spr: AnimatedSprite2D = null
 var rng := RandomNumberGenerator.new()
 var _state := 0

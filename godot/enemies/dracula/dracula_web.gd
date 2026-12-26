@@ -5,7 +5,7 @@
 # then every 0.5 s (a fire flag) it throws a flying copy at the next player body point (index + 1 mod count; none: one of the three preset vectors (0, -1) / (1, 1) / (-1, 1), INFERRED lanes),
 # SE_BS_ASH_GREEN_DERU at P. Copy: 180 px/s along the aim, s (+0x198) -= 0.025 dt, angle += pi/8 dt, every tip offset := R(a) x (s x offset) each update (compounding), removed after 5 s or
 # when |T0 - P| < 4 px; same triangle region / draw. Rule 9: NOT breakable (no bit 8 writer, no HP): hurts, is never hit by player attacks.
-class_name DraculaWeb extends Node2D
+class_name DraculaWeb extends EnemyProjectile
 
 const TICK := 1.0 / 60.0
 const FIRE_EVERY := 0.5
@@ -19,10 +19,7 @@ const SE_FIRE := "SE_BS_ASH_GREEN_DERU"
 const PRESET := [Vector2(0, -1), Vector2(1, 1), Vector2(-1, 1)]
 
 var boss: Node = null
-var atk := 0.0
 var flags := 0x40000002
-var harmful := true
-var dead := false
 var offs: Array = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]   # T_i - P
 var cols: Array = [[255, 0, 0], [0, 255, 0], [0, 0, 255]]       # +0x18c / +0x190 / +0x194 (R, G, B bytes)
 var phases: Array = [1, 2, 0]                                    # +0x1d0 / +0x1d4 / +0x1d8

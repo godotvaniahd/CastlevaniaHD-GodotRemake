@@ -9,7 +9,7 @@
 # default (not additive). Sprite set "uy00"
 # (0x821ecdf4) is not drawn. No cull, no lifetime of its own. Wall (corrected 2026-12-25): the shared step 0x824823a0 tests the tile at x + scale ahead (+0x34, written by
 # the update 0x824f7588) and the slot vt+0x6c 0x8249c280 removes the shot; the ice element shows its wall effect (+0x15b = 1). LEAK_GUARD is a non-exe safety cull.
-class_name EnemyMermanShot extends Node2D
+class_name EnemyMermanShot extends EnemyProjectile
 const SPEED := 300.0
 const ACCEL := 200.0
 const VMAX := 500.0
@@ -19,13 +19,10 @@ const LEAK_GUARD := 8000.0   # NOT in the exe; only stops a leak off every arena
 var facing := 1
 var vx := 0.0
 var scale_f := 1.0
-var atk := 0.0
 ## The spit inherits ice damage from Splash Needle.
 var flags: int = 0x40000201
-var harmful := true
-var dead := false
 var start := Vector2.ZERO
-var is_solid := Callable()   # StageHit.point
+# is_solid: StageHit.point
 
 const BOX_K := 1.8
 const DRAW_K := 2.0            # 0x824f7638: 0x821d8f38

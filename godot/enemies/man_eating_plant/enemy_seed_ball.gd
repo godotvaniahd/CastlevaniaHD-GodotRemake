@@ -10,7 +10,7 @@
 # Burst 0x824fad08 = p_com00 effect ctor 0x8222d4d0 type 0 (anim 0) at the ball + SE 0x69 (read 2026-11-02; was a HitSpark stand-in).
 # Tile contact = the shared shot test (ShotTileHit.touch) at position + unit(v) x 8. Another room is no contact by itself: 0x824823a0 calls the check 0x82482ac0 only
 # for a tile or a room object at the probe, and this class leaves +0x15e at 0 (corrected 2026-12-25).
-class_name EnemySeedBall extends Node2D
+class_name EnemySeedBall extends EnemyProjectile
 const SPR := "res://assets/enemies/fu_he"
 const FRAME := 43
 const GRAVITY := 250.0
@@ -25,17 +25,12 @@ const SE_LAUNCH := 0x67   # SE_EN_SHOKUJINBANA_HAKU
 const SE_BOUNCE := 0x68   # SE_EN_SHOKUJINBANA_HANE
 const SE_BURST := 0x69    # SE_EN_SHOKUJINBANA_ENJYOU
 
-var vel := Vector2.ZERO
-var atk := 0.0
 var flags := 0x40000009
-var harmful := true
-var dead := false
 var hits := 0              # +0x178
 var spin := 4.0 * PI       # +0x18c
 var face := 1.0            # +0x16c
 var vis: Node2D = null
 var age := 0.0
-var is_solid: Callable = Callable()
 
 static func make(at: Vector2, facing: int, speed: float, atk_: float) -> EnemySeedBall:
 	var s := EnemySeedBall.new()

@@ -20,7 +20,7 @@
 # knocked disc hurts until it settles. Chain 0x824b05e0: a quad (prim 0xd) from the anchor to the disc, local corners (0, +-0.3) and (length, +-0.3)
 # turned by atan2(disc - anchor) (+0x1d8, +0x1dc = length), white opaque vertices, normal alpha, shader dchd_notex: a 0.6 px white band.
 # Mode 3 roll spin (listing 0x824af814..0x824af930): vx x dt x 2 pi / 125.664 x 59.94 / 1. INFERRED: room boxes in the t == 0 terrain branch = StageHit.mover_solid.
-class_name DiscArmorDisc extends Node2D
+class_name DiscArmorDisc extends EnemyProjectile
 
 const TEX := "res://assets/enemies/disk00/frames/023.png"
 const BOX := Rect2(-19, -20, 40, 40)
@@ -68,17 +68,16 @@ const FADE_TIME := 1.0
 const ROLL_OFF := 16.0
 const CHAIN_HALF := 0.3                # 0x821c1240 / 0x821d5934: chain quad half width
 
-var atk := 0.0
 var flags := 0x40000009
-var harmful := true                    # +0xc0
-var dead := false                      # +0x17 (removed)
+# harmful: +0xc0
+# dead: +0x17 (removed)
 var gone := false
 var hit_flag := false                  # +0x16d
 var returned := false                  # +0x194
 var face_left := false                 # +0x180
 var mode := 0                          # +0x1e0
 var sub := 0                           # +0x1e4
-var vel := Vector2.ZERO                # +0x44
+# vel: +0x44
 var v0 := Vector2.ZERO                 # +0x18c
 var angle := 0.0                       # +0x1ac
 var spin := SPIN_START                 # +0x1b0
@@ -97,7 +96,6 @@ var alpha := 1.0
 var sparks_left := 0
 var spark_t := 0.0
 var hit: StageHit = null
-var is_solid: Callable = Callable()
 var on_se: Callable = Callable()       # on_se(id, pos)
 var rng := RandomNumberGenerator.new()
 var sprite := Sprite2D.new()

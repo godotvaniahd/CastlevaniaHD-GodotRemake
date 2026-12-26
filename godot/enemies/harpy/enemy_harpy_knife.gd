@@ -5,7 +5,7 @@
 # State 0: sprite angle = heading angle. State 1: v = heading x 600 (+0x188, VMX listing 0x824d7e2c), the sprite spins 0.5 rad per frame;
 # after 10 s it fades (alpha -= int(480 dt) per frame) and goes at 0. A tile contact (vt+0x6c) with another room 40 px ahead -> state 3: hit off,
 # v = (+-120 along its x, -160), gravity 588 / s^2 up to vy 300, spin 31.4 rad / s, alpha 255 - (425 t - 255), gone after 0.6 s.
-class_name EnemyHarpyKnife extends Node2D
+class_name EnemyHarpyKnife extends EnemyProjectile
 
 const DIR := "res://assets/enemies/harpy"
 const FRAME := 17
@@ -22,17 +22,13 @@ const BOUNCE_SPIN := 31.41593   # 0x821df978
 const BOUNCE_T := 0.6           # 0x821c5144
 const BOX := Vector2(10, 10)
 
-var atk := 0.0
 var flags := 0x40000001
-var harmful := true
-var dead := false
 var heading := Vector2.RIGHT
-var vel := Vector2.ZERO
 var state := 0
 var t := 0.0
 var fade := 0.0
 var room_at: Callable = Callable()
-var is_solid := Callable()      # StageHit.point
+# is_solid: StageHit.point
 var room := -1
 var spr := Sprite2D.new()
 

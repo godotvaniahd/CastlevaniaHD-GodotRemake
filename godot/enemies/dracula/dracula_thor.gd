@@ -8,7 +8,7 @@
 # Draw (RE pass 5 + pass 8, 0x8254d800 x 3 + 0x8254e240): three additive quad strips along the local x axis (turned by pi facing left), 32 px segments, edges y_i +-24 w (pass C: +-48 w, sp05_01),
 # UV = cell k of a 4 x 3 atlas + one partial segment and a cap triangle from the union point; RE pass 8 (2026-11-14, DraculaThorBolt below): every segment record has its own jitter clock,
 # the three passes share one offset series (lane 1 = lane 0), alpha = 127.5 x frand(0.7, 0.9) per segment, the trail = a 5-deep FIFO of snapshots drawn with sp05_06.
-class_name DraculaThor extends Node2D
+class_name DraculaThor extends EnemyProjectile
 
 const SE_HAMMER := "SE_WAZA_THUMMER1"
 const SE_BOLT_A := "SE_WAZA_THUMMER2"
@@ -20,10 +20,9 @@ const BOLT_R := 32.0
 const BOLT_SPIN := PI
 
 var boss: Node = null
-var atk := 0.0               # the already-converted bolt power p'
+# atk: the already-converted bolt power p'
 var flags := 0x40000102
-var harmful := false         # the union object itself has no region
-var dead := false
+# harmful: the union object itself has no region
 var kind := 0                # 0 / 1 (1 mirrored)
 var sgn := 1.0               # +0x184
 var delay := DELAY
@@ -32,7 +31,6 @@ var first := true
 var fired := false
 var bolts: Array = []
 var hammer: DraculaThorHammer = null
-var is_solid: Callable = Callable()
 var spawn_shot: Callable = Callable()
 # The ball of lightning at the point (draw 0x8254c038 -> 0x8254c0d8, update 0x8254be40; read 2026-12-25): 48 x 48 px x size, sp05_02 drawn twice and sp05_03 once, additive, layer 3.
 const BALL_HALF := 24.0
@@ -43,6 +41,9 @@ var ball_alpha := 0.8                # +0x1a4: rand(0.7, 0.9) every update, a li
 var ball_cell := [0, 0]
 var ball_t := [0.0, 0.0]
 var _ball: Array = []
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 func _ready() -> void:
 	z_index = DrawOrder.EFFECT_ORTHO

@@ -6,7 +6,7 @@
 # scale 1 -> state 2 hold); state 4 (released): speed = |v| + 480 dt along the heading; a room exit probe (room id at position + heading x 40 differs from its own) bursts it; the grab box
 # (x - 5, y - 4) .. (x + 4, y + 6) against the players: a female, living, not held, not dying player -> DRA3's grab (15 s hold) and the heart bursts. Burst: 5 p_com00 anim-1 sparks (speed 0.5,
 # velocity (v + frand(-0.3 |v|, 0.3 |v|) per axis) x 0.5, acceleration = -velocity, layer 5) + SE_SW_JEWEL (0x16). Power 0 when the local player is female, else the base power (ATK, CONFIRMED RE pass 5) - a male local player is hurt by contact. Rule 9: NOT breakable (flags 0x40000022 carry no bit 3, no HP).
-class_name DraculaCharm extends Node2D
+class_name DraculaCharm extends EnemyProjectile
 
 const SE_START := "SE_BS_ASH_TEMP_DERU"
 const SE_BURST := 0x16
@@ -20,10 +20,8 @@ const HOLD_SHORT := 4.0
 const AFTER_RELEASE := 2.0
 
 var boss: Node = null
-var atk := 0.0
 var flags := 0x40000022
-var harmful := false          # the ring itself has no region
-var dead := false
+# harmful: the ring itself has no region
 var long_life := true
 var start_angle := 0.0
 var state := 0
@@ -35,6 +33,9 @@ var grab_ok: Callable = Callable()        # (player) -> bool: female, living, no
 var room_at: Callable = Callable()
 var spawn_shot: Callable = Callable()
 signal grab(player)
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 func hit_rects() -> Array:
 	return []

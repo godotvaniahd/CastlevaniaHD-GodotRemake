@@ -11,22 +11,20 @@
 # (n > 2: x 0.33 / n and x -0.03 / n). Hit (vt+0x30 0x824d8138, either side) -> vt+0x84 0x824eeea8: n += 1, velocity x -0.5, harmless.
 # INFERRED: the surface reflect 0x82483d08 before the damping (vy taken as the fall speed),
 # room-edge contacts (40 px ahead) not built, per-frame steps run once per physics frame.
-class_name EnemyMinoShot extends Node2D
+class_name EnemyMinoShot extends EnemyProjectile
 const SPR := "res://assets/fx/skill/mg/mg06"
 const HALF := 5.0             # box +-5 (0x824ee890, 0x821f8a10)
 const G_FRAME := 5.0          # vy += 5 per frame (0x821f8a10 lanes)
 const LIFE := 10.0            # 0x82103b00
 const FADE_STEP := 8          # alpha -= 8 per frame after the first bounce
-var vel := Vector2.ZERO       # +0x44
-var atk := 0.0                # +0x110
+# vel: +0x44
+# atk: +0x110
 var flags := 0x40000009       # +0xb0 | 8: a target for the player's attacks
 ## HitCheck supplies the attacking region and its owner's knock together.
 ## A missing owner skips the push, while a valid zero knock reverses velocity.
 var hit_knock: float = -1.0
 var hit_vec: Vector2 = Vector2.ZERO
 var hit_from: Vector2 = Vector2.ZERO
-var harmful := true
-var dead := false
 var age := 0.0                # +0x188
 var angle := 0.0              # +0x190
 var spin := 0.05              # +0x194
@@ -34,7 +32,6 @@ var bounces := 0              # +0x180
 var fade := 0                 # +0x1a8
 var puffs := 0                # +0x198: smoke puffs made after the first bounce (max 3)
 var frame := 3
-var is_solid: Callable = Callable()
 var stage_hit: StageHit = null   # PC-O3: the stage (set by EnemyMinotaur._rock); null = no base-tick tile contact
 var launch_room := -1            # PC-O3: shell +0x15f, the room under the spawn point on the first update
 var rng := RandomNumberGenerator.new()

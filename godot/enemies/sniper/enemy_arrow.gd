@@ -8,7 +8,7 @@
 # state 2), spin +0x188 = frand(-0.25, 0.25) rad per frame, vy += 600 dt (0x821c6d4c), fade 480 alpha/s (0x821dff8c), removed at 10 s or
 # alpha 0. State 2 with +0x190 set (owner destructor 0x822ed0e8): harmless, spin +-0.5 rad/frame by the x sign, same fade, keeps flying.
 # State 4 (knocked away by a player hit, 2026-11-07): see take_player_hit. Wall contact (PC-O4): _tile_knock. Gap: cue 0x57 is only a hook.
-class_name EnemyArrow extends Node2D
+class_name EnemyArrow extends EnemyProjectile
 const SPEED := 600.0
 const LIFETIME := 10.0
 # OPD p_amala frame 57 box 16x16 at (49,58); art 8x48 at (53,52) points up, centre (57,76) -> box centre 10 px toward the tip.
@@ -17,13 +17,10 @@ const BOX := Rect2(-8, -8, 16, 16)   # tip offset added in hit_rects()
 var facing := 1
 var dir := Vector2.ZERO        # +0x174/+0x178 flight direction (velocity = dir * 600); zero = (facing, 0)
 var held := false            # +0x199 = 0: burst arrow waiting for release (sniper state 9)
-var atk := 0.0
 ## The sniper soul row gives the enemy arrow piercing damage and strong knockback.
 var flags: int = 0x40020089
 var knock_strong: bool = true  # The negative knock value on soul row 9 also sets the strong flag.
 var age := 0.0
-var harmful := true
-var dead := false
 var moved_frames := 0
 var on_sound: Callable = Callable()
 var _first := true
@@ -32,7 +29,7 @@ var launch_room := -1            # PC-O4: shell +0x15f / +0x180, the room under 
 var spun := false            # state 3
 var fading := false          # state 2 with +0x190 (owner destroyed)
 var spin := 0.0              # +0x188 rad per frame
-var vel := Vector2.ZERO      # +0x44 px/s in state 3
+# vel: +0x44 px/s in state 3
 var fade := 0.0              # +0x194 alpha counter
 var _spr: Node2D = null
 

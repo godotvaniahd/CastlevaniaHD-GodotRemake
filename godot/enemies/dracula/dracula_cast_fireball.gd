@@ -3,7 +3,7 @@
 # SE_EN_EVIL_MAHO_1SHOT, a flame blob every update; a tile contact bursts it, snaps the point to the floor (64 px ray) and starts the chain there (type 0 left / 2 right).
 # Power ATK x 1.25. Rule 9: NOT breakable (flags 0xd-row | 0x100, no bit 8). Sprite: p_x1dr01 anim 13 looped, additive (CONFIRMED, pass 4). INFERRED: the burst objects
 # 0x824bbae8: pass 7 B read them = 5 p_com00 smoke puffs (smoke_puff).
-class_name DraculaCastFireball extends Node2D
+class_name DraculaCastFireball extends EnemyProjectile
 
 const ANIM := 13   # pass 4: Load 0x824baff8 adds p_x1dr01 anim 13 (frames 71..78, 2 ticks) looped, additive (layer 5)
 const SPEED0 := 200.0
@@ -13,12 +13,8 @@ const SE_SHOT := "SE_EN_EVIL_MAHO_1SHOT"
 var boss: Node = null
 var kind := 2                      # 2 right / 0 left (the chain type)
 var dirv := Vector2(1, 1)
-var atk := 0.0
 var flags := 0x40000102
-var harmful := true
-var dead := false
 var speed := SPEED0
-var is_solid: Callable = Callable()
 var spawn_shot: Callable = Callable()
 var spr: AnimatedSprite2D = null
 

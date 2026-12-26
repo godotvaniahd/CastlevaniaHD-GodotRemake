@@ -13,7 +13,7 @@
 # k x 0x24 (side 1: 0xff - k x 0x24; 0 -> 0x10), vertex 0 = inner row k (u 0), 1 / 2 = outer rows k / k + 1, 3 = inner k + 1. The ribbon is drawn on the hit arc
 # (rows phi = a + pi + k x tail / 8, k = 0..8: CONFIRMED 2026-11-12 from the grid builder 0x823d46c8: the caller-written grid keeps the flip only in the UVs, table
 # 0x821d4808: side 0 reverses v, side 1 reverses u), state 3 scales each quad alpha by (1 - t x 0.666667) (0x824adc38); re-hit 1.0 s.
-class_name DeathGhost extends Node2D
+class_name DeathGhost extends EnemyProjectile
 
 const RADIUS := 48.0
 const HALF_W := 4.5
@@ -37,10 +37,7 @@ var centre := Vector2.ZERO
 var angle := 0.0                 # +0x180
 var side := false                # +0x168
 var hard := false
-var atk := 0.0
 var flags := 0x40001001
-var harmful := false
-var dead := false
 var rehit := 1.0
 var state := 0
 var clock := 0.0                 # +0x16c
@@ -54,6 +51,9 @@ var a0 := 0.0                    # start angle (the skull's Load offset)
 var skull_scale := 0.0
 var skull_alpha := 1.0
 var ribbon: DeathPart = null
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 func _ready() -> void:
 	z_index = DrawOrder.EFFECT_ORTHO

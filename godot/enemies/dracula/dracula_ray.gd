@@ -2,7 +2,7 @@
 # latch. State 0: anim 14 loop, speed 200 + 200 dt, falls straight down; a solid tile at (x, y + 14) -> v = 0, anim 15 (burst), alpha -= 32 per update, removed at the anim end.
 # Region = the frame boxes. Flags 0x4000 (poison) on top of the base enemy flags. Rule 9: NOT breakable (no bit 8). Puffs: five slots with timers rand(0.05, 0.2), the object's own
 # sprite (anim 16) at radius rand(8, 16), acceleration (0, -100) from rest, scale rand(0.4, 0.6), life 0.7 s with fade (PS3-x1dr01-1, CONFIRMED).
-class_name DraculaRay extends Node2D
+class_name DraculaRay extends EnemyProjectile
 
 const ANIM_FALL := 14
 const ANIM_BURST := 15
@@ -11,13 +11,9 @@ const PUFF_ACCEL_Y := -100.0
 const PUFF_LIFE := 0.7
 
 var boss: Node = null
-var atk := 0.0
 var flags := 0x40004002
-var harmful := true
-var dead := false
 var state := 0
 var speed := 200.0
-var is_solid: Callable = Callable()
 var spr: AnimatedSprite2D = null
 var slots := [0.1, 0.1, 0.1, 0.1, 0.1]
 

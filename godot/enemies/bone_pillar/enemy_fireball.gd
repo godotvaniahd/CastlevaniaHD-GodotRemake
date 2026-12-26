@@ -21,14 +21,13 @@
 # burst emitter (radius 10, 0.25 s, 1 object, layer 5) of one p_com00 flame (factory 0x824d9fc8: type 0, vel (0, -0.5), accel (0, frand(-400, -100)),
 # layer 5). Godot spawns both once per event; whether the integrator 0x824823a0 re-calls the slot every update while the stopped shot sits in the wall
 # tile (it probes the tile each update) is not traced past 0x82482ac0.
-class_name EnemyFireball extends Node2D
+class_name EnemyFireball extends EnemyProjectile
 const SPEED := 300.0
 const LIFETIME := 10.0
 const TRAIL_EVERY := 0.1         # 0x821037d8
 const FADE := 8.0                # 0x821c0328
 const BOX := Rect2(-6, -5, 34, 10)   # frames 17..20 box (art faces right... mirrored by facing)
 var facing := 1
-var atk := 0.0
 ## The fireball carries fire damage and gains the target bit for an enemy owner.
 var flags: int = 0x40000109
 var age := 0.0
@@ -37,8 +36,6 @@ var fade := 1.0                  # +0x17c: x scale
 var trails := 0
 var broken := false              # a player hit: vt+0x7c / 0x80 / 0x84 = 0x824da878 -> state 2 (stops, fades), +0xc0 = 0
 var _cued := false
-var harmful := true
-var dead := false
 var spr: AnimatedSprite2D = null
 var spr2: AnimatedSprite2D = null   # the second draw (0.8 as wide, in front)
 var glow: AnimatedSprite2D = null   # glow object 0x821eb500
@@ -46,7 +43,6 @@ var glow_mat: ShaderMaterial = null
 const GLOW_SCALE := 1.5            # vt+0x28(0x821c67c8)
 const GLOW_AMOUNT := 1.0           # sprite +0x4c / +0x50 = 0x82102fdc (state 0)
 const GLOW_POWER := 1.0
-var is_solid: Callable = Callable()
 var wall_hit := false
 
 func setup(dir: String, sf: SpriteFrames, mat: Material) -> void:

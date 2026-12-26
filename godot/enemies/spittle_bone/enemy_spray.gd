@@ -11,7 +11,7 @@
 # overwritten); two more frand calls (0.1..0.4, -10..10) are made and dropped.
 # Damage = owner ATK (CONFIRMED, 0x82533878). INFERRED: speed unit px/s.
 # Same interface as EnemyBone for player_damage.gd (harmful, dead, atk, flags, hit_rects()).
-class_name EnemySpray extends Node2D
+class_name EnemySpray extends EnemyProjectile
 var interval_frames := 4.0      # +0x198 (Spittle Bone sets 4; ctor default 2; Frozen Shade 2)
 const LIFETIME := 1.0           # +0x1ac s
 var lifetime := LIFETIME        # White Dragon keeps its emitter on until it switches it off (INF)
@@ -20,20 +20,21 @@ var spread := 0.0               # +0x17c (Spittle Bone 0; Frozen Shade pi/6)
 var kind := 0                   # +0x194 (ctor r9)
 const SE_FIRE_BLAST := 0x6c
 var dir := Vector2.RIGHT
-var atk := 0.0
 ## Raging Fire supplies fire damage and strong knockback to each flame particle.
 var flags: int = 0x40020101
 var launched := false           # +0x170
 var frames := 0.0               # +0x184
 var _next := 0.0
 var _last_se := -1
-var harmful := false            # the emitter itself never hits; particles do
-var dead := false
-var is_solid: Callable = Callable()         # stage point probe, handed to particles (wall contact)
+# harmful: the emitter itself never hits; particles do
+# is_solid: stage point probe, handed to particles (wall contact)
 var hit: StageHit = null                    # stage probes for the exe wall push-out (handed to particles; without it: old vanish rule)
 var spawn_particle: Callable = Callable()   # host adds the particle to its shot list; default: own child
 var particles: Array = []
 var rng := RandomNumberGenerator.new()
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 func _ready() -> void:
 	rng.randomize()

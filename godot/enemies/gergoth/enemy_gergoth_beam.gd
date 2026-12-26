@@ -22,7 +22,7 @@
 #  - after-glow (state 6, 0x824e6068 / draw 0x824e66f0): 3 x 64 es10_04 sparkle quads along the beam that fly on along d and fade.
 # INFERRED (named in the doc): the start sprite's anim loop, the k < 0 lane order of the streak UVs (both
 # facings drawn alike here), the after-glow update's two unused randoms.
-class_name EnemyGergothBeam extends Node2D
+class_name EnemyGergothBeam extends EnemyProjectile
 
 const LEN := 4096.0        # 0x821c661c / 0x821f91c0
 const GROW_T := 0.5
@@ -42,14 +42,12 @@ enum { S_CHARGE = 1, S_FIRE, S_GROW, S_HOLD, S_FADE, S_AFTER, S_OFF }
 
 var dir := Vector2.RIGHT   # +0x19c
 var k := 1                 # +0x164 != 0 -> +1 (2 = facing +x for Gergoth and Dracula), 0 -> -1
-var atk := 0.0
 var flags := 0x40000001
 var player_rehit := 2.0    # 0x824e1338
-var harmful := false       # +0x1c4 (collision registered)
-var dead := false
+# harmful: +0x1c4 (collision registered)
 var hold_t := HOLD_T       # owner's stop this long after the shot (Gergoth 70 ticks); < 0: none (Dracula calls stop() itself)
 var trace_charge := false  # +0x189
-var is_solid: Callable = Callable()   # terrain test for the both-ends-inside skip (0x823c31d8); optional
+# is_solid: terrain test for the both-ends-inside skip (0x823c31d8); optional
 var charge_pt := Vector2.ZERO          # Q = +0x1a8
 
 var state := S_FIRE        # a beam added without start_charge() fires on its first update
@@ -87,6 +85,7 @@ var _p_off := Vector2.ZERO
 var _snd = null
 
 func _init() -> void:   # (not _ready: tests and owners call start_charge() before the node enters the tree)
+	harmful = false
 	z_index = 0
 	z_as_relative = false
 	for n in ["es10_00", "es10_01", "es10_02", "es10_03", "es10_04", "es10_mask"]:

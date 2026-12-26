@@ -4,7 +4,7 @@
 # multiplier agrees on PS3 and Xbox) until len >= max; then step = life x max x 0.04, sub 2 shrinks until len <= 0.01, removed. Length unit = 16 px.
 # Hit registration vt+0x78 0x824ace50 only in sub 1: a quad 2 px thick along the tongue (unit sin / cos offsets), power = owner ATK
 # (0x82533878 enemy owner). Same interface as the other enemy shots (harmful, dead, atk, flags, hit_rects(), hits_rect()).
-class_name EnemyCaveTrollTongue extends Node2D
+class_name EnemyCaveTrollTongue extends EnemyProjectile
 const SEG := 16.0               # 0x821bdd38
 const SE_STRETCH := 0x5f
 
@@ -14,11 +14,8 @@ var life := 1.5                 # +0x1d8, set by the owner after the ctor
 var length := 0.0               # +0x1e4
 var step := 0.0                 # +0x180
 var sub := 0                    # +0x32c
-var atk := 0.0
 ## The Cave Troll retains the soul row's piercing element. Gergoth overrides it on spawn.
 var flags: int = 0x40000081
-var harmful := false
-var dead := false
 var spr := Sprite2D.new()
 var wave := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # +0x19c..: the wave clock of each knot, started one after the other
 var wave_t := 0.0               # +0x194: time since the pull back began
@@ -28,6 +25,9 @@ const KNOTS := [0.2, 1.0 / 3.0, 0.5, 2.0 / 3.0, 5.0 / 6.0, 1.0]   # 0x821c8768
 const SOUL_SPR := "res://assets/enemies/cyupa"
 var power := 0.0                # the soul host's hit power
 var follow := Callable()        # soul mode: the cast point
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 static func make_soul(facing: int, dmg: float, cast_point: Vector2, slot_kind: int) -> EnemyCaveTrollTongue:
 	var tg := EnemyCaveTrollTongue.new()

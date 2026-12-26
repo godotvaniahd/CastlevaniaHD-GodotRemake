@@ -4,16 +4,16 @@
 # every frame by vt+0x6c. The geometry, the states (0 start SE_BS_GEGOS_VACUUM, 1 charge, 2 SE_BS_GEGOS_NORMALBEAM, 3 grow, 4 fire, 5 shrink, 6 linger)
 # and the tracer are SomaSoulGergoth's (SOULS.md "Per soul" Gergoth); this node is the enemy-shot face of it (harmful, dead, atk, flags, hit_rects()).
 # Passes through the player's attacks (no hit response); not breakable (no HP, the soul class registers only its traced quads).
-class_name EnemyGergothHBeam extends Node2D
+class_name EnemyGergothHBeam extends EnemyProjectile
 const OFFSET := Vector2(32.0, 0.0)   # 0x821bf808 x facing, lane 1 = 0 (0x821f8ad0)
 
 var soul := SomaSoulGergoth.new()
-var atk := 0.0
 var flags := 0x40000001
-var harmful := false
-var dead := false
 var facing := 1
 var follow: Callable = Callable()    # -> the mouth point (world)
+
+func _init() -> void:
+	harmful = false   # until its own code switches it on
 
 func setup(p_facing: int, p_atk: float, p_solid: Callable, p_row: Callable) -> void:
 	facing = p_facing
