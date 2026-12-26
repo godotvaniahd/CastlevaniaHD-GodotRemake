@@ -136,9 +136,6 @@ func _watch_anim() -> void:
 	_stepped = jp.step != _prev_step
 	_prev_step = jp.step
 
-func _fx_parent() -> Node:
-	return get_parent() if get_parent() != null else self
-
 # Hit effect 0x82228d38(pos, 0x20, 0, mode 1): generic spark (anim 0x3f) + SE_HIT_NL.
 func _spark(at: Vector2) -> void:
 	HitSpark.spawn_hit(_fx_parent(), at, 0)

@@ -106,6 +106,10 @@ func _tp() -> Vector2:   # +0x60: the target player's body middle (own position 
 func _pt_of(p: Node2D) -> Vector2:   # the body middle of any player (the one the class locked on)
 	return p.target_point() if p.has_method("target_point") else p.position
 
+## Where effects are added so that they outlive this enemy: its parent (itself without one, in a test).
+func _fx_parent() -> Node:
+	return get_parent() if get_parent() != null else self
+
 ## The set.dat point -> the Godot position, before the exe's first-frame drop. A class whose exe point is not its Godot position (the feet) overrides it.
 func place_at(set_point: Vector2) -> void:
 	position = set_point

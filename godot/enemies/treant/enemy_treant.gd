@@ -343,8 +343,6 @@ func _register_probes() -> void:
 			exe_terrain.add_wall(Vector2(p.x, p.y + jp.anchor_off.y))
 
 # --- effects -------------------------------------------------------------------------------------------------------------
-func _fx_parent() -> Node:
-	return get_parent() if get_parent() != null else self
 
 # 0x8230d0b8(at, bias): one p_com00 smoke 0x8222dd18 (ani_smoke02, depth 65535) from the block {life frand(0.1, 1.2), start scale
 # frand(bias + 0.1, bias + 0.5), end scale frand(bias + 0.5, bias + 1.0), colour 0xffffff80 + rand(-60, 60) (alpha byte), rise frand(0, 10), type 2}.

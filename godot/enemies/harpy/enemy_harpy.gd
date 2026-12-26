@@ -403,9 +403,6 @@ func _on_death() -> void:
 	state = S_DEAD
 	sub = 0
 
-func _fx_parent() -> Node:
-	return get_parent() if get_parent() != null else self
-
 # One death feather (0x822d5628): at the body + (0, -5), direction (cos a, sin a), a = frand(0, 2 pi).
 func _death_feather() -> void:
 	var a := rng.randf_range(0.0, TAU)

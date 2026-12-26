@@ -288,9 +288,6 @@ func _add(n: Node) -> void:
 	elif get_parent():
 		get_parent().add_child(n)
 
-func _fx_parent() -> Node:
-	return get_parent() if get_parent() != null else self
-
 # p_com00 smoke 0x8222dd18 (ani_smoke02): life frand(0.1, 1.2), scales frand(s0) / frand(s1), colour -1 (alpha byte 0xff), rise
 # frand(0, 10), type 2 (0x822e8028). Frees itself; outlives the owner.
 func _smoke(at: Vector2, s0_lo: float, s0_hi: float, s1_lo: float, s1_hi: float) -> void:

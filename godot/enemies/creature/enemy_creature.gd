@@ -445,8 +445,6 @@ func _add_shot(s: Node) -> void:
 		get_parent().add_child(s)
 
 # ---- death effects (0x8231b5a8 impact burst, 0x8224f498 chunk effect) -----------------------------------------------------
-func _fx_parent() -> Node:
-	return get_parent() if get_parent() != null else self
 
 # 0x8231b5a8 + 0x8231bae0 / 0x8231bc30: two burst emitters radius 15, 0.05 s, 6 objects each; the sparks (p_com00 0x8222d5f8, anim
 # 6..9 by type) and the smoke (p_com00 0x8222dd18), layer 5, random angle, speed rand(0, 80) / rand(30, 90), scale 2.
