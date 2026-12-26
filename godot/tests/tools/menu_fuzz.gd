@@ -2,7 +2,8 @@
 # APPDATA=<empty dir> godot --headless --fixed-fps 60 --path godot --script res://tests/tools/menu_fuzz.gd -- <seconds> <seed> [rich]
 # Always run it with its own APPDATA: it saves, buys and changes settings. The server address is set to a dead local port, so nothing leaves the machine.
 # Judged by the engine output (SCRIPT ERROR / ERROR lines), by the printed list of screens reached and by BAD lines (a screen that reacts to nothing for 60 s,
-# nodes that pile up). "rich": the save owns 9 of everything and money. A stage is left for the main menu after 25 s, the online pages after 12 s. Choosing Exit ends the run early.
+# nodes that pile up). "rich": the save owns 9 of everything and money. A stage is left for the main menu after 25 s, the online pages after 12 s. Exit leads to the title here. Every 20 to 45 s the run
+# goes to another page as another character.
 extends SceneTree
 const W := {"menu_up": 9, "menu_down": 14, "menu_left": 7, "menu_right": 9, "menu_ok": 24, "menu_cancel": 9, "menu_x": 4, "menu_y": 4, "menu_lb": 3, "menu_rb": 3,
 	"menu_lt": 2, "menu_rt": 2}
@@ -30,13 +31,15 @@ func _init() -> void:
 	var last_sig := ""
 	var same_t := 0.0
 	var peak := 0
+	var jump_t := 30.0
 	var t := 0.0
 	while t < secs:
 		var act: String = pool.pick_random()
-		var ev: InputEventKey = InputMap.action_get_events(act).filter(func(x: InputEvent) -> bool: return x is InputEventKey).pick_random().duplicate()
+		var keys := InputMap.action_get_events(act).filter(func(x: InputEvent) -> bool: return x is InputEventKey and (x.physical_keycode != KEY_ESCAPE or flow.current_name != "stage"))
+		var ev: InputEventKey = keys.pick_random().duplicate()   # Esc in a stage quits a debug build
 		if flow.current_name == "stage" and randf() < 0.12:
 			ev = InputEventKey.new()
-			ev.physical_keycode = KEY_ESCAPE
+			ev.physical_keycode = KEY_ENTER   # pause
 		ev.keycode = ev.physical_keycode
 		ev.pressed = true
 		Input.parse_input_event(ev)
@@ -50,14 +53,18 @@ func _init() -> void:
 		var d := float(n + w) / 60.0
 		t += d
 		var sig: String = flow.current_name
-		if flow.current != null and is_instance_valid(flow.current):
-			for c: Node in [flow.current] + flow.current.find_children("*", "", true, false):
+		if flow.current is MainMenu and (flow.current as MainMenu).exit_game.is_connected(flow.quit_game):   # Exit goes to the title here
+			(flow.current as MainMenu).exit_game.disconnect(flow.quit_game)
+			(flow.current as MainMenu).exit_game.connect(flow.to_title)
+		var top: Node = flow.current if flow.current != null and is_instance_valid(flow.current) else flow.stage
+		if top != null and is_instance_valid(top):
+			for c: Node in [top] + top.find_children("*", "", true, false):
 				var s: Script = c.get_script()
 				if s != null and (s.resource_path.contains("/ui/") or s.resource_path.contains("/main/")):
 					var k := s.resource_path.get_file().get_basename()
 					seen[k] = float(seen.get(k, 0.0)) + d
 					sig += "|" + k
-			sig += str(_state(flow.current))
+			sig += str(_state(top))
 		same_t = same_t + d if sig == last_sig else 0.0
 		if same_t > 60.0 and flow.current_name != "stage":
 			print("BAD nothing changes for 60 s in ", flow.current_name, " ", sig.left(300))
@@ -68,8 +75,14 @@ func _init() -> void:
 		peak = maxi(peak, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
 		stage_t = stage_t + d if flow.current_name == "stage" or flow.current_name.begins_with("online") else 0.0
 		if stage_t > (25.0 if flow.current_name == "stage" else 12.0):
-			for i in 30: await process_frame
 			flow.go("main_menu")
+		jump_t -= d
+		if jump_t <= 0.0:   # enter somewhere else, as another character
+			jump_t = randf_range(20.0, 45.0)
+			for i in 30: await process_frame
+			SaveData.sel_char = randi_range(1, 11)
+			flow.go(["main_menu", "lobby", "help", "help", "stage", "stage", "ending"].pick_random())
+	print("END ", t)
 	print("SEEN ", ", ".join(seen.keys().map(func(k: String) -> String: return "%s %d" % [k, seen[k]])))
 	print("NODES peak ", peak, " end ", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), " in ", flow.current_name)
 	quit()
