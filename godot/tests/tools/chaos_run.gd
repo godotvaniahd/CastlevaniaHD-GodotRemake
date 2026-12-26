@@ -42,6 +42,7 @@ func _init() -> void:
 			by_slot[slot] = range(SaveData.ITEM_COUNT).filter(func(i: int) -> bool: return ItemDef.of(i) != null and DebugInventory.model.slot_refusal(i, slot) == "")
 		print("GEAR ", by_slot.values().map(func(v: Array) -> int: return v.size()))
 	for i in 200: await physics_frame
+	_start = _scalars(p)
 	var acts := InputMap.get_actions().filter(func(n: StringName) -> bool: return not String(n).begins_with("ui_") and not String(n).begins_with("menu_"))
 	var boss_run := "boss" in a
 	var seen_states := []
@@ -126,6 +127,82 @@ func _init() -> void:
 						for c in so.get_children():   # a flesh block: does the enemy touch it at all?
 							if c is GimmickCell and c.hurt_rect().has_point(pt): print("CELL type %d state %s broken %s rect %s, touched by %d of %d boxes" % [c.type, c.state, c.broken, c.hurt_rect(), e.contact_boxes().filter(func(b: Variant) -> bool: return HitCheck.overlap(b, c.hurt_rect())).size(), e.contact_boxes().size()])
 	for n in held: Input.action_release(n)
+	await _aftermath(so, hit)
 	if boss_run: print("BOSS %s left %d, stage done %s, states %s" % [so.bosses.map(func(b: Variant) -> String: return b.get_script().resource_path.get_file() if is_instance_valid(b) else "gone"), so.bosses.filter(func(b: Variant) -> bool: return is_instance_valid(b) and not b.removed).size(), so.boss_flag, seen_states])
 	print("DONE %s char %d: %d s, enemies left %d, nodes %d -> peak %d" % [id, ch, int(secs), so.all_enemies().filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.removed).size(), nodes0, peak])
 	quit()
+
+var _start := {}   # the player's plain values before the chaos
+
+func _scalars(p: Node) -> Dictionary:
+	var out := {}
+	for c: Node in [p] + p.get_children():
+		if c.get_script() == null: continue
+		for q in c.get_property_list():
+			if q.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and q.type in [TYPE_INT, TYPE_BOOL, TYPE_FLOAT, TYPE_STRING, TYPE_OBJECT, TYPE_NIL]:
+				out[("" if c == p else c.get_script().resource_path.get_file().get_basename() + ".") + q.name] = c.get(q.name)
+	return out
+
+# When it is over: every enemy dies in the middle of what it does, nobody presses anything for 15 s; then the player must stand there as usual, walk both
+# ways and jump. Finds poses, holds, speeds and looks that outlive their cause.
+func _aftermath(so: StageObjects, hit: StageHit) -> void:
+	var p: Player = so.players[0]
+	if not is_instance_valid(p) or p.dead or GameInput.stage_lock:
+		print("AFTER skipped (dead or stage over)")
+		return
+	for i in 900:
+		if i % 30 == 0:
+			if is_instance_valid(p): p.hp = p.max_hp
+			for e in so.all_enemies():   # also those the zones bring back
+				if is_instance_valid(e) and not e.removed and e.hp > 0.0:
+					e.hp = 1.0
+					e.receive_hit(9999.0)
+		await physics_frame
+	if p.dead or GameInput.stage_lock:
+		print("AFTER skipped (dead or stage over)")
+		return
+	for i in 12:   # stone has no timer: ten presses break it
+		Input.action_press("down")
+		for k in 3: await physics_frame
+		Input.action_release("down")
+		for k in 3: await physics_frame
+	for i in 60: await physics_frame
+	if GameInput.menu_mode != 0:   # random input opened the fountain's page (this tool works no menu): closed as B does
+		for f in so.find_children("*", "GimmickFountain", true, false):
+			if f.menu_open:
+				print("AFTER the fountain page was open")
+				if f.grimoire != null: f.grimoire.queue_free()
+				f.close_menu()
+		for i in 60: await physics_frame
+		if GameInput.menu_mode != 0: print("BAD the input stays off: menu mode ", GameInput.menu_mode)
+	var info := "%s at %s state %d ground %s visible %s alpha %.2f modulate %s held %s possessed %s ailments %s" % [p.def.key, p.position, p.exe_state, p.on_ground, p.visible, p.modulate.a,
+		p.modulate, p.held_by, p.possessed_by, p.ailments.has if p.ailments != null else []]
+	var bad := []
+	if not p.on_ground: bad.append("not on the ground")
+	if not p.is_visible_in_tree() or p.modulate.a < 0.99: bad.append("not visible")
+	if p.held_by != null or p.possessed_by != null: bad.append("held")
+	if Engine.time_scale != 1.0: bad.append("time %.2f" % Engine.time_scale)
+	var span := 0.0
+	for dir: String in ["right", "left", "right"]:
+		var x0 := p.position.x
+		Input.action_press(dir)
+		for i in 45:
+			await physics_frame
+			span = maxf(span, absf(p.position.x - x0))
+		Input.action_release(dir)
+		for i in 20: await physics_frame
+	if span < 24.0: bad.append("does not walk (%.1f px)" % span)
+	for i in 40: await physics_frame
+	var y0 := p.position.y
+	var up := 0.0
+	Input.action_press("jump")
+	for i in 40:
+		await physics_frame
+		up = maxf(up, y0 - p.position.y)
+	Input.action_release("jump")
+	var roof := range(1, 7).any(func(k: int) -> bool: return hit.solid(int(p.position.x) - 10, int(p.position.y) - 16 * k) or hit.solid(int(p.position.x) + 10, int(p.position.y) - 16 * k))
+	if up < 8.0 and not roof: bad.append("does not jump (%.1f px)" % up)
+	if not bad.is_empty():   # what is different from the start
+		var now := _scalars(p)
+		print("DIFF ", ", ".join(now.keys().filter(func(k: String) -> bool: return str(now[k]) != str(_start.get(k))).map(func(k: String) -> String: return "%s %s -> %s" % [k, _start.get(k), now[k]])))
+	print("AFTER ok " if bad.is_empty() else "BAD after: %s; " % ", ".join(bad), info)
