@@ -221,7 +221,7 @@ func _osc_start() -> void:   # Think state 1 / lunge sub 6
 func _wander_target() -> Vector2:   # 0x8236ba48
 	var lo := 0.0
 	var hi := PI
-	if target != null and target.position.y - (position.y + base[HEAD].y) < 0.0:
+	if target != null and _tp().y - (position.y + base[HEAD].y) < 0.0:
 		lo = PI; hi = TAU
 	var r := rng.randf_range(0.0, WANDER_R)
 	var a := fposmod(rng.randf_range(lo, hi), TAU)
@@ -233,13 +233,16 @@ func _new_wander() -> void:
 	head.t = 0.0
 	head.d = WANDER_T
 
+func _tp() -> Vector2:   # +0x60 (0x82448730): the player's body centre
+	return target.target_point() if target.has_method("target_point") else target.position
+
 func _room_ok() -> bool:   # 0x8236bcb8: the player in node 12's room (+0xf3b0)
 	if target == null:
 		return false
 	if not room_at.is_valid():
 		return true
 	var up := Vector2(0, -8)
-	return room_at.call(target.position + up) == room_at.call(position + base[ANCHOR] + up)
+	return room_at.call(_tp() if target.has_method("target_point") else target.position + up) == room_at.call(position + base[ANCHOR] + up)
 
 func _mouth(at: float, mode: int) -> void:
 	m_time = at
@@ -353,7 +356,7 @@ func _rel_angle(d: Vector2) -> float:   # 0x825c0d50(d, facing): signed angle fr
 	return fposmod(Vector2(facing, 0).angle_to(d), TAU)
 
 func _aim_from(from: Vector2, limit: float) -> float:   # breath sub 0 / lunge sub 2: clamp the turn, aim = facing rotated
-	var d := target.position - from if target != null else Vector2(facing, 0)
+	var d := _tp() - from if target != null else Vector2(facing, 0)
 	var a := Vector2(facing, 0).angle_to(d)
 	if absf(a) > limit:
 		a = signf(a) * limit

@@ -29,7 +29,8 @@ func _jump_step(landed: bool) -> void:
 			if own.jp.step >= EnemyGergoth.JUMP_CUE_STEP:
 				own._sound(EnemyGergoth.SE_JUMP)
 				if own.target != null:
-					_jump_at(own.target.position.x, own.target.position.y)
+					var tp: Vector2 = own._target_pt()   # +0x60
+					_jump_at(tp.x, tp.y)
 				else:
 					own._jump(0.0, EnemyGergoth.JUMP_VY)
 				own.sub = 1

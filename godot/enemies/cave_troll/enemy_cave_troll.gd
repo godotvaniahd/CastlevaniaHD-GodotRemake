@@ -140,8 +140,10 @@ func _terrain_step(dt: float) -> void:
 func _clear(side: float) -> bool:
 	return _walk_ray_clear(body() + Vector2(0, 20), side * PATH)
 
-func _tgt() -> Vector2:
-	return target.position if target else body()
+func _tgt() -> Vector2:   # +0x60 (0x82448730): the player's body centre
+	if target == null:
+		return body()
+	return target.target_point() if target.has_method("target_point") else target.position
 
 func _player_in_wake_box() -> bool:   # 0x8224eeb8 (same-room test omitted)
 	if target == null:

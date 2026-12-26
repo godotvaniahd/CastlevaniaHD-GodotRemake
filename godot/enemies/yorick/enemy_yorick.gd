@@ -111,8 +111,9 @@ func _face(p: Vector2) -> void:
 func _player_near() -> bool:
 	if target == null:
 		return false
-	var d := target.position - position
-	return absf(d.x) <= NEAR.x and absf(d.y) <= NEAR.y
+	var tp: Vector2 = target.target_point() if target.has_method("target_point") else target.position
+	var d := tp - (position + PART0)   # 0x82358150: body centre about part 0, same room
+	return absf(d.x) <= NEAR.x and absf(d.y) <= NEAR.y and (hit == null or hit.room_px(tp) == hit.room_px(position + PART0))
 
 func _grounded() -> bool:
 	return not exe_terrain.in_air
