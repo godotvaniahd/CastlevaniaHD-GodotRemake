@@ -164,7 +164,7 @@ func _think(dt: float) -> void:
 		return
 	if not armed:
 		wake -= dt
-		if wake <= 0.0:
+		if wake < 0.0:
 			armed = true
 	match state:
 		S_FLOOR: _floor(dt, 1)
@@ -175,7 +175,8 @@ func _think(dt: float) -> void:
 		S_CSLOPE: _slope(dt, -1)
 	_turn(dt)
 	_head()
-	_attack(dt)
+	if armed:   # 0x822f9758: +0xf43c clear -> 0x822fcd58 is not called, its timers stand still
+		_attack(dt)
 
 func _ray(x0: int, y0: int, x1: int, y1: int, mode := 2) -> Vector2:
 	return hit.ray_cast(Vector2(x0, y0), Vector2(x1, y1), mode, true) if hit != null else Vector2.INF

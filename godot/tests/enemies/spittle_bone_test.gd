@@ -237,6 +237,17 @@ func _init() -> void:
 
 	var d := _make(4096, Vector2(200, 250), 1, block)
 	th.check("param 4096 dormant 128, waits 5..10 s", d.dormant == 128 and not d.armed and d.wake >= 5.0 and d.wake <= 10.0, "%d %.1f" % [d.dormant, d.wake])
+	# 0x822f9758: the spit routine is not called before it is ready: head straight, then the first spit at once, not up to 7 s later
+	var swayed := false
+	var ready_at := -1
+	var spit_at := -1
+	for i in 900:
+		d._think(DT)
+		if not d.armed and d.sweep != 0.0: swayed = true
+		if ready_at < 0 and d.armed: ready_at = i
+		if spit_at < 0 and d.spits > 0: spit_at = i
+	th.check("dormant: the head does not sway", not swayed)
+	th.check("dormant: spits as soon as it is ready", ready_at > 290 and spit_at >= ready_at and spit_at - ready_at <= 2, "ready %d spit %d" % [ready_at, spit_at])
 	d.kill()
 
 	# spit: rest timer 0 at ctor -> emitter at once; it lasts the 2 s sweep; then rest 5 s
