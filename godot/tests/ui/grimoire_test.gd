@@ -199,7 +199,7 @@ func _screen_tests() -> void:
 	var modes: Array = g.sort_modes(ids)
 	_eq("X tab sort modes start Alphabetical / Strength / Value + By Type", [modes.slice(0, 3), modes.size() > 3, g.sort_label()], [[0, 1, 2], true, "Alphabetical"])
 	g._on_button("menu_x")   # chooser: the list shows the sort names, current green
-	_eq("X opens the sort chooser", [g.choosing, g.list.rows[0].text, g.list.rows[0].get("color"), g.list.rows[3].text], [true, "Alphabetical", Grimoire.GREEN, Grimoire.sort_name(modes[3])])
+	_eq("X opens the sort chooser", [g.choosing, g.list.rows[0].text, g.list.rows[0].get("color"), g.list.rows[3].text], [true, "Alphabetical", Grimoire.GREEN, "Type: " + Grimoire.sort_name(modes[3])])
 	g.list.confirmed.emit(1)
 	var atk: Array = g.list.rows.map(func(r): return ItemDef.of(r.value).weapon_attack())
 	var desc := atk.duplicate()

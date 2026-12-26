@@ -37,7 +37,7 @@ func _init() -> void:
 	# catalogue
 	th.check_eq("Soma items: 9", Shop.buy_ids(s, 1, 0).size(), 9)
 	th.check_eq("Soma weapons on a fresh save: 14", Shop.buy_ids(s, 1, 1).size(), 14)
-	th.check_eq("captured weapon order", Shop.sorted_ids(Shop.buy_ids(s, 1, 1), 1).map(func(i): return ItemDef.of(i).item_name), ["Long Sword", "Damascus Sword", "Gladius", "Hrunting", "Claymore", "Combat Knife", "Axe", "Battle Axe", "Blunt Sword", "Katana", "Lance", "Cestus", "Morning Star", "Handgun"])
+	th.check_eq("captured weapon order", Shop.sort_ids(Shop.buy_ids(s, 1, 1), Shop.KEY_DEFAULT).map(func(i): return ItemDef.of(i).item_name), ["Long Sword", "Damascus Sword", "Gladius", "Hrunting", "Claymore", "Combat Knife", "Axe", "Battle Axe", "Blunt Sword", "Katana", "Lance", "Cestus", "Morning Star", "Handgun"])
 	th.check_eq("last weapon is Handgun-priced 12000", Shop.price(_id(3, "Handgun")), 12000)
 	th.check_eq("Great Axe hidden before Chapter 6", great_axe in Shop.buy_ids(s, 1, 1), false)
 	th.check_eq("Jagdplaute (not Soma) hidden", _id(3, "Jagdplaute") in Shop.buy_ids(s, 1, 1), false)
@@ -295,7 +295,7 @@ func _init() -> void:
 	th.check_eq("cursor row stays after the buy", sh4.list.index, 0)
 	th.check_eq("Stock widget shows 2", sh4.text_of("stock"), "2")
 	s4.acquire(potion, 7)
-	sh4._fill_list(false, potion)
+	sh4._fill_list()
 	sh4._on_moved(sh4.list.index)
 	th.check_eq("Stock red at 9", sh4.widget("stock").col, Color(1, 0, 0))
 	var s5 := SaveData.new_game()
@@ -315,19 +315,18 @@ func _init() -> void:
 	th.check_eq("sort modes of Weapons: Alphabetical, Strength, Value first", Shop.sort_modes(1, Shop.buy_ids(s, 1, 1)).slice(0, 3), [0, 1, 2])
 	th.check_eq("Item category: no By Strength", Shop.sort_modes(0, Shop.buy_ids(s, 1, 0)), [0, 2])
 	th.check_eq("Accessories: no By Strength", 1 in Shop.sort_modes(6, []), false)
-	var alpha: Array = Shop.sort_ids(Shop.buy_ids(s, 1, 0), 0, 0).map(func(i): return ItemDef.of(i).item_name)
+	var alpha: Array = Shop.sort_ids(Shop.buy_ids(s, 1, 0), 0).map(func(i): return ItemDef.of(i).item_name)
 	th.check_eq("Alphabetical order", alpha.slice(0, 2), ["Anti-Venom", "High Mind Up"])
-	var byv: Array = Shop.sort_ids(Shop.buy_ids(s, 1, 1), 2, 1)
+	var byv: Array = Shop.sort_ids(Shop.buy_ids(s, 1, 1), 2)
 	th.check_eq("By Value is descending", Shop.price(byv[0]) >= Shop.price(byv[1]), true)
 	# ---- MN-shop-7: use-item line
 	# ---- MN-shop-11: item icon rect and the sort label widget 77
 	th.check_eq("item icon 32 px at (346.67, 530)", Shop.new().item_icon_rect(), Rect2(346.67, 530.0, 32.0, 32.0))
 	var shl := Shop.new()
-	shl.sort_mode = -1
 	th.check_eq("sort label: empty for the default order", shl.sort_label(), "")
-	shl.sort_mode = 2
+	shl.sort_keys[0] = 2
 	th.check_eq("sort label: By Value", shl.sort_label(), "By Value")
-	shl.sort_mode = 7
+	shl.sort_keys[0] = 7
 	th.check_eq("sort label: By Type for every weapon-type mode", shl.sort_label(), "By Type")
 	shl.free()
 	th.check_eq("Potion line", Shop.use_line(potion).map(func(u): return u[0]), ["HP%+d" % ItemDef.of(potion).use_amount()])

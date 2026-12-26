@@ -400,6 +400,9 @@ func _enter(m: Mode, row := 0) -> void:
 			list.tracking = _table(m).tracking(49)
 			set_buttons([])   # A / B / X / Y cells + labels are drawn by _draw_legend
 			list.wrap_fresh_only = true   # the wrap past either end only on a fresh press
+			list.middle_scroll = true     # 0x823e8500: top + 1 from row top + 7 on, top - 1 up to row top + 3 (the cursor before the step)
+			list.scroll_down_row = 7
+			list.scroll_up_row = 3
 			list.tab_se = 2               # a tab change plays kind 2
 			list.check_page_se = false    # A equips and stays in the list: kind 4 only
 			list.pen_dy = BODY * 0.35 - 9.33   # pen at (820, row bottom - 9.33)
@@ -424,6 +427,7 @@ func _enter(m: Mode, row := 0) -> void:
 # the TOP page list tuning is undone for the other modes
 func _plain_list() -> void:
 	list.wrap_fresh_only = false
+	list.middle_scroll = false
 	list.tab_se = MenuList.SE_PAGE
 	list.check_page_se = true
 	list.bone_len = -1.0
@@ -477,23 +481,8 @@ func sort_label() -> String:
 static func sort_key(m: int, id: int) -> int:
 	return GrimoireSort.sort_key(m, id)
 
-func _sorted(ids: Array) -> Array:
-	var out := ids.duplicate()
-	out.sort()
-	var keyed := []
-	for k in out.size():
-		keyed.append([out[k], k])
-	if sort_mode == 0:
-		keyed.sort_custom(func(a, b): return _name(a[0]) < _name(b[0]) if _name(a[0]) != _name(b[0]) else a[1] < b[1])   # String < = code point order (case-sensitive like the byte compare)
-	else:
-		var asc := sort_mode >= 3
-		keyed.sort_custom(func(a, b):
-			var ka := sort_key(sort_mode, a[0])
-			var kb := sort_key(sort_mode, b[0])
-			if ka != kb:
-				return ka < kb if asc else ka > kb
-			return a[1] < b[1])
-	return keyed.map(func(e): return e[0])
+func _sorted(ids: Array) -> Array:   # 0x823e0788: the records' order field first, then the mode's own order (stable)
+	return ItemCompendiumData.sort_ids(ids, int(ItemCompendiumData.apply_key(sort_mode, 0).mode))
 
 func _pick_ids() -> Array:
 	var ids := model.candidates(pick_slot)
@@ -502,8 +491,11 @@ func _pick_ids() -> Array:
 		ids.append(cur)
 	return ids
 
-func _pick_rows(select_id := -1) -> void:
+# The list of the tab (0x823eb2e0): the cursor on the equipped item, five rows above it shown; `type_id`: on the first weapon of the chosen type, one row above it.
+func _pick_rows(type_id := -1) -> void:
 	choosing = false
+	list.cancel_page_se = true
+	list.tab_se = 2
 	var ids := _pick_ids()
 	var cur := model.word(pick_slot)
 	if sort_mode not in sort_modes(ids):
@@ -518,16 +510,27 @@ func _pick_rows(select_id := -1) -> void:
 		if id == cur:
 			row["color"] = GREEN   # the item equipped in this slot (0x823ea968, widget 61 green)
 		rows.append(row)
-		if id == (select_id if select_id >= 0 else cur):
+		if id == (type_id if type_id >= 0 else cur):
 			sel = rows.size() - 1
 	set_rows(rows)
 	if not rows.is_empty():
-		list.index = sel
-		list._scroll()
-		list._place_pen()
-		_on_moved(sel)
+		_place(sel, sel - (5 if type_id < 0 else 1))
 	else:
 		hint_label.text = SELECT_LIST
+
+func _place(row: int, top: int) -> void:
+	list.index = clampi(row, 0, list.rows.size() - 1)
+	list.top = clampi(top, 0, maxi(list.rows.size() - list.visible_rows, 0))
+	list._place_pen()
+	_on_moved(list.index)
+
+# After A or Y the rows are only drawn again (0x823ea968): cursor and window stay.
+func _refresh_rows() -> void:
+	var row := list.index
+	var top := list.top
+	_pick_rows()
+	if not list.rows.is_empty():
+		_place(row, top)
 
 func _name(id: int) -> String:
 	var d := ItemDef.of(id)
@@ -636,7 +639,7 @@ func equip_current() -> bool:
 		return false
 	if model.equip_slot(id, pick_slot):
 		list.pen_check_hold(2.0)   # the pen holds the check and resets after 2.0 s (pen +0x14)
-		_pick_rows(id)
+		_refresh_rows()
 		pages.queue_redraw()
 		return true
 	MenuList.sfx(MenuList.SE_NG)
@@ -645,7 +648,7 @@ func equip_current() -> bool:
 func unequip_current() -> bool:
 	if model.unequip_slot(pick_slot):
 		MenuList.sfx(MenuList.SE_OK)   # kind 4
-		_pick_rows()
+		_refresh_rows()
 		pages.queue_redraw()
 		return true
 	return false
@@ -657,8 +660,7 @@ func _on_back() -> void:
 		Mode.OFFENSIVE, Mode.DEFENSIVE:
 			turn_page(true, _enter.bind(Mode.TOP, _return_row))
 		Mode.PICK:
-			if choosing:   # B leaves the chooser, sort unchanged (INFERRED)
-				choosing = false
+			if choosing:   # B leaves the chooser, sort unchanged (0x823eb730)
 				_pick_rows()
 				return
 			var off := pick_slot in OFFENSIVE_SLOTS
@@ -687,22 +689,25 @@ func _on_button(action: String) -> void:
 		if not unequip_current():
 			MenuList.sfx(MenuList.SE_NG)
 	elif action == "menu_x":
-		open_sort_chooser()
+		if not list.rows.is_empty():
+			MenuList.sfx(MenuList.SE_OK)   # kind 4
+			open_sort_chooser()
 
 # X: the list shows this tab's sort names (current one green, cursor on it); A picks one (0x823eb618 / 0x823eb730)
 func open_sort_chooser() -> void:
 	var modes := sort_modes(_pick_ids())
 	var rows := []
 	for m in modes:
-		var row := {"text": sort_name(m), "sort": m, "hint": SELECT_LIST}
+		var row := {"text": ItemCompendiumData.key_name(m), "sort": m, "hint": SELECT_LIST, "no_check": true}
 		if m == sort_mode:
 			row["color"] = GREEN
 		rows.append(row)
 	choosing = true
+	list.cancel_page_se = false   # B plays kind 0 alone
+	list.tab_se = -1
 	set_rows(rows)
-	list.index = maxi(modes.find(sort_mode), 0)
-	list._scroll()
-	list._place_pen()
+	var row := maxi(modes.find(sort_mode), 0)
+	_place(row, row - 5)
 	pages.queue_redraw()
 
 # A in the chooser: keep the choice in the save (per character and slot), re-sort; By Type puts the cursor on the first weapon of
@@ -711,7 +716,7 @@ func choose_sort(m: int) -> void:
 	sort_mode = m
 	save.set_sort_choice(char_id, pick_slot, m)
 	choosing = false
-	var sel := model.word(pick_slot)
+	var sel := -1
 	if m >= 3:
 		for id in _sorted(_pick_ids()):
 			if ItemCatalog.kind(id) == ItemDef.KIND_WEAPON and ItemDef.of(id).weapon_type() == TYPE_OF_MODE[m]:
@@ -742,7 +747,7 @@ func _on_count_picked(v: int) -> void:
 		return
 	if equip_current():
 		model.set_use_count(v)
-		_pick_rows(_pick_id)
+		_refresh_rows()
 		MenuList.sfx(MenuList.SE_OK)
 		pages.queue_redraw()
 

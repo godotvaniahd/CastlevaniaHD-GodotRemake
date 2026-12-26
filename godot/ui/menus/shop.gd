@@ -24,6 +24,7 @@ const GUARD_CLASS := {2: 1, 3: 2, 4: 4, 5: 3, 6: 5}   # tab -> guard class (o0c)
 const GUARD_SLOT := {1: 2, 2: 3, 3: 4, 4: 5, 5: 6}    # guard class -> equip slot (head, chest, back, legs, accessory)
 const PRICE_COL := {3: ["o30", "o32", "o92"], 4: ["o42", "o44", "o4a"], 13: ["o2c", "o2e", "o36"], 5: ["o1a", "o1c", "o42"]}   # kind -> price high, low, shop field
 const MAX_COUNT := 9
+const KEY_DEFAULT := ItemCompendiumData.KEY_DEFAULT   # 0x16: the records' own order
 const LATE_CHAPTER := 6
 const K := 2.0 / 3.0
 ## Keep catalog coordinates at 1080p until text, icons and cursor scale to 720p.
@@ -64,18 +65,16 @@ var qty: int:
 	get: return picker.value
 var qty_max: int:
 	get: return picker.max_v
-var sort_open := false
+var choosing := false        # the rows are the sort names (+0x1c0)
 var _item_icons := {}
-var sort_mode := -1          # -1 = the captured order, else Grimoire sort modes (0 Alphabetical, 1 By Strength, 2 By Value, 3.. By Type)
+var sort_keys: Array = [KEY_DEFAULT, KEY_DEFAULT, KEY_DEFAULT, KEY_DEFAULT, KEY_DEFAULT, KEY_DEFAULT, KEY_DEFAULT, KEY_DEFAULT]   # per category (+0x1cc + 4 c)
+var info_id := 0             # the item of the left page while the chooser is open
 var tab_cursor: Array = [0, 0, 0, 0, 0, 0, 0, 0]   # per-category cursor memory (+0x168 + 4 c)
-var tab_top: Array = [0, 0, 0, 0, 0, 0, 0, 0]
 var canvas := Control.new()
 var picker := NumberPicker.new()
 var mk_up: MenuMarker
 var mk_down: MenuMarker
 var mk_top := 0   # list.top at the last move: a scroll pulses the marker of that side (0.5 s)
-var sort_box := Control.new()
-var sort_list := MenuList.new()
 var art_l := TextureRect.new()
 var art_r := TextureRect.new()
 var widgets: Array = []      # {key, text, style, x, y (720p baseline), sx, sy, align 0 left / 1 centre / 2 right, track, col, red (black base + coloured copy at (-1, -1))}
@@ -230,49 +229,10 @@ static func sort_modes(t: int, ids: Array) -> Array:
 				out.append(m)
 	return out
 
-static func sort_ids(ids: Array, mode: int, t: int) -> Array:
-	if mode < 0:
-		return sorted_ids(ids, t)
-	var keyed := []
-	for k in ids.size():
-		keyed.append([ids[k], k])
-	if mode == 0:
-		keyed.sort_custom(func(a, b): return ItemDef.of(a[0]).item_name < ItemDef.of(b[0]).item_name if ItemDef.of(a[0]).item_name != ItemDef.of(b[0]).item_name else a[1] < b[1])
-	else:
-		var asc := mode >= 3
-		keyed.sort_custom(func(a, b):
-			var ka := Grimoire.sort_key(mode, a[0])
-			var kb := Grimoire.sort_key(mode, b[0])
-			if ka != kb:
-				return ka < kb if asc else ka > kb
-			return a[1] < b[1])
-	return keyed.map(func(e): return e[0])
-
-# On-screen default order (Xenia capture, INFERRED): weapons grouped by item type in the captured type order, then price ascending; use items by
-# effect type then amount; guards by price ascending.
-const WEAPON_TYPE_ORDER := [4, 5, 2, 9, 8, 18, 10, 11, 12]   # sword, great sword, knife, axe, katana, lance, knuckles, mace, gun
-static func sorted_ids(ids: Array, t: int) -> Array:
-	var out := ids.duplicate()
-	out.sort_custom(func(a: int, b: int) -> bool:
-		var da := ItemDef.of(a)
-		var db := ItemDef.of(b)
-		if t == 1:
-			var ra := WEAPON_TYPE_ORDER.find(da.weapon_type())
-			var rb := WEAPON_TYPE_ORDER.find(db.weapon_type())
-			ra = 99 + da.weapon_type() if ra < 0 else ra
-			rb = 99 + db.weapon_type() if rb < 0 else rb
-			if ra != rb:
-				return ra < rb
-		elif t == 0:
-			if da.use_type() != db.use_type():
-				return da.use_type() < db.use_type()
-			if da.use_amount() != db.use_amount():
-				return da.use_amount() < db.use_amount()
-			return a < b
-		if price(a) != price(b):
-			return price(a) < price(b)
-		return a < b)
-	return out
+# 0x8243c050 -> 0x823e0788: first the records' order field, then the key's own order (stable). The default key is the order field alone; it gives the order of
+# the Xenia capture.
+static func sort_ids(ids: Array, key: int) -> Array:
+	return ItemCompendiumData.sort_ids(ids, ItemCompendiumData.MODE_RECORD if key == KEY_DEFAULT else int(ItemCompendiumData.apply_key(key, 0).mode))
 
 # Bonus / resist values shown in the grid for item `id` (11 cells)
 static func resist_values(id: int) -> Array:
@@ -333,25 +293,6 @@ func _ready() -> void:
 	mk_down = MenuMarker.make(MenuMarker.DOWN, Vector2(1000, 613.33), canvas)
 	mk_up.enabled = false
 	mk_down.enabled = false
-	sort_box.position = Vector2(800, 220)
-	sort_box.size = Vector2(380, 360)
-	sort_box.visible = false
-	sort_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sort_box.draw.connect(func():
-		sort_box.draw_rect(Rect2(Vector2.ZERO, sort_box.size), MenuPopup.COVER)
-		sort_box.draw_rect(Rect2(Vector2.ZERO, sort_box.size).grow(-8.0), MenuPopup.PAPER))
-	sort_list.position = Vector2(24, 24)
-	sort_list.size = Vector2(330, 320)
-	sort_list.font = font
-	sort_list.font_size = 30
-	sort_list.row_h = 34.0
-	sort_list.visible_rows = 9
-	sort_list.check_on_confirm = false
-	sort_list.confirmed.connect(_on_sort_picked)
-	sort_list.cancelled.connect(_close_sort)
-	sort_list.set_active(false)
-	sort_box.add_child(sort_list)
-	root.add_child(sort_box)
 	list.confirmed.connect(_on_confirm)
 	list.button.connect(_on_list_button)
 	list.tab.connect(_on_tab)
@@ -398,8 +339,7 @@ func hunter_shown() -> bool:
 
 func _enter(m: Mode, row := 0) -> void:
 	mode = m
-	sort_open = false
-	sort_box.visible = false
+	choosing = false
 	var n_cat := cat_count()
 	for k in TABS.size():
 		cat_icons[k].visible = m == Mode.CATALOG and k < n_cat
@@ -447,11 +387,13 @@ func _enter(m: Mode, row := 0) -> void:
 			list.size = Vector2(400, 396)
 			list.row_h = 32.0
 			list.visible_rows = ROWS_SHOWN
-			list.scroll_down_row = 7
-			list.scroll_up_row = 4
+			list.scroll_down_row = 8   # the cursor before the step: top + 1 from top + 8 on, top - 1 up to top + 3
+			list.scroll_up_row = 3
 			list.check_page_se = false   # A opens the quantity popup, not a page
 			list.wrap_fresh_only = true
-			_fill_list(true)
+			tab_cursor.fill(0)   # the page object is made anew at every visit (ctor 0x82438580)
+			sort_keys.fill(KEY_DEFAULT)
+			_fill_list()
 			mk_top = list.top
 			_refresh_icons()
 			_collect()
@@ -479,33 +421,25 @@ func _refresh_icons() -> void:
 
 func list_ids() -> Array:
 	var ids := sell_ids(save, tab_index) if selling else buy_ids(save, char_id, tab_index)
-	if sort_mode >= 0 and sort_mode not in sort_modes(tab_index, ids):
-		sort_mode = -1
-	return sort_ids(ids, sort_mode, tab_index)
+	return sort_ids(ids, sort_keys[tab_index])
 
 func _row_for(id: int) -> Dictionary:
 	var unit := sell_price(id) if selling else price(id)
 	var refuse := (not selling and (save.gold() < unit or save.count(id) >= MAX_COUNT))
 	return {"text": ItemDef.of(id).item_name, "value": id, "hint": SELECT_HINT, "price": unit, "equipped": worn_by(save, char_id, id) > 0, "refuse": refuse}
 
-# keep: restore the category's remembered cursor; keep_id: put the cursor on that item (after a trade)
-func _fill_list(restore := false, keep_id := 0) -> void:
-	var rows := []
-	var sel := -1
-	for id in list_ids():
-		rows.append(_row_for(id))
-		if id == keep_id:
-			sel = rows.size() - 1
-	list.set_rows(rows)
-	var top := 0
-	if sel >= 0:
-		list.index = sel
-		top = int(tab_top[tab_index])
-	elif restore:
-		list.index = clampi(int(tab_cursor[tab_index]), 0, maxi(rows.size() - 1, 0))
-		top = int(tab_top[tab_index])
-	_set_top(top)
-	if rows.is_empty():
+# The rows of the category under its sort key, the cursor on the category's row number (0x82435418 -> 0x8243c050): six rows above it, or one above the first
+# weapon of a type that was just chosen.
+func _fill_list(type_chosen := false) -> void:
+	list.set_rows(list_ids().map(func(id: int) -> Dictionary: return _row_for(id)))
+	var n := list.rows.size()
+	var key: int = sort_keys[tab_index]
+	var to_type: bool = type_chosen and key >= ItemCompendiumData.KEY_TYPE_FIRST and key <= ItemCompendiumData.KEY_TYPE_LAST
+	if to_type:
+		tab_cursor[tab_index] = ItemCompendiumData.cursor_after(list.rows.map(func(r: Dictionary) -> int: return r.value), key)
+	list.index = clampi(int(tab_cursor[tab_index]), 0, maxi(n - 1, 0))
+	_set_top(list.index - (1 if to_type else 6))
+	if n == 0:
 		hint_label.text = SELECT_HINT
 	else:
 		_on_moved(list.index)
@@ -521,6 +455,8 @@ func _set_top(top: int) -> void:
 	list._place_pen()
 
 func current_id() -> int:
+	if choosing:
+		return info_id
 	return int(list.current().get("value", 0)) if mode == Mode.LIST and not list.rows.is_empty() else 0
 
 func _on_moved(i: int) -> void:
@@ -529,17 +465,17 @@ func _on_moved(i: int) -> void:
 		if list.top != mk_top:
 			(mk_up if list.top < mk_top else mk_down).pulse()
 			mk_top = list.top
-		tab_cursor[tab_index] = list.index
-		tab_top[tab_index] = list.top
+		if not choosing:
+			tab_cursor[tab_index] = list.index
 	_collect()
 	canvas.queue_redraw()
 
 func _on_list_button(a: String) -> void:
-	if mode != Mode.LIST or qty_open or sort_open:
+	if mode != Mode.LIST or qty_open:
 		return
 	match a:
 		"menu_x":
-			if not list.rows.is_empty():
+			if not choosing and not list.rows.is_empty():
 				_open_sort()
 		"menu_lt", "menu_rt":
 			var n := list.rows.size()
@@ -554,7 +490,7 @@ func _on_list_button(a: String) -> void:
 			_on_moved(list.index)
 
 func _on_tab(d: int) -> void:   # LB / RB: category -1 / +1 wrapping, Hunter Skills skipped while its list is empty
-	if mode != Mode.LIST or qty_open or sort_open:
+	if mode != Mode.LIST or qty_open or choosing:
 		return
 	var n := TABS.size()
 	var t := tab_index
@@ -562,10 +498,8 @@ func _on_tab(d: int) -> void:   # LB / RB: category -1 / +1 wrapping, Hunter Ski
 		t = (t + d + n) % n
 		if t != HUNTER_TAB or hunter_shown():
 			break
-	tab_cursor[tab_index] = list.index
-	tab_top[tab_index] = list.top
 	tab_index = t
-	_fill_list(true)
+	_fill_list()
 	_refresh_icons()
 	_collect()
 	canvas.queue_redraw()
@@ -585,10 +519,17 @@ func _on_confirm(i: int) -> void:
 			tab_index = i
 			turn_page(false, _enter.bind(Mode.LIST))   # 0x3b -> 0x3c / 0x3d
 		Mode.LIST:
-			_open_qty(current_id())
+			if choosing:
+				sort_keys[tab_index] = int(list.rows[i].sort)
+				_close_sort(true)
+			else:
+				_open_qty(current_id())
 
 func _on_back() -> void:
-	if qty_open or sort_open:
+	if choosing:
+		_close_sort(false)
+		return
+	if qty_open:
 		return
 	match mode:
 		Mode.MAIN:
@@ -608,39 +549,29 @@ func close(play_leave := false) -> void:
 	closed.emit(traded)
 	queue_free()
 
-# ---- sort chooser (X)
+# ---- sort chooser (X, 0x82436018 / 0x824361e0): the sort names take the place of the rows, the current one green, moved through like the list; A takes one at
+# once (kind 4), B leaves (kind 0); LB / RB / X do nothing.
 func _open_sort() -> void:
-	var ids: Array = list_ids()
+	info_id = current_id()
 	var modes := sort_modes(tab_index, sell_ids(save, tab_index) if selling else buy_ids(save, char_id, tab_index))
-	var rows := []
-	var sel := 0
-	for m in modes:
-		rows.append({"text": Grimoire.sort_name(m), "sort": m})
-		if m == sort_mode:
-			sel = rows.size() - 1
-	if ids.is_empty():
-		return
-	sort_open = true
-	sort_box.visible = true
-	list.set_active(false)
-	sort_list.set_rows(rows)
-	sort_list.index = sel
-	sort_list._place_pen()
-	sort_list.set_active(true)
+	choosing = true
+	list.tab_se = -1
+	list.cancel_page_se = false
+	list.set_rows(modes.map(func(m: int) -> Dictionary: return {"text": ItemCompendiumData.key_name(m), "sort": m, "price": "", "equipped": m == sort_keys[tab_index], "hint": SELECT_HINT, "no_check": true}))
+	list.index = maxi(modes.find(sort_keys[tab_index]), 0)
+	_set_top(list.index - 6)
+	mk_top = list.top
 	MenuList.sfx(MenuList.SE_OK)
+	_on_moved(list.index)
 
-func _on_sort_picked(i: int) -> void:
-	sort_mode = int(sort_list.rows[i].sort)
-	_close_sort()
-	_fill_list(false, current_id())
+func _close_sort(chosen: bool) -> void:
+	choosing = false
+	list.tab_se = MenuList.SE_MOVE
+	list.cancel_page_se = true
+	_fill_list(chosen)
+	mk_top = list.top
 	_collect()
 	canvas.queue_redraw()
-
-func _close_sort() -> void:
-	sort_open = false
-	sort_box.visible = false
-	sort_list.set_active(false)
-	list.set_active(true)
 
 # ---- quantity popup (title "Buy" / "Sell", body = item name; ranges 0x82436690 / 0x8243c8f0)
 func _open_qty(id: int) -> void:
@@ -686,12 +617,11 @@ func _trade(n: int) -> void:
 		if se_flag:
 			_cue(SE_PUSH)
 			se_flag = false
-	var keep_idx := list.index
+	var top := list.top
 	_close_qty()
-	_fill_list(false, 0)
-	list.index = clampi(keep_idx, 0, maxi(list.rows.size() - 1, 0))   # the cursor stays on its row (Sell: the next item slides in)
-	_set_top(int(tab_top[tab_index]))
-	_on_moved(list.index)
+	_fill_list()   # the cursor stays on its row (Sell: the next item slides in)
+	if not selling:
+		_set_top(top)   # a buy does not build the list again
 
 func _cue(name: String) -> void:
 	se_log.append(name)
@@ -825,9 +755,8 @@ func _collect_list(gold: int) -> void:
 
 # label of the current sort ("" for the default record order, the mode name, "By Type" for every weapon-type key)
 func sort_label() -> String:
-	if sort_mode < 0:
-		return ""
-	return Grimoire.SORT_NAME[sort_mode] if sort_mode < 3 else "By Type"
+	var key: int = sort_keys[tab_index]
+	return "" if key == KEY_DEFAULT else str(ItemCompendiumData.apply_key(key, 0).label)
 
 func _draw_widget(w: Dictionary) -> void:
 	var f: Font = font if w.style == 0 else arrab
