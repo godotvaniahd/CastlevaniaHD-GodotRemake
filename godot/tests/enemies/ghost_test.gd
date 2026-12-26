@@ -18,7 +18,7 @@ func _init() -> void:
 	th.check("opaque after 255 frames", g.modulate.a >= 0.99, str(g.modulate.a))
 	th.check("far player: no chase", g.state == EnemyGhost.S_FADE, "state=%d" % g.state)
 	th.check("fade drift stays around home, not toward the far player (V 2026-10-30)", g.position.distance_to(Vector2(100, 100)) < 120.0, str(g.position))
-	target.position = g.position + Vector2(60, 0)
+	target.position = g.position + Vector2(60 * g.facing, 0)   # in front: it notices nobody behind it
 	for i in 5: await physics_frame
 	th.check("near player (box 100): chase", g.state == EnemyGhost.S_CHASE, "state=%d" % g.state)
 	var maxv := 0.0

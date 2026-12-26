@@ -33,10 +33,22 @@ func _init() -> void:
 	g.vel = v0
 	th.check("velocity = direction x speed (about s)", g.vel.length() > 17.0 and g.vel.length() < 23.0, str(g.vel.length()))
 	th.check("dir stays a unit vector", is_equal_approx(g.dir.length(), 1.0))
+	target.position = g.position + Vector2(10 * g.facing, 0)   # in front: it notices nobody behind it
+	for i in 5: await physics_frame
 	target.position = g.position + Vector2(10, 0)
-	for i in 60: await physics_frame
+	for i in 55: await physics_frame
 	th.check("chase faces the target point (0x82242a88 every 50th count)", g.facing == 1, str(g.facing))
 	th.check("chase, speed up to 2 s near the player", g.state == EnemyGhost.S_CHASE and g.vel.length() > 30.0 and g.vel.length() <= 40.01, str(g.vel.length()))
+	# 0x82353f64 -> 0x8224f0f8 with the sprite's flip: only a player in front (0..100 px along the facing) is noticed
+	for side in [-1, 1]:
+		g.state = EnemyGhost.S_FADE
+		g.counter = 1.0   # the next faces only at a multiple of 10
+		g.opaque = true
+		g.position = Vector2(100, 100)
+		g.facing = 1
+		target.position = g.position + Vector2(50.0 * side, 0)
+		g._think(1.0 / 60.0)
+		th.check_eq("player 50 px %s a ghost that faces right" % ("behind" if side < 0 else "in front of"), g.state, EnemyGhost.S_FADE if side < 0 else EnemyGhost.S_CHASE)
 	g.kill()
 	for i in 3: await physics_frame
 	var fx := func() -> int:

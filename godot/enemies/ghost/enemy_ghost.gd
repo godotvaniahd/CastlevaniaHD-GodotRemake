@@ -112,7 +112,7 @@ func _think(dt: float) -> void:
 			counter += f
 			if opaque and target and _room(_tp()) == _room(position):
 				var d2 := _tp() - position
-				if absf(d2.x) <= NOTICE_BOX and absf(d2.y) <= NOTICE_BOX:
+				if d2.x * facing >= 0.0 and absf(d2.x) <= NOTICE_BOX and absf(d2.y) <= NOTICE_BOX:   # 0x8224f0f8 with the sprite flip: in front only
 					state = S_CHASE
 					counter = 0.0
 		S_CHASE:
