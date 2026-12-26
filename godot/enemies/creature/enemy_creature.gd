@@ -786,10 +786,9 @@ func _grab(first: bool) -> void:
 			_se_once = true
 		var r := grab_rect()
 		if target != null and target.has_method("body_rect") and HitCheck.overlap(r, target.body_rect()):
-			var guarding: bool = target.has_method("block_threshold") and target.block_threshold() > 0
 			var sk: Object = target.get("skill")
 			var taken: bool = target.get("held_by") != null or target.get("dead") == true or (sk != null and sk.has_method("blocks_grab") and sk.blocks_grab())
-			if not guarding and not taken:
+			if HitCheck.grab_safe(target) and not taken:
 				grabbed = target
 				_go(S_HOLD)
 

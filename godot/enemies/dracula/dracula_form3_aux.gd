@@ -35,6 +35,8 @@ func _can_grab(p: Node2D) -> bool:   # 0x824c6240: female, living, not held (+0x
 		return false
 	if p == own.charm_target and own._held():
 		return false
+	if p.get("possessed_by") != null or SkeletonForm.is_skeleton(p) or not HitCheck.grab_safe(p):
+		return false
 	return "def" in p and p.def != null and bool(p.def.slide_se2)
 
 ## The union objects' power (0x82533878, RE pass 6): the object's base p is DRA3's own ATK (the enemy branch returns the owner's ATK, not the unionset attack): p' = p + (p / 64 + 0.25) x ATK = 144 at ATK 64, 416 at the Hard ATK 128.

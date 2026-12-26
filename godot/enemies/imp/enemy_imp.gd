@@ -457,7 +457,7 @@ func _possess(dt: float) -> void:
 			if t > POS_GIVE_UP:
 				t = 0.0
 				sub = 7
-			elif dist < POS_GRAB:   # vt+0x6c: +0xf404 (this distance) < 10
+			elif dist < POS_GRAB and HitCheck.grab_safe(target) and not HitCheck.petrified(target):   # vt+0x6c: +0xf404 (this distance) < 10
 				_latch()
 		5:
 			sub = 6

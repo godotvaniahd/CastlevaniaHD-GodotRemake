@@ -175,3 +175,16 @@ static func contact_point(a, b) -> Vector2:
 
 # Enemy hit handler82246df0: normalize explicit region+20 vector when
 # present; otherwise823c7010 normalizes defender-centre minus attack-centre.
+
+## May this player be grabbed (iron maiden, Imp, Succubus, Creature, Astarte, Dracula's heart)? Not while untouchable or while any protection after a hit runs
+## (0x82451df8; COMBAT.md "Protection after a hit"). Who else holds the player is each grab's own question.
+static func grab_safe(p: Object) -> bool:
+	var ail: Variant = p.get("ailments")
+	if ail != null and ail.untouchable():
+		return false
+	var dmg: Variant = p.get("damage")
+	return dmg == null or not "rehit_list" in dmg or (dmg.rehit_list as Dictionary).is_empty()
+
+static func petrified(p: Object) -> bool:   # DLL vt+0x148(2)
+	var ail: Variant = p.get("ailments")
+	return ail != null and bool(ail.has[PlayerAilments.STONE])

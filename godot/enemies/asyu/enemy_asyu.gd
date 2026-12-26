@@ -277,7 +277,7 @@ func immune(p: Node) -> bool:   # vt+0x248 true (Charlotte-type): cannot be caug
 
 func catchable(p: Node) -> bool:   # 0x82262ee0 preconditions: not female (vt+0x248), not dead (vt+0x9c), not skeleton (vt+0xa8), not already held (PS3 audit: names confirmed)
 	return not removed and hp > 0.0 and is_instance_valid(p) and not bool(p.get("dead")) and p.get("possessed_by") == null and p.get("held_by") == null \
-		and not immune(p) and not SkeletonForm.is_skeleton(p) and not petrified
+		and not immune(p) and not SkeletonForm.is_skeleton(p) and not petrified and HitCheck.grab_safe(p)
 
 func catch_player(p: Node) -> void:   # 0x82262dc0 -> 0x82262ee0
 	if not catchable(p):

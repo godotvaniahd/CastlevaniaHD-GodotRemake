@@ -360,7 +360,7 @@ func _can_hold() -> bool:   # 0x823498b8: the player is not dead (0x82451df8)
 	return target != null and target.get("dead") != true
 
 func _touch_player() -> bool:   # 0x8234adc8: her frame box 1 (only a frame with 2+ boxes) against a free player body (not held, alive)
-	if target == null or not ("held_by" in target) or target.held_by != null or target.get("dead") == true:
+	if target == null or not ("held_by" in target) or target.held_by != null or target.get("dead") == true or not HitCheck.grab_safe(target):
 		return false
 	var bs := boxes()
 	if bs.size() < 2:

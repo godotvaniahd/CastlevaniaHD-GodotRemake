@@ -182,6 +182,13 @@ func _aftermath(so: StageObjects, hit: StageHit) -> void:
 	for i in 600:   # he may still be falling down a shaft (the tower whose floors Gergoth broke)
 		if (p.on_ground and p.held_by == null) or p.dead: break   # nor inside an iron maiden
 		await physics_frame
+	for m in so.iron_maidens:   # a walk-in trap that takes him again and again: the checks below would run inside it (seed 1268)
+		if m.position.distance_to(p.position) < 160.0 and not p.dead:
+			print("AFTER moved from an iron maiden at ", m.position)
+			var at := so.start_point(0)
+			p.fx = at.x; p.fy = at.y; p.position = at
+			for i in 60: await physics_frame
+			break
 	var info := "%s at %s state %d ground %s visible %s alpha %.2f modulate %s held %s possessed %s ailments %s" % [p.def.key, p.position, p.exe_state, p.on_ground, p.visible, p.modulate.a,
 		p.modulate, p.held_by, p.possessed_by, p.ailments.has if p.ailments != null else []]
 	var bad := []
