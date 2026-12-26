@@ -6,7 +6,7 @@
 # byte 1 = stomped (state 3: pieces fly away from the impact point). Both clear the row tiles and the big collider. STOMPED then keeps TWO quad
 # colliders (0x823b3540 state 3, never removed by the update): the notch Gergoth stands in during his anim 0x1e. Corners (CONFIRMED, fafniFloor.md / gergoth.md fix list G-Q1; L = (x - 1, y)
 # the left end, I = the impact point, W = the floor width (INFERRED = the scanned span)): quad A = L, I + (16, 16), I + (16, 32), L + (0, 16); quad B = I + (-16, 16), L + (W, 0), L + (W, 16),
-# I + (-16, 32). The top surface is the line between the two top corners (top_y); the player / mover collision here uses the quad's bounding rect (INFERRED approximation). The handler 0x823b3de0 ignores a message only in CRACKED, so his
+# I + (-16, 32). The top surface is the line between the two top corners (top_y); every collision test uses the slanted quad. The handler 0x823b3de0 ignores a message only in CRACKED, so his
 # anim-0x1f crack ray (byte 0) turns a STOMPED floor into a CRACKED one: SE_GM_KABE_KOWARERU (0x102), the quads go, the pieces fall. Intact picture: the whole 448x16 frame; broken: the 11 OPD parts (ox, w) cut from that frame.
 # Dust (task M7/04): 4 puffs at the impact on a stomp, 2 per piece when it starts to fall (counts CONFIRMED); the dust effect values are read (fix 5, batch 5).
 # Piece motion read 2026-11-16 (docs/gimmicks/fafniFloor.md "Piece motion RE"): cracked = delay |P - I| x 0.002 + rand(0, 0.25), vy0 rand(60, 90), vy += t x 9.8 per tick, spin decay;
@@ -56,8 +56,25 @@ class Quad extends StageMover:
 			lo = Vector2(minf(lo.x, v.x), minf(lo.y, v.y))
 			hi = Vector2(maxf(hi.x, v.x), maxf(hi.y, v.y))
 		r = Rect2(lo, hi - lo)
+	func contains(p: Vector2) -> bool:   # StageHit.mover_solid: the players' tests see the slanted quad too, not its bounding rect
+		return Geometry2D.is_point_in_polygon(p + Vector2(0.5, 0.5), pts)
 	func probe_contains(p: Vector2) -> bool:   # the slanted quad itself (0x821e1948), for the enemies' probes (StageHit.box_at)
 		return Geometry2D.is_point_in_polygon(p, pts)
+	# Uphill: the exe's walker lifts his feet onto the slant (floor probe 0x823c2d80, which sees room objects); player.gd probes the tiles only (M9/01 BOX-PL-1), so
+	# a player who walks against the rising surface is set one pixel on and one up here. At most 4 px a frame, 1 px of height each.
+	func update(_dt: float, players: Array) -> void:
+		for p in players:
+			if not is_instance_valid(p) or p.dead or not p.on_ground or int(p.get("walk_dir")) == 0: continue
+			var s := signi(int(p.walk_dir))
+			var b: Rect2 = p.col_box()
+			for k in 4:
+				var x := int(floor(p.fx))
+				var y := int(floor(p.fy))
+				var ex := x + s + int(b.end.x if s > 0 else b.position.x)
+				if not contains(Vector2(ex, y - 1)) or contains(Vector2(ex, y - 2)) or p._blocked(x + s, y - 1): break
+				p.fx += s
+				p.fy = float(y - 1)
+				p.position = Vector2(floorf(p.fx), floorf(p.fy))
 	func top_y(x: float) -> float:   # the top surface: linear between the two top corners
 		var a := pts[0]
 		var b := pts[1]
