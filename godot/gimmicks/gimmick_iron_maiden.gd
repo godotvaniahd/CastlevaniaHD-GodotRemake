@@ -133,13 +133,15 @@ func _anim_len(anim: int) -> float:   # 0x823d3460: anim length in seconds
 func rect() -> Rect2:   # trigger rect +0xf8..+0x100: x - 8 .. x + 8, y - 32 .. y
 	return Rect2(position + Vector2(-8, -32), Vector2(16, 32))
 
-# 0x823943b0: the player can be taken: alive, not held, not hidden, not protected after a hit, not petrified; standing (posture 0 / 1) when `standing`.
+# 0x823943b0: the player can be taken: alive, not held, not hidden, not protected after a hit, not petrified; on the ground (posture 0 / 1) when `standing`.
 static func catchable(p, standing: bool) -> bool:
 	if p == null or not is_instance_valid(p) or p.get("dead") == true or p.get("held_by") != null or p.get("in_maiden") == true:
 		return false
 	if not HitCheck.grab_safe(p) or HitCheck.petrified(p):
 		return false
-	if standing and p.has_method("low_posture") and p.low_posture():
+	if standing:   # walk-in: posture vt+0x28c 0 or 1 = on the ground, standing or low (crouch, slide)
+		return p.get("on_ground") != false
+	if SkeletonForm.is_skeleton(p):   # the boss takes no skeleton (vt+0xa8)
 		return false
 	return true
 

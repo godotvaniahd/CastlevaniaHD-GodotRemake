@@ -1,6 +1,6 @@
 # Headless test: godot --headless --path godot --script res://tests/gimmicks/iron_maiden_test.gd   (docs/gimmicks/ironMaiden.md)
 # Exe rules of the iron maiden: a standing player in the 16 x 32 base rect is held, pulled to the maiden x in 0.27 s, hidden and immune, released
-# at 0.35 x the open anim with direct damage max HP x 0.4 + 0.5 (Hard: max HP + 0.5); a crouching player is not taken; a sealed maiden traps
+# at 0.35 x the open anim with direct damage max HP x 0.4 + 0.5 (Hard: max HP + 0.5); a jumping player is not taken, a crouching one is; a sealed maiden traps
 # nobody; the Puppet Master's request (0x211) takes the player from anywhere and answers 0x212; the player is freed when the maiden is removed.
 extends SceneTree
 var th := TestHarness.new(self)
@@ -11,6 +11,7 @@ var dead := false
 var max_hp := 300.0
 var hp := 300.0
 var crouch := false
+var on_ground := true
 var damage = null
 func low_posture() -> bool: return crouch
 func body_rect() -> Rect2: return Rect2(position + Vector2(-4, -40), Vector2(8, 39))
@@ -83,12 +84,15 @@ func _init() -> void:
 	th.check("fix 3: state 5 ends at the door anim end", absf(float(frames + f2) / 60.0 - ln) < 0.04, "%.3f vs %.3f" % [(frames + f2) / 60.0, ln])
 	th.check("released with damage 300 x 0.4 + 0.5 = 120", p.held_by == null and p.damage.taken == 120.0 and not p.in_maiden and p.visible, str(p.damage.taken))
 	th.check("back to idle (2)", _run(m, [p], 4.0, func(): return m.state == 2), str(m.state))
-	# crouching player is not taken
+	# posture vt+0x28c 0 / 1 = on the ground, standing or low: a jumping player is not taken, a crouching one is
 	p.position = Vector2(500, 300)
 	var c := _player(gs, ds, Vector2(300, 300))
-	c.crouch = true
+	c.on_ground = false
 	_run(m, [c], 0.2)
-	th.check("crouching player not taken", c.held_by == null and m.state == 2)
+	th.check("jumping player not taken", c.held_by == null and m.state == 2)
+	c.on_ground = true
+	c.crouch = true
+	th.check("crouching player taken", GimmickIronMaiden.catchable(c, true))
 	c.crouch = false
 	c.position = Vector2(600, 300)
 	# Hard: max HP + 0.5

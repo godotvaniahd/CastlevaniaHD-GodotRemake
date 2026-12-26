@@ -15,7 +15,7 @@ func _player(ch: int) -> Player:
 	q.position = Vector2(400, 480)
 	root.add_child(q)
 	kit.build(q, null, SaveData.new())
-	q.fx = 400.0; q.fy = 480.0
+	q.fx = 400.0; q.fy = 480.0; q.on_ground = true
 	var d := PlayerDamage.new()
 	d.setup(q, StageObjects.new())
 	q.damage = d
@@ -59,6 +59,17 @@ func _init() -> void:
 	female = _player(6)
 	await physics_frame
 	_case("iron maiden", p, func() -> bool: return GimmickIronMaiden.catchable(p, true), true)
+	p.on_ground = true
+	p.crouching = true
+	th.check_eq("iron maiden: a crouching or sliding player is taken (posture 1)", GimmickIronMaiden.catchable(p, true), true)
+	p.crouching = false
+	p.on_ground = false
+	th.check_eq("iron maiden: nobody walks in through the air (posture 2 / 3)", GimmickIronMaiden.catchable(p, true), false)
+	th.check_eq("... the Puppet Master's order takes him from there", GimmickIronMaiden.catchable(p, false), true)
+	p.on_ground = true
+	p.set_meta("skeleton", true)
+	th.check_eq("... but no skeleton", GimmickIronMaiden.catchable(p, false), false)
+	p.remove_meta("skeleton")
 	var asyu := _enemy(EnemyAsyu, "boss_asyu", p) as EnemyAsyu
 	_case("Astarte", p, func() -> bool: return asyu.catchable(p))
 	var imp := _enemy(EnemyImp, "imp", p) as EnemyImp
@@ -93,7 +104,10 @@ func _init() -> void:
 				boxed = true
 				p.position = (su.boxes()[1] as Rect2).get_center() + Vector2(0, 20)
 				p.fx = p.position.x; p.fy = p.position.y
-				_case("Succubus", p, func() -> bool: return su._touch_player())
+				_case("Succubus", p, func() -> bool: return su._touch_player() and su._can_hold())
+				p.on_ground = false
+				th.check_eq("Succubus: no latch on a player in the air (0x823498b8)", su._touch_player() and su._can_hold(), false)
+				p.on_ground = true
 	th.check("Succubus: a frame with two boxes was found", boxed)
 	var d3 := DraculaForm3.new()
 	d3.hp = 100.0

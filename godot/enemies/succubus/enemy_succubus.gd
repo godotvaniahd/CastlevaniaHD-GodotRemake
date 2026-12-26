@@ -356,8 +356,8 @@ func _lunge(dt: float, latch: bool) -> void:   # 0x82348fd0 (claw) / 0x823498b8 
 					latching = false
 				_go(FLY, 1)
 
-func _can_hold() -> bool:   # 0x823498b8: the player is not dead (0x82451df8)
-	return target != null and target.get("dead") != true
+func _can_hold() -> bool:   # 0x823498b8: the player is not dead and on the ground (posture vt+0x28c 0 or 1)
+	return target != null and target.get("dead") != true and target.get("on_ground") != false
 
 func _touch_player() -> bool:   # 0x8234adc8: her frame box 1 (only a frame with 2+ boxes) against a free player body (not held, alive)
 	if target == null or not ("held_by" in target) or target.held_by != null or target.get("dead") == true or not HitCheck.grab_safe(target):
