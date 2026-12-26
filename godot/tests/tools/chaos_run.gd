@@ -108,6 +108,7 @@ func _init() -> void:
 			for c in so.get_children():
 				if c is LeverSwitch and rng.randf() < 0.5: c.message()
 		await physics_frame
+		if t % 60 == 0 and GameInput.menu_mode != 0: _close_pages(so)   # else a page opened by chance keeps the input off for the rest of the run
 		if t % 30 == 0:
 			peak = maxf(peak, Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
 			for q: Variant in so.players:
@@ -144,6 +145,12 @@ func _scalars(p: Node) -> Dictionary:
 				out[("" if c == p else c.get_script().resource_path.get_file().get_basename() + ".") + q.name] = c.get(q.name)
 	return out
 
+func _close_pages(so: StageObjects) -> void:   # the fountain's pages, closed as B does (this tool works no menu)
+	for f in so.find_children("*", "GimmickFountain", true, false):
+		if f.menu_open:
+			if f.grimoire != null: f.grimoire.queue_free()
+			f.close_menu()
+
 # When it is over: every enemy dies in the middle of what it does, nobody presses anything for 15 s; then the player must stand there as usual, walk both
 # ways and jump. Finds poses, holds, speeds and looks that outlive their cause.
 func _aftermath(so: StageObjects, hit: StageHit) -> void:
@@ -169,11 +176,7 @@ func _aftermath(so: StageObjects, hit: StageHit) -> void:
 		for k in 3: await physics_frame
 	for i in 60: await physics_frame
 	if GameInput.menu_mode != 0:   # random input opened the fountain's page (this tool works no menu): closed as B does
-		for f in so.find_children("*", "GimmickFountain", true, false):
-			if f.menu_open:
-				print("AFTER the fountain page was open")
-				if f.grimoire != null: f.grimoire.queue_free()
-				f.close_menu()
+		_close_pages(so)
 		for i in 60: await physics_frame
 		if GameInput.menu_mode != 0: print("BAD the input stays off: menu mode ", GameInput.menu_mode)
 	for i in 600:   # he may still be falling down a shaft (the tower whose floors Gergoth broke)
