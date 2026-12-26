@@ -85,7 +85,7 @@ func _init() -> void:
 		if t % 240 == 0:
 			var es := so.all_enemies().filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.removed and (not boss_run or e in so.bosses))
 			if es.is_empty(): es = mates.filter(func(m: Variant) -> bool: return is_instance_valid(m))   # Survival on Normal has no enemies
-			if not es.is_empty() and is_instance_valid(p):
+			if not es.is_empty() and is_instance_valid(p) and not p.dead:
 				var e: Node2D = es[rng.randi() % es.size()]
 				for tries in 30:
 					var q := e.position + Vector2(rng.randf_range(-160, 160), rng.randf_range(-90, 10))
@@ -176,6 +176,9 @@ func _aftermath(so: StageObjects, hit: StageHit) -> void:
 				f.close_menu()
 		for i in 60: await physics_frame
 		if GameInput.menu_mode != 0: print("BAD the input stays off: menu mode ", GameInput.menu_mode)
+	for i in 600:   # he may still be falling down a shaft (the tower whose floors Gergoth broke)
+		if p.on_ground or p.dead: break
+		await physics_frame
 	var info := "%s at %s state %d ground %s visible %s alpha %.2f modulate %s held %s possessed %s ailments %s" % [p.def.key, p.position, p.exe_state, p.on_ground, p.visible, p.modulate.a,
 		p.modulate, p.held_by, p.possessed_by, p.ailments.has if p.ailments != null else []]
 	var bad := []
