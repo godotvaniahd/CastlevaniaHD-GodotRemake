@@ -4,7 +4,8 @@
 class_name EnemyMoldSpore extends CharlottePoisonSpores
 
 var atk := 0.0
-var flags := 0x40004001   # no target bit 8 (SHOT_FLAGS.md); 0x4000 = poison: 0x82533088(8, 0xf) maps the Poison Spores row mask o0c 0x400 (decompile 0x82533088 tail; SHOT_FLAGS.md row said plain 0x40000001)
+var flags := 0x40004002   # no target bit 8 (SHOT_FLAGS.md); 0x4000 = poison: 0x82533088(8, 0xf) maps the Poison Spores row mask o0c 0x400 (decompile 0x82533088 tail; SHOT_FLAGS.md row said plain 0x40000001)
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_LEARNING, 15)
 
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED 0x824dc360): the shot touched Alucard's guard region.
 ## AL-P3-2 (shield.md "Route order"): the velocity the guard route leaves: knock x unit(vel) while knock > 0 and vel != 0, else reversed.

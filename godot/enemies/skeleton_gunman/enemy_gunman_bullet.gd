@@ -17,7 +17,8 @@ const PIVOT := Vector2(102, 24)     # fu_sg frame pivot (the flash frames use it
 const DIR := "res://assets/enemies/fu_sg"
 
 ## The rifle flash passes its piercing and strong knockback flags to the bullet.
-var flags: int = 0x40020081
+var flags: int = 0x40020082
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_LEARNING, 1)
 var t := 0.0
 var hit: StageHit = null           # tile bytes (0x823c2230)
 var room_at: Callable = Callable()   # room id at a point (0x823c3150)

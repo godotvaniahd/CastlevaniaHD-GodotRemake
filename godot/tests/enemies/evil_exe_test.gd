@@ -124,7 +124,7 @@ func _shot_checks(p: Node2D, left: bool) -> void:
 	var m := _frozen_cast(p, left)
 	m._shoot()
 	var s := _last_shot()
-	th.check("shot %s: exists, hurts through bones (harmful / atk / flags)" % side, s != null and "harmful" in s and s.atk == m.atk and s.power == m.atk and m.atk > 0.0 and s.flags == 0x80021002)
+	th.check("shot %s: exists, hurts through bones (harmful / atk / flags)" % side, s != null and "harmful" in s and s.atk == m.atk and s.power == m.atk and m.atk > 0.0 and s.flags == 0x40021002)
 	th.check("shot %s: starts 24 + 32 = 56 px toward the facing, flies that way" % side, s.position == m.position + Vector2(56.0 * d, 0.0) and s.dir == int(d), "%s %s" % [s.position, s.dir])
 	th.check("shot %s: hit off while growing" % side, not s.harmful and s.hit_rects().is_empty())
 	s.set_physics_process(false)

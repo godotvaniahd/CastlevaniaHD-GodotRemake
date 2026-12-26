@@ -5,7 +5,8 @@ class_name EnemyEnergyFlow extends CharlotteEnergyFlow
 
 var atk := 0.0
 ## Energy Flow carries the light element without the target bit.
-var flags: int = 0x40000801
+var flags: int = 0x40000802
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_LEARNING, 20)
 
 static func make_enemy(facing: int, power: float, cast_point: Vector2, targets_cb: Callable) -> EnemyEnergyFlow:
 	var e := EnemyEnergyFlow.new()

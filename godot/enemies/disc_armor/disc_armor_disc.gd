@@ -68,7 +68,8 @@ const FADE_TIME := 1.0
 const ROLL_OFF := 16.0
 const CHAIN_HALF := 0.3                # 0x821c1240 / 0x821d5934: chain quad half width
 
-var flags := 0x40000009
+var flags := 0x40020022   # soul row 29: slash, throws back; no bit 8
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_SOUL, 29)
 # harmful: +0xc0
 # dead: +0x17 (removed)
 var gone := false

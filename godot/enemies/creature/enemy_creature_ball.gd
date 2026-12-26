@@ -16,7 +16,7 @@ const SE_BLAST := 0x7d
 
 var atk := 0.0
 ## Flight and blast share fire, strong knockback and the breakable target bit.
-var flags: int = 0x40020109
+var flags: int = 0x4002010a
 var heading := Vector2.RIGHT
 var speed := 0.0
 var blasting := false

@@ -14,10 +14,11 @@
 class_name ThunderDemonBolt extends CharlotteThunderbolt
 
 const ENEMY_SPEED := 150.0          # 0x821c4468 (+0x3b0 at the release)
-const FLAGS := 0x40000401           # attack bit (Godot bit 0) | element 0x400 (row 13 o0c 32)
+const FLAGS := 0x40000402           # shot bit 2 | element 0x400 (row 13 o0c 32)
 
 var atk := 0.0
 var flags := FLAGS
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_LEARNING, 13)
 
 static func launch(at: Vector2, d: int, p_atk: float) -> ThunderDemonBolt:
 	var b := ThunderDemonBolt.new()

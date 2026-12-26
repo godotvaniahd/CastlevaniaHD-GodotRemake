@@ -5,11 +5,13 @@
 class_name EnemyGlyphShot extends ShanoaGlyphShot
 
 ## Ignis, Grando, Fulgur and Nova Skeleton's Nitesco. Only Grando is strong and breakable.
-const GLYPH_FLAGS: Array[int] = [0x40000101, 0x40020209, 0x40000401, 0x40000901]
+const GLYPH_FLAGS: Array[int] = [0x40000102, 0x4002020a, 0x40000402, 0x40000902]
 
 var atk: float = 0.0
 var flags: int:
 	get: return GLYPH_FLAGS[kind]
+var player_rehit: float:
+	get: return EnemyProjectile.row_rehit(ItemDef.KIND_GLYPH, kind)
 var harmful := true
 
 # Rule 9: only Grando is breakable. Its init 0x824d4070 sets the hit flags +0xb0 = 0x82533088(3, 1, ..) | 8 (the target bit), so a

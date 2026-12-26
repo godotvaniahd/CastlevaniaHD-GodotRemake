@@ -8,10 +8,11 @@
 class_name EnemySickleMoon extends CharlotteSickleMoon
 
 const LEARN_ID := 1883   # +0x118 = 0x75b
-const FLAGS := 0x40000001 | 0x20 | 0x20000   # Godot writes the attack bit as bit 0 (SHOT_FLAGS.md); no target bit 8
+const FLAGS := 0x40020022   # learning row 22; no target bit 8 (SHOT_FLAGS.md)
 
 var atk := 0.0
 var flags := FLAGS
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_LEARNING, 22)
 
 static func make_enemy(at: Vector2, aim: Vector2, power: float, caster: Node, solid := Callable()) -> EnemySickleMoon:
 	var s := EnemySickleMoon.new()

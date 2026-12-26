@@ -241,7 +241,7 @@ func _init() -> void:
 	# Shots (rule 9): the bolt is not breakable, the cannonball is.
 	var bolt := EnemyCreatureBolt.make(Vector2.ZERO, -1, 10.0)
 	root.add_child(bolt)
-	th.check("bolt carries lightning and strong knockback", bolt.flags == 0x40020401, "flags=%x" % bolt.flags)
+	th.check("bolt carries lightning and strong knockback", bolt.flags == 0x40020402, "flags=%x" % bolt.flags)
 	th.check("bolt: not breakable (no flag bit 3 = 8, no hurt_rect / take_player_hit / hp)", (bolt.flags & 8) == 0 and not bolt.has_method("hurt_rect") and not bolt.has_method("take_player_hit") and not ("hp" in bolt), "flags=%x" % bolt.flags)
 	# a held (unlaunched) bolt ends too when the owner dies (driver +0x1d2 -> 0x824cf3e0, 0.2 s), it used to stay forever
 	await physics_frame
@@ -253,7 +253,7 @@ func _init() -> void:
 		bolt.free()
 	var ball := EnemyCreatureBall.launch(Vector2.ZERO, Vector2.RIGHT, 10.0)
 	root.add_child(ball)
-	th.check("cannonball carries fire and strong knockback", ball.flags == 0x40020109, "flags=%x" % ball.flags)
+	th.check("cannonball carries fire and strong knockback", ball.flags == 0x4002010a, "flags=%x" % ball.flags)
 	th.check("cannonball: breakable (0x8, has hurt_rect + take_player_hit)", (ball.flags & 8) == 8 and ball.has_method("hurt_rect") and ball.has_method("take_player_hit"), "flags=%x" % ball.flags)
 	# a player attack detonates the ball -> it blasts (three bursts)
 	var p := Node2D.new()
@@ -263,7 +263,7 @@ func _init() -> void:
 	await physics_frame   # _ready builds the part
 	ball.take_player_hit(10.0, 0, p.position)
 	th.check("cannonball: a player hit blasts it", ball.blasting)
-	th.check("blast retains the cannonball flags", ball.flags == 0x40020109)
+	th.check("blast retains the cannonball flags", ball.flags == 0x4002010a)
 	# Boxes (step 5): a frame with two boxes (the arm) still uses box 0 for contact (the body, not box 1).
 	var m := _make(target, Vector2(400, FLOOR))
 	for i in 3:

@@ -139,7 +139,7 @@ func _init() -> void:
 	if sm != null:
 		var at0 := sm.position
 		th.check("Sickle Moon: heading = aim, type 0 (scale 1.0), owner ATK, slash + knock flags without bit 8",
-			sm.heading.distance_to(m.aim) < 1e-4 and sm.scale_max == 1.0 and sm.atk == m.atk and sm.flags == 0x40020021 and not (sm.flags & 8), "%x" % sm.flags)
+			sm.heading.distance_to(m.aim) < 1e-4 and sm.scale_max == 1.0 and sm.atk == m.atk and sm.flags == 0x40020022 and not (sm.flags & 8), "%x" % sm.flags)
 		th.check("Sickle Moon: Bound Spells id 1883, caster = the imp", CharlotteBound.spell_of(sm) == 1883 and CharlotteBound.caster_of(sm) == m)
 		th.check("Sickle Moon: not breakable (no hurt_rect / take_player_hit, rule 9)", not sm.has_method("hurt_rect") and not sm.has_method("take_player_hit"))
 		for i in 30: await physics_frame

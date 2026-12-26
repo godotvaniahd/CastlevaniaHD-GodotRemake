@@ -21,7 +21,8 @@ var kind := 0                   # +0x194 (ctor r9)
 const SE_FIRE_BLAST := 0x6c
 var dir := Vector2.RIGHT
 ## Raging Fire supplies fire damage and strong knockback to each flame particle.
-var flags: int = 0x40020101
+var flags: int = 0x40020102
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_LEARNING, 4)
 var launched := false           # +0x170
 var frames := 0.0               # +0x184
 var _next := 0.0
@@ -143,7 +144,7 @@ class SprayParticle extends Node2D:
 	var travelled := 0.0
 	var age := 0.0
 	var atk := 0.0
-	var flags := 0x40000001   # no target bit 8 (SHOT_FLAGS.md)
+	var flags := 0x40000002   # no target bit 8 (SHOT_FLAGS.md)
 	var harmful := true
 	var dead := false
 	var spr: AnimatedSprite2D = null

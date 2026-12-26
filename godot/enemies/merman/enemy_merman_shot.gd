@@ -20,7 +20,8 @@ var facing := 1
 var vx := 0.0
 var scale_f := 1.0
 ## The spit inherits ice damage from Splash Needle.
-var flags: int = 0x40000201
+var flags: int = 0x40000202
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_LEARNING, 9)
 var start := Vector2.ZERO
 # is_solid: StageHit.point
 

@@ -23,6 +23,7 @@ const BOX := 2.0
 const FLAGS: int = 0x40000042
 
 var flags := FLAGS
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_SOUL, 44)
 var status := 0                             # +0x194: 0 out, 1 out done, 2 return done
 var p0 := Vector2.ZERO                      # +0x16c
 var m := Vector2.ZERO                       # +0x174

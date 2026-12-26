@@ -8,7 +8,8 @@
 class_name SeaDemonFang extends CharlotteIceFang
 
 var atk := 0.0
-var flags := 0x40000001
+var flags := 0x40020222   # learning row 12, built in the load slot 0x82503790 for every owner: ice, slash, throws back
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_LEARNING, 12)
 
 static func launch(from: Vector2, to: Vector2, damage: float) -> SeaDemonFang:
 	var f := SeaDemonFang.new()

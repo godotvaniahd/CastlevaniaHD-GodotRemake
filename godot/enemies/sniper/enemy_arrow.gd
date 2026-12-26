@@ -18,7 +18,8 @@ var facing := 1
 var dir := Vector2.ZERO        # +0x174/+0x178 flight direction (velocity = dir * 600); zero = (facing, 0)
 var held := false            # +0x199 = 0: burst arrow waiting for release (sniper state 9)
 ## The sniper soul row gives the enemy arrow piercing damage and strong knockback.
-var flags: int = 0x40020089
+var flags: int = 0x4002008a
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_SOUL, 9)
 var knock_strong: bool = true  # The negative knock value on soul row 9 also sets the strong flag.
 var age := 0.0
 var moved_frames := 0

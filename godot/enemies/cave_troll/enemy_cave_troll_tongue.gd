@@ -15,7 +15,8 @@ var length := 0.0               # +0x1e4
 var step := 0.0                 # +0x180
 var sub := 0                    # +0x32c
 ## The Cave Troll retains the soul row's piercing element. Gergoth overrides it on spawn.
-var flags: int = 0x40000081
+var flags: int = 0x40000082
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_SOUL, 28)
 var spr := Sprite2D.new()
 var wave := [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]   # +0x19c..: the wave clock of each knot, started one after the other
 var wave_t := 0.0               # +0x194: time since the pull back began

@@ -4,7 +4,8 @@ class_name EnemyIceNeedle extends CharlotteIceNeedle
 
 var atk := 0.0
 var flags: int:   # the needles carry the target bit 8 (0x824cff68), the spawner does not (SHOT_FLAGS.md)
-	get: return 0x40000001 if spawner else 0x40000289
+	get: return 0x40000002 if spawner else 0x4000028a
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_SOUL, 40)
 
 # Ring centre: the needle ctor 0x824cfe48 stores the spawn point (+0x168) and the owner offset (+0x170, 0 from the shade); 0x824d01c8 moves the
 # centre to the owner's point + offset only when the owner is a player (handle flag bit 1). An enemy's needles circle the spawn point.

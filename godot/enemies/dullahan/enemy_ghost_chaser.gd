@@ -7,7 +7,8 @@
 class_name EnemyGhostChaser extends CharlotteGhostChaser
 
 var atk := 0.0
-var flags := 0x40023001
+var flags := 0x40023002
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_SOUL, 51)
 var knock_strong := true
 
 static func launch(at: Vector2, d: int, p_atk: float, players_cb: Callable) -> EnemyGhostChaser:

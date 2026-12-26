@@ -149,18 +149,18 @@ func _ail45() -> void:
 	var a := p.ailments
 	a.pending_roll = 0
 	var b := EnemyBubble.new()
-	th.check("AIL-4 bubble flags 0x40004049", b.flags == 0x40004049)
+	th.check("AIL-4 bubble flags 0x4000404a", b.flags == 0x4000404a)
 	b.free()
 	var gc := EnemyGhostChaser.launch(Vector2(0, 0), 1, 10.0, Callable())
-	th.check("AIL-5 ghost head flags 0x40023001 and strong knock-back", gc.flags == 0x40023001 and gc.knock_strong)
+	th.check("AIL-5 ghost head flags 0x40023002 and strong knock-back", gc.flags == 0x40023002 and gc.knock_strong)
 	th.check("AIL-5 ghost head is not breakable", not gc.has_method("take_player_hit"))
 	gc.free()
 	# the hit path: the bubble poisons, the ghost head curses
-	dmg.take_hit(10.0, p.position.x + 20.0, false, 0x40004049, false)
+	dmg.take_hit(10.0, p.position.x + 20.0, false, 0x4000404a, false)
 	th.check("AIL-4 a bubble hit poisons a bare player", a.has[0])
 	a.reset()
 	p.hurt_t = 0.0; p.knock = false; p.hp = p.max_hp; dmg.post_inv = 0.0; dmg.rehit_list.clear(); dmg.hit_type = 0
-	dmg.take_hit(10.0, p.position.x + 20.0, true, 0x40023001, false)
+	dmg.take_hit(10.0, p.position.x + 20.0, true, 0x40023002, false)
 	th.check("AIL-5 a ghost head hit curses a bare player", a.has[1])
 	th.check("AIL-5 strong knock-back", p.knock or dmg.hit_type >= 2, "hit_type %d" % dmg.hit_type)
 	# the bubble stays breakable
@@ -178,7 +178,7 @@ func _puppet_contact() -> void:
 		await physics_frame
 		p.ailments.pending_roll = 0
 		var doll: PuppetDoll = PuppetDoll.make("", p.position + Vector2.RIGHT, p, 10.0, lifetime)
-		th.check("doll flags (%s s)" % lifetime, doll.flags == 0x40022109)
+		th.check("doll flags (%s s)" % lifetime, doll.flags == 0x4002210a)
 		dmg.take_hit(doll.atk, doll.position.x, false, doll.flags, false)
 		th.check("doll contact curses (%s s)" % lifetime, p.ailments.has[1])
 		th.check("doll contact knocks back (%s s)" % lifetime, dmg.hit_type in [5, 6, 9, 10])

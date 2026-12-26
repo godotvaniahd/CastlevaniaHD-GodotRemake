@@ -19,7 +19,7 @@ const LIFE := 10.0            # 0x82103b00
 const FADE_STEP := 8          # alpha -= 8 per frame after the first bounce
 # vel: +0x44
 # atk: +0x110
-var flags := 0x40000009       # +0xb0 | 8: a target for the player's attacks
+var flags := 0x4000000a       # +0xb0 | 8: a target for the player's attacks
 ## HitCheck supplies the attacking region and its owner's knock together.
 ## A missing owner skips the push, while a valid zero knock reverses velocity.
 var hit_knock: float = -1.0

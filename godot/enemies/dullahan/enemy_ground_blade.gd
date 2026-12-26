@@ -13,7 +13,7 @@ const FLOOR_SCAN := 10    # 824c7d70: 10 cells of 8 px down from the blade y for
 
 var atk := 0.0
 ## Every blade gains 0x80 during initialization, including the first one.
-var flags: int = 0x40000081
+var flags: int = 0x40000082
 var sub := 0              # +0x164
 var t := 0.0              # +0x16c
 var spawned := false      # +0x175

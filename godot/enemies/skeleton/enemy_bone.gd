@@ -10,7 +10,7 @@ const BOUNCE_REST := 0.33       # bounce 3+: vel * 0.33 / count (x wall sign, y 
 const FADE_PER_FRAME := 2.0     # alpha 255 -> 0 after the first bounce
 # atk: = owner enemy +0xa8 (CONFIRMED 0x82533878)
 ## The bone retains its blunt element when deflected.
-var flags: int = 0x40000049
+var flags: int = 0x4000004a
 var type := 0                   # 0..2 (frames 0x11..0x13); skeleton always 0
 var spin := 0.0                 # rotation speed, rad/s (INFERRED unit); set in _ready when 0
 var angle := 0.0
@@ -111,7 +111,7 @@ func _bounce(guard := false) -> void:
 # has an attack type (flags & 7); every player weapon / spell / shot region qualifies. Direction d = unit(bone centre - attacker centre) (0x823c7010); when the
 # attacking region has its own vector v (+0x20: a swing (held x or facing, 0), a shot its velocity) d = (d + v) x 0.5. Enemy-side bone (flags 0x40000000):
 # vy <= 16 px/s (rising or at the top) -> deflected: +0x08 = 8, knock speed +0x18 = 200, velocity = unit(d) x 400, flags (f | 0x80420000) ^ 0x40000008
-# (= 0x80420041: a player-side region), owner = the attacker's owner (+0xa4), power +0x110 x 2, re-hit +0x114 = 0.25 s; it keeps flying with gravity and
+# (= 0x80420042: a player-side region), owner = the attacker's owner (+0xa4), power +0x110 x 2, re-hit +0x114 = 0.25 s; it keeps flying with gravity and
 # hits enemies until its first bounce. Faster falling -> breaks: effect object 0x8222d4d0 type 0 (p_com00 ani_fire00) at the bone, hidden, state 2 (removed).
 # A player-side bone struck again breaks only in Survival (play mode +0xfb8 == 2, PvP), else nothing happens.
 const DEFLECT_VY := 16.0        # 0x821bdd38
@@ -159,7 +159,7 @@ func take_player_hit(_pw: float, _fl: int, _from: Vector2, _kick := false) -> vo
 func hurt_rect() -> Rect2:
 	return rect()
 
-# Deflected: a player-side region (flags 0x80420041, power 2 x ATK, re-hit 0.25 s, knock 200, region vector = velocity) while still harmful.
+# Deflected: a player-side region (flags 0x80420042, power 2 x ATK, re-hit 0.25 s, knock 200, region vector = velocity) while still harmful.
 func _hit_enemies(dt: float) -> void:
 	for e in rehit.keys():
 		rehit[e] -= dt

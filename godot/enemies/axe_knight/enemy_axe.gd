@@ -12,7 +12,8 @@ const AHEAD := 40.0          # 0x821f8910: room test point along the velocity
 var v0 := 0.0                # +0x198: launch vx
 var launch_vx := 0.0
 # atk: owner +0xa8
-var flags := 0x40000009
+var flags := 0x4002002a   # row (1, 1): slash, throws back; | 8
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_SUBWEAPON, 1)
 var knock_strong := true     # V-OBSERVED (Xenia 2026-10-18): the knight's axe throws Soma back
 var type := 0                # +0x188
 var right := true            # +0x164 == 2

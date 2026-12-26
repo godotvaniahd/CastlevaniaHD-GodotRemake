@@ -26,7 +26,7 @@ class Shot extends Node2D:
 	var harmful := true
 	var dead := false
 	var atk := 10.0
-	var flags := 0x40000001
+	var flags := 0x40000002   # every enemy shot: bit 1 (0x82481d60, 0x82533088)
 	func hit_rects() -> Array:
 		return [Rect2(position - Vector2(20, 60), Vector2(40, 60))]
 
@@ -99,7 +99,22 @@ func _init() -> void:
 	st.bones = []
 	st.static_enemies = [e]
 	h = _hits(90)
-	th.check("... and protects from enemy bodies as well", h.size() == 1 and h[0] >= 71 and h[0] <= 74, str(h))
+	th.check("... but does not protect from bodies (channel 1): touched right after the flinch", not h.is_empty() and h[0] >= 11 and h[0] <= 13, str(h))
+	# a touched player is still open to a real thrown bone
+	_reset()
+	st.static_enemies = [e]
+	_hits(1)
+	st.static_enemies = []
+	var bone := EnemyBone.new()
+	bone.atk = 10.0
+	bone.position = p.position + Vector2(0, -20)
+	world.add_child(bone)
+	bone.set_physics_process(false)
+	st.bones = [bone]
+	h = _hits(40)
+	th.check("after an enemy's touch a skeleton's bone hits right after the flinch", not h.is_empty() and h[0] >= 11 and h[0] <= 13, str(h))
+	st.bones = []
+	bone.queue_free()
 	# another channel is not blocked: only the flinch
 	_reset()
 	st.static_enemies = [e]

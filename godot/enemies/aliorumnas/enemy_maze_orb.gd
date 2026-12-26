@@ -22,7 +22,7 @@ const BURST_FADE := 400.0
 const BURST_STREAK_FADE := 800.0
 const SPARK_EVERY := 0.05
 
-var flags := 0x40000001
+var flags := 0x40000002
 var t := 0.0
 var n := 0.0                 # +0x2c8
 var alpha := 204.0           # part 0

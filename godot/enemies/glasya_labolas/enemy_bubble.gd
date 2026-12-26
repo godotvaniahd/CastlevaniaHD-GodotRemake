@@ -5,7 +5,8 @@ class_name EnemyBubble extends CharlotteAcidBubbles
 
 const INTERVAL := 0.2
 var atk := 0.0
-var flags := 0x40004049          # exe 0x4000404a: builder (8, 5) | 8 = element 0x40 + poison 0x4000 (grasha.md "Shots", SHOT_FLAGS.md; AIL-4)
+var flags := 0x4000404a          # builder (8, 5) | 8 = element 0x40 + poison 0x4000 (grasha.md "Shots", SHOT_FLAGS.md; AIL-4)
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_LEARNING, 5)
 var cue_n := 0.0                 # emitter +0x188
 var on := false                  # emitter +0x17c
 

@@ -20,7 +20,8 @@ const BULLET_ANIM := "a018"      # frame 29 only
 const TRAIL_KEEP := 0.5         # 0x82103d38 (0.2) + 0x821c1240 (0.3)
 const TRAIL_FULL := 0.2
 
-var flags := 0x40000001   # no target bit 8 (SHOT_FLAGS.md)
+var flags := 0x40000002   # no target bit 8 (SHOT_FLAGS.md)
+var player_rehit := 0.0   # category -1: no row (0x82533c60 returns 0; the victim list takes at least 0.25 s)
 # harmful: only the moving bullet hurts
 var held := true                # +0x179 = 0 until Lerajie fires
 var path: Array[Vector2] = []   # +0x1a8 corner list, world space

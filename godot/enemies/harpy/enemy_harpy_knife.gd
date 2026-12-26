@@ -22,7 +22,7 @@ const BOUNCE_SPIN := 31.41593   # 0x821df978
 const BOUNCE_T := 0.6           # 0x821c5144
 const BOX := Vector2(10, 10)
 
-var flags := 0x40000001
+var flags := 0x40000002
 var heading := Vector2.RIGHT
 var state := 0
 var t := 0.0

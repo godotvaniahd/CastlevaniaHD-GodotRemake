@@ -25,7 +25,7 @@ const SE_LAUNCH := 0x67   # SE_EN_SHOKUJINBANA_HAKU
 const SE_BOUNCE := 0x68   # SE_EN_SHOKUJINBANA_HANE
 const SE_BURST := 0x69    # SE_EN_SHOKUJINBANA_ENJYOU
 
-var flags := 0x40000009
+var flags := 0x4000000a
 var hits := 0              # +0x178
 var spin := 4.0 * PI       # +0x18c
 var face := 1.0            # +0x16c

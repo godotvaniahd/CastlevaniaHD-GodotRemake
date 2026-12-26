@@ -5,7 +5,8 @@ class_name EnemyDemonseed extends CharlotteDemonseed
 
 var atk := 0.0
 ## Demonseed children inherit blunt damage and the target bit from the spawner.
-var flags: int = 0x40000049
+var flags: int = 0x4000004a
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_SOUL, 22)
 
 func hurt_rect() -> Rect2:
 	return Rect2(position - Vector2(HALF, HALF), Vector2(HALF, HALF) * 2.0)

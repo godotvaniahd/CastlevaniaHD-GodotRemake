@@ -13,7 +13,7 @@ const ANIM_POP := 8
 const ANIM_FLY := 10
 
 ## Both summon and crawl dolls carry element 0x100, curse, strong knockback and the breakable bit.
-var flags: int = 0x40022109
+var flags: int = 0x4002210a
 var hp := 1.0
 var life := LIFE
 var target: Node2D = null

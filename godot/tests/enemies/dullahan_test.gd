@@ -127,8 +127,8 @@ func _init() -> void:
 	th.check("stab sticks in the floor: first blade made", stuck and m.blades == b0 + 1)
 	await _until(func(): return shots.size() >= 4, 120)
 	var bl: Array = shots.filter(func(s): return is_instance_valid(s) and s is EnemyGroundBlade)
-	th.check("first blade gains 0x80 on load", bl.size() >= 1 and bl[0].flags == 0x40000081)
-	th.check("child blades keep 0x80 without becoming breakable", bl.size() >= 3 and bl[1].flags == 0x40000081 and bl[2].flags == 0x40000081)
+	th.check("first blade gains 0x80 on load", bl.size() >= 1 and bl[0].flags == 0x40000082)
+	th.check("child blades keep 0x80 without becoming breakable", bl.size() >= 3 and bl[1].flags == 0x40000082 and bl[2].flags == 0x40000082)
 	th.check("blades run on 14 px apart along the floor", bl.size() >= 3 and absf(absf(bl[1].position.x - bl[0].position.x) - 14.0) < 0.5 and bl[1].position.y == FLOOR - 1.0, str(bl.size()))
 	var blade_hit := false
 	for i in 30:

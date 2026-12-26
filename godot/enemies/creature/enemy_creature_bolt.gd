@@ -25,7 +25,7 @@ const SE_LOOP := 0x7f
 
 var atk := 0.0
 ## The bolt carries lightning and strong knockback without a breakable target bit.
-var flags: int = 0x40020401
+var flags: int = 0x40020402
 var launched := false
 var ending := false
 var head := Vector2.ZERO     # +0x194 / +0x198, relative to the hand (the object's point)

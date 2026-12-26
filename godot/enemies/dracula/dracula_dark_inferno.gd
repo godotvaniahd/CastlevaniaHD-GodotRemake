@@ -4,7 +4,7 @@ class_name DraculaDarkInferno extends AlucardDarkInferno
 
 var boss: Node = null
 var atk := 0.0
-var flags := 0x40000001
+var flags := 0x40021102   # soul row 3 (load 0x824bec78): dark, fire, throws back; the row's time only for a player
 var harmful := true
 
 func _ready() -> void:

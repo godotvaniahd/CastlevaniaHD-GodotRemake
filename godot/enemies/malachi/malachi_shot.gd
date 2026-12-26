@@ -8,10 +8,11 @@
 class_name MalachiShot extends CharlotteNightmare
 
 const AUX_OFFSET := 24.0                 # 0x821cba90 (right) / 0x821d62b0 (left)
-const FLAGS := 0x80021002
+const FLAGS := 0x40021002   # the side bit of its owner
 
 var atk := 0.0
 var flags := FLAGS
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_LEARNING, 0)
 
 ## `part0` = the Malachi's part 0 position, `left` = the exe direction byte (sprite flip clear): the shot flies, and starts, toward that side.
 static func launch(part0: Vector2, left: bool, p_atk: float) -> MalachiShot:

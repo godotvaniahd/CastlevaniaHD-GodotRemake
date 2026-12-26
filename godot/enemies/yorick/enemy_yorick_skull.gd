@@ -72,7 +72,8 @@ var life_t := 0.0             # +0x1b0
 var kicked := false           # +0x1ae
 
 ## Enemy skulls carry the blunt element and can be struck.
-var flags: int = 0x40000049
+var flags: int = 0x4000004a
+var player_rehit := EnemyProjectile.row_rehit(ItemDef.KIND_SOUL, 20)
 var _guard_pending: bool = false
 
 var mode := 0                 # +0x164
