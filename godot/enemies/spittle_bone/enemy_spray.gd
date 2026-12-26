@@ -96,7 +96,7 @@ func _emit() -> void:
 	p.speed = (200.0 + 0.1 * rng.randf_range(-200.0, 200.0)) * range_px * 0.01
 	p.decel = 50.0 + range_px * 1e-4 * rng.randf_range(-50.0, 50.0)
 	p.grow = 10.0 + 0.1 * rng.randf_range(-50.0, 50.0)
-	p.scale_max = rng.randi_range(90, 110) * 0.01
+	p.scale_max = rng.randi_range(90, 109) * 0.01
 	p.range_px = range_px
 	p.is_solid = is_solid
 	p.hit = hit

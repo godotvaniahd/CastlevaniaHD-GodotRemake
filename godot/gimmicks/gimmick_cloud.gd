@@ -33,7 +33,7 @@ static func add_to(so: Node, o: Dictionary) -> GimmickCloud:
 
 func _spawn() -> Dictionary:   # 0x8238b5e0 -> 0x8238bd50
 	spawned += 1
-	var s := rng.randi_range(70, 200)
+	var s := rng.randi_range(70, 199)
 	var d := s * 0.5 + 1.0
 	var sp := Sprite2D.new()
 	sp.texture = tex
@@ -44,8 +44,8 @@ func _spawn() -> Dictionary:   # 0x8238b5e0 -> 0x8238bd50
 		sp.region_rect = Rect2(ts * UV_INSET, ts * (1.0 - 2.0 * UV_INSET))   # fix 9
 	sp.modulate.a = 0.0
 	add_child(sp)
-	var rec := {"node": sp, "x": d * rng.randf_range(-1.05, 1.05) * 1.5, "y": d * rng.randf_range(0.25, 0.7), "z": float(s), "vz": float(rng.randi_range(-150, -80)),
-		"f4": float(rng.randi_range(100, 300)), "rot": rng.randf_range(-PI, PI), "spin": rng.randf_range(-0.3, 0.3), "alpha": 0.0, "state": 0}
+	var rec := {"node": sp, "x": d * rng.randf_range(-1.05, 1.05) * 1.5, "y": d * rng.randf_range(0.25, 0.7), "z": float(s), "vz": float(rng.randi_range(-150, -81)),
+		"f4": float(rng.randi_range(100, 299)), "rot": rng.randf_range(-PI, PI), "spin": rng.randf_range(-0.3, 0.3), "alpha": 0.0, "state": 0}
 	clouds.append(rec)
 	_place(rec)
 	return rec

@@ -533,7 +533,7 @@ func _puff(death: bool) -> void:
 	var vel_p := Vector2.ZERO
 	if death:
 		var a := deg_to_rad(float(rng.randi_range(0, 359)))
-		vel_p = Vector2(cos(a), sin(a)) * (100.0 + float(rng.randi_range(-50, 50)) * 0.5)
+		vel_p = Vector2(cos(a), sin(a)) * (100.0 + float(rng.randi_range(-50, 49)) * 0.5)
 	s.modulate.a = alpha / 255.0
 	if death:
 		s.scale = Vector2(0.5, 0.5)
@@ -544,7 +544,7 @@ func _puff(death: bool) -> void:
 		var st := {"a": alpha, "last": 0.0, "p0": s.position}
 		var r := rng
 		var step := func(t: float) -> void:
-			st.a -= (300.0 + float(r.randi_range(-500, 500)) * 0.1) * (t - st.last)
+			st.a -= (300.0 + float(r.randi_range(-500, 499)) * 0.1) * (t - st.last)
 			st.last = t
 			s.position = st.p0 + vel_p * t
 			s.modulate.a = maxf(st.a, 0.0) / 255.0

@@ -73,7 +73,7 @@ func _emit() -> void:
 	p.grow = 10.0 + 0.1 * rng.randf_range(-50.0, 50.0)
 	p.anim = "a007" if rng.randi() % 2 == 0 else "a009"   # RF-A1: ani_fire07 / ani_fire09 (vt+0x90 = rand(0, 2) x 2 + 7), p_com00
 	p.sc = SCALE_START                                       # RF-A1: slot 0x94 start 0.5, cap 1.2 x randint(90, 110) x 0.01
-	p.scale_max = SCALE_CAP * rng.randi_range(90, 110) * 0.01
+	p.scale_max = SCALE_CAP * rng.randi_range(90, 109) * 0.01
 	p.range_px = RANGE
 	p.is_solid = is_solid
 	p.hit = hit

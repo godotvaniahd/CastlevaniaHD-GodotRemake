@@ -178,7 +178,7 @@ func _init_state() -> void:   # Init 0x822df398
 		vel = Vector2.ZERO
 		surface_y = _pt().y
 	else:
-		vel = Vector2(WALK_VX * (1 if rng.randi_range(-50, 50) > 0 else -1), 0)
+		vel = Vector2(WALK_VX * (1 if rng.randi_range(-50, 49) > 0 else -1), 0)
 		_register_body()
 		_floor_drop()
 	state = A_WALK
@@ -209,7 +209,7 @@ func _set_action(a: int) -> void:   # table 0x821def00: every setup starts with 
 			look_t = WALK_LOOK
 			turn_walk = WALK_TURN
 			play(0, true)
-			vel = Vector2(WALK_VX * (1 if rng.randi_range(-50, 50) > 0 else -1), 0)
+			vel = Vector2(WALK_VX * (1 if rng.randi_range(-50, 49) > 0 else -1), 0)
 		A_APPROACH:
 			play(0, true)
 			vel = Vector2(WALK_VX * (1.0 if target and _tp().x - _pt().x > 0.0 else -1.0), 0)

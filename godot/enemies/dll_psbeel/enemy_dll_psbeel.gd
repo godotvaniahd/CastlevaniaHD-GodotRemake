@@ -489,7 +489,7 @@ func _st_pick(_dt: float) -> void:   # 0x8bf13200 (needs the awake latch; the wa
 		return
 	var n := mini(launch_target, 18)
 	var p := n * 350 + 3200 if n > 7 else 0
-	var r := rng.randi_range(0, 10000)
+	var r := rng.randi_range(0, 9999)
 	if refill_target == 0 or (prev_state != S_SCAN and r < p):
 		formation = (rng.randi_range(0, 3) if n < 12 else rng.randi_range(0, 5)) + 1
 		_enter(S_LAUNCH)

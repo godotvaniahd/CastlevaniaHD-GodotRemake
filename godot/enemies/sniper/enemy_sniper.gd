@@ -683,9 +683,9 @@ func _on_loop() -> void:
 		if target and ((facing > 0 and _tp().x < position.x) or (facing < 0 and _tp().x > position.x)):
 			_go(S_AIM)
 			return
-		if rng.randi_range(0, 60) == 0 and _in_box(300, 300, 300, 300):
+		if rng.randi_range(0, 59) == 0 and _in_box(300, 300, 300, 300):
 			_go(S_SPIN)
-		elif rng.randi_range(0, 15) == 0 and target and position.y - _tp().y > 96.0:
+		elif rng.randi_range(0, 14) == 0 and target and position.y - _tp().y > 96.0:
 			_go(S_REPOSITION)
 			play(1, true)   # 0x822ef8f0
 

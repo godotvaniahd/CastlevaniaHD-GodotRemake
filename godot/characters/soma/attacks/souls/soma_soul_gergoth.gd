@@ -399,7 +399,7 @@ func _spark_step(dt: float) -> void:
 
 # ---- charge (state 1 only) 0x824b79c8 / 0x824b7aa8 / glow 0x824b83b8
 func _rand_sign() -> float:
-	return -1.0 if rng.randi_range(0, 10) > 4 else 1.0
+	return -1.0 if rng.randi_range(0, 9) > 4 else 1.0
 
 func _load_charge_assets() -> void:
 	if _start_spr != null or not FileAccess.file_exists(SPR + "/object.json"):

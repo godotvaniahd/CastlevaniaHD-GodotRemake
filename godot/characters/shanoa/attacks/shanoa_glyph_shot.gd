@@ -483,7 +483,7 @@ func _shards_step(dt: float) -> void:
 		r.pos += Vector2(v.x * r.factor, v.y * r.factor + r.fall) * dt
 		var sp: Sprite2D = r.spr
 		sp.rotation += r.spin * dt * 60.0   # per update, no dt
-		r.timer += float(randi_range(100, 300)) * dt
+		r.timer += float(randi_range(100, 299)) * dt
 		sp.global_position = r.pos
 		if _solid(r.pos + r.off):   # floor probe 0x823c2d80 at position + piece offset
 			r.landed = true
@@ -556,7 +556,7 @@ func _glow_step(dt: float) -> void:
 func _crystal_frame() -> void:
 	if crystals.is_empty() and get_parent() != null:
 		for k in CRYSTAL_SLOTS:
-			var fr := 2 + randi_range(0, 4)
+			var fr := 2 + randi_range(0, 4)   # rand(0, 5) (0x824d41d4)
 			var cs := _frame_sprite(fr)
 			cs.top_level = true
 			cs.material = glow_mat

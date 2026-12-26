@@ -249,7 +249,7 @@ func _hop(dt: float, v: Vector2, high: bool) -> void:   # 0x88892130 (low) / 0x8
 		elif turn_next:
 			turn_next = false
 			_face(-1.0 if dir >= 0.0 else 1.0)
-		elif hard or rng.randi_range(0, 10000) <= FACE_P - 1:
+		elif hard or rng.randi_range(0, 9999) <= FACE_P - 1:
 			_face_target()
 		vel = Vector2(dir * v.x, v.y)
 		sf.set_animation_loop("a002", false)

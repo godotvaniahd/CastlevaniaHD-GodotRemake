@@ -70,7 +70,7 @@ func _init_state() -> void:
 	else:
 		_attach_vertical(S_FLOOR)
 	armed = dormant == 0
-	wake = rng.randi_range(50, 100) * 0.1
+	wake = rng.randi_range(50, 99) * 0.1
 	sub = 0
 	timer = 0.0
 	ramp = 0.0

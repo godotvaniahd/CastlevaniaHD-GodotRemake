@@ -5,7 +5,7 @@
 # (weapon skill row 10 o26 = 4 f) and flags 0x80000002 | 0x400 (category 4 row 10 for a player owner: element bit 5), each object its own re-hit list.
 # The push passes the owner's BODY CENTRE (0x82448730 = target_point(), the host 0x8246fb18, like all unions); the hammer sits at that point + (0, -16).
 # The hammer's knock = weaponskillset id 124 (category 4 row 10, Mjollnir) o08 = 100 -> hammer +0x18 via 0x82533088 (CONFIRMED); the bolts keep union row 149's knock 300.
-# INFERRED (M5/14 "Left open"): the joiner's param 1 = the ctor's kind 1 (mirrored, `+0x184` = -1, as DRA3's two calls use it).
+# The joiner's param 1 = the ctor's kind 1 (mirrored, `+0x184` = -1; CONFIRMED, 0x8254b7f0).
 # Rule 9: not breakable (the union has no region of its own, bolts and hammer carry no bit 3 and no hurt box).
 class_name UnionThor extends UnionObject
 

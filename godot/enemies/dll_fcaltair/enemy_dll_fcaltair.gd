@@ -79,7 +79,7 @@ func _turn() -> void:   # 0x889918c0: dir 0 <= dir -> -1 (flip 0), else +1 (flip
 func _patrol(dt: float) -> void:   # state 1 0x889918c0
 	if not entered:
 		if not hard:
-			if rng.randi_range(0, 10000) < 5000:   # callback +0x43f4(0, 10000)
+			if rng.randi_range(0, 9999) < 5000:   # callback +0x43f4(0, 10000)
 				sub = 0
 				timer = rng.randf_range(0.0, FLY_T)    # +0x43f8(0, 1.0)
 			else:

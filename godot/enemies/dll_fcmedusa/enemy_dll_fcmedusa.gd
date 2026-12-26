@@ -157,7 +157,7 @@ func _decide() -> void:   # 0x88b12088 (offline)
 	var deg := floorf(fposmod(atan2(v.y, v.x), TAU) * 180.0 / PI)   # whole degrees
 	dvec = Vector2(cos(deg_to_rad(deg)), sin(deg_to_rad(deg)))
 	var h := 1 if hard else 0
-	fly_t = float(rng.randi_range(FLY_MIN[h], FLY_MAX[h])) * 0.01
+	fly_t = float(rng.randi_range(FLY_MIN[h], FLY_MAX[h] - 1)) * 0.01
 	_go(S_PAUSE)
 
 func _pause(dt: float) -> void:   # 0x88b11da0

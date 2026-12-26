@@ -501,7 +501,7 @@ func _pick_all_broken() -> void:   # 0x8bf12f98: normal with host HP >= 50 %: st
 	if not hard and hp >= 0.5 * max_hp:
 		_start(s12)
 		return
-	var r := rng.randi_range(0, w_a + w_b)
+	var r := rng.randi_range(0, w_a + w_b - 1)
 	if r < w_a:
 		w_a = clampi(w_a - 1000, 0, 10000)
 		w_b = clampi(w_b + 1000, 0, 10000)
@@ -526,7 +526,7 @@ func _human(k: int) -> void:   # 0x8bf14968
 	if k < N_SAT:
 		var a := deg_to_rad(float(k) * 45.0 + 90.0)
 		p += Vector2(cos(a), sin(a)) * 70.0
-	var spec := {"type": 0xb, "id": 0x65, "pos": p, "vel": Vector2.ZERO, "coin": 1 if rng.randi_range(0, 10000) > 4999 else 0, "power": atk * 0.6, "flags": FLAGS_SHOT_HUMAN}
+	var spec := {"type": 0xb, "id": 0x65, "pos": p, "vel": Vector2.ZERO, "coin": 1 if rng.randi_range(0, 9999) > 4999 else 0, "power": atk * 0.6, "flags": FLAGS_SHOT_HUMAN}
 	shots.append(spec)
 	shot_nodes.append(DllShotRegionHuman.emit(self, spec))
 
@@ -695,7 +695,7 @@ func _dying_region(dt: float) -> void:
 		entered = true
 		# +0x34 = rand(0, 10000) mod 2: the pending event id (DLL vt+0x58 reads and clears it); the wrapper Update 0x82252a68 hands it to the
 		# local player 0x8245cce8 as voice cue 0x82453960(player, 0x10 + (id != 0)) = FINISH1 / FINISH2 (the host does it on its next update)
-		finish_voice = 0x10 + (1 if rng.randi_range(0, 10000) % 2 != 0 else 0)
+		finish_voice = 0x10 + (1 if rng.randi_range(0, 9999) % 2 != 0 else 0)
 		if target != null:
 			SePlayer.voice(finish_voice, target.position, target)   # target stands in for the local player (as Gergoth / Menace)
 		death_t = DEATH_T

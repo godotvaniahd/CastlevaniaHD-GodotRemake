@@ -39,7 +39,7 @@ func setup_soul(p_level: int, p_facing: int, dmg: float) -> void:
 	level = p_level
 	s = -1.0 if p_facing < 0 else 1.0
 	power = dmg
-	vel = Vector2(s * 120.0 * rng.randf_range(0.7, 1.2), rng.randi_range(-100, 100) * 0.1 - 70.0)
+	vel = Vector2(s * 120.0 * rng.randf_range(0.7, 1.2), rng.randi_range(-100, 99) * 0.1 - 70.0)
 
 func place(origin: Vector2) -> void:
 	position = origin + Vector2(10.0 * s, -20.0)
@@ -87,7 +87,7 @@ func step(dt: float) -> void:
 	elif not airborne and vel.y >= 0.0:
 		Player.attack_se(self, 0x9a, position)
 		hop_t = 0.0
-		if rng.randi_range(0, 0x150) < 0xc0:
+		if rng.randi_range(0, 0x14f) < 0xc0:
 			vel.y = rng.randf_range(-5.0, 5.0) - 70.0
 		else:
 			vel.y = rng.randf_range(-20.0, 20.0) - 220.0

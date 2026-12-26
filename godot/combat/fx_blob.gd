@@ -44,7 +44,7 @@ static func spawn(parent: Node, at: Vector2, drift: Vector2, damping: Vector2, c
 	p.color = col
 	p.fade_after = fade_start
 	p.alpha = start_alpha
-	p.wob_phase = deg_to_rad(float(p._rng.randi_range(0, 360)))
+	p.wob_phase = deg_to_rad(float(p._rng.randi_range(0, 359)))
 	p.wob_rate = p._rng.randf_range(-5.0, 5.0)
 	for k in 5:
 		var b := deg_to_rad(p._rng.randf_range(200.0, 340.0))

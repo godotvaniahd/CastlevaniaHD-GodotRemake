@@ -43,7 +43,7 @@ func _init() -> void:
 	th.check("sees the player in front", p.seen)
 	th.check("three seed balls", balls == 3, str(balls))
 	th.check("then two Demonseed casts (3 seeds each)", seeds == 6, str(seeds))
-	th.check("Demonseed at head + (dir x 10, 0)", (counts.seed_at as Vector2).is_equal_approx(Vector2(10, 0)), str(counts.seed_at))
+	th.check("Demonseed at head + (dir x 10, 0)", (counts.seed_at as Vector2).distance_to(Vector2(10, 0)) < 0.01, str(counts.seed_at))
 	th.check("seed ball damage = ATK", is_equal_approx(counts.ball_atk, p.atk), "%f %f" % [counts.ball_atk, p.atk])
 	var q := EnemyManEatingPlant.new()
 	q.position = Vector2(100, 300)

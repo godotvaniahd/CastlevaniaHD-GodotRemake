@@ -433,7 +433,7 @@ func _dying(dt: float) -> void:
 		return
 	# a trail feather every (rand(0, 5) + 1) x 0.1 s while t < 1.7 (the exe re-rolls the gap each frame)
 	if t < 1.7:
-		var gap := (rng.randi_range(0, 5) + 1) * 0.1
+		var gap := (rng.randi_range(0, 4) + 1) * 0.1
 		if feather_t >= gap:
 			feather_t -= gap
 			_trail_feather()

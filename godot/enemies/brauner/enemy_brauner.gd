@@ -165,7 +165,7 @@ func _init_state() -> void:   # Init 0x82268eb8: facing from the set.dat flip, p
 		_ink_slots.append(rng.randi_range(0, 999))
 
 func _on_hit_alive() -> void:   # vt+0x84 0x82270e88: 20 % (rand(0, 10000) / 100 < 20), voice DAM1 / DAM2 by the low bit
-	var r := rng.randi_range(0, 10000)
+	var r := rng.randi_range(0, 9999)
 	if r / 100 < 20 and hp > 0.0:
 		_se("VX_BRN_DAM1" if (r & 1) == 0 else "VX_BRN_DAM2")
 
@@ -375,8 +375,8 @@ func _s_fly(dt: float) -> void:
 				t2 = 0.0
 				tv = Vector2(0.0, -10.0)
 				acc = Vector2(2.0 if position.x <= CENTER.x else -2.0, -2.0)
-				t = rng.randi_range(0, 20) * 0.1 + 5.0
-				t2 = rng.randi_range(0, 20) * 0.1 + 2.5
+				t = rng.randi_range(0, 19) * 0.1 + 5.0
+				t2 = rng.randi_range(0, 19) * 0.1 + 2.5
 		3:
 			tv.x = clampf(tv.x + acc.x * dt * 60.0, -200.0, 200.0)
 			tv.y = clampf(tv.y + acc.y * dt * 60.0, -100.0, 100.0)

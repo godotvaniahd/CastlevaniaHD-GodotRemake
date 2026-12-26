@@ -42,7 +42,7 @@ func _init() -> void:
 func _init_state() -> void:   # Init 0x8236e790: 0x82243b08(this, 8) probes, state 4, wait rand(1,20)*0.1 s
 	register_frame_box(8)
 	state = S_HIDDEN
-	timer = rng.randi_range(1, 20) * 0.1
+	timer = rng.randi_range(1, 19) * 0.1
 	visible = false
 
 func _in_zone() -> bool:
@@ -95,7 +95,7 @@ func _think(dt: float) -> void:
 			if anim_finished():
 				visible = false
 				position = spawn_pos
-				timer = rng.randi_range(1, 10) * 0.1
+				timer = rng.randi_range(1, 9) * 0.1
 				state = S_HIDDEN
 		S_DEAD:
 			_dying(dt)

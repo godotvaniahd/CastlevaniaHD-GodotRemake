@@ -441,9 +441,9 @@ func _venom_spawn() -> void:
 	if _room_of(Vector2(b.pos.x, position.y)) != _start_room:
 		return
 	var from_end := -1
-	if randi_range(0, 0x30) == 0 and a.alpha255 > 127.5:
+	if randi_range(0, 0x2f) == 0 and a.alpha255 > 127.5:
 		from_end = 0
-	elif randi_range(0, 0x30) == 1 and b.alpha255 > 127.5:
+	elif randi_range(0, 0x2f) == 1 and b.alpha255 > 127.5:
 		from_end = 1
 	if from_end >= 0:
 		make_venom(_ends[from_end].pos)

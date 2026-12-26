@@ -175,7 +175,7 @@ func _sparkle() -> void:
 	sp.vy = -randf_range(40.0, 80.0)
 	sp.ay = -0.2 * sp.vy
 	sp.life = randf_range(2.0, 4.0)
-	sp.anim = 0x1e + randi_range(0, 1)
+	sp.anim = 0x1e   # + rand(0, 1), which is always 0 (0x825c08c8 never gives its upper bound)
 	sp.scale = Vector2.ONE * randf_range(0.2, 0.5)
 	sp.z_index = z_index + 1
 	(get_parent() if get_parent() != null else self).add_child(sp)

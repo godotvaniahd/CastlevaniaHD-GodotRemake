@@ -104,7 +104,7 @@ func _nearest(from: Vector2, list: Array, pt_fn: Callable) -> Node:
 
 func _throw() -> void:
 	var body: Vector2 = owner_point.call() if owner_point.is_valid() else position
-	var dx := rng.randf_range(DX_MIN, DX_MAX) * (-1.0 if rng.randi_range(0, 0x400) > 0x200 else 1.0)
+	var dx := rng.randf_range(DX_MIN, DX_MAX) * (-1.0 if rng.randi_range(0, 0x3ff) > 0x200 else 1.0)
 	var spawn := body + Vector2(dx, -rng.randf_range(0.0, DY_MAX))
 	var players: Array = player_targets.call() if player_targets.is_valid() else []
 	var target: Node = null

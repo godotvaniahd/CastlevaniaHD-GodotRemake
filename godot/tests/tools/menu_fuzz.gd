@@ -1,0 +1,84 @@
+# Tool: random menu input through the whole game from the title: menus, shop, Grimoire, compendiums, settings, lobby, online pages, stage with pause menu.
+# APPDATA=<empty dir> godot --headless --fixed-fps 60 --path godot --script res://tests/tools/menu_fuzz.gd -- <seconds> <seed> [rich]
+# Always run it with its own APPDATA: it saves, buys and changes settings. The server address is set to a dead local port, so nothing leaves the machine.
+# Judged by the engine output (SCRIPT ERROR / ERROR lines), by the printed list of screens reached and by BAD lines (a screen that reacts to nothing for 60 s,
+# nodes that pile up). "rich": the save owns 9 of everything and money. A stage is left for the main menu after 25 s, the online pages after 12 s. Choosing Exit ends the run early.
+extends SceneTree
+const W := {"menu_up": 9, "menu_down": 14, "menu_left": 7, "menu_right": 9, "menu_ok": 24, "menu_cancel": 9, "menu_x": 4, "menu_y": 4, "menu_lb": 3, "menu_rb": 3,
+	"menu_lt": 2, "menu_rt": 2}
+
+func _init() -> void:
+	SePlayer.enabled = false
+	OnlineConfig._args_done = true
+	OnlineConfig.server_url = "http://127.0.0.1:9"
+	var a := OS.get_cmdline_user_args()
+	var secs := float(a[0]) if a.size() > 0 else 60.0
+	seed(int(a[1]) if a.size() > 1 else 1)
+	change_scene_to_file("res://main/game_view.tscn")
+	for i in 10: await process_frame
+	if "rich" in a:
+		var sv := SaveData.current()
+		for i in SaveData.ITEM_COUNT:
+			if ItemDef.of(i) != null: sv.set_count(i, 9)
+		sv.set_gold(9999999)
+	var flow: Node = GameView.current.view.get_child(0)
+	var pool := []
+	for k in W:
+		for i in W[k]: pool.append(k)
+	var seen := {}
+	var stage_t := 0.0
+	var last_sig := ""
+	var same_t := 0.0
+	var peak := 0
+	var t := 0.0
+	while t < secs:
+		var act: String = pool.pick_random()
+		var ev: InputEventKey = InputMap.action_get_events(act).filter(func(x: InputEvent) -> bool: return x is InputEventKey).pick_random().duplicate()
+		if flow.current_name == "stage" and randf() < 0.12:
+			ev = InputEventKey.new()
+			ev.physical_keycode = KEY_ESCAPE
+		ev.keycode = ev.physical_keycode
+		ev.pressed = true
+		Input.parse_input_event(ev)
+		var n := randi_range(2, 6) if randf() < 0.93 else randi_range(35, 70)   # now and then held into the repeat
+		for i in n: await process_frame
+		ev = ev.duplicate()
+		ev.pressed = false
+		Input.parse_input_event(ev)
+		var w := randi_range(2, 14) if randf() < 0.9 else 70
+		for i in w: await process_frame
+		var d := float(n + w) / 60.0
+		t += d
+		var sig: String = flow.current_name
+		if flow.current != null and is_instance_valid(flow.current):
+			for c: Node in [flow.current] + flow.current.find_children("*", "", true, false):
+				var s: Script = c.get_script()
+				if s != null and (s.resource_path.contains("/ui/") or s.resource_path.contains("/main/")):
+					var k := s.resource_path.get_file().get_basename()
+					seen[k] = float(seen.get(k, 0.0)) + d
+					sig += "|" + k
+			sig += str(_state(flow.current))
+		same_t = same_t + d if sig == last_sig else 0.0
+		if same_t > 60.0 and flow.current_name != "stage":
+			print("BAD nothing changes for 60 s in ", flow.current_name, " ", sig.left(300))
+			same_t = 0.0
+			flow.go("main_menu")
+		last_sig = sig
+		peak = maxi(peak, int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)))
+		stage_t = stage_t + d if flow.current_name == "stage" or flow.current_name.begins_with("online") else 0.0
+		if stage_t > (25.0 if flow.current_name == "stage" else 12.0):
+			for i in 30: await process_frame
+			flow.go("main_menu")
+	print("SEEN ", ", ".join(seen.keys().map(func(k: String) -> String: return "%s %d" % [k, seen[k]])))
+	print("NODES peak ", peak, " end ", int(Performance.get_monitor(Performance.OBJECT_NODE_COUNT)), " in ", flow.current_name)
+	quit()
+
+# Cheap fingerprint: every int / bool / String member of the screen and its scripted children
+func _state(n: Node) -> int:
+	var out := []
+	for c: Node in [n] + n.find_children("*", "", true, false):
+		if c.get_script() == null: continue
+		for p in c.get_property_list():
+			if p.usage & PROPERTY_USAGE_SCRIPT_VARIABLE and p.type in [TYPE_INT, TYPE_BOOL, TYPE_STRING]:
+				out.append(c.get(p.name))
+	return hash(out)
