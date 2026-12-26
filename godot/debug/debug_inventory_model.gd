@@ -261,10 +261,10 @@ func apply_to(souls: SomaSouls) -> void:
 	souls.guardian = _soulset_id(guardian)
 	souls.save = save
 
+# The key SomaSouls holds a soul under. Not the row's `id`: the DLC rows repeat the base souls' numbers there (R. Zombie = 13 = Astarte), which made 6 DLC
+# souls fire a base soul and kept the other 31 out of every slot until 2026-12-26.
 static func _soulset_id(id: int) -> int:
-	if id == 0:
-		return 0
-	return int(ItemCatalog.row(id).get("id", 0))
+	return SomaSouls.key_of_item(id)
 
 # ---- Grimoire slot API (M3/05; EQUIP_RULES.md 2-5). Slots are the 15 equip words: 0 X, 1 Y, 2 head, 3 chest, 4 back (cape), 5 legs,
 # 6/7 accessories, 8..11 bullet souls, 12 RB, 13 enchant, 14 Item.

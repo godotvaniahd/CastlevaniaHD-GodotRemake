@@ -24,6 +24,7 @@ func _init() -> void:
 	SaveData.sel_char = ch
 	for i in SaveData.ITEM_COUNT:
 		if ItemDef.of(i) != null: sv.set_count(i, 9)
+	sv.init_all_characters()   # as the main menu does; without it every character fires its start item only
 	DebugInventory.model = DebugInventoryModel.for_save(sv, ch)
 	host.add_child(DebugInventory.create(p.soul.soul_slots(), p))
 	for i in 240: await physics_frame
