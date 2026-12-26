@@ -15,8 +15,8 @@ const EPS := 1e-5            # 0x8210378c
 const STEP_CAP := 8.0        # 0x821c0328: px per 1/60 s
 const GRAV_LIN := 600.0      # 0x821c6d4c
 const GRAV_SQ := 0.8         # 0x821c497c (x 0.5 at 0x82103838)
-const HEAD_DOWN := 14.0      # 0x821f8aa8: the ground branch tests the head probe 14 px higher
-const AHEAD := 48.0          # 0x821f89e8: slope look-ahead along the move
+const HEAD_UP := 1.0          # 0x821f8ab0: the ground branch tests 1 px above the head probe (the decompile text named the neighbour 0x821f8aa8 = 14)
+const AHEAD := 16.0          # 0x821f89f0: slope look-ahead along the move (not 0x821f89e8 = 48)
 
 var pos := Vector2.ZERO      # +0x58 / +0x5c (the exe object point)
 var prev := Vector2.ZERO     # +0x70 / +0x74 (the point at the end of the last update)
@@ -293,7 +293,7 @@ func resolve(hit: StageHit, dt: float) -> void:
 	for i in n_heads:
 		var h: Vector2 = heads[i]
 		var hx := int(float(int(pos.x + h.x)) + dx)
-		var hy := int(pos.y + h.y - HEAD_DOWN)
+		var hy := int(pos.y + h.y - HEAD_UP)
 		var c := hit.ceil_ofs(hx, int(float(hy) + dy), bx)
 		if c > 0:
 			if c < 16:

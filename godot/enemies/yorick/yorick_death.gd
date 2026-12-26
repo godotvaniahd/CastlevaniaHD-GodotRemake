@@ -12,7 +12,7 @@
 # both are solid and neither type is 8 the wall is no wall (dx = 0, X off). X (x-axis hit) = that flag and dx <= dy. V = (V.x x (X ? -0.3 : 0.3), V.y x -0.3);
 # the fall time resets when the new V.y is < 0; P.y += the vertical push (floor / ceiling probe by the sign of V.y dt; dropped when |push| >= 16).
 # Draw 0x82358aa8: part i at P + C, rotated by its angle about its own centre (Godot rotation = -angle, y-up), alpha from +0xf4e8.
-# INFERRED: the pivot the part centres are taken from is the frame pivot (67, 80); the anchor x of the live body (2 px off, succ.md) is not applied.
+# The part centres are taken from the frame pivot (67, 80) and mirrored in x with the body (part-centre routine 0x823d5918).
 class_name YorickDeath extends Node2D
 
 const N := 5

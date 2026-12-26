@@ -15,7 +15,7 @@ const REACH := 12.0                   # strict radius around part 0 + (0, 8)
 const NEAR := Vector2(200, 100)       # vt+0xb0 box (0x821d7aa4, 0x821c4464)
 const REPICK := 0.5                   # 0x82103838
 # Skull placement = sprite part 0 (0x822400e0 = the object position = OPD pivot (69, 77) of the body frames, 19 px above our feet anchor at
-# canvas y 96; the 2 px pivot x vs our anchor is not applied) + offset (vt+0x6c 0x82355e58, ppcd 0x823561a4 / 0x823567b8, CONFIRMED 2026-10-30).
+# canvas y 96) + offset (vt+0x6c 0x82355e58, ppcd 0x823561a4 / 0x823567b8, CONFIRMED 2026-10-30).
 const PART0 := Vector2(0, -19)
 const TOSS_AT := Vector2(5, 10)       # (dir x 5 (0x821d8700), +10 (0x821f89d0))
 const TOSS_V := Vector2(100, -50)     # 0x821c4464, 0x821f8bd0; launch mode 0

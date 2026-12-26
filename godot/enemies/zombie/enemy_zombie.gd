@@ -9,7 +9,7 @@ const S_HIDDEN := 4
 const S_DEAD := 5
 const WALK_SPEED := 30.0        # px/s (hard 45, anim x1.5)
 const WALK_MAX := 10.0          # s before sinking
-const EDGE_AHEAD := 16.0        # px
+const EDGE_AHEAD := 16.0        # px, times the facing, on BOTH axes (0x8236ef2c): to the right it looks 16..32 px under the feet, to the left 16 px above..the feet row
 const EDGE_DEPTH := 16.0        # px
 
 var timer := 0.0
@@ -30,8 +30,8 @@ var die_wait := 0.0             # +0xf410 = 1.0: part 3 waits while it runs down
 var _hit_dir := Vector2.ZERO    # +0x1b4
 var _hit_power := 0.0           # +0x1cc
 var _hit_point := Vector2.INF   # +0x1bc / +0x1c0
-# Zone walk rect +0xf388..+0xf390, checked when +0xf384 is set (0x8236ed30). INFERRED: +0xf384 = spawned by a zone, rect = zone rect,
-# sink when x leaves it by more than 16 px (constants +-16 at 0x821f89f0 / 0x821f8e70; the VMX compare is not decoded).
+# Zone walk rect +0xf388..+0xf394 (x0, y0, x1, y1), checked when +0xf384 is set (spawned by a zone, 0x8236ed30): the zombie stays while
+# x0 < x < x1 and y0 - 16 < y < y1 + 16 (0x8224fb40, strict).
 var has_zone := false
 var zone_rect := Rect2()
 const ZONE_MARGIN := 16.0
@@ -44,6 +44,10 @@ func _init_state() -> void:   # Init 0x8236e790: 0x82243b08(this, 8) probes, sta
 	state = S_HIDDEN
 	timer = rng.randi_range(1, 20) * 0.1
 	visible = false
+
+func _in_zone() -> bool:
+	return position.x > zone_rect.position.x and position.x < zone_rect.end.x \
+		and position.y > zone_rect.position.y - ZONE_MARGIN and position.y < zone_rect.end.y + ZONE_MARGIN
 
 func _room(p: Vector2) -> int:
 	return room_at.call(p) if room_at.is_valid() else 0
@@ -74,13 +78,14 @@ func _think(dt: float) -> void:
 		S_WALK:
 			walk_t += dt
 			var sink := walk_t > WALK_MAX
-			if exe_terrain.wall_hit:   # flag +0x115 (set by the base collision routine 0x82243ea8) is one of the sink conditions (0x8236ed24)
+			# 0x8236ed0c: the flags of the base collision 0x82243ea8: +0x114 only a side foot has ground, +0x124 on a slope, +0x115 the step in x was cut
+			if exe_terrain.edge or exe_terrain.slope or exe_terrain.wall_hit:
 				sink = true
-			if has_zone and (position.x < zone_rect.position.x - ZONE_MARGIN or position.x > zone_rect.end.x + ZONE_MARGIN):
+			if has_zone and not _in_zone():
 				sink = true
 			if _room(position) != rise_room:
 				sink = true
-			if floor_below.is_valid() and not floor_below.call(position + Vector2(EDGE_AHEAD * facing, 0), EDGE_DEPTH):
+			if floor_below.is_valid() and not floor_below.call(position + Vector2.ONE * EDGE_AHEAD * facing, EDGE_DEPTH):
 				sink = true
 			if sink:
 				play(2, false)
