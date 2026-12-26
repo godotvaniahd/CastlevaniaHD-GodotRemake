@@ -3,7 +3,7 @@
 # - ctor 0x824dc3f0: dir (+0x164), start = position (+0x16c), spread (+0x174, the emitter's pi/6), range (+0x178, 60); hit flags |= 0x200
 #   (element 4 = ice; the base shot ctor 0x82481d60 gives an enemy-owned shot 0x40000002 and power = the owner's ATK) -> 0x40000202, no bit 8:
 #   NOT breakable by the player's attacks (rule 9). The emitter's vt+0x90 value (+0x188) is overwritten on the first update.
-# - load 0x824dc628: one anim part on the shade's own anim 5 (frames 22..29, the mist puff; loop INFERRED as the death mist).
+# - load 0x824dc628: one anim part on the shade's own anim 5 (frames 22..29, the mist puff; looped: the anim part ctor 0x8223fa60 sets the loop byte).
 # - update 0x824dc668 state 0: position = start, age 0, hit on (+0x1a5), scale = +0x190 (0), speed = frand(-10, 10) + 120 (0x821c3110), angle =
 #   the dir's angle + frand(-0.5, 0.5) x spread, velocity = (sin, cos)(angle) x speed (= dir turned by the jitter).
 #   state 1: scale = 3 age (0x821be748) while below +0x194 (1.0); past the range (straight distance from the start) or after a wall contact the
@@ -100,17 +100,13 @@ func _physics_process(dt: float) -> void:
 	var push := Vector2.ZERO
 	if hit != null:
 		var q := position + u * PROBE
-		if vel.x >= 0.0 and hit.edge_r(int(q.x), int(position.y), true) <= -1:
-			push.x = hit.edge_r(int(q.x), int(position.y), true)
+		var ex := hit.edge_r(int(q.x), int(position.y), true)   # one probe per axis; flying left / up its negative result is negated
+		if ex < 0:
+			push.x = ex if vel.x >= 0.0 else -ex
 			wall = true
-		elif vel.x < 0.0 and hit.edge_l(int(q.x), int(position.y), true) >= 1:
-			push.x = hit.edge_l(int(q.x), int(position.y), true)
-			wall = true
-		if vel.y >= 0.0 and hit.floor_ofs(int(position.x), int(q.y), false, true) < 0:
-			push.y = hit.floor_ofs(int(position.x), int(q.y), false, true)
-			wall = true
-		elif vel.y < 0.0 and hit.ceil_ofs(int(position.x), int(q.y), true) > 0:
-			push.y = hit.ceil_ofs(int(position.x), int(q.y), true)
+		var fy := hit.floor_ofs(int(position.x), int(q.y), false, true)
+		if fy < 0:
+			push.y = fy if vel.y >= 0.0 else -fy
 			wall = true
 	elif is_solid.is_valid() and is_solid.call(position + u * PROBE):
 		wall = true
