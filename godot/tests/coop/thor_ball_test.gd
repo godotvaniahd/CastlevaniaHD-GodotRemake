@@ -39,4 +39,21 @@ func _go() -> void:
 	if t.bolts.size() == 4:
 		th.check("the middle bolt ends at the ledge", t.bolts[0].hit_wall and t.bolts[0].end_pt.x >= 960.0 and t.bolts[0].end_pt.x < 976.0, str(t.bolts[0].end_pt))
 		th.check("one that circles 32 px off runs to the wall", t.bolts.slice(1).any(func(b): return b.end_pt.x > 1500.0))
+	# 0x8254b7f0: the bolts stop the hammer's sound (handle +0x1bc) if it still plays
+	SePlayer.enabled = true
+	SePlayer.play_loop(0xf1)   # makes the host
+	for k0 in 3: await process_frame
+	var ts := DraculaThor.new()
+	ts.position = Vector2(500, 300)
+	root.add_child(ts)
+	ts.set_physics_process(false)
+	ts.delay = 0.05
+	ts._physics_process(0.016)
+	var hs: Variant = ts.get("hammer_snd")
+	var was: bool = hs != null and hs.playing
+	for k1 in 6: ts._physics_process(0.016)
+	th.check("Thor: the hammer's sound ends when the bolts start", was and ts.fired and (not is_instance_valid(hs) or hs.is_queued_for_deletion()))
+	SePlayer.stop_loops()
+	SePlayer.enabled = false
+	ts.queue_free()
 	th.finish()

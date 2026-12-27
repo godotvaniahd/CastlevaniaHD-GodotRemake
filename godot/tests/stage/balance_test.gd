@@ -175,6 +175,10 @@ func _init() -> void:
 	th.check("creak plays while the pans move", h != null and h.playing)
 	bs._set_moving(false, 0.016)
 	th.check("  and stops with them", bs.get("snd") == null and (h == null or not is_instance_valid(h) or h.is_queued_for_deletion()) and h != null)
+	# a cue without a loop point gives its voice back when it ends (one creak a second would fill the 16 voices)
+	var one := SePlayer.play_loop(0xf1)
+	one.finished.emit()
+	th.check("  a finished creak frees its voice", one.is_queued_for_deletion())
 	SePlayer.stop_loops()
 	SePlayer.enabled = false
 	bs.free()

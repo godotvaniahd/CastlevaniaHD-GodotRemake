@@ -10,6 +10,7 @@
 # the three passes share one offset series (lane 1 = lane 0), alpha = 127.5 x frand(0.7, 0.9) per segment, the trail = a 5-deep FIFO of snapshots drawn with sp05_06.
 class_name DraculaThor extends EnemyProjectile
 
+var hammer_snd: AudioStreamPlayer2D = null
 const SE_HAMMER := "SE_WAZA_THUMMER1"
 const SE_BOLT_A := "SE_WAZA_THUMMER2"
 const SE_BOLT_B := "SE_WAZA_THUMMER3"
@@ -114,7 +115,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if first:
 		first = false
-		SePlayer.enemy_play_cue(self, SE_HAMMER, position)
+		hammer_snd = SePlayer.enemy_loop_cue(self, SE_HAMMER, position)   # handle +0x1bc; the cue has a loop point: it sounds until the bolts
 		var h := DraculaThorHammer.new()   # the hammer object 0x82568508 at the point + (0, 24) + (5 x dir, 0)
 		h.boss = boss if is_instance_valid(boss) else null
 		h.position = position + Vector2(0.0, 24.0) + Vector2(5.0 * sgn, 0.0)
@@ -133,6 +134,12 @@ func _physics_process(delta: float) -> void:
 			bolts.append(_make_bolt(i))
 		SePlayer.enemy_play_cue(self, SE_BOLT_A, position)
 		SePlayer.enemy_play_cue(self, SE_BOLT_B, position)
+		SePlayer.stop(hammer_snd)   # 0x8254b7f0: stopped if it still plays
+		hammer_snd = null
+
+func _exit_tree() -> void:   # removed before the bolts: the loop must not stay
+	SePlayer.stop(hammer_snd)
+	hammer_snd = null
 
 # ---- one lightning bolt (class 0x8254c578; RE pass 8 2026-11-14, docs/enemies/DRA3.md "Thor bolt (RE pass 8)")
 # ctor 0x8254c578 (f1 facing sign, f2 angle +0x1b4, f3 spin +0x1b8, r6 the union point -> +0x1c8, r7 the start -> +0x1c0 / position, r10 the fixed flag +0x1e8):

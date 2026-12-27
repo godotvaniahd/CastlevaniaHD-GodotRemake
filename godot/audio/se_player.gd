@@ -405,6 +405,7 @@ static func play_loop_cue(cue_name: String, pos = null) -> AudioStreamPlayer2D:
 		p2.panning_strength = 0.0
 	p2.volume_db = level_db(cue_name, pos)
 	host.add_child(p2)
+	p2.finished.connect(p2.queue_free)   # a cue without a loop point ends by itself and gives its voice back
 	_track(p2, cue_name, c, p2.volume_db, fade_in)
 	p2.play()
 	_loops = _loops.filter(func(h) -> bool: return is_instance_valid(h))
