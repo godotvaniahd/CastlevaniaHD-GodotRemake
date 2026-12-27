@@ -70,8 +70,9 @@ func _stroke(c: Vector2) -> void:
 	strokes += 1
 	Player.attack_se(self, SE_STROKE, c)
 	var dir := (last - c).normalized()
+	var frame := DROP_FRAME + rng.randi_range(0, 3)   # one picture for the whole stroke (0x8249d548)
 	for i in rng.randi_range(1, 2):
-		_droplet(dir)
+		_droplet(dir, frame)
 	if blobs[index] == null:
 		var b := {"pos": last, "rot": -rng.randf_range(0.0, PI), "scale": 0.0, "age": 0.0, "state": 0, "spr": null}
 		var spr := SomaSoulFx.frame_sprite(BLOB_DIR, BLOB_FRAME)
@@ -86,12 +87,12 @@ func _stroke(c: Vector2) -> void:
 	index = (index + 1) % SLOTS
 	last = c
 
-func _droplet(dir: Vector2) -> void:
+func _droplet(dir: Vector2, frame: int) -> void:
 	var n := Vector2(-dir.y, dir.x)
 	var heading := Vector2.from_angle(dir.angle() + rng.randf_range(-0.6, 0.6))
 	var d := {"pos": last + n * rng.randf_range(-3.0, 3.0), "heading": heading, "speed": rng.randf_range(40.0, 80.0),
 		"fade": rng.randf_range(400.0, 800.0), "age": 0.0, "spr": null}
-	var spr := SomaSoulFx.frame_sprite(DROP_DIR, DROP_FRAME + rng.randi_range(0, 3))
+	var spr := SomaSoulFx.frame_sprite(DROP_DIR, frame)
 	if spr != null:
 		spr.position = d.pos
 		spr.z_index = 2

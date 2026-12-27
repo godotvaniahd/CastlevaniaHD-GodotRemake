@@ -110,4 +110,18 @@ func _initialize() -> void:
 	v7.step(DT)
 	v7.strike_shots([bs])
 	th.check("BR-B3 a breakable shot gets one take_player_hit and the blob pops", bs.struck == 1 and _popped(v7, 0), "struck %d" % bs.struck)
+	# 0x8249d548: one picture 0x7a + rand(0, 4) for all droplets of a stroke
+	var pv := SomaSoulBrauner.new()
+	pv.setup_painter(1.0)
+	root.add_child(pv)
+	var pairs := 0
+	var same := 0
+	for i in 60:
+		pv.drops.clear()
+		pv._stroke(Vector2(20.0 * i, 0.0))
+		if pv.drops.size() == 2 and pv.drops[0].spr != null:
+			pairs += 1
+			same += 1 if pv.drops[0].spr.texture == pv.drops[1].spr.texture else 0
+	th.check("the droplets of one stroke share one picture", pairs > 5 and same == pairs, "%d of %d" % [same, pairs])
+	pv.queue_free()
 	th.finish()
