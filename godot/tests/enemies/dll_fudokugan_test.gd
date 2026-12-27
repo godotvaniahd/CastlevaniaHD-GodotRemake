@@ -136,6 +136,8 @@ func _init() -> void:
 	th.check("soul 1 released: 20 wisps over 2 s at the companion", d.soul_state[0] == 2 and d.soul_count[0] >= 9, "%s %s" % [d.soul_state[0], d.soul_count[0]])
 	_step(d, 60 * 9)
 	th.check("soul 1 arrives after 9 s: souls 1, visible", d.souls == 1 and d.soul_vis[0] and d.soul_state[0] == 4, "%s %s" % [d.souls, d.soul_state[0]])
+	var flash: Array = d.shot_log.filter(func(r) -> bool: return r.id == 0x59 and r.mode == 5)
+	th.check("arrival flash 1 at (352, 1584) (table 0x89181d6c + 8 x souls)", flash.size() == 1 and flash[0].pos == Vector2(352, 1584), str(flash.map(func(r): return r.pos)))
 	var wisps := 0
 	for s in d.shot_log:
 		if s.id == 0x59 and s.mode == 4:
@@ -201,4 +203,37 @@ func _init() -> void:
 	var left := fxn.filter(func(c): return is_instance_valid(c) and not c.is_queued_for_deletion())
 	th.check("every effect frees itself", left.is_empty(), str(left.size()))
 	th.check("draw: part 0 at layer 5 / depth 25000 (FRONT, in front of the players), the two soul parts at the record default layer 3 / 25000 (effect band, absolute z)", d.z_index == DrawOrder.FRONT and d.soul_sprite[0].z_index == DrawOrder.EFFECT_ORTHO and not d.soul_sprite[0].z_as_relative and d.pal_row == 0, "%s %s" % [d.z_index, d.soul_sprite[0].z_index])
+	# the look toward the player: +0x44d4 is written every 0.3 s but put on the head on every open frame, also after a turn at the bound (0x89192378)
+	var tl := Node2D.new()
+	root.add_child(tl)
+	tl.position = Vector2(100, 300)
+	var dl := _d(Vector2(400, 300), tl)
+	_to_hover(dl)
+	dl.set_physics_process(false)
+	dl.state = EnemyDllFuDokugan.S_HOVER
+	dl.entered = true
+	dl.home_room = 1
+	dl.bound_min = -100000.0
+	dl.bound_max = 100000.0
+	dl.off = Vector2(400, 300)
+	dl.spr.stop()
+	dl._set_part_anim(3, true)
+	dl.spr.pause()
+	for i in dl.sf.get_frame_count("a003"):
+		dl.spr.set_frame_and_progress(i, 0.0)
+		if dl._frame_id() == EnemyDllFuDokugan.OPEN_FRAME:
+			break
+	dl.target_idx = 0
+	dl._face(1.0)
+	_step(dl, 25)
+	th.check("open head: looks at the player (left)", dl.part_flip == 0 and dl.dir > 0.0, "%d %f" % [dl.part_flip, dl.dir])
+	dl.aim_clock = 0.0
+	dl.target_idx = 0
+	dl.dir = -1.0
+	dl.off.x = -100000.0   # at the left bound: turns right
+	dl.bound_min = -99999.0
+	dl.shot_clock = 0.0
+	tl.position = Vector2(-200000, 300)
+	_step(dl, 1)
+	th.check("  a turn at the bound does not turn the open head away", dl.dir > 0.0 and dl.part_flip == 0, "%d %f" % [dl.part_flip, dl.dir])
 	th.finish()

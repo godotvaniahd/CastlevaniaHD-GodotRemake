@@ -45,6 +45,7 @@ const DEATH_T := 3.0        # 0x89181d30
 const PROBE_STEP := 8.0     # 0x89181d48: the four room probes grow 8 px per update
 const LINK_Y := [Vector2(3872.0, 1248.0), Vector2(608.0, 688.0)]   # 0x891b113c / 0x891b1144: the find points = the set.dat positions of DLL_FuKyokotsu / DLL_FuRyukibi
 const LINK_NAMES := ["DLL_FuKyokotsu", "DLL_FuRyukibi"]   # 0x89181e44 / 0x89181e54
+const FLASH_POS := [Vector2.ZERO, Vector2(352, 1584), Vector2(352, 1616)]   # 0x89181d6c table indexed by the souls arrived (1, 2)
 const SHOT_AIMED_FLAGS := 0x40001102   # 0x89193788 spec flags (bit 3 clear: not breakable by the project rule)
 const SHOT_RAIN_FLAGS := 0x40001042    # 0x89193938
 const SHOT_SOUL_FLAGS := 0x40000042    # 0x89194140 / 0x891941d8 / 0x89193338 (0x59 soul wisps)
@@ -53,6 +54,7 @@ var sub := 0                 # +0x44c4
 var off := Vector2.ZERO      # +0x44e8 / +0x44ec: the position offset (the position itself at Init; anchor +0x44f0 / +0x44f4 = (0, weave y))
 var weave_y := 0.0           # +0x44f4
 var weave_clock := 0.0       # +0x44f8
+var look_flip := 2           # +0x44d4 (ctor 2): the last look toward the target
 var part_flip := 2           # part 0 record +0x30 (2 = mirrored)
 var find_enemy: Callable = Callable()   # host +0x4474 = 0x8225aba0
 var comp: Array = [null, null]          # +0x4588 / +0x458c: the linked companions (Kyokotsu, Ryukibi)
@@ -358,8 +360,9 @@ func _s_hover(dt: float) -> void:   # 0x89192378
 			aim_clock += dt
 			if aim_clock > AIM_T:
 				aim_clock -= AIM_T
-				part_flip = 2 if tp.x - off.x >= 0.0 else 0   # part 0 flip toward the target
-				facing = 1 if part_flip == 2 else -1
+				look_flip = 2 if tp.x - off.x >= 0.0 else 0
+			part_flip = look_flip   # part 0 flip toward the target, on every open update (a turn at the bound does not show)
+			facing = 1 if part_flip == 2 else -1
 		if shot_clock >= FIRE_AT / maxf(anim_speed_now, 0.001):
 			if shot_ready:
 				shot_ready = false
@@ -525,7 +528,7 @@ func _soul_step(i: int, dt: float) -> void:
 			soul_state[i] = 4
 			souls += 1
 			soul_vis[i] = true
-			_record_shot(0x59, 5, Vector2.ZERO, Vector2.ZERO, SHOT_SOUL_FLAGS)   # 0x891941d8: an arrival flash, pos from the table 0x89181d6c (0.3, 0.7 ...)
+			_record_shot(0x59, 5, FLASH_POS[mini(souls, 2)], Vector2.ZERO, SHOT_SOUL_FLAGS)   # 0x891941d8: the arrival flash
 
 func contact_flags() -> int:
 	return 0x40000009
