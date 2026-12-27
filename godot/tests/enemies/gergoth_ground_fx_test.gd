@@ -131,10 +131,31 @@ func _slide() -> void:   # the back jump lands, crouch, slide
 	th.check("slide: rumble at its start", e.rumbles.size() == 2 and e.rumbles[1] == [EnemyGergoth.SLIDE_SHAKE, EnemyGergoth.Rumble.RIGHT], str(e.rumbles))
 	e.dust_at.clear()
 	var anchored := 0
-	while e.sub == 2 and n < 900:
+	var first_pass := 0
+	var held := true
+	while e.sub in [2, 5] and n < 900:
+		if e.sub == 2: first_pass += 1
+		elif e.jp.anim != EnemyGergoth.A_SLIDE[1] or not e.jp.finished: held = false
 		if int(e.jp.sk.poses[e.jp.from_pose].anchor) == 2:
 			anchored += 1
 		_run(e, 1)
 		n += 1
+	# 0x82297470 cases 5 / 6: the slide anim runs once (request flags 0x40, no loop bit); at its end (53 ticks) the rumble (1.0, 1.0) and the last pose is held
+	th.check("slide: rumble (1.0, 1.0) once, when the slide anim's only pass is over, then the last pose is held", e.rumbles.size() == 3 and e.rumbles[2] == [Vector2(1.0, 1.0), EnemyGergoth.Rumble.RIGHT] and absi(first_pass - 53) <= 2 and held, "%s after %d updates, held %s" % [e.rumbles, first_pass, held])
 	th.check("slide: three dust clouds at every 10th update with joint 2 as anchor", anchored >= 10 and e.dust_at.size() == 3 * (anchored / 10), "%d updates, %d clouds" % [anchored, e.dust_at.size()])
+	# stopped at the arena edge before that pass is over: +0xf3f4 is 0 again, so case 5 starts the slide anew every update; he stands up only after the pass
+	e._enter(EnemyGergoth.S_SLIDE)
+	e.position.x = 3520.0
+	e.facing = 1
+	e.play(EnemyGergoth.A_SLIDE[1], false)
+	e.sub = 2
+	var x0 := e.position.x
+	_run(e, 20)
+	th.check("slide against the edge: he stays in the slide until its pass is over", e.sub == 2 and absf(e.position.x - x0) < 0.5, "sub %d, x %.1f" % [e.sub, e.position.x])
+	n = 0
+	while e.sub == 2 and n < 60:
+		_run(e, 1)
+		n += 1
+	_run(e, 1)
+	th.check("  then stands up", e.sub == 3 and e.jp.anim == EnemyGergoth.A_SLIDE[2] and absi(n + 20 - 53) <= 3, "sub %d after %d" % [e.sub, n + 20])
 	e.queue_free()

@@ -100,27 +100,47 @@ func _slide_step(dt: float, landed: bool) -> void:
 		4:   # crouch
 			own.vel.x = 0.0
 			if own.anim_finished():
-				own.play(EnemyGergoth.A_SLIDE[1], true)
-				own.cmag = EnemyGergoth.SLIDE_V_HARD if own.hard else EnemyGergoth.SLIDE_V
-				_slide_n = 0
-				SePlayer.enemy_play_cue(own, "SE_BS_GEGOS_SLIUDE", own.position)   # 0x82297dcc (sic)
+				own.play(EnemyGergoth.A_SLIDE[1], false)   # request flags 0x40: once, its last pose is held for the rest of the slide
+				_slide_on = false
 				own.sub = 2
 				own._rumble(EnemyGergoth.SLIDE_SHAKE, EnemyGergoth.Rumble.RIGHT)   # 0x82297d70
-		2:
-			_slide_dust()
-			own.cmag -= EnemyGergoth.SLIDE_DECEL * dt
-			if own.cmag <= 0.0 or _slide_stop_due():
-				own.cmag = 0.0
-				own.vel.x = 0.0
+		2:   # case 5 0x82297d78: until the anim's only pass is over; stopped at the arena edge before that, the slide starts anew (speed and sound) every update
+			own.vel.x = 0.0
+			if not _slide_on:
+				_slide_on = true
+				own.cmag = EnemyGergoth.SLIDE_V_HARD if own.hard else EnemyGergoth.SLIDE_V
+				_slide_n = 0
+				_slide_snd = SePlayer.enemy_loop_cue(own, "SE_BS_GEGOS_SLIUDE", own.position)   # 0x82297dcc (sic), handle +0xf460; no loop point: it plays once
+			if own.anim_finished():
+				own.sub = 5
+				own._rumble(EnemyGergoth.SLIDE_END_SHAKE, EnemyGergoth.Rumble.RIGHT)   # 0x82297dfc
+			_slide_move(dt)
+		5:   # case 6 0x82297e10: the pose is held until the speed is 0
+			own.vel.x = 0.0
+			if own.cmag == 0.0:
 				own.play(EnemyGergoth.A_SLIDE[2], false)
 				own.sub = 3
-			else:
-				own.vel.x = 0.0
-				own.position.x += own.facing * own.cmag * dt   # 0x82297470 tail: the slide moves +0x58 itself (x += +0xf468 dt); the velocity stays 0 (log velx 0.0), so no wall probes are registered
+				SePlayer.stop(_slide_snd)
+				_slide_snd = null
+			_slide_move(dt)
 		3:   # stand up
 			own.vel.x = 0.0
 			if own.anim_finished():
 				own._end(EnemyGergoth.DECIDE_MOVE)   # MEASURED: the wait after the slide is 31..32 ticks like every other move (DECIDE_CHARGE was INFERRED here)
+
+## 0x82297ecc, the tail of the state while +0xf3f4 is set: the speed falls to 0, the arena edge clears speed and flag, x += speed x dt (the velocity stays 0,
+## log velx 0.0, so no wall probes are registered), then the dust.
+var _slide_on := false
+var _slide_snd: AudioStreamPlayer2D = null
+func _slide_move(dt: float) -> void:
+	if not _slide_on:
+		return
+	own.cmag = maxf(own.cmag - EnemyGergoth.SLIDE_DECEL * dt, 0.0)
+	if _slide_stop_due():
+		own.cmag = 0.0
+		_slide_on = false
+	own.position.x += own.facing * own.cmag * dt
+	_slide_dust()
 
 func _slide_crouch() -> void:
 	own.play(EnemyGergoth.A_SLIDE[0], false)

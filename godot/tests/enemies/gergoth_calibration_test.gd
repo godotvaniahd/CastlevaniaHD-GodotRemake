@@ -214,7 +214,7 @@ func _jump_back_slide() -> void:
 			if launch < 0 and g.sub == 1:
 				launch = n
 				vx = g.vel.x
-			if t_slide < 0 and g.sub == 2:
+			if t_slide > 0 and n == t_slide + 1:   # case 5 of 0x82297470 runs from the update after the crouch
 				th.check(name + ": the slide sound starts with the slide", SePlayer.played.count("SE_BS_GEGOS_SLIUDE") == 1)
 			if t_crouch < 0 and g.sub == 4:
 				t_crouch = n

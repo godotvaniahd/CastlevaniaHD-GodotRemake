@@ -135,7 +135,7 @@ const OBJ_LIFT := 86.379           # the object point +0x58/+0x5c at the launch 
 const STOMP_VY_EXE := -350.0       # 0x821f9920 (CONFIRMED)
 const STOMP_MID := 3320.0          # 0x821f9930: the stomp leap's vx = -|x - 3320| x s (CONFIRMED 0x82295d68 case 8)
 const SLIDE_DECEL := 90.0          # MEASURED ~85..92 px/s^2; documented +0xf468 toward 0 by 1.5 per frame = 90
-const A_SLIDE := [0x2b, 0x2c, 0x2d]   # MEASURED gergoth2: crouch after the landing (once, 105 ticks = to its last step), slide (loop), stand up (once, 120 ticks)
+const A_SLIDE := [0x2b, 0x2c, 0x2d]   # MEASURED gergoth2: crouch after the landing (once, 105 ticks = to its last step), slide (once, held), stand up (once, 120 ticks)
 const ROOM_BACK := 64.0            # the jump back needs 64 px of room (0x823cf748)
 const MOUTH := Vector2(40, -90)    # fallback only (no skeleton loaded): the real mouth is joint 16 (_mouth())
 const DEATH_THUD_STEP := 2         # state 11: the 0x145 thud, dust and rumble at anim step 2 (CONFIRMED, 0x82294a98 sub 1); the collapse starts there
@@ -153,6 +153,7 @@ const RUN_SHAKE := Vector2(0.6, 0.2)        # floor-break run, steps 2 and 5: le
 const LAND_SHAKE := Vector2(0.75, 0.5)      # jump and floor-break leap landings: right motor
 const STOMP_SHAKE := Vector2(1.0, 0.5)      # stomp, floor crack, fall landing: right motor
 const SLIDE_SHAKE := Vector2(0.75, 0.2)     # slide start: right motor
+const SLIDE_END_SHAKE := Vector2(1.0, 1.0)  # end of the slide anim (0x82297dfc): right motor
 const RUN_STEPS := [2, 5]
 const DUST_PERIOD := 10.0 / 60.0   # charge and slide: a dust effect every 10 frames (docs)
 const DUST_X := 16.0               # 0x8229a038 makes three puffs per call: at the point, +16 and -16 px (CONFIRMED 2026-11-03; each call also has its own random life / scale, state-dependent)
