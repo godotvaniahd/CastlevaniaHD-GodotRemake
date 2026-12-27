@@ -82,7 +82,7 @@ func _start() -> void:
 		set_frame("uy00", FRAME)
 	Player.attack_se(self, 0xb4, position)   # M-K1: SE_PL_ATK_KNIFE for every knife / kunai (init 0x8252b578)
 	if not kunai:   # K-T1: the Knife only (the Kunai doc lists no trail)
-		add_trail(0.5, 0.2, Color8(0x80, 0, 0, 0xB0), Color8(0x80, 0, 0, 0), DrawOrder.WEAPON - 1)
+		add_trail(0.5, 0.2, Color8(0x80, 0, 0, 0xB0), Color8(0x80, 0, 0, 0), DrawOrder.SHOT)
 	var d := Vector2(cos(angle) * dir, sin(angle))
 	vel = d * speed
 	# probe: the knife +-2 (+-5 at level 9) ahead, the kunai 4 (10 at level 9) along its flight

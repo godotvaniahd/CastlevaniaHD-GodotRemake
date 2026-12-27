@@ -25,6 +25,7 @@ func _init() -> void:
 	root.add_child(k)
 	await process_frame
 	th.check("subweapon in front of crates and chandeliers", k.z_index == DrawOrder.EFFECT_ORTHO and k.z_index > props, str(k.z_index))
+	th.check("  its trail one step under it (0x8252b7e8: depth - 65.536)", k.trail != null and k.trail.z_index == DrawOrder.SHOT, str(k.trail.z_index if k.trail != null else -1))
 	k.queue_free()
 	var host := Node2D.new()
 	root.add_child(host)

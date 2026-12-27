@@ -30,9 +30,9 @@ static func live_time(lb: int) -> float:
 func _start() -> void:
 	set_anim("uy00", 0)
 	if soul:
-		add_trail(0.5, 0.2, Color8(0xff, 0x30, 0x30, 0xff), Color8(0xff, 0x30, 0x30, 0), DrawOrder.WEAPON - 1)
+		add_trail(0.5, 0.2, Color8(0xff, 0x30, 0x30, 0xff), Color8(0xff, 0x30, 0x30, 0), DrawOrder.SHOT)
 	else:
-		add_trail(0.5, 0.2, Color8(0x30, 0x30, 0xff, 0xff), Color8(0xff, 0xff, 0xff, 0), DrawOrder.WEAPON - 1)   # R-T1
+		add_trail(0.5, 0.2, Color8(0x30, 0x30, 0xff, 0xff), Color8(0xff, 0xff, 0xff, 0), DrawOrder.SHOT)   # R-T1
 	vel = Vector2(cos(ANGLE) * dir, sin(ANGLE)) * SPEED
 	probe = vel.normalized() * PROBE
 	if solid_at(position):
