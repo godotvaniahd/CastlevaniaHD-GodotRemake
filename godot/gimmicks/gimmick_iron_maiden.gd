@@ -52,6 +52,7 @@ static func add_to(so: Node, o: Dictionary) -> GimmickIronMaiden:
 	m.position = pos
 	m.hard = so.get("hard") == true
 	m.box_on_top = func(pt: Vector2) -> bool: return push_box_at(so, pt)   # 0x82395468 (fix 2)
+	m.z_index = DrawOrder.layer_depth(3, 5196.608)   # 0x82395178, draw 0x82394e18: the plates 5131 / 5197 and the door 5328, layer 3
 	so.add_child(m)
 	so.movers.append(m)
 	m._make_sprites()
@@ -91,6 +92,8 @@ func _make_sprites() -> void:
 		blood.centered = false
 		blood.visible = false
 		blood.position = Vector2(0, -4)
+		blood.z_as_relative = false
+		blood.z_index = DrawOrder.PICKUP - 1   # layer 5, depth [0x8292277c] = 20131.072 (0x8239526c)
 		add_child(blood)
 		blood.frame_changed.connect(_place.bind(blood))
 

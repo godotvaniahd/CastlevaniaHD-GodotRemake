@@ -112,6 +112,8 @@ func _init() -> void:
 	root.add_child(sw)
 	var mw := GimmickIronMaiden.add_to(sw, {"x": 300, "y": 300, "params": [1, 0]})
 	th.check("maiden wired to the stage: no crate -> not sealed", mw.box_on_top.is_valid() and not mw.box_on_top.call(mw.position))
+	# 0x82395178 / draw 0x82394e18: plates and door layer 3, depths 5131 .. 5328 (behind the characters), the blood layer 5, depth 20131.072
+	th.check_eq("maiden behind the enemies' band, blood in front of the players, behind items", [mw.z_index, mw.blood != null and DrawOrder.effective_z(mw.blood) == DrawOrder.PICKUP - 1], [DrawOrder.ENEMY_LOW, true])
 	var crate := GimmickPushBox.add_to(sw, {"x": 300, "y": 300, "index": 1, "params": []})
 	th.check("crate on the maiden -> sealed", mw.box_on_top.call(mw.position))
 	crate.position = Vector2(300 + 22 + 16 + 4, 300)   # its left edge 342 > 322 + 0: just out of the x + 22 point
