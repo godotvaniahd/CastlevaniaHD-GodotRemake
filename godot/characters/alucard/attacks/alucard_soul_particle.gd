@@ -68,7 +68,7 @@ func _ready() -> void:
 		tex = load(TEX)
 	trail_layer = _layer(DrawOrder.layer_depth(3, 10000.0), false, _draw_trail)
 	halo = _layer(DrawOrder.FRONT, true, _draw_halo)
-	star = _layer(DrawOrder.FRONT + 1, false, _draw_star)
+	star = _layer(DrawOrder.EFFECT + 1, false, _draw_star)   # layer 6 (0x8253e738, packet +0x1c8)
 
 func _layer(z: int, additive: bool, fn: Callable) -> Layer:
 	var l := Layer.new()

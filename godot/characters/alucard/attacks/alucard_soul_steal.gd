@@ -13,7 +13,7 @@
 #   class 0x821efd00) that flies to the caster and vanishes on touch. It heals 1 HP
 #   there (its box is an attack of power -1; read 2026-12-25, [web] "1 HP per hit" was right).
 # - Sound: none found in the object (vtable start slot 0x8253cf18 only sets a flag).
-# SS-F1 (built 2026-11-21): the flash look is the exe ring (see the shader). INFERRED: draw order.
+# SS-F1 (built 2026-11-21): the flash look is the exe ring (see the shader). Draw order read 2026-12-27.
 class_name AlucardSoulSteal extends Node2D
 const RISE := 60.0
 const RADIUS := 90.0                 # 0x821f9330
@@ -40,7 +40,7 @@ func setup_spell(dmg: float, cast_point: Vector2, p: Node2D) -> void:
 	owner_player = p
 
 func _ready() -> void:
-	z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 65535 (0x8253f128, 0x82548090)
+	z_index = DrawOrder.layer_depth(3, 9934.5)   # the draw 0x8253f488 gives its mesh layer 3, depth 10000 - 65.536 (0x8253faac): behind every character
 	mat.shader = load("res://characters/alucard/attacks/alucard_soul_steal.gdshader")
 	flash.material = mat
 	flash.size = Vector2(FLASH_RADIUS, FLASH_RADIUS) * 2.0
