@@ -294,7 +294,7 @@ func _puff() -> void:            # effect record {type 0, kind 5, blend 1} (p_co
 		slot = -1
 	var px := dir * 8.0 + float(slot) * 8.0 + rng.randf_range(-4.0, 4.0) + position.x
 	var py := rng.randf_range(-2.0, 2.0) + position.y
-	DllPuff.record(par, 0, 5, Vector2(px, py))
+	DllPuff.record(par, 0, 5, Vector2(px, py), 0, z_index)
 	puffs += 1
 	SePlayer.play(SE_PUFF, position)
 

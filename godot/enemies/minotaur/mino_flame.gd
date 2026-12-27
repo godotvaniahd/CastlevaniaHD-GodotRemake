@@ -40,7 +40,7 @@ static func spawn(parent: Node, at: Vector2, anim: int) -> MinoFlame:
 	s.position = at
 	s.x0 = at.x
 	s._orient()
-	s.z_index = DrawOrder.EFFECT
+	s.z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 65535 (0x8233b5e4)
 	s.modulate.a = 0.0
 	var n := "a%03d" % anim
 	_sf.set_animation_loop(n, true)

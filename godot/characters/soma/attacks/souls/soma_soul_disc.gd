@@ -55,6 +55,7 @@ func box_shapes() -> Array:
 	return [Rect2(c - Vector2(HALF, HALF), Vector2(HALF * 2.0, HALF * 2.0))]
 
 func _ready() -> void:
+	draw_layer = 3; draw_depth = 24934.5   # an exe class: the shot base 0x82481d60
 	super._ready()
 	tether = Node2D.new()
 	tether.name = "Tether"

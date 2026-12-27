@@ -105,7 +105,7 @@ func _pop() -> void:   # 0x824f0a80
 	state = 4
 	SePlayer.enemy_play(self, SE_BREAK, position)
 	if get_parent() != null:
-		FxSprite.spark(get_parent(), 0, position - Vector2(8, 8))
+		FxSprite.spark_back(get_parent(), 0, position - Vector2(8, 8))
 	queue_free()
 
 func _physics_process(dt: float) -> void:

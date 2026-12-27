@@ -27,6 +27,7 @@ func setup_fuma(r: int, lvl: int, facing: int, dmg: float, at: Vector2, i: int) 
 	vel = Vector2(SPEED * dir, -SPEED * float(i) / float(count))
 
 func _start() -> void:
+	z_index = DrawOrder.FRONT   # the shot DLL gives part 0 layer 5
 	set_anim(SET, ANIM)
 	if index == 0:
 		Player.attack_se(self, 0xb4, position)   # SE_PL_ATK_KNIFE

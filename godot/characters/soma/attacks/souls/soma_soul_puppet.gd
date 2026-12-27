@@ -42,7 +42,7 @@ func place(cast_point: Vector2) -> void:
 	position = cast_point + Vector2(SPAWN_OFFSET.x * facing, SPAWN_OFFSET.y)
 
 func _ready() -> void:
-	z_index = 4
+	z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25065.536 (0x82535830)
 	if not FileAccess.file_exists(DIR + "/object.json"):
 		return
 	spr = StepSprite.new()
@@ -298,7 +298,7 @@ func _make_copy(src: AnimatedSprite2D) -> Sprite2D:
 	s.material = src.material
 	s.modulate = TINT
 	s.top_level = true
-	s.z_index = 4
+	s.z_index = DrawOrder.EFFECT_ORTHO
 	add_child(s)
 	return s
 

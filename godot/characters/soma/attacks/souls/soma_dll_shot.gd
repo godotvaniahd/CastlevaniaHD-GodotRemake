@@ -45,7 +45,8 @@ var anim_speed := 1.0
 var ticks := 0.0
 var palette_row := 0
 var spawn_offset := Vector2.ZERO
-var z_shift := 0
+var draw_layer := 5              # layer and depth the shot DLL gives part 0 in its Init (docs/attacks/soul/*.md)
+var draw_depth := 25000.0
 var body_mover := false          # SO-G1: the DLL's vt+0x150(1): the shell body mover 0x82484eb0 runs after every position step
 var body_rect := Vector4.ZERO    # vt+0x148 rect (r0 x of the vertical probes, r1 vertical half, r2 side half width, r3 side probe y)
 var airborne := true             # shell byte +0x10c copied into the DLL getter vt+0x214: set when the floor test under the body fails
@@ -85,7 +86,7 @@ func _placed() -> void:
 	pass
 
 func _ready() -> void:
-	z_index = DrawOrder.SHOT + z_shift
+	z_index = DrawOrder.layer_depth(draw_layer, draw_depth)
 	set_physics_process(self_step)
 	if sheet != "" and FileAccess.file_exists(sheet + "/object.json"):
 		spr = Sprite2D.new()
@@ -435,7 +436,7 @@ class Puff extends Node2D:
 	var ticks := 0.0
 	var spr: Sprite2D = null
 	func _ready() -> void:
-		z_index = DrawOrder.SHOT
+		z_index = DrawOrder.FRONT   # layer 5, depth 25000
 		if FileAccess.file_exists(sheet + "/object.json"):
 			spr = SomaSoulFx.frame_sprite(sheet, 0)
 			if spr != null:

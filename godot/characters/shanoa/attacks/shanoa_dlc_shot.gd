@@ -53,7 +53,7 @@ func setup_dlc(glyph_id: int, facing: int, dmg: float, cast_point: Vector2, i: i
 	index = i
 	level_byte = lvl
 	position = cast_point + start_offset() * Vector2(dir, 1.0)
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.FRONT   # the glyph DLLs give every part layer 5
 	var d: String = DIRS[id]
 	sf = OpdLoader.load_object(d)
 	mat = OpdLoader.make_material(d)

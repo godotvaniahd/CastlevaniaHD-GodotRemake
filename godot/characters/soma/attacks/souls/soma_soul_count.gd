@@ -21,7 +21,7 @@ func _init_soul() -> void:
 	vel = Vector2(LEAP.x * dir, LEAP.y)
 	flip_x = dir > 0
 	set_body(0, 0, 12, -24)   # SO-G1
-	z_shift = -2
+	draw_layer = 3; draw_depth = 10000.0
 	tag(FLAGS, 300.0)
 
 func _on_solid() -> void:   # a guard region does not stop it

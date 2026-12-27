@@ -144,9 +144,9 @@ func _init() -> void:
 	th.check("death: spark and flame-blob emitters", k.spark >= 1 and k.blob >= 2 and k.burst >= 2, str(k))
 	var lay_ok := true
 	for c in root.get_children():
-		if c is FxBlob: lay_ok = lay_ok and c.z_index == DrawOrder.layer_depth(3, 15065.536)
-		elif c is FxSprite: lay_ok = lay_ok and c.z_index == DrawOrder.FRONT + 1
-	th.check("effect layers: sparks layer 5 depth 25000 (in front of the body), blobs layer 3 depth 15065.536 (behind it)", lay_ok)
+		if c is FxBlob: lay_ok = lay_ok and c.z_index == DrawOrder.EFFECT_ORTHO
+		elif c is FxSprite: lay_ok = lay_ok and c.z_index == DrawOrder.EFFECT_ORTHO
+	th.check("effect layers: the emitters 0x822cff10 / 0x822d21a8 give both layer 3, depth 65535 (0x8222b508): behind the body (layer 5)", lay_ok)
 	var dvx := false
 	for i in 58:
 		await physics_frame

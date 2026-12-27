@@ -30,6 +30,7 @@ func _init() -> void:
 	dll_shell = true
 
 func _start() -> void:
+	z_index = DrawOrder.FRONT   # the shot DLL gives part 0 layer 5
 	set_frame(SET, 0)
 	vel = Vector2(SPEED * dir, 0.0)
 	probe = Vector2(8.0 * dir, 0.0)

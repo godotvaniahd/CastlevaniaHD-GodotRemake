@@ -51,11 +51,11 @@ func _show() -> void:
 	if _sf == null:
 		_sf = OpdLoader.load_object(DIR)
 		_mat = OpdLoader.make_material(DIR, OpdLoader.BLEND_ADD)   # start 0x8258a758: vt+0xb8(1)
-	var fx := AttackFx.fx_sprite_from(w, _sf, _mat, 0, position)
+	var fx := FxSprite.front(AttackFx.fx_sprite_from(w, _sf, _mat, 0, position))
 	if fx != null:
 		fx.flip_x = (dir < 0) != ((randi() & 8) == 0)   # flipped for dir < 0, and again when the random value lacks bit 3
 		fx._place()
-	FxSprite.smoke(w, position, 0.5, 1.0, 1.0, 64.0, 0xdd, WeaponRocket.PUFF_RGB)
+	FxSprite.front(FxSprite.smoke(w, position, 0.5, 1.0, 1.0, 64.0, 0xdd, WeaponRocket.PUFF_RGB))   # layer 5 (0x8258a8d8)
 
 func hit_rects() -> Array:
 	if dead or state != 1 or t >= BOX_UNTIL:

@@ -23,7 +23,7 @@ func _start() -> void:
 	set_frame("uy00", 14 if b == 8 else 13)
 	vel = Vector2(SPEED0 * dir, 0.0)
 	se = Player.attack_loop(self, 0x17, position)   # M-B1: SE_SW_BIBLE loops until the fade end (handle +0x18c)
-	z_index = DrawOrder.FRONT - 1   # BI-L1: layer 5, in front of the players
+	z_index = DrawOrder.FRONT   # BI-L1: layer 5, depth 30000 (0x8250e740); its ghosts and pages at 25000 = behind it
 	if get_parent() != null:   # BI-A1: afterimage (life 0.3, scale0 1.0, interval 0.02) of the Bible frame
 		trail_a = AfterimageTrail.new()
 		trail_a.z_index = DrawOrder.FRONT - 1

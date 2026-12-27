@@ -20,6 +20,7 @@ func _init() -> void:
 	dll_shell = true
 
 func _start() -> void:
+	z_index = DrawOrder.FRONT   # the shot DLL gives part 0 layer 5
 	set_frame("uy00", 18 if b >= 8 else 17)
 	vel = Vector2(SPEED.x * dir, SPEED.y)
 	_turn()

@@ -74,7 +74,7 @@ func _contact_bursts() -> void:
 	if p == null:
 		return
 	FxBurst.start(p, position, 1.0, 0.3, 5, func(q: Vector2) -> void:
-		var s := FxSprite.spawn(p, 6 + randi() % 3, q)
+		var s := FxSprite.front(FxSprite.spawn(p, 6 + randi() % 3, q))   # the three emitters of 0x824ccf18: layer 5
 		if s != null:
 			s.scale = Vector2.ONE * randf_range(1.8, 2.2)
 			s.material = FxSprite.spark_material(0xab)
@@ -86,7 +86,7 @@ func _contact_bursts() -> void:
 			s.z_index = DrawOrder.FRONT
 			_fly(s, 100.0, 200.0))
 	FxBurst.start(p, position, 1.0, 0.3, 5, func(q: Vector2) -> void:
-		var s := FxSprite.spawn(p, 0x3b, q)
+		var s := FxSprite.front(FxSprite.spawn(p, 0x3b, q))
 		if s != null:
 			s.scale = Vector2.ONE * randf_range(0.4, 0.7)
 			s.material = FxSprite.spark_material(0x73)

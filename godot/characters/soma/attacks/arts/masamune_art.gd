@@ -78,7 +78,7 @@ class Slash extends Node2D:
 		s.roll = 4.32 * count * s.f
 		s.spr = sp
 		s.position = at
-		s.z_index = DrawOrder.EFFECT
+		s.z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25000 (0x82571a88)
 		s.add_child(sp)
 		s._apply()
 		return s

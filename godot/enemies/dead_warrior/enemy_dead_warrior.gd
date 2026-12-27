@@ -363,7 +363,7 @@ func _piece_puffs(at: Vector2) -> void:
 	if par == null:
 		return
 	FxBurst.start(par, at, 3.0, 0.1, 3, func(q: Vector2) -> void:
-		var f := FxSprite.spark(par, 0, q)
+		var f := FxSprite.front(FxSprite.spark(par, 0, q))   # emitter 0x82324570: layer 5 (the blobs' 0x82325480: layer 3)
 		if f != null:
 			f.vel = Vector2(0.0, -5.0)
 			f.accel = Vector2(0.0, -rng.randf_range(100.0, 400.0)))

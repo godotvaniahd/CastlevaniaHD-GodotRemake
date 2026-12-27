@@ -14,13 +14,13 @@ const SPARKLE_ANIMS := [0x1f, 0x1b, 0x23, 0x1e, 0x1c, 0x25, 0x28, 0x24]
 static func puff(parent: Node, at: Vector2) -> void:
 	if parent == null:
 		return
-	FxBurst.start(parent, at, 8.0, 0.1, 3, func(p: Vector2) -> void: FxSprite.spark(parent, [1, 2, 0][randi() % 3], p))
+	FxBurst.start(parent, at, 8.0, 0.1, 3, func(p: Vector2) -> void: FxSprite.front(FxSprite.spark(parent, [1, 2, 0][randi() % 3], p)))   # every puppet effect: layer 5 (0x822b7978 .. 0x822b7d40, 0x824bad00)
 
 # Doll explosion 0x824bad00: burst 0x8222b568 {radius 5, 0.1 s, 10 objects}, factory 0x8222e170 = fire 0x8222d5f8 type rand(0..3) (anims 6..9 ani_fire06..09, once).
 static func doll_fire(parent: Node, at: Vector2) -> void:
 	if parent == null:
 		return
-	FxBurst.start(parent, at, 5.0, 0.1, 10, func(p: Vector2) -> void: FxSprite.spawn(parent, 6 + randi() % 4, p))
+	FxBurst.start(parent, at, 5.0, 0.1, 10, func(p: Vector2) -> void: FxSprite.front(FxSprite.spawn(parent, 6 + randi() % 4, p)))
 
 static func _fly(s: FxSprite) -> void:
 	var a := randf_range(-PI, PI)
@@ -29,14 +29,14 @@ static func _fly(s: FxSprite) -> void:
 	s.rotation = a
 
 static func _fire(p: Vector2, parent: Node) -> void:
-	var s := FxSprite.spawn(parent, 7, p)
+	var s := FxSprite.front(FxSprite.spawn(parent, 7, p))
 	if s != null:
 		_fly(s)
 		s.scale = Vector2.ONE * randf_range(2.0, 2.5)
 		s.material = FxSprite.spark_material(0)   # 0x822abd98: additive
 
 static func _smoke2(p: Vector2, parent: Node) -> void:
-	var s := FxSprite.smoke(parent, p, 0.2, 2.5, 3.0, 0.0)
+	var s := FxSprite.front(FxSprite.smoke(parent, p, 0.2, 2.5, 3.0, 0.0))
 	if s != null:
 		_fly(s)
 
@@ -50,7 +50,7 @@ static func shard_smoke(parent: Node, at: Vector2) -> void:
 	if parent == null:
 		return
 	var sc := randf_range(1.5, 2.0)
-	var s := FxSprite.smoke(parent, at, 0.8, sc, sc * 1.2, randf_range(0.0, 80.0))
+	var s := FxSprite.front(FxSprite.smoke(parent, at, 0.8, sc, sc * 1.2, randf_range(0.0, 80.0)))
 	if s != null:
 		s.rotation = randf_range(-PI * 0.5, PI * 0.5)
 
@@ -75,7 +75,7 @@ func move_to(p: Vector2) -> void:   # vt+0x18 every frame of state 7 sub 1
 
 func _spawn_one() -> void:
 	var a := deg_to_rad(randf_range(40.0, 140.0))
-	FxSprite.spawn(get_parent(), SPARKLE_ANIMS[randi() % 8], position + Vector2(cos(a), sin(a)) * radius)
+	FxSprite.front(FxSprite.spawn(get_parent(), SPARKLE_ANIMS[randi() % 8], position + Vector2(cos(a), sin(a)) * radius))
 	_made += 1
 
 func _physics_process(dt: float) -> void:

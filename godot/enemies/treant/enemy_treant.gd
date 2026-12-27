@@ -393,7 +393,8 @@ func _death_smoke(at: Vector2) -> void:
 		var f := FxSprite.spark(par, 0, p)
 		if f != null:
 			f.vel = Vector2(0.0, -0.5)
-			f.accel = Vector2(0.0, rng.randf_range(-400.0, -100.0)))
+			f.accel = Vector2(0.0, rng.randf_range(-400.0, -100.0))
+			f.z_index = DrawOrder.ENEMY)   # emitter 0x8230ded0: layer 3, depth 10000
 	puffs += 1
 
 # --- death ---------------------------------------------------------------------------------------------------------------

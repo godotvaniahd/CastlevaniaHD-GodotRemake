@@ -995,7 +995,7 @@ class TipSparkle extends Sprite2D:
 		sp.offset = Vector2(-16.0, -18.0)   # frame 171 (32 x 36) about its origin
 		sp.position = at
 		sp.material = OpdLoader.make_material("res://assets/fx/common/com00", OpdLoader.BLEND_ADD)
-		sp.z_index = DrawOrder.EFFECT
+		sp.z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 65535 (0x8250e0a0): behind the beam
 		return sp
 
 	func _physics_process(dt: float) -> void:

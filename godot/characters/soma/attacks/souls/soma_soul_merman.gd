@@ -71,7 +71,9 @@ func _ready() -> void:
 func _droplet() -> void:
 	var par := get_parent()
 	if par != null:
-		AttackFx.blob(par, position, Vector2(rng.randf_range(2.0, 5.0) * facing, rng.randf_range(0.0, 1.0)), Vector2(0.7, 0.7), Color(0.25, 0.5, 1.0), 0.1, 255.0)
+		var b := AttackFx.blob(par, position, Vector2(rng.randf_range(2.0, 5.0) * facing, rng.randf_range(0.0, 1.0)), Vector2(0.7, 0.7), Color(0.25, 0.5, 1.0), 0.1, 255.0)
+		if b != null:
+			b.z_index = DrawOrder.layer_depth(3, 15065.536)   # made without an emitter (0x824f66c0)
 
 func _physics_process(dt: float) -> void:
 	step(minf(dt, Player.DT_MAX))

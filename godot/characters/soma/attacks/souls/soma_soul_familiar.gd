@@ -71,7 +71,7 @@ func _setup(i: int, count: int, p_facing: int, dmg: float, origin: Vector2) -> v
 	power = dmg
 	centre = origin
 	position = origin
-	z_index = 4
+	z_index = DrawOrder.FRONT   # layer 5 (0x82579950, 0x8257b148)
 	modulate.a = 0.0
 
 func _ready() -> void:

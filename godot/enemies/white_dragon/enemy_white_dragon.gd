@@ -636,7 +636,7 @@ func _explode(at: Vector2, dur: float, radius: float, n: int) -> void:
 		return
 	var r := rng   # the burst can outlive the dragon
 	FxBurst.start(par, at, radius, dur, n, func(p: Vector2) -> void:
-		FxSprite.spawn(par, 6 + r.randi_range(0, 3), p))
+		FxSprite.front(FxSprite.spawn(par, 6 + r.randi_range(0, 3), p)))   # layer 5 (0x8236bf18)
 
 func _fling_head() -> void:
 	var par := get_parent()

@@ -415,7 +415,9 @@ func _recoil_dust(dt: float) -> void:
 	var rise := rng.randf_range(16.0, 24.0)
 	var p := _fx_parent()
 	for dx in [20.0, -10.0]:
-		if FxSprite.smoke(p, position + Vector2(_fsign() * dx, 0.0), life, s0, s1, rise, 128) != null:
+		var sm := FxSprite.smoke(p, position + Vector2(_fsign() * dx, 0.0), life, s0, s1, rise, 128)
+		if sm != null:
+			sm.z_index = DrawOrder.ENEMY   # layer 3, depth 10000.001 (0x8231b218): behind the players
 			fx_n += 1
 
 func _recoil(dt: float) -> void:   # 0x823191b0 / 0x82319390: v -= v x 5 dt; no floor (or a slope) 32 px behind stops it (0x8231ae30)

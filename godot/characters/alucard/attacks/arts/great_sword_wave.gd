@@ -19,7 +19,7 @@ func setup_wave(facing: int, at: Vector2, p_item := 0) -> void:
 	dir = facing
 	item = p_item
 	position = at
-	z_index = DrawOrder.EFFECT
+	z_index = DrawOrder.WEAPON   # layer 3, depth 15000 + 0.001 x index (0x82573850): just in front of him
 
 func _ready() -> void:
 	s = AlucardCastObject.com00_sprite(500, dir, palette_of(item), true)   # additive, palette row by item (WA-AL13b); flip when f < 0

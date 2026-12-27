@@ -202,7 +202,9 @@ func _death_fx() -> void:   # three p_com00 puffs at x + (i - 1) x 20 + frand(-8
 	for i in 3:
 		var fx := rng.randf_range(-8.0, 8.0)
 		var fy := rng.randf_range(-8.0, 8.0)
-		FxSprite.spawn(par, PUFF_ANIM, Vector2((float(i) - 1.0) * 20.0 + position.x + fx, position.y + fy))
+		var pf := FxSprite.spawn(par, PUFF_ANIM, Vector2((float(i) - 1.0) * 20.0 + position.x + fx, position.y + fy))
+		if pf != null:
+			pf.z_index = z_index   # the record's depth and layer are its own part's (0x88711cc0)
 	SePlayer.play(SE_DEATH, position)
 
 func _think(dt: float) -> void:

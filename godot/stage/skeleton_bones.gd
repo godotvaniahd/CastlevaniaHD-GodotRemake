@@ -69,7 +69,7 @@ func step(dt: float) -> void:
 	var k := dt * 60.0   # the per-update terms
 	alpha -= 2.0 * k
 	if alpha < 0.0:
-		FxSprite.spark(get_parent(), 0, bones[SKULL].pos + bones[SKULL].off)
+		FxSprite.spark_back(get_parent(), 0, bones[SKULL].pos + bones[SKULL].off)
 		queue_free()
 		return
 	for i in COUNT:

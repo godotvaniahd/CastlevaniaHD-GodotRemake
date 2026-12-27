@@ -99,7 +99,7 @@ func on_hit(_e: Node2D) -> void:
 	harmful = false
 	Player.attack_se(self, SE_BREAK, position)
 	if get_parent() != null:
-		AttackFx.spark(get_parent(), 0, position)
+		AttackFx.spark_back(get_parent(), 0, position)
 
 func hit_rects() -> Array:
 	if spawner or dead or state == 0 or state >= 3:
@@ -186,6 +186,6 @@ func struck_by_player(striker: Node) -> bool:
 	harmful = false
 	Player.attack_se(self, SE_BREAK, position)
 	if get_parent() != null:
-		AttackFx.spark(get_parent(), 0, position)
+		AttackFx.spark_back(get_parent(), 0, position)
 	return true
 

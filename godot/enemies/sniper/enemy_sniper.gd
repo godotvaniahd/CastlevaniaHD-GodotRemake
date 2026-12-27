@@ -593,9 +593,11 @@ func _death_puff(at: Vector2, radius: float) -> void:
 		return
 	var r := rng
 	FxBurst.start(par, at, radius, 0.05, 8, func(p: Vector2) -> void:
-		FxBlob.spawn(par, p, Vector2(r.randf_range(-0.2, 0.2), r.randf_range(-1.0, -0.5)), Vector2(r.randf_range(0.85, 0.95), r.randf_range(0.85, 0.95)), FxBlob.COLOR, 1.2))
+		var blob := FxBlob.spawn(par, p, Vector2(r.randf_range(-0.2, 0.2), r.randf_range(-1.0, -0.5)), Vector2(r.randf_range(0.85, 0.95), r.randf_range(0.85, 0.95)), FxBlob.COLOR, 1.2)
+		if blob != null:
+			blob.z_index = DrawOrder.EFFECT)   # emitter layer 5 (0x822f2048)
 	FxBurst.start(par, at, radius, 0.05, 5, func(p: Vector2) -> void:
-		var f := FxSprite.spark(par, 0, p)
+		var f := FxSprite.front(FxSprite.spark(par, 0, p))   # emitter layer 5 (0x822f2298)
 		if f != null:
 			f.vel = Vector2(0.0, -0.5)
 			f.accel = Vector2(0.0, r.randf_range(-400.0, -100.0)))

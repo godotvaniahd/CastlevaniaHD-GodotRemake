@@ -43,7 +43,7 @@ func _ready() -> void:
 	spr.flip_h = s < 0
 	add_child(spr)
 	_show(0, 0.0)
-	z_index = 4
+	z_index = DrawOrder.layer_depth(3, 14934.5)   # depth 15000 - 65.536 (0x82552138): behind the players, in front of the enemies
 
 func _show(anim: int, at: float) -> void:
 	if _data == null or spr == null:

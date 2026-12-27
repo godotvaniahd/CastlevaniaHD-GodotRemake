@@ -48,7 +48,9 @@ func _death_step() -> void:
 				sh.position = own._mouth() + d0 * EnemyGergoth.DEATH_BEAM_K
 				sh.dir = d0
 	if own.sub == 0 and own.death_n % EnemyGergoth.DEATH_BLOOD_EVERY == 0 and own.get_parent() != null:   # +0xf478: the mouth bleeds until the thud
-		BloodEffect.emitter(own.get_parent(), own._mouth(), 6.0, 300.0, -PI / 2.0, 0.3141593, 200.0)   # 0x822287d8: r 6, 0.1 s, 100, 300, -pi/2 +- 0.1 pi, accel 200
+		var bl := BloodEffect.emitter(own.get_parent(), own._mouth(), 6.0, 300.0, -PI / 2.0, 0.3141593, 200.0)   # 0x822287d8: r 6, 0.1 s, 100, 300, -pi/2 +- 0.1 pi, accel 200
+		if bl != null:
+			bl.z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 65535 (0x82294a98 asks for no layer)
 	var dust_at := own.position + (own.jp.joint_pos(EnemyGergoth.DEATH_DUST_JOINT) if jok else Vector2.ZERO)
 	if own.sub == 0 and own.jp.step >= EnemyGergoth.DEATH_THUD_STEP:
 		own.sub = 1

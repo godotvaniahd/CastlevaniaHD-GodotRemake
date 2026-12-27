@@ -160,7 +160,7 @@ class MazeOrbSpark extends Node2D:
 		rng.randomize()
 		_sf = sf
 		position = at
-		z_index = DrawOrder.EFFECT
+		z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 65535 (0x824eb540)
 		base = 0x2d + rng.randi_range(0, 6) * 2
 		var a := rng.randf_range(0.0, TAU)
 		v_dir = Vector2(sin(a), cos(a))

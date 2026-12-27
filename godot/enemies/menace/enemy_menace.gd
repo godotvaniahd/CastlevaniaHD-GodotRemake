@@ -387,9 +387,10 @@ func _spark_burst(p: Vector2) -> void:
 	var a := rng.randf_range(-PI, PI)
 	var r := rng
 	FxBurst.start(par, p, 50.0, rng.randf_range(0.1, 0.3), 2, func(at: Vector2) -> void:
-		var f := FxSprite.spawn(par, 0x3b, at)
+		var f := FxSprite.spawn(par, 0x3b, at)   # emitter 0x822a78b8: layer 3, depth 10000 = just behind his own parts
 		if f == null:
 			return
+		f.z_index = z_index + jp.z_index + jp.min_draw_z() - 1
 		var rot := a + r.randf_range(-0.1745329, 0.1745329)
 		f.scale = Vector2.ONE * r.randf_range(0.4, 0.8)
 		f.rotation = rot

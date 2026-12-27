@@ -113,7 +113,7 @@ func _on_solid() -> void:
 	if not part.is_empty():
 		part.spr.visible = false
 	if get_parent() != null:
-		AttackFx.fx_sprite(get_parent(), 0, position)
+		AttackFx.spark_back(get_parent(), 0, position)   # 0x82578360: the 0x8222d4d0 effect at depth 1
 
 func _impact() -> void:
 	if state != 1:

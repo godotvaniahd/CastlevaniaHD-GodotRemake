@@ -183,7 +183,7 @@ func _dust(at: Vector2, n: int, _spread := 0.0) -> void:
 	for k in n:
 		rng.randf_range(0.4, 0.6)   # drawn and discarded (an RNG step)
 		var pos := at + Vector2(rng.randf_range(-50.0, 50.0), rng.randf_range(-50.0, 50.0))
-		var sp := FxSprite.spawn(self, DUST_ANIM, pos, false)
+		var sp := FxSprite.front(FxSprite.spawn(self, DUST_ANIM, pos, false))   # layer 5 (0x823b47c0)
 		if sp == null:
 			continue
 		var vel := Vector2(rng.randf_range(-120.0, 120.0), rng.randf_range(-120.0, -30.0))

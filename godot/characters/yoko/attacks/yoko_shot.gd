@@ -108,7 +108,7 @@ func setup_spirit(spirit_row: int, facing: int, dmg: float, at: Vector2, n := 1,
 	anchor = at
 	var record: Dictionary = YokoSpells.spirit(YokoSpells.SPIRIT_BASE + row)
 	CharacterSpells.set_shot_contact(self, int(record.o0c), int(record.o08))
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.WEAPON if row == 0 else DrawOrder.FRONT   # Blue Splash 0x82540880, Holy Lightning 0x82543e9c: layer 5; the Holy Flames set their own
 	match row:
 		0:
 			_flame_owner = at

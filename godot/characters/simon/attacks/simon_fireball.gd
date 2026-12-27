@@ -31,6 +31,7 @@ func setup_fireball(facing: int, dmg: float, at: Vector2, lvl: int) -> void:
 	set_anim(SET, ANIM_FLY)
 
 func _start() -> void:
+	z_index = DrawOrder.FRONT   # the shot DLL gives part 0 layer 5
 	Player.attack_se(self, 0x70, position)   # SI-S1: SE_EN_HONEBASHIRA_KAENDAN at the spawn
 
 ## SI-D1: placement with the exe's flip instead of the facing (BelmontShot mirrors with the facing).

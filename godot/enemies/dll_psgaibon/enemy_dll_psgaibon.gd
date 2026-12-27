@@ -324,7 +324,7 @@ func _burst() -> void:           # 3 effect records {type 0, kind 5, blend 1} (0
 	for i in 3:
 		var px := rng.randf_range(-28.0, 28.0) + position.x
 		var py := rng.randf_range(-28.0, 28.0) + position.y
-		DllPuff.record(par, 0, 5, Vector2(px, py))
+		DllPuff.record(par, 0, 5, Vector2(px, py), 0, z_index)
 	SePlayer.play(SE_PUFF, position)
 
 func boxes() -> Array:

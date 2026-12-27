@@ -52,7 +52,7 @@ func _ready() -> void:
 	spr.material = OpdLoader.make_material(SPR_DIR)
 	add_child(spr)
 	_set_frame(_frame_for(vel.y))
-	z_index = 5
+	z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25000 (0x8257d3d8)
 
 static func _frame_for(vy: float) -> int:
 	if vy < -24.0:

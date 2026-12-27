@@ -260,7 +260,7 @@ func _emit_scythe() -> void:
 	spr.play("a001")
 	SpriteFlip.place(spr, _scythe_sf.get_meta("offsets")["a001"][0], rng.randi_range(0, 999) < 500, 0.0)   # random part flip
 	holder.add_child(spr)
-	holder.z_index = DrawOrder.SHOT
+	holder.z_index = DrawOrder.FRONT   # layer 5 (shot DLL)
 	add_child(holder)
 	scythes.append({"node": holder, "v": v, "t": 0.0, "idx": emitted})
 
@@ -272,7 +272,7 @@ func _pop_scythe(c: Dictionary) -> void:
 		_common_mat = OpdLoader.make_material(COMMON_DIR)
 	var fx := AttackFx.fx_sprite_from(self, _common_sf, _common_mat, 2, n.position)
 	if fx != null:
-		fx.z_index = DrawOrder.SHOT
+		fx.z_index = DrawOrder.FRONT   # layer 5 (shot DLL)
 		pops.append(fx)
 	n.queue_free()
 	scythes.erase(c)

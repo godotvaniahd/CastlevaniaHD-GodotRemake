@@ -40,7 +40,7 @@ func setup_spell(dmg: float, cast_point: Vector2, p: Node2D) -> void:
 	owner_player = p
 
 func _ready() -> void:
-	z_index = DrawOrder.EFFECT
+	z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 65535 (0x8253f128, 0x82548090)
 	mat.shader = load("res://characters/alucard/attacks/alucard_soul_steal.gdshader")
 	flash.material = mat
 	flash.size = Vector2(FLASH_RADIUS, FLASH_RADIUS) * 2.0

@@ -208,7 +208,7 @@ func _start_trail() -> void:
 	if get_parent() == null:
 		return
 	_trail = LineTrail.new()
-	_trail.setup(TRAIL_KEEP, TRAIL_FULL, Color8(0xb0, 0xd0, 0xff, 0xff), Color8(0xb0, 0xd0, 0xff, 0), DrawOrder.EFFECT)
+	_trail.setup(TRAIL_KEEP, TRAIL_FULL, Color8(0xb0, 0xd0, 0xff, 0xff), Color8(0xb0, 0xd0, 0xff, 0), DrawOrder.layer_depth(3, 14934.5))   # 0x824f2450: just behind the players
 	_trail.owner_ref = weakref(self)
 	get_parent().add_child.call_deferred(_trail)
 	_trail.feed(_dot.global_position)

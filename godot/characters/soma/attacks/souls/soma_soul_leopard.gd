@@ -27,7 +27,7 @@ func _init_soul() -> void:
 	vel = Vector2(LEAP.x * dir, LEAP.y)
 	flip_x = dir >= 0
 	foot_x = 18.0 * dir
-	z_shift = -2
+	draw_layer = 3; draw_depth = 10000.0
 	set_body(0, 0, 8, -16)   # SO-G1
 	tag(FLAGS, 150.0)
 

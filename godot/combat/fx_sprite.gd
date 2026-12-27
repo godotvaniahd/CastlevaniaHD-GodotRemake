@@ -37,7 +37,7 @@ static func spawn_from(parent: Node, frames: SpriteFrames, mat: Material, anim: 
 	s.material = mat
 	s.centered = false
 	s.position = at
-	s.z_index = DrawOrder.EFFECT
+	s.z_index = DrawOrder.EFFECT_ORTHO   # the class starts on layer 3 (0x822334d0) and nearly every maker passes depth 25000 or 65535; layer-5 makers call front()
 	var n := "a%03d" % anim
 	frames.set_animation_loop(n, loop)
 	parent.add_child(s)
@@ -61,7 +61,7 @@ static func spawn_from(parent: Node, frames: SpriteFrames, mat: Material, anim: 
 
 # The p_com00 effect made by ctor 0x8222d4d0 (anim by the type table, `+0x5b` = 1 and sprite `+0x8c` = 1 = ADDITIVE blend, palette row 0; PS3-ent-1, EFFECTS.md).
 # Every spawn the exe makes with that ctor goes through here; the 0x8222de38 chunks and 0x8222dd18 smoke stay normal blend (`spawn` / `smoke`).
-# `layer` >= 0 = the vt+0x38 render layer call some users make (default: none = the effect layer).
+# `layer` >= 0 = the vt+0x38 render layer call some users make (default: none = layer 3).
 const SPARK_ANIMS := [0, 1, 2, 3, 4, 5, 10, 11]
 
 static func spark(parent: Node, type: int, at: Vector2, layer := -1, palette_row := 0) -> FxSprite:
@@ -70,7 +70,20 @@ static func spark(parent: Node, type: int, at: Vector2, layer := -1, palette_row
 		return null
 	s.material = _spark_material(palette_row)
 	if layer >= 0:
-		s.z_index = DrawOrder.layer_depth(layer, 0.0)
+		s.z_index = DrawOrder.layer_depth(layer, 25000.0)
+	return s
+
+# The same with depth 1.0 on layer 3: behind every character (bone, seed ball, scythe, skull and summon bursts, docs/EFFECTS.md "Layers of the shared effects").
+static func spark_back(parent: Node, type: int, at: Vector2) -> FxSprite:
+	var s := spark(parent, type, at)
+	if s != null:
+		s.z_index = DrawOrder.ENEMY_BACK
+	return s
+
+# An effect whose maker (or burst emitter) asks for render layer 5 (vt+0x38): in front of everything in the stage.
+static func front(s: FxSprite) -> FxSprite:
+	if s != null:
+		s.z_index = DrawOrder.EFFECT
 	return s
 
 # The same additive material for effect classes that write sprite +0x8c = 1 and the palette row themselves (the Minotaur death flame, 0x8233b6c8).

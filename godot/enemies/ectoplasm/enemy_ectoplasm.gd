@@ -307,20 +307,16 @@ func _death(dt: float, f: float) -> void:
 	dead_t += dt
 	dead_n += 1
 
-# Layers (read 2026-11-15): the spark factory sets vt+0x38(5) = layer 5 at depth 0x8291fc90 = 25000 (static initialiser chain 0x827d7520: +5000 steps),
-# in front of the Ectoplasm's own layer-5 parts; the blob factory sets no layer (effect base default 3) at depth 65.536 + 0x8291fc70 = 15065.536:
-# in front of the players (15000 + slot), behind the Ectoplasm (layer 5).
+# Layers (corrected 2026-12-27): the factories' own layer and depth do not count, the burst emitters 0x822cff10 / 0x822d21a8 write theirs over them
+# (0x8222b508..0x8222b534): layer 3, depth 65535 = in front of the players, behind the Ectoplasm (layer 5).
 func _spark(at: Vector2, parent: Node) -> void:   # 0x822d2090
 	var s := FxSprite.spark(parent, 0, at)
 	if s != null:
-		s.z_index = DrawOrder.FRONT + 1
 		s.vel = SPARK_V
 		s.accel = Vector2(0, -rng.randf_range(SPARK_ACC.x, SPARK_ACC.y))
 
 func _blob(at: Vector2, parent: Node) -> void:   # 0x822d22f0
-	var b := FxBlob.spawn(parent, at, Vector2(rng.randf_range(-1.0, 1.0), -rng.randf_range(2.0, 4.0)), Vector2.ONE, BLOB_COLOR, 0.0, BLOB_ALPHA)
-	if b != null:
-		b.z_index = DrawOrder.layer_depth(3, 15065.536)
+	FxBlob.spawn(parent, at, Vector2(rng.randf_range(-1.0, 1.0), -rng.randf_range(2.0, 4.0)), Vector2.ONE, BLOB_COLOR, 0.0, BLOB_ALPHA)
 
 func _zoom_fit() -> Vector2:
 	if zoom_fit.is_valid():

@@ -16,6 +16,7 @@ var fuse := FUSE             ## +0x178
 var exploding := false
 var blasts := 0              ## +0x184: explosions after the first
 var blast_t := 0.0
+var se_t := 0.0              ## +0x180: the blast sound waits 0.05 s
 
 func _start() -> void:
 	set_frame("uy02", 18 if b == 8 else 17)
@@ -34,6 +35,10 @@ func _update(dt: float) -> void:
 		rotation += fuse * TAU * dt * float(dir)   # 0x825276a8: angle += fuse x 2 pi x (left ? 1 : -1) dt, counter-clockwise
 		fall(dt)
 		return
+	if se_t > 0.0:
+		se_t -= dt
+		if se_t <= 0.0:
+			Player.attack_se(self, 0x1a, position)   # SE_SW_GRENADE, 0x82527734..0x82527770
 	blast_t += dt
 	if blast_t > TICK:
 		blast_t = 0.0
@@ -49,7 +54,7 @@ func _explode() -> void:
 	vel = Vector2.ZERO
 	rotation = 0.0
 	blasts = 0
-	Player.attack_se(self, 0x1a, position)   # SE_SW_GRENADE
+	se_t = TICK
 	spr.visible = false
 	_blast_fx()
 
@@ -107,7 +112,7 @@ func _fx_at(at: Vector2) -> void:
 	s.material = _fx_mat
 	s.centered = false
 	s.position = at + Vector2(randf_range(-3.0, 3.0), -randf_range(0.0, 6.0))   # GR-E2
-	s.z_index = DrawOrder.EFFECT
+	s.z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25065.536 (0x82528060)
 	_fx_sf.set_animation_loop("a000", false)
 	host.add_child(s)
 	var place := func() -> void:

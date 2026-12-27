@@ -46,7 +46,7 @@ func _ready() -> void:
 	spr = ShotSprite.make(ES_DIR, 0)
 	ShotSprite.place(spr, ES_DIR, 0, s < 0.0)   # load 0x82546628: p_es00 frame 0 "arti", flip 2 facing left, turned about its pivot
 	add_child(spr)
-	z_index = 5
+	z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25065.536 (0x82546670, 0x82546e00)
 	_turn()
 
 ## Sprite angle (0x82546670, 0x82546ad8): (a - pi / 2) x facing in the exe's y-up sense.
@@ -106,7 +106,7 @@ class Flame extends Node2D:
 		spr = FxSprite.spawn(self, 5, Vector2.ZERO, true)   # load 0x82546db8: p_com00 anim 5 looped, additive (init 0x82546e00 vt+0xb8(1))
 		if spr != null:
 			spr.material = FxSprite.spark_material(0)
-		z_index = 5
+		z_index = DrawOrder.EFFECT_ORTHO
 	func step(dt: float) -> void:
 		if dead:
 			return

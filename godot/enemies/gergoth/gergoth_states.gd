@@ -160,7 +160,7 @@ func _slide_dust() -> void:
 
 func _landing_smoke(at: Vector2) -> void:
 	if own.get_parent() != null:
-		FxSprite.smoke(own.get_parent(), at, own.rng.randf_range(0.4, 0.6), own.rng.randf_range(1.0, 2.0), own.rng.randf_range(2.0, 3.0), own.rng.randf_range(15.0, 30.0))
+		FxSprite.front(FxSprite.smoke(own.get_parent(), at, own.rng.randf_range(0.4, 0.6), own.rng.randf_range(1.0, 2.0), own.rng.randf_range(2.0, 3.0), own.rng.randf_range(15.0, 30.0)))   # layer 5 (0x82295d68)
 
 func _aim_back() -> void:
 	own._aim_ok = false

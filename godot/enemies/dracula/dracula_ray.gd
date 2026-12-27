@@ -77,7 +77,7 @@ func _puffs(dt: float) -> void:
 			if p != null:
 				var a := randf_range(-PI, PI)
 				var r := randf_range(8.0, 16.0)
-				var f := FxSprite.spawn_from(p, DraculaFx.frames2(), DraculaFx.mat2(), ANIM_PUFF, position + Vector2(cos(a), sin(a)) * r)
+				var f := FxSprite.front(FxSprite.spawn_from(p, DraculaFx.frames2(), DraculaFx.mat2(), ANIM_PUFF, position + Vector2(cos(a), sin(a)) * r))   # layer 5 (0x824c2868)
 				if f != null:
 					f.accel = Vector2(0.0, PUFF_ACCEL_Y)   # vt+0x20 = (the drop's vx = 0, -100): starts at rest
 					f.life = PUFF_LIFE   # 0x822338e0(0.7, mode 1): life 0.7 s, alpha 1 -> 0

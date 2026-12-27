@@ -21,6 +21,7 @@ func _init() -> void:
 	dll_shell = true
 
 func _start() -> void:
+	z_index = DrawOrder.FRONT   # the shot DLL gives part 0 layer 5
 	set_anim(SET, 2)
 	vel = Vector2(THROWS[index].x * dir, THROWS[index].y)
 

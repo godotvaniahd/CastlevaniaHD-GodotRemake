@@ -20,7 +20,7 @@ func _init() -> void:
 func _init_soul() -> void:
 	life = 3.0 + 0.25 * float(rank)
 	flip_x = dir >= 0
-	z_shift = -2
+	draw_layer = 3; draw_depth = 10000.0
 	tag(FLAGS, 100.0)
 
 func _update(dt: float) -> void:

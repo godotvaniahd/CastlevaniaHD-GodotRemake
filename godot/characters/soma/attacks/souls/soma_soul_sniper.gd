@@ -61,7 +61,7 @@ func _ready() -> void:
 	ShotSprite.place(spr, SPR_DIR, 1, s < 0)   # the archer stands on his point (art -64 .. 0)
 	spr.visible = false
 	add_child(spr)
-	z_index = 4
+	z_index = DrawOrder.FRONT   # layer 5 (0x82578d78)
 
 func _frame_at(t: float) -> int:
 	var acc := 0.0
@@ -154,7 +154,7 @@ class Arrow extends Node2D:
 		spr = ShotSprite.make(SomaSoulSniper.SPR_DIR, 0)
 		ShotSprite.place(spr, SomaSoulSniper.SPR_DIR, 0, dir.x < 0)   # the art lies behind the point (-35 .. 5)
 		add_child(spr)
-		z_index = 5
+		z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25000 (0x82497d68)
 		dtrail = SoulTrail.make(self, spr, 0.5, 1.0, 0.1, Color8(0, 0, 255, 0x80))
 	func step(dt: float) -> void:
 		if dead:

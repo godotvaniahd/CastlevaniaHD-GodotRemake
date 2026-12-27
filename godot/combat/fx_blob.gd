@@ -49,7 +49,7 @@ static func spawn(parent: Node, at: Vector2, drift: Vector2, damping: Vector2, c
 	for k in 5:
 		var b := deg_to_rad(p._rng.randf_range(200.0, 340.0))
 		p.subs.append([Vector2(p._rng.randf_range(-8.0, 8.0), p._rng.randf_range(-8.0, 8.0)), Vector2(cos(b), sin(b)) * p._rng.randf_range(2.0, 3.0)])
-	p.z_index = DrawOrder.EFFECT
+	p.z_index = DrawOrder.EFFECT_ORTHO   # layer 3: every emitter that makes them but the Sniper's and the Brauner stone's
 	parent.add_child(p)
 	return p
 

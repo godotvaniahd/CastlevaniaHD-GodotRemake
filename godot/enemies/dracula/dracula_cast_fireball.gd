@@ -79,7 +79,7 @@ func _hit_tile() -> void:
 # (grey 0.8, alpha fading over the life), velocity (sin a, -cos a) x frand(30, 70), a = frand(-pi/4, pi/4), rotation a.
 static func smoke_puff(parent: Node, at: Vector2) -> FxSprite:
 	var sc := randf_range(1.6, 2.0)
-	var n := FxSprite.smoke(parent, at, 0.5, sc, sc * 1.2, 0.0, 255)
+	var n := FxSprite.front(FxSprite.smoke(parent, at, 0.5, sc, sc * 1.2, 0.0, 255))   # emitter 0x824bb9e8: layer 5
 	if n == null:
 		return null
 	var a := randf_range(-PI / 4.0, PI / 4.0)

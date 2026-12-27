@@ -216,7 +216,7 @@ func se_at(id: int, at: Vector2) -> void:   # SE record pushed with a position (
 		on_se.call(id, at)
 
 func puff(at: Vector2, pal := 0) -> void:   # 100-byte effect record type 1 kind 1, blend 1: p_com00 anim 7, additive, palette row pal
-	DllPuff.record(get_parent(), 1, 1, at, pal)
+	DllPuff.record(get_parent(), 1, 1, at, pal, z_index)
 
 # A piece is drawn with its own rotation + the object's: the host sets part vt+0x64(DLL vt+0x3cc(part) + vt+0x1fc()) (0x82255ea0, 0x82256500) and vt+0x1fc returns +0x98, the spin.
 # So the shell and the core turn with the ring, and the tentacles keep pointing outwards.

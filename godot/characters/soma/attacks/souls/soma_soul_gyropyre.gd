@@ -20,7 +20,7 @@ func _init_soul() -> void:
 	life = 3.0 + 0.25 * float(rank)
 	vel = Vector2(HOP.x * dir, HOP.y)
 	flip_x = dir >= 0
-	z_shift = -2
+	draw_layer = 3; draw_depth = 10000.0
 	set_body(0, 0, 8, -16)   # SO-G1
 	tag(FLAGS, 100.0)
 

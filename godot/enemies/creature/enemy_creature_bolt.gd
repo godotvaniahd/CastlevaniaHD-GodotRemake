@@ -102,7 +102,7 @@ func launch() -> void:   # driver +0xf420 -> state 0x824ce5b0
 		_bursts.append(FxBurst.start(get_parent(), at, 15.0, 3.0, 25, _spark))
 
 func _spark(at: Vector2) -> void:   # factory 0x824cf868
-	var s := FxSprite.spawn(get_parent(), 0xf, at, true)
+	var s := FxSprite.front(FxSprite.spawn(get_parent(), 0xf, at, true))   # emitters 0x824cf658: layer 5
 	if s == null:
 		return
 	var a := randf_range(-PI, PI)

@@ -67,7 +67,7 @@ func _end_flight() -> void:
 	harmful = false
 	var at := position - Vector2(float(dir), 0.0) * BACK
 	if get_parent() != null and FileAccess.file_exists(FxSprite.DIR + "/object.json"):
-		var fx := AttackFx.fx_sprite(get_parent(), IMPACT_ANIM, at)
+		var fx := FxSprite.front(AttackFx.fx_sprite(get_parent(), IMPACT_ANIM, at))   # its own part, layer 5 (0x824ef48c)
 		if fx != null:
 			fx.material = OpdLoader.make_material(FxSprite.DIR, OpdLoader.BLEND_ADD)
 			impact = fx

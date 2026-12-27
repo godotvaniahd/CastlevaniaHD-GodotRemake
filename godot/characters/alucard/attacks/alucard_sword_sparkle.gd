@@ -12,7 +12,7 @@ func setup_sparkle(facing: int, at: Vector2, crouching: bool) -> void:
 	dir = -1 if facing < 0 else 1
 	var n := 24 if crouching else 32
 	position = Vector2.ZERO
-	z_index = DrawOrder.EFFECT
+	z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25000 (0x8257f050, vt+0x38(3))
 	for i in n:
 		var s := randf_range(60.0, 90.0)
 		dots.append({

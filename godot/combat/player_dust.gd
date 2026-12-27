@@ -41,7 +41,7 @@ static func spawn(who: Player, p_kind: int, p_count := 5, p_interval := 0.04, p_
 		d.count = int(KINDS[d.kind][0])
 		d.interval = float(KINDS[d.kind][1])
 	d.top_level = true
-	d.z_index = DrawOrder.EFFECT
+	d.z_index = DrawOrder.ENEMY_BACK   # the puff sprites keep depth 0 on layer 3 (0x8222f5a0..0x8222f5d4, draw 0x8222f75c): behind every character
 	d.material = Dust._mat
 	d.life = d._anim_seconds()
 	who.add_child(d)
@@ -63,7 +63,7 @@ static func spawn_at(parent: Node, p_point: Vector2, p_kind: int, p_dir_x: float
 	d.scale_lo = p_scale_lo
 	d.scale_hi = p_scale_hi
 	d.top_level = true
-	d.z_index = DrawOrder.EFFECT
+	d.z_index = DrawOrder.ENEMY_BACK   # the puff sprites keep depth 0 on layer 3 (0x8222f5a0..0x8222f5d4, draw 0x8222f75c): behind every character
 	d.material = Dust._mat
 	d.life = d._anim_seconds()
 	parent.add_child(d)

@@ -30,7 +30,6 @@ func _init() -> void:
 	anim = 0
 	self_step = false
 	alpha = 0.0
-	z_shift = 3
 
 func setup_gaibon(facing: int, dmg: float, lvl: int, origin: Vector2) -> void:
 	setup_soul(lvl, facing, dmg)

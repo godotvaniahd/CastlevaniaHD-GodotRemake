@@ -14,7 +14,7 @@ const SOUND_EVERY := 0.7
 
 var pivot := Vector2.ZERO
 var a := 0.0                 ## +0x17c
-var sound_t := 0.0
+var sound_t := 1.0           ## +0x174 starts at 1 (0x82576528): the first whoosh comes with the first update
 var released := false
 var follow: Callable = Callable()   ## () -> Vector2 cast point of the thrower (pre-step 0x825769b8)
 var _links: Array = []

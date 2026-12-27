@@ -16,7 +16,7 @@ func setup_marker(at: Vector2, side: int, point: Callable) -> void:
 	setup_cast(side, point, at)
 	s = side
 	free_with_owner = point.is_valid()
-	z_index = DrawOrder.EFFECT
+	z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25000.002 (0x8255a2f0)
 
 func _ready() -> void:
 	Player.attack_se(self, 0x7d, position)

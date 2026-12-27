@@ -22,7 +22,7 @@ static func make(frame: int, a: Vector2, b: Vector2) -> YokoChainSeg:
 	s.rotation = atan2(d.y, d.x)
 	s.scale = Vector2(d.length() / 26.0, 1.0)
 	s.modulate = Color(0x90 / 255.0, 0x90 / 255.0, 1.0, ALPHA0 / 255.0)
-	s.z_index = DrawOrder.EFFECT
+	s.z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 65535 (0x82546168)
 	return s
 
 func _physics_process(delta: float) -> void:

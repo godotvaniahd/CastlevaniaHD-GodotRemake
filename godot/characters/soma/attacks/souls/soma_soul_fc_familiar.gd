@@ -58,7 +58,6 @@ func setup_fam(k: int, i: int, count: int, facing: int, dmg: float, lvl: int) ->
 	anim = 1 if k != GHOST else 0
 	palette_row = 2 if k == BAT else 1
 	shown = false
-	z_shift = 4
 	setup_soul(lvl, facing, dmg)
 
 func _init_soul() -> void:

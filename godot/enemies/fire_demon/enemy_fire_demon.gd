@@ -449,7 +449,7 @@ func _puff() -> void:
 	var a := rng.randf_range(-PI / 4.0, PI / 4.0)   # 0x828f6b34 x -0.5 / 0.5
 	var r := rng.randf_range(20.0, 40.0)            # 0x820f8cdc, 0x821d8f34
 	var s := rng.randf_range(0.4, 1.0)              # 0x821df9ec, 0x82102fdc
-	var f := FxSprite.spawn(get_parent(), PUFF_ANIM, at, true)
+	var f := FxSprite.front(FxSprite.spawn(get_parent(), PUFF_ANIM, at, true))   # layer 5 (0x8231fec8)
 	if f == null:
 		return
 	if _puff_mat == null:   # +0x58 = 0x73 -> sprite +0x54: palette shift 0x73 on every pixel (maze.md, shift_all)

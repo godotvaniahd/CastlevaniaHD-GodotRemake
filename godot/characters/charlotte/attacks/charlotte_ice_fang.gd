@@ -161,7 +161,7 @@ func _make_spikes() -> void:
 func _dust(at: Vector2, vel_: Vector2) -> void:
 	if get_parent() == null:
 		return
-	var sm := FxSprite.smoke(get_parent(), at, randf_range(0.5, 1.0), randf_range(0.1, 0.3), randf_range(0.7, 1.0), 0.0, 38)
+	var sm := FxSprite.front(FxSprite.smoke(get_parent(), at, randf_range(0.5, 1.0), randf_range(0.1, 0.3), randf_range(0.7, 1.0), 0.0, 38))   # layer 5 (0x82497800)
 	if sm != null:
 		sm.vel = vel_
 

@@ -50,5 +50,5 @@ func _init() -> void:
 	for f in FAMILIES:
 		var src := FileAccess.get_file_as_string("res://" + f)
 		var left := src.contains("FxSprite.spawn(par, 0,") or src.contains("FxSprite.spawn(parent, 0,") or src.contains("FxSprite.spawn(get_parent(), 0,") or src.contains("AttackFx.fx_sprite(get_parent(), 0,") or src.contains("AttackFx.fx_sprite(par, 0,")
-		th.check("%s: spawns through spark" % f, (src.contains("FxSprite.spark(") or src.contains("AttackFx.spark(")) and not left)
+		th.check("%s: spawns through spark" % f, ["FxSprite.spark(", "AttackFx.spark(", "FxSprite.spark_back(", "AttackFx.spark_back("].any(src.contains) and not left)
 	th.finish()

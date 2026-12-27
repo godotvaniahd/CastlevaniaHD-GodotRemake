@@ -28,6 +28,7 @@ func setup_fuma(facing: int, dmg: float, at: Vector2) -> void:
 	vel = Vector2(SPEED * dir, STEP_VY * index)
 
 func _start() -> void:
+	z_index = DrawOrder.FRONT   # the shot DLL gives part 0 layer 5
 	set_anim(SET, ANIM)
 
 func _update(dt: float) -> void:

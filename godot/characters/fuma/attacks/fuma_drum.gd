@@ -23,6 +23,7 @@ func box_scale() -> float:
 	return BIG_SCALE if level == 9 else 1.0
 
 func _start() -> void:
+	z_index = DrawOrder.FRONT   # the shot DLL gives part 0 layer 5
 	set_anim(SET, ANIM)
 	art_scale = box_scale()   # about the shot point
 	Player.attack_se(self, 499, position)   # SE_PL_ICENEEDLE_01, also in the original (war-drum.md)

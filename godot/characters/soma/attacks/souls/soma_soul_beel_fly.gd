@@ -22,7 +22,7 @@ var _anim := ""
 var scale_f := 1.5
 
 func _ready() -> void:
-	z_index = DrawOrder.EFFECT_ORTHO
+	z_index = DrawOrder.FRONT   # layer 5, depth 25000
 	base = position
 	if FileAccess.file_exists(DIR + "/object.json"):
 		_sf = OpdLoader.load_object(DIR, true)

@@ -66,7 +66,7 @@ func _blast() -> void:
 			p.vel = Vector2(-float(dir) * randf_range(0.0, 80.0), randf_range(-24.0, 24.0))
 
 func _puff(at: Vector2, life: float, s0: float, s1: float, rise: float) -> FxSprite:
-	return FxSprite.smoke(get_parent(), at, life, s0, s1, rise, PUFF_ALPHA, PUFF_RGB)
+	return FxSprite.front(FxSprite.smoke(get_parent(), at, life, s0, s1, rise, PUFF_ALPHA, PUFF_RGB))   # layer 5 (0x82589910)
 
 func step(dt: float) -> void:
 	if dead:

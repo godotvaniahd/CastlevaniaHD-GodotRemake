@@ -111,7 +111,7 @@ func finish() -> void:
 func _spawn_fx() -> void:
 	if dead or get_parent() == null:
 		return
-	_fx = AttackFx.fx_sprite(get_parent(), FLAME_FRAME_ANIM, position)
+	_fx = FxSprite.front(AttackFx.fx_sprite(get_parent(), FLAME_FRAME_ANIM, position))   # its own part, layer 5 (0x82585708)
 	if _fx != null:
 		_fx.scale = Vector2.ONE * 0.5
 		_fx.material = FxSprite.spark_material(0x9d)   # additive, vt+0x6c(0x9d) (0x82585708): part row 111 + 157 = row 12, orange fire

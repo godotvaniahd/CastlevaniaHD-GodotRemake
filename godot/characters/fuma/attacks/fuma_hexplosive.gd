@@ -36,6 +36,7 @@ func setup_spark(deg: float) -> void:
 	vel = Vector2(SPEED * cos(a), -SPEED * sin(a))
 
 func _start() -> void:
+	z_index = DrawOrder.FRONT   # the shot DLL gives part 0 layer 5
 	if angle < 0.0:
 		# A low cast can already straddle the floor before the first move.
 		if stage_hit != null and _support(int(floor(position.x)), int(floor(position.y))):

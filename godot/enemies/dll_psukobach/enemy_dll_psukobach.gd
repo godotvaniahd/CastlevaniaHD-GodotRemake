@@ -270,7 +270,7 @@ func _burst() -> void:           # 10 effect records {type 0, kind rand(0, 6), b
 	for i in 10:
 		var px := rng.randf_range(-10.0, 10.0) + position.x
 		var py := rng.randf_range(-10.0, 10.0) + position.y
-		DllPuff.record(par, 0, rng.randi_range(0, 5), Vector2(px, py))   # [1] kind = the host rand(0, 6) callback (0x88791f60): p_com00 anims 0..5
+		DllPuff.record(par, 0, rng.randi_range(0, 5), Vector2(px, py), 0, z_index)   # [1] kind = the host rand(0, 6) callback (0x88791f60): p_com00 anims 0..5
 		puffs += 1
 	SePlayer.play(SE_PUFF, position)
 
