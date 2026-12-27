@@ -499,7 +499,7 @@ func hit_direction(hb: Array) -> Vector2:
 	return v.normalized()
 
 func _hit_feedback(d: float, flags: int) -> void:
-	flags = CvDamage.hit_look(flags, resist)   # a resisted hit looks and sounds neutral
+	flags = CvDamage.hit_look(flags, resist, int(param_record().get("o4a", -1)))   # a resisted hit, or a blade on an enemy without blood, looks and sounds neutral
 	var hb := hurt_boxes()
 	var at := position + Vector2(0, -40)
 	if not hb.is_empty():

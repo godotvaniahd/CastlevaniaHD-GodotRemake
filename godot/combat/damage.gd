@@ -45,12 +45,15 @@ static func resist_mult(flags: int, resist: Array, plain := false) -> float:
 
 # The flags the hit effect 0x82228d38 shows on an enemy: 0 = the neutral spark and sound for a resisted hit (hit kind 1 of 0x82227b70: factor < 1, no ailment bit in the
 # attack), else the attack's flags without the elements the enemy resists (mask +0xdc, set by the stat setup 0x82240538).
-static func hit_look(flags: int, resist: Array) -> int:
+## `blood` = the enemy's blood index (EnemyParam o4a): below 0 a hit whose first shown element is slash or spear is neutral too (0x82228938: spark row 0xd5, SE 0x2a).
+static func hit_look(flags: int, resist: Array, blood := 0) -> int:
 	if not (flags & (0xe000 | FLAG_PERCENT)) and resist_mult(flags, resist) < 1.0:
 		return 0
 	for e in mini(8, resist.size()):
 		if int(resist[e]) > 0:
 			flags &= ~int(ELEM_BITS[e])
+	if blood < 0 and flags & 0x1f00 == 0 and flags & 0xa0:
+		flags &= ~0x1fe0
 	return flags
 
 # Ailment landing test 0x82227b70. r = resist[8..10] (value-100 form): r <= -100 always, r < 0 lands when rand % 100 <= -r (signed compare, AIL-2), else never.

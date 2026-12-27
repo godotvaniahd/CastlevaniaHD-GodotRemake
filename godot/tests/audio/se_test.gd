@@ -57,6 +57,7 @@ func _run() -> void:
 	z.add_child(z.spr)   # setup() normally attaches the sprite for cleanup.
 	root.add_child(z)
 	z.max_hp = 100.0; z.hp = 100.0
+	z.stats["record"] = {"o4a": 0}   # it bleeds (EnemyParam), else the hit is neutral (0x82228938)
 	SePlayer.played.clear()
 	z.receive_hit(50.0, 0x20)
 	th.check("enemy hit by slash -> SE_HIT_SLASH " + str(SePlayer.played), SePlayer.played.has("SE_HIT_SLASH"))

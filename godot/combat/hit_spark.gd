@@ -2,9 +2,9 @@
 # (p_com00.opd, 0x90 bytes) at the hit position; its effect type picks the anim from the ctor table at 0x8222d758:
 # type 0 -> anim 0x3f "hit", 1 -> 0x0e hit_ice, 2 -> 0x0f hit_inazuma, 3 -> 0x10 hit_noroi, 4 -> 0x11 hit_hikari, 5 -> 0x3e guard (CONFIRMED).
 # Element -> type from table 0x821de560 (SePlayer.HIT_TABLE order). Type 6 (0x82228938): slash / spear on an enemy with blood (EnemyParam o4a >= 0) is the
-# blood emitter 0x822287d8 (BloodEffect, CONFIRMED), without blood the generic spark type 0 (value 0xd5) = anim 0x3f; fire = emitter 0x82228780: 3 objects over 0.1 s in
+# blood emitter 0x822287d8 (BloodEffect, CONFIRMED), without blood the generic spark type 0 in palette row 0xd5 with SE 0x2a (`CvDamage.hit_look`); fire = emitter 0x82228780: 3 objects over 0.1 s in
 # an 8 px disc, each (factory 0x822288a0) the additive explosion 0x8222d4d0 of type rand(0, 3) (CONFIRMED 2026-12-25; before, the made-up anim 0x0d).
-# Played once at 60 ticks/s, then freed. Draw order above the enemy (z) INFERRED; the +0x58 value 0xd5 is not decoded.
+# Played once at 60 ticks/s, then freed. Drawn on layer 5 at depth 29934; +0x58 = the palette row.
 class_name HitSpark extends StepSprite
 const DIR := "res://assets/fx/common/com00"
 const TYPE_ANIM := [0x3f, 0x0e, 0x0f, 0x10, 0x11, 0x3e]

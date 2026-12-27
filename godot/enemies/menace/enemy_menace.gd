@@ -1011,7 +1011,7 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 			at = hb[part].get_center()
 		DamageNumber.spawn_hit(get_parent(), at, int(d))
 		SaveData.record_damage(int(d))
-		var look := CvDamage.hit_look(flags, resist)
+		var look := CvDamage.hit_look(flags, resist, int(param_record().get("o4a", -1)))
 		SePlayer.enemy_play_cue(self, SePlayer.hit_cue(look), at)
 		if BloodEffect.spawn(get_parent(), at, hit_direction(hb), look, int(param_record().get("o4a", -1))) == null:
 			HitSpark.spawn_hit(get_parent(), at, look)

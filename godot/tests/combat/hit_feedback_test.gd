@@ -95,4 +95,34 @@ func _init() -> void:
 	pd.take_hit(5.0, pl.position.x + 14.0, false, 0x40000040, false, false)
 	var sp := _new_of(w, HitSpark) as HitSpark
 	th.check("player spark at the contact point", sp != null and sp.position.distance_to(want) < 0.01 and want.distance_to(pl.body_rect().get_center()) > 5.0, "%s want %s" % [sp.position if sp != null else null, want])
+	await _bloodless(w)
 	th.finish()
+
+## 0x82228938: slash (0x20) or spear (0x80) as the first shown element on an enemy without blood (EnemyParam o4a < 0) = the neutral pair of 0x82228d38: spark in palette
+## row 0xd5 and SE 0x2a. Every other element, and every enemy with blood, keeps its own.
+func _bloodless(w: Node2D) -> void:
+	for c in [["ya_skl", 0x20, true], ["ya_skl", 0x80, true], ["ya_skl", 0x40, false], ["ya_skl", 0x120, false], ["zombi", 0x20, false]]:
+		var dir := "res://assets/enemies/" + String(c[0])
+		var e: EnemyBase = (StageObjects.CLASSES.get(c[0], StageObjects.STATIC_CLASSES.get(c[0])) as GDScript).new()
+		var p := Node2D.new()
+		w.add_child(p)
+		e.position = Vector2(200, 200)
+		e.setup(dir, JSON.parse_string(FileAccess.get_file_as_string(dir + "/enemy.json")), p)
+		w.add_child(e)
+		e.set_physics_process(false)
+		e.resist = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+		for k in w.get_children():
+			if k is HitSpark or k is BloodEffect:
+				k.free()
+		SePlayer.played.clear()
+		e.hit_at = Vector2(205, 170)
+		HitCheck.mark_attack(e, Vector2(220, 170), 0.0, Vector2(-300, 0))
+		e._hit_feedback(20.0, int(c[1]))
+		var want: String = "SE_HIT_NL" if c[2] else SePlayer.hit_cue(int(c[1]))
+		th.check("%s hit with 0x%x: sound %s" % [c[0], c[1], want], SePlayer.played.has(want) and SePlayer.played.filter(func(x) -> bool: return String(x).begins_with("SE_HIT")).size() == 1, str(SePlayer.played))
+		var sp := _new_of(w, HitSpark) as HitSpark
+		if c[2]:
+			var row: Variant = (sp.material as ShaderMaterial).get_shader_parameter("palette_offset") if sp != null and sp.material is ShaderMaterial else null
+			th.check("%s hit with 0x%x: spark in row 0xd5, no blood" % [c[0], c[1]], row != null and int(row) == 0xd5 and _new_of(w, BloodEffect) == null, str(row))
+		e.queue_free()
+		await process_frame
