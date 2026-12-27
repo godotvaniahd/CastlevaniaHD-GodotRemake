@@ -19,7 +19,7 @@ func _st_cape(dt: float) -> void:   # 0x8bf13348
 			own._mode("head", 2)   # head + cape mode 2 at the start of the cape attack: the head box is on
 			own._mode("cape", 2)
 			own._flick = false
-			own._cape_play("a003")
+			own._cape_play("a003", false)   # part 1 +0x2b = 0: the cape opens once and stays open
 			own.phase = 1
 			own.timer = 0.0
 		1:   # until the anim reaches its step 4 (anim 3: 31 ticks on frame 3), then 0.3 s
@@ -46,8 +46,7 @@ func _st_cape(dt: float) -> void:   # 0x8bf13348
 				own._flick = true
 				own._mode("head", 4, 0, -1.0)
 			if own.timer >= 2.0:
-				own._cape_play("a002")
-				own._set_vis("cape", true)
+				own._set_vis("cape", true)   # no animation call: the cape stays open until the next move
 				own._end()
 
 func _fan(k: int) -> void:   # 0x8bf15328: count 5 (Hard 7), set A boomerangs and set B arcs

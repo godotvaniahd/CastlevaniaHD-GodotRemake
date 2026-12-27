@@ -191,6 +191,34 @@ func _return_top() -> void:
 	th.check_eq("B back to index 30 recentres the top", [c.list.index, c.list.top], [30, 25])
 	c.queue_free()
 	await process_frame
+	await _input_while_riffling()
+
+# The back riffle is a page of its own (0x1b): the spread under it takes no more input. A second B started a second riffle whose callback ran after the
+# spread was freed (error report 2026-12-24 "Lambda capture at index 0 was freed"); LB / RB opened a spread that nothing closed any more.
+func _input_while_riffling() -> void:
+	var s := SaveData.new_game()
+	for i in [0, 6]:
+		s.add_monster_kill(int(MonsterEntry.bestiary()[i].index))
+	var riffles := func(c: MonsterCompendium) -> int: return c.get_children().filter(func(n): return n is CompendiumRiffle and not n.is_queued_for_deletion()).size()
+	for action in ["menu_cancel", "menu_rb"]:
+		var c := MonsterCompendium.create(s)
+		root.add_child(c)
+		await process_frame
+		c._show_spread(0, false)
+		var sp := c.spread as MonsterEntryPage
+		sp.age = 1.0
+		for a in ["menu_cancel", action]:
+			var e := InputEventAction.new()
+			e.action = a
+			e.pressed = true
+			sp._input(e)
+			await process_frame
+		th.check_eq("%s during the back riffle: one riffle, the same spread" % action, [riffles.call(c), c.spread == sp], [1, true])
+		await th.wait_until(func(): return riffles.call(c) == 0, 1200, "riffle over")
+		th.check_eq("%s during the back riffle: the list is back, no spread left over it" % action,
+			[c.list.active, c.get_children().any(func(n): return n is MonsterEntryPage and not n.is_queued_for_deletion())], [true, false])
+		c.queue_free()
+		await process_frame
 
 func _ctx_save() -> Array:
 	var s := SaveData.new_game()

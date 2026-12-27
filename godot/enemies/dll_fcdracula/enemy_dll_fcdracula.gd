@@ -210,9 +210,9 @@ func _apply_vis() -> void:
 	cape.visible = vis.cape
 	headspr.visible = vis.head
 
-func _cape_play(a: String) -> void:
+func _cape_play(a: String, loop := true) -> void:
 	_cape_anim = a
-	_cape_sf.set_animation_loop(a, true)
+	_cape_sf.set_animation_loop(a, loop)
 	cape.play(a)
 	_place_parts()
 

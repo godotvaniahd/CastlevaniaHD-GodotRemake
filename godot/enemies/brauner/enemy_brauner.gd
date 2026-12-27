@@ -666,6 +666,7 @@ func _s_shot(dt: float) -> void:
 			t = 0.0
 			t2 = 0.0
 			ink_count = 0
+			_inks.clear()
 			sub = 2
 		2:
 			t += dt
@@ -766,18 +767,21 @@ func _fire_shot() -> void:
 func _spawn_ink() -> void:   # aux flag +0xf4ac: ink bit at (x, y - 70), heading (cos, sin) of 250..289 degrees
 	var n: int = _ink_slots[int(t * 60.0) % 20] % 20 if _ink_slots.size() >= 20 else 0
 	var ang := (250 + n if int(t * 60.0) % 2 == 0 else 270 + n) * 0.01745329238474369
+	ink_count += 1
+	if t >= 0.5 and _inks.size() < 20:   # +0xf4ac = 1: a listed drop (+0xf498) that the shot calls back; the code runs on into the plain one (0x82269db0): two at once
+		_inks.append(_add_ink(ang))
+	_add_ink(ang)   # +0xf4ac = 2 makes only this one; it flies on
+
+func _add_ink(ang: float) -> Node2D:
 	var b = INK.new()
 	b.position = position + Vector2(0.0, INK_DY)
 	b.heading = Vector2(cos(ang), sin(ang))
 	b.is_solid = is_solid
-	ink_count += 1
-	_inks = _inks.filter(func(i): return is_instance_valid(i) and not i.dead)
-	if t >= 0.5 and _inks.size() < 20:   # +0xf4ac = 1: only these are listed (+0xf498) and called back by the shot; the first ones (2) fly on
-		_inks.append(b)
 	if spawn_shot.is_valid():
 		spawn_shot.call(b)
 	else:
 		_add_world(b)
+	return b
 
 # ---- state 7 (0x82270168)
 func _s_death(dt: float) -> void:

@@ -112,6 +112,8 @@ func _init() -> void:
 	th.check("fire shot pops by 1.5 s and frees", fnode.dead or fnode.popped)
 	th.check("1.5 s after the volley: head endless flicker (mode 4, timer -1), no box", z.mach.head.mode == 4 and z.mach.head.timer < 0.0 and z.boxes().is_empty())
 	fr = _until(z, func() -> bool: return not z.running, 300)
+	for i in 200: z.cape._physics_process(DT)   # _step does not run the part's own clock
+	th.check("  the cape opened once (part 1 loop flag 0) and stays open: no animation call at the end", z.cape.animation == &"a003" and z.cape.frame == 1 and not z._cape_sf.get_animation_loop("a003"), "%s %d" % [z.cape.animation, z.cape.frame])
 	th.check("cape attack ends (~2.0 s after the volley), the flicker goes on (until another state writes a mode)", fr > 0 and z.mach.head.mode == 4, "frame %d" % fr)
 	var seq := []
 	for i in 6:

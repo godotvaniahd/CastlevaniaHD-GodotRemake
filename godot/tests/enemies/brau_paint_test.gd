@@ -61,6 +61,10 @@ func _run() -> void:
 	m._go(EnemyBrauner.S_CURSE)
 	var early := []
 	var late := []
+	var made := []   # all drops, listed or not
+	m.spawn_shot = func(n: Node) -> void:
+		if n is BraunerInk: made.append(n)
+		root.add_child(n)
 	for i in 900:
 		await physics_frame
 		if m.sub == 2:
@@ -70,6 +74,8 @@ func _run() -> void:
 		if m.sub > 2:
 			break
 	th.check("inks: none of the first half second is kept for the recall, the later ones are", early.is_empty() and late.size() >= 8 and late.size() <= 11, "%d early %d late" % [early.size(), late.size()])
+	# 0x82269d18..0x82269e0c: the listed drop has no jump past the plain one: from 0.5 s on two drops start together, one of them unlisted
+	th.check("  from 0.5 s on every listed drop has an unlisted twin at the same point and heading", made.size() - m.ink_count - late.size() in [0, 1] and late.all(func(k): return made.any(func(o): return o != k and not (o in late) and o.heading == k.heading)), "%d drops, %d ticks, %d listed" % [made.size(), m.ink_count, late.size()])
 	th.check("  still one every 0.05 s", m.ink_count >= 18 and m.ink_count <= 21, str(m.ink_count))
 	m.queue_free()
 	await physics_frame

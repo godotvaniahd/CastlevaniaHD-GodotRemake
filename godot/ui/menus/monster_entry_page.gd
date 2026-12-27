@@ -114,6 +114,7 @@ func _on_tab(dir: int) -> void:
 
 func _on_back() -> void:
 	MenuList.sfx(MenuList.SE_PAGE)   # kind 0 was played by the list
+	list.set_active(false)   # the back riffle is the page now: no second B, LB or RB here while it runs
 	leave.emit(left)
 
 # ---- picture / icons (sprites with the OPD palette)
