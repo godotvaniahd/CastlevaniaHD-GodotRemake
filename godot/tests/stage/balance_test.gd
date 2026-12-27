@@ -163,4 +163,19 @@ func _init() -> void:
 	var in_order: bool = dn.chain_node.get_index() < dn.beam_node.get_index() and dn.beam_node.get_index() < dn.hook_node.get_index()   # the pans are the parent's own draw, first
 	th.check("z order pan < chain < beam < hooks (same band, tree order) < player < pan rim (layer 5)", in_order and dn.beam_node.z_index == DrawOrder.layer_depth(3, 5131.072) and dn.hook_node.z_index == DrawOrder.layer_depth(3, 5196.608) and dn.hook_node.z_index < DrawOrder.PLAYER and dn.rim_node.z_index == DrawOrder.layer_depth(5, 20000.0) and dn.rim_node.z_index > DrawOrder.PLAYER and dn.rim_node.z_index == DrawOrder.FRONT)
 	th.check("hook anim: static frame 9 / 13 idle, animated while moving", dn.anim_frame(1) == 9 and dn.anim_frame(2) == 13 and dn.anim_frame(9) in [9, 10, 11] and dn.anim_frame(10) in [13, 14, 15])
+	# 0x8237e0ec: when the pans stop, the handle of the creak 0xf1 (1.8 s long, one every second) is stopped (0x82591ab8)
+	SePlayer.enabled = true
+	SePlayer.play_loop(0xf1)   # makes the host
+	for k in 3: await process_frame
+	var bs := GimmickBalance.new()
+	root.add_child(bs)
+	bs.setup(Vector2(400, 100), 96.0, 64.0)
+	bs._set_moving(true, 0.016)
+	var h: Variant = bs.get("snd")
+	th.check("creak plays while the pans move", h != null and h.playing)
+	bs._set_moving(false, 0.016)
+	th.check("  and stops with them", bs.get("snd") == null and (h == null or not is_instance_valid(h) or h.is_queued_for_deletion()) and h != null)
+	SePlayer.stop_loops()
+	SePlayer.enabled = false
+	bs.free()
 	th.finish()

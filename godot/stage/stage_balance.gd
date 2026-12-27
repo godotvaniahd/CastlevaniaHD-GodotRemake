@@ -193,6 +193,7 @@ func _probe(old: float, new: float) -> float:
 		return new
 	return old + (d - depth) if code == 1 else old - (d - depth)
 
+var snd: AudioStreamPlayer2D = null
 func _set_moving(m: bool, dt: float) -> void:
 	if m and not moving:
 		se_t = 0.0
@@ -202,8 +203,15 @@ func _set_moving(m: bool, dt: float) -> void:
 			se_t += SE_PERIOD
 			se_count += 1
 			se.emit(SE_ID)
-			SePlayer.play(SE_ID, origin)   # SE_GM_TENBIN_KASHIGU
+			snd = SePlayer.play_loop(SE_ID, origin)   # SE_GM_TENBIN_KASHIGU, handle +0x1d8 (no loop point: plays once)
+	elif snd != null:   # 0x8237e0ec
+		SePlayer.stop(snd)
+		snd = null
 	moving = m
+
+func _exit_tree() -> void:
+	SePlayer.stop(snd)
+	snd = null
 
 
 # ---- draw (0x8237e1b8)
