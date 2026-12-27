@@ -26,6 +26,7 @@ func _run() -> void:
 	var b := GimmickSearchLight.add_to(so, {"x": 2624, "y": 1952, "params": [1]})            # lamp 8: p1 = +1 (master)
 	th.check("p1 -1 / +1 = mirror, master only p1 > 0, paired", a.dir == -1.0 and b.dir == 1.0 and not a.master and b.master and a.other == b and b.other == a)
 	th.check("lamp point = floor - 64", a.lamp() == Vector2(1344, 1888))
+	th.check_eq("lamp: layer 3, depth 5000 (0x823c0870)", a.z_index, DrawOrder.layer_depth(3, 5000.0))
 	th.check("angle 0: parallel beams do not cross", not a._beams_touch())
 	# stepper: press -> index 1 at once, then every 3 s while held, frozen on release
 	a.message(true)

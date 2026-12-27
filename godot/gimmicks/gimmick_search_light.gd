@@ -84,6 +84,7 @@ func stage_start() -> void:   # 0x8247c3b0: Update state 1 -> 2 (beam region and
 	started = true
 
 func build() -> void:
+	z_index = DrawOrder.layer_depth(3, 5000.0)   # 0x823c0870: ball 5000, stand 65.536 behind it
 	if not FileAccess.file_exists(DIR + "/object.json"):
 		return
 	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
