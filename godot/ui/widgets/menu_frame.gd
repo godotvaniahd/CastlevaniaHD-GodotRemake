@@ -140,7 +140,7 @@ func _newest_other() -> MenuFrame:
 			return _stack[i]
 	return null
 
-func _previous_frame_pair() -> Array:   # the book keeps the last pair (+0x51a / +0x51b); a fresh book starts at 0 (INFERRED)
+func _previous_frame_pair() -> Array:   # the book keeps the last pair (+0x51a / +0x51b); a fresh book starts at 0, ctor 0x82416d10
 	var prev := _newest_other()
 	return prev.default_idx if prev != null else [0, 0]
 

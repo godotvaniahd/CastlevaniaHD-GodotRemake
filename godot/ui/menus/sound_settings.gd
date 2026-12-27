@@ -6,7 +6,7 @@
 #   - pictures p_ui_equip0 frame 155 "sound00" at (464, 144) and 156 "sound01" at (1168, 144) + OPD origin, under the texts (MN-sound-settings-1)
 #   - values: volumes right-aligned at x 1120 on the row; Play All SFX "Off" / "On" centred at (912, 468)
 #   - bars (x 786, y = row - 12, length 242, orange 0xff6900ff, fill = v / 100; ui_guid00 track 8 and head 12);
-#     two 1 px end ticks at x 1025 / 1026 from y - 17.5 to y - 9.5 (line list 0x824714e0, colour INFERRED black)
+#     two 1 px end ticks at x 1025 / 1026 from y - 17.5 to y - 9.5 (line list 0x824714e0, vertex colour 0x000000ff = black, 0x823f17b4)
 #   - markers: left / right pairs at (753, y - 29) / (1031, y - 29) for the three volumes and Play All SFX (y 468); a change pulses that side;
 #     up / down pairs of the slot list (794, 550) / (794, 855) and the song list (1270, 280) / (1270, 900)
 #   - jukebox (MN-sound-settings-2): slot rows 20..22 "Chapter N <label>" at (548, 610 + 100 k), their songs 23..25 at (560, 650 + 100 k), song list

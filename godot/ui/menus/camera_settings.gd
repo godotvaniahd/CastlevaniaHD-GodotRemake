@@ -1,6 +1,6 @@
 # Camera Settings (page 0x3a; ctor 0x824244f0, input 0x82424a08 read from the listing, layout 0x82425d90, draw 0x824257a0;
 # docs/menus/camera-settings.md, CONFIRMED unless tagged). From the Settings list (page 0x38) row "Camera Settings" and the Grimoire's settings row.
-#   - pictures camera_L0 / camera_R0 at (464, 144) / (1168, 144) (book texture group 4; which slot is L / R INFERRED by name)
+#   - pictures camera_L0 / camera_R0 at (464, 144) / (1168, 144) (book texture group 4, table 0x821d04f4: L0 then R0 = +0x294 / +0x298)
 #   - left page: title "Camera Settings" 16/332 centred at (784, 232); rows Transition Time 16/334 (528, 315), Customize Zoom 16/343 (528, 488),
 #     Defaults 12/17 (640, 856), Done 12/19 (640, 952); slot labels "1." .. "4." at (624, 552 + 64 k) ("1." grey 64), values at (676, ..):
 #     slot 0 "Full Screen" 16/345 grey (fixed), slots 1..3 by value (0 Actual Size 16/347, 1 2x 15/3, 2 3x 15/4, -1 (Off) 16/348), red copy at

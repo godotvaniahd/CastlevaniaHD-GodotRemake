@@ -3,7 +3,7 @@
 # (codes of the exe step table; codes 4..7 follow the save's button map), the description of the cursor art and its "MP n" (always shown). Right page: "Your Equipment" =
 # the 15 equipped names with the slot icons (Enchant only for Soma) over the `ui_charaNN` art. All positions are the exe's 1080p values x 2/3 (y = text bottom = baseline).
 # Input: Up / Down wrap with hold repeat (kind 1 on a change), A does nothing, B = kind 0 then kind 6. Gaps: the page flip (stand-in: the layer closes), the page pictures
-# +0x2a8 / +0x2ac (MenuFrame page art stays), the description wrap width / line gap rule (INFERRED 390 px), the icon art of the 7 defensive slots (kept as a stand-in).
+# +0x2a8 / +0x2ac (MenuFrame page art stays), the icon art of the 7 defensive slots (kept as a stand-in).
 class_name MartialArtsPage extends MenuFrame
 signal closed
 const INK := Color(0.1, 0.07, 0.05)

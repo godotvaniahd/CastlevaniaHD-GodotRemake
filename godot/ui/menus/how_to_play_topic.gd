@@ -3,7 +3,7 @@
 #   - left picture per topic (0x821cc7b8: play3_L0, play15_L0, ...), right picture play3_R0
 #   - topic name: mlscv scale 1.0 (720p), centred on x 816, top-anchored (+0x7c 0) at y 224 (1080p)
 #   - body: arrab scale 1.0 (720p), left at x 1232, vertically centred (+0x7c 1) on y 592 = the right page's middle, tracking -1;
-#     line pitch 48 (1080p) as the topic list's text (INFERRED: the body's own spacing +0x48 is the font default, unread)
+#     line pitch 48 (1080p) as the topic list's text (metric 38, gap -6 in every language but Japanese, x 1.5: 0x82423500)
 #   - "Back" 11/5 (arrab) centred on y 976 at x 784, B cell (ranktex_0 (48, 32)-(96, 80)) at (736, 952)
 #   - ui_guid00 frame 3 (LB) at (464, 144) while there is a previous topic, frame 4 (RB) at (1872, 144) while there is a next one
 # Input (once the page has been open 0.15 s, 0x821c448c): LB = previous topic (backward turn), RB = next (forward turn), SE kind 6 only;
