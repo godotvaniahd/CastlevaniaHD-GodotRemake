@@ -4,11 +4,12 @@
 # "gear": every 8 s each of the 15 equipment slots gets a random item the character may wear (weapons, armour, souls, spells, use items), put on as the Grimoire does it.
 # "survival": the Survival arena (stage 00_00 with its own set: food, 180 s clock; Gergoth x10 on Hard), two more players of other characters with their own random moves.
 # "boss": always put near a boss of the stage (woken by a hit after 3 s); from 60 % of the time on every boss has 1 HP left and is hit once a second, so the death, the chest and the time after it run too.
-# Environment ZLOG=1: at the end every kind of drawn world node whose layers add up (own z and an ancestor's z both 30 or more) or that lies at 56 or above, damage numbers left out; also what is meant for the front but lies lower, and characters or shots behind the scenery.
+# Environment ZLOG=1: at the end every kind of drawn world node whose layers add up (own z and an ancestor's z both 30 or more) or that lies at 56 or above, damage numbers left out;
+# ZBOX=1: per object class the largest gap (px) between its hit boxes and its picture. ZSND=1: sound on; looping sounds that still run after the aftermath and did not at the start. ZLOG also: what is meant for the front but lies lower, and characters or shots behind the scenery.
 extends SceneTree
 
 func _init() -> void:
-	SePlayer.enabled = false
+	SePlayer.enabled = OS.get_environment("ZSND") != ""
 	GameInput.setup()
 	await process_frame
 	var a := OS.get_cmdline_user_args()
@@ -53,7 +54,9 @@ func _init() -> void:
 	var said := {}
 	var nodes0 := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	var peak := nodes0
+	var loops0 := _loops_now()
 	var zlog := OS.get_environment("ZLOG") != ""
+	var zbox := OS.get_environment("ZBOX") != ""
 	var t := 0
 	while t < int(secs * 60.0):
 		t += 1
@@ -111,6 +114,7 @@ func _init() -> void:
 				if c is LeverSwitch and rng.randf() < 0.5: c.message()
 		await physics_frame
 		if zlog and t % 3 == 0: _zscan(so)
+		if zbox and t % 2 == 0: _boxscan(so)
 		if t % 60 == 0 and GameInput.menu_mode != 0: _close_pages(so)   # else a page opened by chance keeps the input off for the rest of the run
 		if t % 30 == 0:
 			peak = maxf(peak, Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
@@ -132,11 +136,51 @@ func _init() -> void:
 						for c in so.get_children():   # a flesh block: does the enemy touch it at all?
 							if c is GimmickCell and c.hurt_rect().has_point(pt): print("CELL type %d state %s broken %s rect %s, touched by %d of %d boxes" % [c.type, c.state, c.broken, c.hurt_rect(), e.contact_boxes().filter(func(b: Variant) -> bool: return HitCheck.overlap(b, c.hurt_rect())).size(), e.contact_boxes().size()])
 	for k in _zhi: print("ZHI ", k)
+	for k in _gap: print("GAP %d %s %s" % [_gap[k][0], k, _gap[k][1]])
 	for n in held: Input.action_release(n)
 	await _aftermath(so, hit)
+	if SePlayer.enabled:
+		var now := _loops_now()
+		for c in now:
+			if now[c] > int(loops0.get(c, 0)): print("LOOP %s: %d still running (%d at the start)" % [c, now[c], loops0.get(c, 0)])
 	if boss_run: print("BOSS %s left %d, stage done %s, states %s" % [so.bosses.map(func(b: Variant) -> String: return b.get_script().resource_path.get_file() if is_instance_valid(b) else "gone"), so.bosses.filter(func(b: Variant) -> bool: return is_instance_valid(b) and not b.removed).size(), so.boss_flag, seen_states])
 	print("DONE %s char %d: %d s, enemies left %d, nodes %d -> peak %d" % [id, ch, int(secs), so.all_enemies().filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.removed).size(), nodes0, peak])
 	quit()
+
+# looping sounds that play now: cue -> how many
+func _loops_now() -> Dictionary:
+	var out := {}
+	for e in SePlayer._active:
+		if SePlayer._live(e) and e.node.stream is AudioStreamOggVorbis and e.node.stream.loop: out[e.cue] = out.get(e.cue, 0) + 1
+	return out
+
+var _gap := {}
+
+## The drawn sprites under `n` in stage coordinates.
+func _pictures(n: Node, out: Array) -> void:
+	if n is CanvasItem and (not (n as CanvasItem).visible or (n as CanvasItem).modulate.a < 0.02): return
+	if n is Sprite2D and n.texture != null: out.append(n.get_global_transform() * n.get_rect())
+	elif n is AnimatedSprite2D and n.sprite_frames != null and n.sprite_frames.has_animation(n.animation):
+		var tx: Texture2D = n.sprite_frames.get_frame_texture(n.animation, n.frame)
+		if tx != null: out.append(n.get_global_transform() * Rect2(n.offset - (tx.get_size() * 0.5 if n.centered else Vector2.ZERO), tx.get_size()))
+	for c in n.get_children(): _pictures(c, out)
+
+func _boxscan(top: Node) -> void:
+	for n in top.get_children():
+		if not n is Node2D or n is Player or not n.has_method("hit_rects") or n.is_queued_for_deletion() or not n.visible: continue
+		var pics := []
+		_pictures(n, pics)
+		if pics.is_empty(): continue
+		for h in n.hit_rects():
+			var b: Rect2 = h if h is Rect2 else (Rect2(h.center - Vector2(h.radius, h.radius), Vector2(h.radius, h.radius) * 2.0) if h is HitCircle else Rect2())
+			if b.size == Vector2.ZERO: continue
+			var best := INF
+			for q: Rect2 in pics:
+				var dx := maxf(maxf(q.position.x - b.end.x, b.position.x - q.end.x), 0.0)
+				var dy := maxf(maxf(q.position.y - b.end.y, b.position.y - q.end.y), 0.0)
+				best = minf(best, maxf(dx, dy))
+			var nm: String = n.get_script().resource_path.get_file()
+			if best > _gap.get(nm, [0.0])[0]: _gap[nm] = [best, "box %s picture %s state %s" % [b, pics[0], n.get("state")]]
 
 var _zhi := {}
 
