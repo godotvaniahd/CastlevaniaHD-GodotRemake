@@ -23,6 +23,7 @@ var se_on := true
 var knock_override := Vector2.ZERO   # RF-H1: the crystals knock straight up
 var spr: AnimatedSprite2D = null
 var _fx: FxSprite = null
+var start_rot := 0.0   # +0x178, Godot sense (the flames of the weapon arts)
 
 func setup_child(p_row: int, facing: int, at: Vector2) -> void:
 	row = p_row
@@ -116,3 +117,4 @@ func _spawn_fx() -> void:
 		_fx.scale = Vector2.ONE * 0.5
 		_fx.material = FxSprite.spark_material(0x9d)   # additive, vt+0x6c(0x9d) (0x82585708): part row 111 + 157 = row 12, orange fire
 		_fx.flip_x = dir < 0
+		_fx.rotation = start_rot

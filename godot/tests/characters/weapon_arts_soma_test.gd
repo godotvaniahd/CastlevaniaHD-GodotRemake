@@ -99,18 +99,17 @@ func _init() -> void:
 		q.setup_art(f, Callable(), Vector2(100, 200))   # position = (100, 192)
 		th.check("WA-00c start A = +f pi/2 (f %d)" % f, absf(q.ang - f * PI / 2.0) < 0.001)
 		var rs: Array = q.hit_rects()
-		th.check("WA-00c f %d, A = +f pi/2: boxes (x + 18, y - 66 f) / (x + 16, y - 23 f): up for f 1, down for f -1" % f,
-			rs[0].get_center().distance_to(Vector2(100 + 18, 192 - 66 * f)) < 0.01 and rs[1].get_center().distance_to(Vector2(100 + 16, 192 - 23 * f)) < 0.01, str(rs))
+		th.check("WA-00c f %d, A = +f pi/2: boxes (x - 66 f, y - 18) / (x - 23 f, y - 16): behind him" % f,
+			rs[0].get_center().distance_to(Vector2(100 - 66 * f, 192 - 18)) < 0.01 and rs[1].get_center().distance_to(Vector2(100 - 23 * f, 192 - 16)) < 0.01, str(rs))
 		q.ang = 0.0
 		rs = q.hit_rects()
-		th.check("WA-00c f %d, A = 0: (x - b, y + a f) = (x + 66, y + 18 f)" % f, rs[0].get_center().distance_to(Vector2(100 + 66, 192 + 18 * f)) < 0.01, str(rs))
+		th.check("WA-00c f %d, A = 0: (x + a f, y + b) = (x + 18 f, y - 66), over his head" % f, rs[0].get_center().distance_to(Vector2(100 + 18 * f, 192 - 66)) < 0.01, str(rs))
 		q.ang = -f * PI / 2.0
 		rs = q.hit_rects()
-		var ea: float = -f * PI / 2.0
-		th.check("WA-00c f %d, A = -f pi/2: the exe formula (blade down / up behind)" % f, rs[0].get_center().distance_to(Vector2(100 + 18.0 * f * sin(ea) + 66.0 * cos(ea), 192 + 18.0 * f * cos(ea) - 66.0 * sin(ea))) < 0.01, str(rs))
+		th.check("WA-00c f %d, A = -f pi/2: in front of him" % f, rs[0].get_center().distance_to(Vector2(100 + 66 * f, 192 + 18)) < 0.01, str(rs))
 		q.free()
 	th.check("WA-00b: the blade is a static frame, not an anim (no anim steps)", c.part.steps.is_empty() and c.part.pivot != null)
-	th.check("WA-00b: sprite angle rule: Godot rotation = -A (or the pending-V start orientation constant)", absf(c.part.pivot.rotation - (-c.ang if not ClaimhSolaisArt.START_POINTS_UP else c.dir * PI / 2.0 - c.ang)) < 0.001)
+	th.check("WA-00b: sprite angle rule: Godot rotation = -A", absf(c.part.pivot.rotation + c.ang) < 0.001)
 	await _frames(20)
 	th.check("after 0.5 s the sweep is over: no boxes, fading", c.hit_rects().is_empty() and c.phase == 1)
 	await _frames(25)
@@ -230,7 +229,7 @@ func _init() -> void:
 	var iai: IaiFlashArt = WeaponCasts.live(atk)[0]
 	th.check("iai flash: growing 6 px line", iai.hit_rects().size() == 1)
 	var fv := iai.fan_vertices(112.0, 3.0)
-	th.check("iai fan: 32 vertices, centre f w/2, last = (f w/2, h)", fv.size() == 32 and absf(fv[0].x - 56.0 * iai.dir) < 0.01 and fv[31].is_equal_approx(Vector2(56.0 * iai.dir, 3.0)))
+	th.check("iai fan: 32 vertices, centre f w/2, last = (f w, 0)", fv.size() == 32 and absf(fv[0].x - 56.0 * iai.dir) < 0.01 and fv[31].is_equal_approx(Vector2(112.0 * iai.dir, 0.0)))
 	th.check("iai fan: colours 0xddddffff / 0x00009955", IaiFlashArt.CORE == Color8(221, 221, 255, 255) and IaiFlashArt.RIM == Color8(0, 0, 153, 85))
 	th.check("iai fan: additive, layer 3", (iai.material as CanvasItemMaterial).blend_mode == CanvasItemMaterial.BLEND_MODE_ADD and iai.z_index == DrawOrder.EFFECT_ORTHO)
 	await _frames(6)

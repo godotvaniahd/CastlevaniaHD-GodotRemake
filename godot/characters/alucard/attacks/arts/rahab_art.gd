@@ -21,7 +21,7 @@ func _update(dt: float) -> void:
 	_follow()
 	for i in spawns_due(dt, EVERY, SPAWN_UNTIL):   # 0x8256f380
 		var a := float(_n % 4) * PI / 2.0 + randf_range(0.0, TAU) * 0.25
-		var off := Vector2(cos(a + PI / 2.0) * 40.0 * dir, cos(a) * 40.0)
+		var off := Vector2(cos(a) * dir, sin(a)) * 40.0
 		var c := AlucardStreamChild.new()
 		c.setup_child(0x20, dir, position + off)
 		c.setup_art_values(0.4, off * -12.5)

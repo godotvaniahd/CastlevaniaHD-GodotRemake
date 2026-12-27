@@ -44,8 +44,8 @@ func fan_vertices(w: float, h: float) -> PackedVector2Array:
 	pts.append(Vector2(cx, 0.0))
 	for i in 30:
 		var a := float(i) * TAU / 30.0
-		pts.append(Vector2(cx + float(dir) * (w * 0.5) * (-sin(a)), h * cos(a)))
-	pts.append(Vector2(cx, h))
+		pts.append(Vector2(cx + float(dir) * (w * 0.5) * cos(a), h * sin(a)))
+	pts.append(Vector2(cx + float(dir) * w * 0.5, 0.0))
 	return pts
 
 func _draw() -> void:

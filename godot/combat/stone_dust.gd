@@ -87,7 +87,7 @@ func _spawn_chip() -> void:
 	var c := Chip.new()
 	c.pos = _disc_point()
 	var a := rng.randf_range(-PI, PI)
-	c.vel = Vector2(cos(a + PI * 0.5), cos(a)) * SPEED * rng.randf_range(0.5, 1.0)
+	c.vel = Vector2(cos(a), sin(a)) * SPEED * rng.randf_range(0.5, 1.0)
 	c.frame = FIRST_FRAME + rng.randi_range(0, FRAME_KINDS - 1)
 	c.rot0 = rng.randf_range(0.0, PI)
 	chips.append(c)

@@ -167,7 +167,7 @@ func _end_moon(m: Dictionary) -> void:
 	for i in 12:
 		var a := randf_range(0.0, PI / 2.0) + float(i / 3) * PI / 2.0
 		var sp := randf_range(100.0, 200.0)
-		_sparkle(m.pos, 0x23 + randi() % 3, Vector2(cos(a + PI / 2.0) * sp, cos(a) * sp))
+		_sparkle(m.pos, 0x23 + randi() % 3, Vector2(cos(a), sin(a)) * sp)
 	Player.attack_se(self, 0x31, m.pos)
 
 ## +0x90 / +0x94 (`0x8256e9d8` / `0x8256e9f8`): a guard region or an enemy body touched by a crescent's box ends that crescent (states 1..3, hit on).

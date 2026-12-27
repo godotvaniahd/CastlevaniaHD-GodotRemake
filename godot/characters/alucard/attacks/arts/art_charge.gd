@@ -77,7 +77,7 @@ func _spawn_one() -> void:
 			c.setup_child(0x20, dir, _at())
 			var d := randf_range(10.0, 45.0) * 5.0
 			var a := randf_range(-0.2, 0.2) * PI / 2.0
-			c.vel = Vector2(cos(a + PI / 2.0) * dir * d, cos(a) * d)
+			c.vel = Vector2(cos(a) * dir, sin(a)) * d   # forward, +-18 degrees (0x822d2870 is a sine)
 			c.brake = 2.5
 			c.rises = false
 			_add(c)
@@ -86,6 +86,7 @@ func _spawn_one() -> void:
 			c.setup_child(0x19, dir, _at())
 			c.vel = Vector2(randf_range(10.0, 35.0) * dir * 3.1746, 0.0)
 			c.brake = 1.5873
+			c.start_rot = randf_range(0.0, PI / 2.0) * dir
 			c.rises = false
 			_add(c)
 
@@ -99,7 +100,7 @@ func _make_arcs() -> void:
 	for i in 2:
 		var a := -0.1745 + float(i) * 0.1745 + randf_range(0.0, 0.1745)
 		var l := randf_range(44.8, 48.0)
-		var end := position + Vector2(sin(a) * l * float(-dir), cos(a) * l)
+		var end := position + Vector2(cos(a) * dir, sin(a)) * l   # forward, within +-10 degrees
 		if get_parent() != null:
 			var arc := ThunderDemonArc.make(position, end, RandomNumberGenerator.new())
 			arc.seg = 16.0
