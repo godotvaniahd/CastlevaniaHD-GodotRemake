@@ -48,6 +48,18 @@ func _init() -> void:
 	for n in WANT:
 		th.check("%s: z %s" % [n, str(seen.get(n, "not seen"))], seen.has(n) and seen[n] >= int(WANT[n]))
 	th.check("Acidic Bubbles: depth 1.1 = behind every character (0x824ab7b8)", seen.get("charlotte_acid_bubbles") == DrawOrder.ENEMY_BACK, str(seen.get("charlotte_acid_bubbles")))
+	var flights := []
+	for type in [0, 1, 4]:   # +0x3ac > 1 and timer > duration (0x824fdcc0): two loops of the ball anim (19 / 59.94 s each)
+		var tb := CharlotteThunderbolt.make(1, 10.0, Vector2(300, 200), type)
+		tb.set_physics_process(false)
+		root.add_child(tb)
+		var n := 0
+		for q in 120:
+			tb.step(1.0 / 60.0)
+			n += 1 if tb.state == 3 else 0
+		flights.append(n / 60.0)
+		tb.free()
+	th.check("Thunderbolt flight: 0.63 s at levels 1 and 2, its duration from level 3 on", absf(flights[0] - 0.64) < 0.03 and absf(flights[1] - 0.64) < 0.03 and absf(flights[2] - 0.9) < 0.03, str(flights))
 	var neb := WeaponNebula.new()
 	neb.set_physics_process(false)
 	root.add_child(neb)

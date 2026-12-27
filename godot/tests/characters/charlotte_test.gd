@@ -837,7 +837,7 @@ func _spells_log() -> void:
 		await physics_frame
 	th.check_eq("Piercing Beam: removed after ~1.32 s and frees its parts", not is_instance_valid(pb) or pb.dead, true)
 	await _clear_shots()
-	# Thunderbolt: at feet + (35, -25.5); 18 frames of anim 0 (no box), then flies 100 -> 50 px/s over 0.5 s with a 44 x 44 box; ~40 px; gone after ~0.92 s
+	# Thunderbolt: at feet + (35, -25.5); 18 frames of anim 0 (no box), then flies 100 -> 37 px/s over 0.63 s with a 44 x 44 box; ~43 px; gone after ~1.13 s
 	await _cast(1874)
 	var tb := spells.shots[0] as CharlotteThunderbolt
 	var tb0: Vector2 = tb.position
@@ -846,9 +846,9 @@ func _spells_log() -> void:
 	for i in 24:
 		await physics_frame
 	th.check_eq("Thunderbolt: flying ~100 px/s, box 44 x 44", [tb.state, tb.speed > 85.0, tb.hit_rects()[0].size], [3, true, Vector2(44, 44)])
-	for i in 28:
+	for i in 38:   # level 1: two loops of the ball anim = 0.63 s of flight (0x824fdcc0), about 43 px
 		await physics_frame
-	th.check_eq("Thunderbolt: about 40 px travelled, then removed by ~0.95 s", [absf(tb.position.x - tb0.x - 40.0) < 4.0, not is_instance_valid(tb) or tb.dead or tb.state == 4], [true, true])
+	th.check_eq("Thunderbolt: about 43 px travelled, then the end state", [absf(tb.position.x - tb0.x - 43.0) < 4.0, not is_instance_valid(tb) or tb.dead or tb.state == 4], [true, true])
 	await _clear_shots()
 	# Thunderbolt TB-1..TB-5: SE 0x81 on frames 1 and 2, duration per type, echo schedule, box rule, breakable-shot end, flags
 	var tb2 := CharlotteThunderbolt.make(1, 10.0, Vector2(100, 100), 4)

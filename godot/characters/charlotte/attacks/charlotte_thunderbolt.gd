@@ -15,6 +15,7 @@ const BOX := Rect2(-22, -22, 44, 44)
 const SE_START := 0x81
 const SE_LOOP := 0x7f
 const ALPHA := 204.0
+const BALL_LOOP := 19.0 / 59.94    # one loop of anim 1; the flight also waits for two of them (+0x3ac > 1, 0x824fdcc0)
 const ALPHA_RATE := 960.0
 const ECHOES := 6
 const ECHO_FRAMES := 16
@@ -159,7 +160,7 @@ func step(dt: float) -> void:
 					_start_echo(e)
 			if counter >= 20:
 				counter = 0
-			if t > dur:
+			if t > dur and t >= 2.0 * BALL_LOOP:
 				_begin_end()
 		4:
 			vx = speed * mv
