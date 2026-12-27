@@ -262,12 +262,13 @@ func step(dt: float) -> void:
 	if state < 6 and (boss_removed or (owner_gone.is_valid() and owner_gone.call()) or _solid(position)):
 		width = 0.0
 		state = 6
+		_loop_end()   # state 6 stops a handle that still plays
 	match state:
 		0:
 			width = 0.0
 			charge_t = 0.0
 			state = 1
-			Player.attack_cue(self, "SE_BS_GEGOS_VACUUM", position)
+			_loop_start(SE_CHARGE, position)
 		1:
 			width = minf(width + dt, width_max)
 			charge_t += 2.0 * dt
@@ -276,7 +277,7 @@ func step(dt: float) -> void:
 		2:
 			state = 3
 			fired_at = age
-			Player.attack_cue(self, "SE_BS_GEGOS_NORMALBEAM", position)
+			_loop_start(SE_BEAM, null)   # 0x82599468: no point, full level everywhere
 		3:
 			width += dt
 			if width > width_max:
@@ -297,6 +298,7 @@ func step(dt: float) -> void:
 			if width < 0.0:
 				width = 0.0
 				state = 6
+				_loop_end()
 			_trace()
 		6:
 			linger_t += dt
@@ -306,6 +308,22 @@ func step(dt: float) -> void:
 			dead = true
 			queue_free()
 	_update_fx(dt, prev_state)
+
+# handle +0x1b0: the charge cue, then the beam cue (it has a loop point), stopped by 0x82591ab8
+const SE_CHARGE := 0x152   # SE_BS_GEGOS_VACUUM
+const SE_BEAM := 0x14b     # SE_BS_GEGOS_NORMALBEAM
+var loop_se: AudioStreamPlayer2D = null
+
+func _loop_start(id: int, at: Variant) -> void:
+	_loop_end()
+	loop_se = Player.attack_loop(self, id, at)
+
+func _loop_end() -> void:
+	Player.attack_loop_stop(loop_se)
+	loop_se = null
+
+func _exit_tree() -> void:
+	_loop_end()
 
 func _physics_process(dt: float) -> void:
 	step(minf(dt, Player.DT_MAX))

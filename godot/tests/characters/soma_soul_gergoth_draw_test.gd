@@ -161,4 +161,24 @@ func _init() -> void:
 		if is_instance_valid(n):
 			gone = false
 	th.check("everything freed when the soul is removed", gone)
+	# 0x824b22b0: the charge sound's handle is stopped when the beam starts; the beam cue loops, has no point (0x82599468) and stops when the beam has shrunk
+	SePlayer.enabled = true
+	await process_frame
+	SePlayer.play_loop(0xf1)   # makes the host
+	for k0 in 3: await process_frame
+	var sb := SomaSoulGergoth.new()
+	sb.position = Vector2(300, 200)
+	root.add_child(sb)
+	sb.set_physics_process(false)
+	sb.step(0.016)
+	var h0: Variant = sb.get("loop_se")
+	th.check("charge sound handle", h0 != null and h0.playing)
+	while sb.state < 3: sb.step(0.016)
+	var h1: Variant = sb.get("loop_se")
+	th.check("  replaced by the looping beam sound without a point", (not is_instance_valid(h0) or h0.is_queued_for_deletion()) and h1 != null and h1.stream.get("loop") == true and h1.panning_strength == 0.0)
+	while sb.state < 6: sb.step(0.016)
+	th.check("  which stops with the beam", h1 != null and (not is_instance_valid(h1) or h1.is_queued_for_deletion()))
+	sb.free()
+	SePlayer.stop_loops()
+	SePlayer.enabled = false
 	th.finish()
