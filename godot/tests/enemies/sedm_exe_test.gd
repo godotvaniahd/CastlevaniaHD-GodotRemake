@@ -157,4 +157,14 @@ func _init() -> void:
 	th.check("fang created in B2", f != null)
 	o.receive_hit(99999.0)
 	th.check("a dying demon drops its unreleased fang", f == null or f.dead)
+	# 0x82351328: the room test takes the body point M (P + (0, -40)), not P; another room: only with a free ray M -> player
+	var q := _mk(Vector2(3000, 420), 0, tg)
+	q.room_at = func(p: Vector2) -> int: return 1 if p.y < 400.0 else 2
+	q.hit = TestHarness.flat_floor(900)
+	for ty in 40:
+		q.hit.set_type(3040 >> 4, ty, 3)
+	tg.position = Vector2(3100, 380)
+	th.check("wall between, M and player in one room, P in the next: aware", q._aware())
+	tg.position = Vector2(3100, 410)
+	th.check("wall between, P and player in one room, M in another: not aware", not q._aware())
 	th.finish()

@@ -185,7 +185,7 @@ func _aware() -> bool:
 	var b := _delta()
 	if not (absf(b.x) < AWARE and absf(b.y) < AWARE):
 		return false
-	if _same_room(position, _tp()):
+	if _same_room(m(), _tp()):   # 0x82351328: M, not P
 		return true
 	if hit != null:
 		return not hit.ray_hit(m(), _tp(), 3)
