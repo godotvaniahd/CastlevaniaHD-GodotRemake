@@ -151,7 +151,7 @@ func _init() -> void:
 	var jets: Array = z.shots.slice(j0).filter(func(s) -> bool: return s.id == 100)
 	th.check("jet state: fire shots (id 100, type 0xb, ATK x 1.25, flags 0x40000102, speed 280)", jets.size() > 0 and jets[0].type == 0xb and absf(jets[0].power - 75.0) < 0.01 and jets[0].flags == 0x40000102 and absf(jets[0].vel.length() - 280.0) < 0.5, str(jets.size()))
 	th.check("jet cadence 0.05 s for 2.0 s: ~40 jets", jets.size() >= 36 and jets.size() <= 42, str(jets.size()))
-	th.check("SE 0x6c pushed while the jet streams", z.se_log.has(0x6c))
+	th.check("no SE 0x6c: +0x4654 is set to 0, tested for < 0 and never counted down (0x8bf139d0 / 0x8bf13dc0)", not z.se_log.has(0x6c))
 	var fj: DllShotRegionFire = z.shot_nodes[z.shot_nodes.size() - 1]
 	th.check("fire jet: rule 9 BREAKABLE NO (no hurt_rect), has a hit box", not fj.has_method("hurt_rect") and (fj.dead or not fj.hit_rects().is_empty()))
 	var fr := _until_idle(z, 600)
@@ -242,7 +242,29 @@ func _init() -> void:
 	th.check("state 1 does not end while a laser lives (no fixed end wait)", z.state == EnemyDllRegion.S_RING)
 	fr = _until_idle(z, 1800)
 	var all_done: bool = z.laser_done.all(func(b) -> bool: return b)
-	th.check("state 1 ended only with all eight done flags set and every satellite retracted", fr >= 0 and all_done and z.ext_mask == 0 and z.ret_mask == 0, "idle after %d" % fr)
+	th.check("state 1 ends at the last done flag (0x8bf13bc8 phase 13 tests only the extend mask)", fr >= 0 and all_done and z.ext_mask == 0, "idle after %d" % fr)
+	th.check("  the last satellite is still drawing back then", z.ret_mask != 0, "%x" % z.ret_mask)
+	_step(z, 60)
+	th.check("  and finishes in the idle time", z.ret_mask == 0, "%x" % z.ret_mask)
+	# tentacle frames 8..14, neighbours swing against each other, a step every 7 updates (Load 0x8bf11b08 +0x45a8.., spin 0x8bf13118)
+	var zten := _boss(hit, p)
+	_step(zten, 1)
+	var flo := 99
+	var fhi := 0
+	var chg := []
+	var last: int = zten.chain_f[0]
+	th.check("tentacles: swing directions alternate", zten.chain_d == [1, -1, 1, -1, 1, -1, 1, -1], str(zten.chain_d))
+	for i in 200:
+		_step(zten, 1)
+		flo = mini(flo, zten.chain_f.min())
+		fhi = maxi(fhi, zten.chain_f.max())
+		if zten.chain_f[0] != last:
+			last = zten.chain_f[0]
+			chg.append(i)
+	th.check("tentacles: frames 8..14", flo == 8 and fhi == 14, "%d %d" % [flo, fhi])
+	th.check("tentacles: one frame per 7 updates", chg.size() > 3 and chg[2] - chg[1] == 7 and chg[3] - chg[2] == 7, str(chg.slice(0, 5)))
+	zten.removed = true
+	zten.queue_free()
 	# idle human spawner and the haste flag
 	var zs := _boss(hit, p)
 	_step(zs, 3)

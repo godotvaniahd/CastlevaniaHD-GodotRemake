@@ -39,7 +39,6 @@ const AIM_K := 0.5882
 const SPIN_RATE := 30.0      # degrees / s
 const SPIN_MAX := 135.0
 const JET_EVERY := 0.05
-const SE_EVERY := 0.2
 const IDLE_T := 2.0          # 3.0 while a shell region is alive
 const IDLE_T_SHELL := 3.0
 const FLAGS_SHOT_LASER := 0x40000802
@@ -74,7 +73,6 @@ var laser_done: Array = [false, false, false, false, false, false, false, false]
 var laser_fired := false
 var ring_i := 0
 var jet_t := 0.0
-var se_t := 0.0
 var pool: Array = []         # nine region pools (+0x4420..)
 var pool_max: Array = []
 var frac_shell := 0.2        # +0x4744
@@ -87,7 +85,7 @@ var idle_started := false    # idle sub 0 done: the wait timer was set after the
 var wob := []                # +0x45c8..: per-satellite spin angle (rad)
 var tip_frame: Array = []    # +0x4608..: 57 / 58 / 59
 var tip_t: Array = []        # +0x4628..
-var chain_f: Array = []      # tentacle base frame (9..13)
+var chain_f: Array = []      # tentacle base frame (8..14)
 var chain_d: Array = []
 var chain_t := 0.0
 var room_lock := true        # +0x44b9
@@ -176,7 +174,7 @@ func _build_pieces() -> void:
 	for k in N_SAT:
 		p_base.append(_piece(BASE_FRAMES[k], Z_BASE + 7))
 		chain_f.append(BASE_FRAMES[k])
-		chain_d.append(-1 if k < 4 else 1)
+		chain_d.append(1 if k % 2 == 0 else -1)   # Load +0x45a8..
 	for k in N_SAT:
 		p_tip.append(_piece(TIP_FRAME, Z_BASE + 8))
 		tip_frame.append(TIP_FRAME)
@@ -402,8 +400,8 @@ func _spins(dt: float) -> void:   # 0x8bf13118
 		var bit := 1 << k
 		if ext_mask & bit != 0 or ret_mask & bit != 0:
 			tip_t[k] += dt
-			if tip_t[k] >= 0.2:
-				tip_t[k] -= 0.2
+			if tip_t[k] > 0.2 + 1e-6:
+				tip_t[k] = 0.0
 				if ext_mask & bit != 0:
 					tip_frame[k] += 1
 					if tip_frame[k] >= 59:
@@ -414,13 +412,12 @@ func _spins(dt: float) -> void:   # 0x8bf13118
 						ret_mask &= ~bit
 				_set_frame(p_tip[k], tip_frame[k])
 	chain_t += dt
-	if chain_t >= 0.1:
-		chain_t -= 0.1
+	if chain_t > 0.1 + 1e-6:   # reset to 0: a step every 7 updates
+		chain_t = 0.0
 		for k in N_SAT:
 			chain_f[k] += chain_d[k]
-			if chain_f[k] >= 13 or chain_f[k] <= 9:
+			if chain_f[k] > 13 or chain_f[k] < 9:   # 14 and 8 are shown
 				chain_d[k] = -chain_d[k]
-				chain_f[k] = clampi(chain_f[k], 9, 13)
 			_set_frame(p_base[k], chain_f[k])
 	_tick_decor(dt)
 
@@ -456,7 +453,6 @@ func _start(s: int) -> void:
 	phase = 0
 	timer = 0.0
 	jet_t = 0.0
-	se_t = 0.0
 	ring_i = 0
 	laser_fired = false
 	if s == S_RING:
@@ -568,7 +564,6 @@ func _st_jets(dt: float) -> void:   # 0x8bf139d0: extend at once, 1.0 s AND exte
 			timer -= dt
 			if timer <= 0.0 and ext_mask & mask == 0:
 				phase = 2
-				se_t = 0.0
 				jet_t = 0.0
 		2:   # spin up while the jets fly
 			spin += SPIN_RATE * dt
@@ -589,16 +584,12 @@ func _st_jets(dt: float) -> void:   # 0x8bf139d0: extend at once, 1.0 s AND exte
 				toggle ^= 1
 				_end_state()
 
-func _stream(dt: float, mask: int) -> void:   # a jet every 0.05 s per satellite, SE 0x6c every 0.2 s
+func _stream(dt: float, mask: int) -> void:   # a jet every 0.05 s per satellite. The SE 0x6c record behind it never comes: its timer +0x4654 is 0, waits for < 0 and nothing counts it down
 	jet_t += dt
-	se_t += dt
 	while jet_t >= JET_EVERY:
 		jet_t -= JET_EVERY
 		for k in _mask_bits(mask):
 			_jet(k)
-	if se_t >= SE_EVERY:
-		se_t -= SE_EVERY
-		_se(0x6c)
 
 func _st_ring(dt: float) -> void:   # 0x8bf13bc8: i = 0..7: extend i (0.5 s), laser i once extended, then every satellite whose laser reported done retracts; at the end wait for all lasers + retractions
 	match phase:
@@ -625,7 +616,7 @@ func _st_ring(dt: float) -> void:   # 0x8bf13bc8: i = 0..7: extend i (0.5 s), la
 					all_done = false
 				elif _out(k):
 					_retract(1 << k)
-			if all_done and ext_mask == 0 and ret_mask == 0:
+			if all_done and ext_mask == 0:   # the retract mask is not asked
 				_end_state()
 
 func _st_laser(dt: float) -> void:   # 0x8bf13f90: extend k; extended -> 1.0 s -> laser k -> wait for its done flag -> retract -> retracted -> end
@@ -651,7 +642,7 @@ func _st_laser(dt: float) -> void:   # 0x8bf13f90: extend k; extended -> 1.0 s -
 			if ret_mask & (1 << k) == 0:
 				_end_state()
 
-func _st_jet(dt: float) -> void:   # 0x8bf13dc0: extend k; extended -> 1.0 s -> jets every 0.05 s for 2.0 s (SE 0x6c every 0.2 s) -> retract -> end
+func _st_jet(dt: float) -> void:   # 0x8bf13dc0: extend k; extended -> 1.0 s -> jets every 0.05 s for 2.0 s -> retract -> end
 	var k := chosen
 	match phase:
 		0:
@@ -666,7 +657,6 @@ func _st_jet(dt: float) -> void:   # 0x8bf13dc0: extend k; extended -> 1.0 s -> 
 			if timer >= 1.0:
 				timer = 0.0
 				jet_t = 0.0
-				se_t = 0.0
 				phase = 3
 		3:
 			timer += dt
