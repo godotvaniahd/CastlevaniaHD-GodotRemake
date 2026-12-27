@@ -167,41 +167,52 @@ func _st_hops(dt: float) -> void:   # 0x8bf13888
 	match own.phase:
 		0:
 			own.hop_bits = EnemyDllFcDracula.HOP_TABLE[own.hop_i]
+			own._face(1.0 if own.dir_byte == 1 else -1.0)   # 0x8bf14fa8(+0x44e8, 2)
 			own.sub = 0
-			own.phase = 1
-		1:   # next hop
-			var code := own.hop_bits & 3
-			own.hop_bits >>= 2
-			if code == 0 or code == 3:
-				own._anim(5, 1.0)
-				own._end()
-				return
-			own.move_sign = own.facing_f if code == 1 else -own.facing_f
-			own._anim(6, 1.0)
-			own.sf.set_animation_loop("a006", false)
-			own.spr.play("a006")
-			own.spr.set_frame_and_progress(0, 0.0)
-			own.vel.x = own.move_sign * (80.0 if code == 1 else 50.0)
-			own.vel.y = -200.0
-			own.phase = 2
-			own.timer = 0.0
-		2:   # airborne
+			_hop_windup()
+		1:
+			_hop_windup()
+		2:   # anim 6 (once) to its end, on the ground
 			own.timer += dt
-			var wall := (own.r_wall_r != 0) if own.vel.x > 0.0 else (own.r_wall_l != 0)
-			if wall:
-				own.vel.x = -own.vel.x
-				own.move_sign = -own.move_sign
-			if own.timer > 0.1 and own.vel.y >= 0.0 and not own.terrain.in_air:
-				own.vel = Vector2.ZERO
-				own.position.y = own.bottom if absf(own.position.y - own.bottom) < 8.0 else own.position.y
-				own._anim(8, 1.0)
+			if own.timer >= 44.0 / 60.0:
+				var back := (own.hop_bits & 3) == 2
+				own.move_sign = -own.facing_f if back else own.facing_f
+				own.p_floor = true
+				own.p_floor_ofs = Vector2(0.0, 4.0)
+				own.vel = Vector2(own.move_sign * (50.0 if back else 80.0), -200.0)
 				own.phase = 3
+		3:   # up
+			_jump_wall()
+			if own.vel.y >= 0.0:
+				own.phase = 4
+		4:   # down to the floor probe
+			_jump_wall()
+			if own.r_floor != 0:
+				own.position = Vector2(float(int(own.position.x)), own.bottom)
+				own.vel = Vector2.ZERO
+				own._anim(8, 1.0)
 				own.timer = 0.0
-		3:
+				own.phase = 5
+		5:
 			own.timer += dt
 			if own.timer >= 0.2:
 				own._anim(5, 1.0)
-				own.phase = 1
+				own.hop_bits >>= 2
+				if (own.hop_bits & 3) != 0:
+					own.phase = 1
+				else:
+					own._end()
+
+func _hop_windup() -> void:
+	var code := own.hop_bits & 3
+	if code != 1 and code != 2:
+		own._end()
+		return
+	own.sf.set_animation_loop("a006", false)
+	own.spr.play("a006")
+	own.spr.set_frame_and_progress(0, 0.0)
+	own.timer = 0.0
+	own.phase = 2
 
 const JUMP_VX := 120.0   # DAT_8bf01ec4
 const JUMP_VY := -300.0  # DAT_8bf01eb4

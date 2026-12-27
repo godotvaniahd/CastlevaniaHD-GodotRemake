@@ -189,9 +189,14 @@ func _init() -> void:
 	z.pick_t = 999.0
 	# hops
 	z.hop_i = 4
+	z.dir_byte = 0 if z.facing_f > 0.0 else 1
+	var turned: float = -z.facing_f
 	z._go(EnemyDllFcDracula.S_HOPS)
-	var x0: float = z.position.x
 	_step(z, 20)
+	th.check("hops: turns to the picked side first (0x8bf14fa8(+0x44e8, 2)), then anim 6 on the ground until its end", z.facing_f == turned and z.vel == Vector2.ZERO and z.spr.animation == &"a006", "%f %s %s" % [z.facing_f, z.vel, z.spr.animation])
+	var tk := _until(z, func() -> bool: return z.vel.y < 0.0, 60)
+	th.check("  the hop starts at the end of anim 6 (44 ticks)", tk >= 20 and tk <= 27, "frame %d" % tk)
+	_step(z, 2)
 	th.check("hop: vy -200 jump with vx 80 forward (table 0x19: fwd, back, fwd, end)", z.vel.y < -50.0 or z.terrain.in_air, "%s" % z.vel)
 	fr = _until(z, func() -> bool: return not z.running, 600)
 	th.check("hops end", fr > 0, "frame %d" % fr)
