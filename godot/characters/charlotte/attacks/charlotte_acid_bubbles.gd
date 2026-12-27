@@ -73,7 +73,7 @@ static func make_emitter(facing: int, dmg: float, cast_point: Vector2, type: int
 func _ready() -> void:
 	if emitter:
 		return
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.ENEMY_BACK   # load 0x824ab7b8: every part at depth 1.1 on layer 3, never changed: behind all characters
 	part0 = make_part(SPR, 0)
 	part1 = make_part(SPR, 1)
 	for p in [part0, part1]:

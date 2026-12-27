@@ -55,7 +55,7 @@ func setup_spell(dmg: float, at: Vector2, p_player_owner := true) -> void:
 	power = dmg
 	player_owner = p_player_owner
 	position = at + (Vector2(0.0, PLAYER_DY) if player_owner else Vector2.ZERO)
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.EFFECT_ORTHO   # draw 0x82506cd0: layer 3, depth 25000 + (sparkles 65535: one step above)
 	for i in 7:
 		hue.append(float(i) * HUE_STEP)
 	_add_mat = CanvasItemMaterial.new()

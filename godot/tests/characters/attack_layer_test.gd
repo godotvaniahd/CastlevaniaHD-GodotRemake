@@ -8,7 +8,7 @@ const FRONT_SPELLS := [1861, 1862, 1863, 1864, 1865, 1866, 1867, 1868, 1869, 187
 ## Script -> lowest z its objects may have
 const WANT := {"charlotte_delta_spark": 30, "charlotte_demonseed": 30, "charlotte_featherblades": 30, "charlotte_flame_shot": 30, "charlotte_ice_fang": 30,
 	"charlotte_ice_needle": 30, "charlotte_poison_spores": 30, "charlotte_raging_fire": 30, "charlotte_sickle_moon": 30, "charlotte_summon_shot": 30,
-	"charlotte_thunderbolt": 30, "charlotte_energy_flow": 30, "charlotte_nightmare": 5, "charlotte_deathscythe": 5}
+	"charlotte_thunderbolt": 30, "charlotte_energy_flow": 30, "charlotte_nightmare": 5, "charlotte_deathscythe": 5, "charlotte_acid_bubbles": -1000, "charlotte_heal": 6}
 
 func _init() -> void:
 	GameInput.setup()
@@ -39,11 +39,23 @@ func _init() -> void:
 	var plain := OpdLoader.make_material(BelmontHolyWaterSplash.DIR)
 	th.check("holy water splash is additive (0x8252aedc)", m == null or m.shader != plain.shader)
 	var seen := {}
-	for id in FRONT_SPELLS:
-		await _one(id, seen)
+	for id in FRONT_SPELLS:   # every spell in its own world, side by side
+		_one(id, seen)
+	for i in 300:
+		if _done == FRONT_SPELLS.size():
+			break
+		await process_frame
 	for n in WANT:
 		th.check("%s: z %s" % [n, str(seen.get(n, "not seen"))], seen.has(n) and seen[n] >= int(WANT[n]))
+	th.check("Acidic Bubbles: depth 1.1 = behind every character (0x824ab7b8)", seen.get("charlotte_acid_bubbles") == DrawOrder.ENEMY_BACK, str(seen.get("charlotte_acid_bubbles")))
+	var neb := WeaponNebula.new()
+	neb.set_physics_process(false)
+	root.add_child(neb)
+	th.check("Nebula chain: depth 25000 (0x82586500)", neb.z_index == DrawOrder.EFFECT_ORTHO, str(neb.z_index))
+	neb.queue_free()
 	th.finish()
+
+var _done := 0
 
 func _one(id: int, seen: Dictionary) -> void:
 	var world := Node2D.new()
@@ -80,4 +92,4 @@ func _one(id: int, seen: Dictionary) -> void:
 			if WANT.has(n) and c.z_index != 0:
 				seen[n] = mini(int(seen.get(n, 1000)), c.z_index)
 	world.queue_free()
-	await process_frame
+	_done += 1

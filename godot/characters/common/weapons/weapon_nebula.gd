@@ -187,7 +187,7 @@ func chain_length() -> float:   # distance of the last link from the anchor alon
 	return (links[LINKS - 1].off as Vector2).length() if links.size() == LINKS else 0.0
 
 func _ready() -> void:
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.EFFECT_ORTHO   # start 0x82586500: layer 3, depth 25000
 	if FileAccess.file_exists(SPR_DIR + "/object.json"):
 		material = OpdLoader.make_material(SPR_DIR)
 
