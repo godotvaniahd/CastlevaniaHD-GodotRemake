@@ -103,7 +103,7 @@ func _init() -> void:
 		var s1: DllShotFumaSoul = kids[0]
 		var s2: DllShotFumaSoul = kids[1]
 		th.check("sparks: mode 3, along the floor +-200, breakable", s1.mode == 3 and absf(absf(s1._spec_vel.x) - 200.0) < 0.1 and absf(s1._spec_vel.y) < 0.1 and s1._spec_vel.x == -s2._spec_vel.x and (s1.flags & 8) != 0, "%s %s" % [s1._spec_vel, s2._spec_vel])
-		th.check("sparks start 8 px above the floor contact", s1.position.y < 30.0 - 8.0 + 8.0 and s1.position.y > 30.0 - 8.5, str(s1.position))
+		th.check("sparks start 8 px above the floor's surface (point + probe push + 8, 0x85312c28)", s1.position.y <= 22.0 and s1.position.y > 21.0, str(s1.position))
 		_step(s1, 30)
 		th.check("spark runs at constant speed without gravity", absf(s1.vel.y) < 0.01 and absf(s1.vel.x) == 200.0)
 		_until_dead(s1)
