@@ -276,6 +276,10 @@ func _guard_ends() -> void:
 	th.check_eq("AT-P1-3 pillar thrown left is mirrored (box x mirrored, sprite flipped)", [pl.world_box().position.x, pl.spr.flip_h], [-3.0, true])
 	var jv := BelmontJavelin.new()
 	jv.add_child(jv.spr)
+	jv.dir = 1
+	jv._start()
+	th.check_near("Javelin tile probe 35 px along the flight (0x84a91f14 x [0x84a81d08], DLL +0x6c -> shell +0x34)", jv.probe.length(), 35.0, 0.001)
+	th.check_near("Javelin tile probe points along the velocity", jv.probe.angle(), jv.vel.angle(), 0.001)
 	jv._on_solid()
 	th.check_eq("RJ-G1 a guard region ends the javelin", [jv.ended, jv.harmful], [true, false])
 	jv.step(DT)

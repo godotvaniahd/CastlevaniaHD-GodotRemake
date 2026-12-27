@@ -2,13 +2,14 @@
 ## cast point - 8 px up with (350 forward, -100) and gravity 640 px/s^2; it turns to its velocity (normalised direction, atan2 of the y part). Sprite:
 ## uy00 frame 17 (80 x 16, box 14,-4 24 x 8), frame 18 (104 x 16, box 16,-6 32 x 12) from level byte 8. 30 s cap. A tile contact (host, slot
 ## +0x6c) sticks it: it stops after 0.5 s, then fades out over 0.5 s (alpha 255 -> 0) and is gone.
-## INFERRED: pierces enemies (the init clears the byte at +0x2a that the Knife / Axe / Boomerang set); a tile contact at its tip sticks it.
+## Pierces enemies (contact and hit slots are stubs). The tile contact is tested 35 px ahead along the velocity (0x84a91e88).
 class_name BelmontJavelin extends BelmontShot
 
 const SPAWN := Vector2(0, -8)
 const SPEED := Vector2(350, -100)
 const GRAVITY := 640.0
 const LIFE := 30.0
+const PROBE := 35.0            # tile probe along the flight, [0x84a81d08] (0x84a91f14 writes DLL +0x6c / +0x70)
 const STICK_TIME := 0.5
 const FADE_TIME := 0.5
 
@@ -27,7 +28,7 @@ func _start() -> void:
 
 func _turn() -> void:
 	rotation = atan2(vel.y, absf(vel.x)) * float(dir)
-	probe = Vector2(38.0 * dir, 0.0).rotated(rotation)
+	probe = Vector2(PROBE * dir, 0.0).rotated(rotation)
 
 func _update(dt: float) -> void:
 	if age > LIFE:
