@@ -31,8 +31,8 @@ func _ready() -> void:
 	a.play_frame(self, WeaponArtPart.WP, "wp67", 0, dir)
 	b.play_frame(self, WeaponArtPart.WP, "wp67", 1, dir)
 	var tint := Color8(0x99, 0x99, 0xff, 0xff)
-	a.trail_on(self, 0.2, 1.0, 0.05, tint)
-	b.trail_on(self, 0.2, 1.0, 0.05, tint)
+	a.trail_on(self, 0.2, 1.0, 0.05, tint, true)
+	b.trail_on(self, 0.2, 1.0, 0.05, tint, true)
 	_apply()
 
 func _apply() -> void:

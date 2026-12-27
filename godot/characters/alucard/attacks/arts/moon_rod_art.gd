@@ -79,7 +79,7 @@ func _step_moon(m: Dictionary, dt: float) -> void:
 				m.t = 0.0
 				m.first = true
 				if pt.pivot != null:
-					pt.trail_on(self, 0.2, 0.9, 0.05)
+					pt.trail_on(self, 0.2, 0.9, 0.05, Color8(0, 0, 0xff), true)   # 0x8256d3c0
 		1:
 			if m.first:
 				m.first = false

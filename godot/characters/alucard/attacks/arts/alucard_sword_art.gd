@@ -43,7 +43,7 @@ func _ready() -> void:
 	body.use_pivot = true
 	sword.use_pivot = true
 	if body.play(self, WeaponArtPart.PL, "aru_00", 0x12, dir, true):
-		body.trail_on(self, 0.2, 1.0, 0.05)
+		body.trail_on(self, 0.2, 1.0, 0.05, Color8(0x33, 0x33, 0xff), true)   # 0x82556258
 	sword.play(self, WeaponArtPart.AR, "arsw00", 3, dir, true)
 	sword.set_visible(false)
 	outline = Node2D.new()

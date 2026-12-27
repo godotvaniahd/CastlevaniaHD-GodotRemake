@@ -27,7 +27,7 @@ func _ready() -> void:
 	Player.attack_se(self, 0x13, position)
 	part.use_pivot = true   # the frame pivot (15, 7) lies on the object point (0x823d2648, box getter 0x823d34e0): it spins about its middle
 	part.play_frame(self, WeaponArtPart.AR, "arsw0c", 0x39, dir)   # WA-AL15b: static frame 0x39, no anim steps
-	part.trail_on(self, 0.2, 0.9, 0.05)
+	part.trail_on(self, 0.2, 0.9, 0.05, Color8(0x88, 0, 0), true)   # 0x82574990
 
 const PROBE := 10.0
 const FALL := 1000.0

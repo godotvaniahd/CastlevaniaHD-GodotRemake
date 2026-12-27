@@ -22,7 +22,7 @@ func setup_art(facing: int, point: Callable, cast_point: Vector2) -> void:
 func _ready() -> void:
 	Player.attack_se(self, 0x79, position)
 	if part.play_frame(self, WeaponArtPart.WP, "wp02", 0, dir):
-		part.trail_on(self, 0.2, 1.0, 0.05)
+		part.trail_on(self, 0.2, 1.0, 0.05, Color8(0, 0, 0xff), true)   # 0x82557938
 	_apply()
 
 func _apply() -> void:

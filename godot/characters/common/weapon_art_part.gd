@@ -180,7 +180,7 @@ func free_part() -> void:
 ## --- afterimage trail of the part (0x822509c0 copy + 0x82233d28(life, scale0, interval)) ---
 var trail: AfterimageTrail = null
 
-func trail_on(host: Node2D, life: float, scale0: float, interval: float, colour := Color(1, 1, 1, 0.5)) -> void:
+func trail_on(host: Node2D, life: float, scale0: float, interval: float, colour := Color(1, 1, 1, 0.5), additive := false) -> void:
 	if trail == null:
 		trail = AfterimageTrail.new()
 		trail.top_level = true
@@ -188,8 +188,17 @@ func trail_on(host: Node2D, life: float, scale0: float, interval: float, colour 
 		trail.colour = colour
 		if sprite != null:
 			trail.material = sprite.material
+		if additive:   # byte +0x56 = 1 of the trail object
+			trail.material = _additive()
 		host.add_child(AttackFx.tag(trail))
 	trail.start(life, scale0, interval)
+
+func _additive() -> Material:
+	if sprite == null or not sprite.material is ShaderMaterial:
+		return OpdLoader.blend_material(OpdLoader.BLEND_ADD)
+	var m: ShaderMaterial = sprite.material.duplicate()
+	m.shader = OpdLoader.SHADERS[OpdLoader.BLEND_ADD]
+	return m
 
 ## One sample per update at the part's world point and angle.
 func trail_record() -> void:

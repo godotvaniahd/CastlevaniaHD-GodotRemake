@@ -6,7 +6,7 @@
 # between the two samples around that time, the frame of the older one; with f = (ghost time - (clock - life)) / life clamped to
 # 0..1 (0.5 when life ~ 0): scale = (1 - scale0) f + scale0, colour channel = sample channel x (tint + (255 - tint) f) / 255 with the
 # tint +0x14 = 0xffffff00 (component ctor 0x8222ff60; corrected 2026-11-09, was read as 0): rgb kept, alpha x f. Each ghost takes the older
-# sample's angle (record +0x10 -> sprite +0x38) and flip byte; blend = component +0x1a = 0 (normal). Hiding the object (+0x54 = 0) stops
+# sample's angle (record +0x10 -> sprite +0x38) and flip byte; blend = component +0x1a (0 normal; 1 additive: the weapon arts, by `material`). Hiding the object (+0x54 = 0) stops
 # recording; the draw 0x82234830 still draws the recorded ghosts until they expire (`stop`); `hide_trail` also drops them at once.
 # Godot: a child Node2D of the owner, drawn behind it (samples are global positions, drawn through to_local); it plays its own anim (the object's type = an anim index of the owner's sprite
 # set, e.g. Persephone 0x10) from its start. Frame source (the 0x74-byte class 0x821e1a5c, ctor 0x822509c0, draw 0x82234830: a fixed FRAME +0x70

@@ -160,7 +160,7 @@ func _step(b: Dictionary, dt: float) -> void:
 				b.vel = Vector2.ZERO
 				var pt: WeaponArtPart = b.part
 				if b.shown and pt != null and pt.pivot != null:
-					pt.trail_on(self, 0.2, 1.0, 0.05)
+					pt.trail_on(self, 0.2, 1.0, 0.05, Color8(0, 0, 0xff), true)   # 0x825647d8
 				Player.attack_se(self, 0x41, b.pos)
 				b.state = 6
 				b.t = 0.0

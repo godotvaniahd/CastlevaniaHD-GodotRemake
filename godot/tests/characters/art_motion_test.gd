@@ -11,6 +11,7 @@ func _init() -> void:
 	await process_frame
 	for facing in [1, -1]:
 		_agni(facing)
+	_trail_looks()
 	_daybreak()
 	_gungner()
 	for facing in [1, -1]:
@@ -204,3 +205,28 @@ func _glow_run(o: Node2D, label: String, updates: int, want: Callable, centre: C
 	th.check(label + ": gone soon after", o.dead)
 	if not o.is_queued_for_deletion():
 		o.free()
+
+## Colour (+0x68) and blend (+0x56 = 1, additive) of the arts' afterimages: 0x82557938, 0x82556258, 0x82574990, 0x825647d8, 0x8256d3c0, 0x82560b10.
+func _trail_looks() -> void:
+	var still := func() -> Vector2: return Vector2(200, 200)
+	var cs := ClaimhSolaisArt.new()
+	cs.setup_art(1, still, Vector2(200, 200))
+	var al := AlucardSwordArt.new()
+	al.setup_art(1, still, Vector2(200, 200))
+	var sh := ShotelArt.new()
+	sh.setup_art(1, still, Vector2(200, 200))
+	for c in [["Claimh Solais", cs, Color8(0, 0, 0xff)], ["Alucard Sword", al, Color8(0x33, 0x33, 0xff)], ["Shotel", sh, Color8(0x88, 0, 0)]]:
+		var o: Node2D = c[1]
+		root.add_child(o)
+		o.set_physics_process(false)
+		for i in 3: o.step(DT)
+		var tr := _find_trail(o)
+		th.check("%s: the trail's colour and additive blend" % c[0], tr != null and tr.colour.is_equal_approx(c[2]) and tr.material is ShaderMaterial
+			and (tr.material as ShaderMaterial).shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD], str(tr.colour) if tr != null else "no trail")
+		o.free()
+
+func _find_trail(n: Node) -> AfterimageTrail:
+	for k in n.get_children():
+		if k is AfterimageTrail:
+			return k
+	return null
