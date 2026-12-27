@@ -29,9 +29,12 @@ const SHOT := 5              # shots with flag 0x40000000 (enemy bone, local pla
 const EFFECT_ORTHO := 6      # layer-3 effects at depth 25000: emitter depth global 0x82920c08 (static init 0x827dfb58: 10000 + 3 x 5000), e.g. Moldy Corpse cap smoke
 # layer 5 SRN2D_FRONT and above
 const BAND_STEP := 131.072   # depth per z step inside the BG layer below the FG tiles
-const FRONT := 30           # pickups (layer 5 submit next to the pickup class, INFERRED)
+const PICKUP := 27          # money, hearts, items: layer 5, depth 20196.6 + 0.001 x index (0x82374e30): behind the other layer-5 objects (depth 25000)
+const FRONT := 30
 const DEBRIS := 40           # break pieces (INFERRED FRONT)
-const EFFECT := 50           # hit sparks, damage numbers (INFERRED FRONT)
+const EFFECT := 50           # hit sparks, blood, guard text: layer 5, depth 29934 (0x82228938)
+# layer 7
+const NUMBERS := 60          # damage numbers: sprite layer 7 (0x825a7524), over every effect of the stage
 
 # Godot z for an exe (render layer, depth) pair, used where a class hands both over as data (DLC part records +0x18 / +0x14, docs/DLC_ENEMIES.md
 # "Part record draw fields"). Layer 5+ = FRONT; layer 2 and below = the BG layer; layer 3 / 4 by the depth bands above.

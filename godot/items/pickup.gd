@@ -54,7 +54,7 @@ var _fly_v := 0.0
 signal collected(pickup, player)
 
 func _init() -> void:
-	z_index = DrawOrder.FRONT   # pickups: FRONT layer, over the characters (formats/draw_order.gd)
+	z_index = DrawOrder.PICKUP   # over the characters, behind the other layer-5 objects (formats/draw_order.gd)
 
 func _ready() -> void:
 	_build_look()

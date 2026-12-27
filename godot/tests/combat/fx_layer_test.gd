@@ -63,5 +63,12 @@ func _init() -> void:
 	th.check("wrecking ball: the first whoosh comes with the first update (timer starts at 1, 0x82576528)", SePlayer.played.size() == 1, str(SePlayer.played))
 	SePlayer.enabled = false
 	th.check("grenade: the blast sound comes 0.05 s after the blast", g.exploding and (wait == 3 or wait == 4), str(wait))
+	# Pickups: layer 5, depth 20196.6 + 0.001 x index (0x82374e30): in front of the characters, behind everything else of that layer (25000)
+	var pk := Pickup.new()
+	world.add_child(pk)
+	th.check("pickups: in front of layer 3, behind the other layer-5 objects", pk.z_index > DrawOrder.EFFECT_ORTHO + 1 and pk.z_index < DrawOrder.FRONT - 1, str(pk.z_index))
+	# Damage numbers: their sprites are on layer 7 (0x825a7524): over every world effect
+	var dn := DamageNumber.spawn(world, at, 12)
+	th.check("damage numbers: over every effect of the stage (layer 7)", dn != null and dn.z_index > DrawOrder.EFFECT + 5, str(dn.z_index if dn != null else null))
 	world.queue_free()
 	th.finish()
