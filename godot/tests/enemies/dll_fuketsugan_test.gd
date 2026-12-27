@@ -77,8 +77,10 @@ func _init() -> void:
 	th.check("tail damages a player rect inside it", b.contact_damage(Rect2(b.position.x - 3, b.position.y + 40, 8, 39), 2.0, 2.0, 300.0) > 0.0)
 	# 5. leaving the room: return home, snap, idle
 	t.position = Vector2(9000, 9000)
-	_step(k, 3)
-	th.check("player left the room: return", k.state == EnemyDllFuKetsugan.S_RETURN, str(k.state))
+	_step(k, 110)
+	th.check("player left the room: keeps chasing for 2 s (0x89091f1c, 0x89081cf0 = 2.0)", k.state == EnemyDllFuKetsugan.S_CHASE, str(k.state))
+	_step(k, 15)
+	th.check("player left the room 2 s ago: return", k.state == EnemyDllFuKetsugan.S_RETURN, str(k.state))
 	var guard := 0
 	while k.state == EnemyDllFuKetsugan.S_RETURN and guard < 3000:
 		_step(k, 1)

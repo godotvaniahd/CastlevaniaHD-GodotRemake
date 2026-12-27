@@ -20,6 +20,7 @@ const SPEED_HARD := 80.0
 const RANGE := 128.0        # 0x89081cf4: in-range box |dx| < 128, |dy| < 128 in the home room (0x89092a10)
 const ABOVE := 80.0         # 0x89081cdc: the aim point is 80 px above the player
 const CHASE_T := 3.0        # 0x89081ce0: the tail is not used before 3 s of chasing
+const LOST_T := 2.0         # 0x89081cf0 (0x89091f1c): the player out of the home room for more than 2 s ends the chase
 const ATTACK_DX := 32.0     # 0x89081cfc: the player is within 32 px sideways ...
 const ATTACK_DY := 112.0    # 0x89081d04: ... and 0 < dy < 112 below
 const TAIL_FLAGS := 0x40000081   # the DLL hit region (0x24-byte record) flags
@@ -154,7 +155,7 @@ func _chase(dt: float) -> void:   # 0x89091b00
 			_go(S_ATTACK)
 	else:
 		lost_t += dt
-		if lost_t > 0.0:
+		if lost_t > LOST_T:
 			_go(S_RETURN)
 
 func _attack() -> void:   # 0x89091fe8: anim 1 (tail out), then anim 3 (tail back); the tail box is a contact region while it runs
