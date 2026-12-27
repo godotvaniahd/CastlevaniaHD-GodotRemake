@@ -67,7 +67,7 @@ static func make(p_kind: int, at: Vector2, p_heading: Vector2, p_flip: bool, p_a
 	return s
 
 func _ready() -> void:
-	z_index = DrawOrder.EFFECT_ORTHO
+	z_index = DrawOrder.FRONT + 6   # 0x824eff68: layer 5, depth 25065
 	var fr := frames()
 	part = DeathPart.make(fr, _mat, 1.0, 0)
 	part.visible = true

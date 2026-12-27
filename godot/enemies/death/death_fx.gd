@@ -25,6 +25,7 @@ var wisp_flip := false             # f = 1: wisp parts in flip mode 2 (u swapped
 var wisps: Array = []              # {start, base, side, angle, clock}
 var ribbon: DeathPart = null
 var clock := 0.0
+var wisp_layer := Node2D.new()     # wisp parts #11..26: depth 25001 (Init 0x822bb094), behind the dissolving frame part (25003)
 
 func setup(frames: SpriteFrames, mat: Material) -> void:
 	sf = frames
@@ -33,6 +34,10 @@ func setup(frames: SpriteFrames, mat: Material) -> void:
 	ribbon = DeathPart.make(sf, mat, 1.0, 0)
 	ribbon.visible = false
 	add_child(ribbon)
+	wisp_layer.material = mat
+	wisp_layer.z_index = -2
+	wisp_layer.draw.connect(_draw_wisps)
+	add_child(wisp_layer)
 	ribbon.play_anim(0x22, true, true)
 
 func start_dissolve(tex: Texture2D, off: Vector2, mirrored := false) -> void:
@@ -70,6 +75,7 @@ func _physics_process(dt: float) -> void:
 			wisps.remove_at(i)
 		i -= 1
 	queue_redraw()
+	wisp_layer.queue_redraw()
 
 func _draw() -> void:
 	if dis_active and dis_tex != null:
@@ -85,6 +91,8 @@ func _draw() -> void:
 			draw_texture_rect_region(dis_tex, Rect2(Vector2(x0, dis_off.y + float(i)), Vector2(w, 1.0)), Rect2(0, i, w, 1), Color(1, 1, 1, 1.0 - a))
 			if dis_mirror:
 				draw_set_transform(Vector2.ZERO)
+
+func _draw_wisps() -> void:
 	if ribbon == null:
 		return
 	var tex: Texture2D = ribbon.sprite_frames.get_frame_texture(ribbon.animation, ribbon.frame)
@@ -102,7 +110,7 @@ func _draw() -> void:
 			var v0 := float(k) / 16.0
 			var v1 := float(k + 1) / 16.0
 			var c := Color(1, 1, 1, al)   # a plain 4-vertex quad (two triangles), no triangulation: zero-length or bent segments draw as the exe's vertex quads do
-			draw_primitive(PackedVector2Array([line[k] + nrm[k], line[k] - nrm[k], line[k + 1] - nrm[k + 1], line[k + 1] + nrm[k + 1]]), PackedColorArray([c, c, c, c]),
+			wisp_layer.draw_primitive(PackedVector2Array([line[k] + nrm[k], line[k] - nrm[k], line[k + 1] - nrm[k + 1], line[k + 1] + nrm[k + 1]]), PackedColorArray([c, c, c, c]),
 				PackedVector2Array([Vector2(up, v0), Vector2(1.0 - up, v0), Vector2(1.0 - up, v1), Vector2(up, v1)]), tex)
 
 ## The 17 ribbon points: 0x825c1e60 Bezier of (head, mid, tail) at u = i / 16 (point 0 = head, 16 = tail).

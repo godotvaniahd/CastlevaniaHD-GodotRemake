@@ -119,6 +119,7 @@ func _init() -> void:
 
 func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard := false) -> void:
 	super.setup(dir, enemy_json, p_target, is_hard)
+	z_index = DrawOrder.FRONT - 1   # 0x8234efc0: joint model +0x38 = 5 and wings vt+0xb0(5) = render layer 5, in front of the players; depth id x 0.001 = behind the rest of that layer
 	jp = JntPlayer.new()
 	jp.use_pivot = true       # 0x823d01a0 -> 0x823d2648: each joint frame's OPD pivot on its joint point
 	add_child(jp)

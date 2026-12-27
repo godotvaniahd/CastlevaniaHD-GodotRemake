@@ -23,7 +23,7 @@ static func make(boss_pos: Vector2, facing: int, owner_atk: float) -> AsyuTriang
 	b.position = boss_pos + Vector2(FWD * facing, UP)
 	b.heading = Vector2(cos(ANGLE) * facing, sin(ANGLE))
 	b.delay = 0.0
-	b.z_index = DrawOrder.WEAPON
+	b.z_index = DrawOrder.FRONT   # 0x82502290: layer 5, depth 25000 / 25001
 	return b
 
 func on_player_hit() -> void:   # the bolt pierces: it stays after a hit (CharlotteDeltaSpark; re-hit gate is the player's own invincibility)

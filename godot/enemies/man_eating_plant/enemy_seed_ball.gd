@@ -53,7 +53,7 @@ func _ready() -> void:
 		vis = Node2D.new()
 		vis.add_child(sp)
 		add_child(vis)
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.ENEMY   # 0x824fa8e8: layer 3, depth 10000 (over the 5 of the ctor): behind the players and the plant
 
 func hit_rects() -> Array:
 	if dead or not harmful:

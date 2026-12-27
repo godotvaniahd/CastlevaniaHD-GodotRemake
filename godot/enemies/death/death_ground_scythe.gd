@@ -48,7 +48,7 @@ func _init() -> void:
 	harmful = false   # until its own code switches it on
 
 func _ready() -> void:
-	z_index = DrawOrder.EFFECT_ORTHO
+	z_index = DrawOrder.FRONT - 1   # 0x824ebc70: layer 5, base depth 24934: behind Death
 	var fr := DeathScythe.frames()
 	part = DeathPart.make(fr, DeathScythe._mat, 1.0, 0)
 	part.mirror = flipped

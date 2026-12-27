@@ -101,7 +101,7 @@ func _enter_step(dt: float) -> void:
 				if sw[1] > 0.0:
 					done = false
 			if done:
-				own._se("VX_PAPET_ATK2")   # 0x82599468
+				SePlayer.play_cue("VX_PAPET_ATK2")   # 0x82599468: no point, full level everywhere
 				own.play(2, false)
 				for i in 4:
 					own.limbs[i].want = own.limbs[i].pos[2]

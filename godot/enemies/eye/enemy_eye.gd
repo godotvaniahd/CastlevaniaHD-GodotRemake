@@ -136,6 +136,7 @@ func _think(dt: float) -> void:
 				vel = Vector2.ZERO
 				sub = 1
 			elif sub == 1:
+				z_index = DrawOrder.ENEMY   # asleep: every part vt+0xb0(3), depth 10000: behind the players
 				var wake := aggro
 				if not wake:
 					if param_wake:
@@ -143,6 +144,7 @@ func _think(dt: float) -> void:
 					else:
 						wake = _in_wake_box()
 				if wake:
+					z_index = DrawOrder.FRONT   # vt+0xb0(5) again, depth 25000
 					play(4, false)
 					sub = 2
 			elif sub == 2:   # wait for the body anim (part +0x49), INFERRED meaning

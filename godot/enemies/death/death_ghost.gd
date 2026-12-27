@@ -56,7 +56,7 @@ func _init() -> void:
 	harmful = false   # until its own code switches it on
 
 func _ready() -> void:
-	z_index = DrawOrder.EFFECT_ORTHO
+	z_index = DrawOrder.FRONT + 3   # 0x824ad3e8: layer 5, skull depth 25003, ribbon 25002
 	var fr := DeathScythe.frames()
 	skull = DeathPart.make(fr, DeathScythe._mat, 0.0, 0)
 	skull.visible = true

@@ -550,7 +550,7 @@ func _s_death(dt: float) -> void:
 			if beam != null and is_instance_valid(beam):
 				beam.cancel()
 			beam = null
-			_cue("VX_DRA_CHANGE2")
+			SePlayer.play_cue("VX_DRA_CHANGE2")   # 0x82599468: no point, full level everywhere
 			voice_t = 4.14
 			exe_terrain.gravity_on = false
 			vel = Vector2.ZERO
@@ -558,7 +558,7 @@ func _s_death(dt: float) -> void:
 		1:
 			voice_t -= dt
 			if voice_t <= 0.0:
-				_cue("VX_DRA_CHANGE4")
+				SePlayer.play_cue("VX_DRA_CHANGE4")   # 0x82599468
 				voice_t = 3.37
 				sub = 2
 		2:

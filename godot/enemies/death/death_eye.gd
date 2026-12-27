@@ -12,7 +12,7 @@ var trails := [[], []]   # per marker: [{pos, t}]
 
 func _ready() -> void:
 	top_level = true
-	z_index = DrawOrder.FRONT - 1
+	z_index = DrawOrder.FRONT + 5   # depth 25010
 
 func feed(slot: int, p: Variant) -> void:   # p: Vector2 or null (marker box missing)
 	if p == null:

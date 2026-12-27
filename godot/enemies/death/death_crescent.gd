@@ -29,7 +29,7 @@ func angle_now() -> float:
 	return fposmod(a0 + age * s * 2.777778 * TAU, TAU)
 
 func _ready() -> void:
-	z_index = DrawOrder.FRONT
+	z_index = DrawOrder.FRONT + 5   # layer 5, depth 25011
 	queue_redraw()
 
 func _physics_process(dt: float) -> void:

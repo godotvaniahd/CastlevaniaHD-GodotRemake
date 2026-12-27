@@ -39,7 +39,7 @@ static func make(at: Vector2, h: Vector2, owner_atk: float) -> AsyuWhirl:
 	w.heading = h
 	w.atk = owner_atk * 1.25
 	w.power = w.atk
-	w.z_index = DrawOrder.WEAPON
+	w.z_index = DrawOrder.FRONT   # 0x82500ea8: layer 5, depth 25000
 	w.visible = false
 	return w
 

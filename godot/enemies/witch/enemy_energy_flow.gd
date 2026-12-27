@@ -15,7 +15,7 @@ static func make_enemy(facing: int, power: float, cast_point: Vector2, targets_c
 	e.atk = power
 	e.position = cast_point
 	e.targets = targets_cb
-	e.z_index = DrawOrder.WEAPON
+	e.z_index = DrawOrder.FRONT   # 0x82507e80: layer 5, depth 25000
 	return e
 
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED +0x90 0x82508500): the shot touched Alucard's guard region.

@@ -595,6 +595,46 @@ func _scythe_lands(m: EnemyDeath, t: int) -> bool:
 	m._late._thrown_update(EnemyDeath.THROWN_STEP)
 	return m.th_landed
 
+# State 10 read side by side 2026-12-27: 0x822c3ad0 moves the scythe two half steps per update, asks for the floor between them and always does the second one;
+# at the landing its part goes to render layer 3 (vt+0xb0(3)), all others stay on 5; 0x822c0aa8 sets the wisp stop byte before it runs 0x822c4368;
+# wisps depth 25001, dissolve (frame 7 part) 25003.
+func _death_state_2026_12_27(m: EnemyDeath) -> void:
+	for row in range(28, 34):
+		var h := StageHit.new()
+		h.w = 200
+		h.h = 100
+		h.data.resize(h.w * h.h * 2)
+		for x in h.w: h.data[(row * h.w + x) * 2 + 1] = 3
+		m.hit = h
+		m.position = Vector2(600, 400)
+		m.facing = 1
+		m._late._start_thrown()
+		var off := Vector2(-18, -24)
+		var w := Vector2(-0.3, -1.0).normalized() * 2.0
+		var c := 0.0
+		var landed := false
+		for i in 300:
+			c += 1.0 / 59.94
+			var st := w + Vector2(0.0, 0.5 * 9.80665 * c * c)
+			off += st
+			if st.y > 0.0 and off.y > 0.0 and int(400.0 + off.y + 48.0) >> 4 >= row: landed = true
+			off += st
+			m._late._thrown_update(EnemyDeath.THROWN_STEP + 0.000001)
+			if landed: break
+		th.check("thrown scythe, floor row %d: lands with the second half step done" % row, landed and m.th_landed and m.th_off.distance_to(off) < 0.05, "%s / %s" % [m.th_off, off])
+	th.check("  the lying scythe is on layer 3, his other parts on 5", DrawOrder.effective_z(m.f_scythe) == DrawOrder.EFFECT_ORTHO and DrawOrder.effective_z(m.f_die) >= DrawOrder.FRONT, str(DrawOrder.effective_z(m.f_scythe)))
+	m._late._start_thrown()
+	th.check("  thrown again: in front of him", DrawOrder.effective_z(m.f_scythe) == DrawOrder.FRONT + 4, str(DrawOrder.effective_z(m.f_scythe)))
+	m.state = EnemyDeath.S_DEATH
+	m.sub = 4
+	m.t = 1.999
+	m.wisp_stop = false
+	m.wisp_cd = -1.0
+	m.fx.wisps.clear()
+	m._late._s_death(1.0 / 60.0)
+	th.check("no wisp in the update that passes 2 s", m.wisp_stop and m.fx.wisps.is_empty(), str(m.fx.wisps.size()))
+	th.check("the wisps lie behind the dissolving body", DrawOrder.effective_z(m.fx.wisp_layer) < DrawOrder.effective_z(m.f_die2) and DrawOrder.effective_z(m.fx) >= DrawOrder.effective_z(m.f_die))
+
 func _tile_checks() -> void:
 	var tg := _stub(Vector2(650, 480))
 	var m := _make(tg)
@@ -612,4 +652,5 @@ func _tile_checks() -> void:
 	th.check("S8 sparks: over an empty cell -> none", _spark_run(m, 0) == 0)
 	th.check("thrown scythe lands in a one-way cell", _scythe_lands(m, 0x01))
 	th.check("thrown scythe: empty cell -> still flying", not _scythe_lands(m, 0))
+	_death_state_2026_12_27(m)
 	m.queue_free()

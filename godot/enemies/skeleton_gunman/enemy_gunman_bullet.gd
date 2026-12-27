@@ -32,7 +32,7 @@ static func make(at: Vector2, d: int, p_atk: float) -> EnemyGunmanBullet:
 	b.position = at + Vector2(0.0, -UP)
 	b.vel = Vector2(SPEED * (1.0 if d > 0 else -1.0), 0.0)
 	b.atk = p_atk
-	b.z_index = DrawOrder.ENEMY + 1
+	b.z_index = DrawOrder.SHOT   # base ctor 0x82481d60: layer 3, depth 24934 (in front of the players)
 	return b
 
 func _ready() -> void:

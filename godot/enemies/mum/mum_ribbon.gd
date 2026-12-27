@@ -88,7 +88,7 @@ static func make(at: Vector2, aim_mode: int, p_left: bool, owner_atk: float, p_t
 	r.mat = p_mat
 	r.material = p_mat
 	r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	r.z_index = DrawOrder.WEAPON
+	r.z_index = DrawOrder.ENEMY   # 0x824ecdd8: layer 3, depth 10000: behind the players
 	var a: float = ANGLES[clampi(aim_mode, 0, 2)]
 	var dir := Vector2((-1.0 if p_left else 1.0) * cos(a), -sin(a))
 	r.v0 = Vector2(dir.x * SPEED.x, dir.y * SPEED.y)

@@ -134,7 +134,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	j["stats"] = STATS
 	super.setup(dir, j, p_target, is_hard)
 	sf.set_meta("asset_dir", dir)
-	z_index = DrawOrder.ENEMY
+	z_index = DrawOrder.FRONT   # Load 0x822ba298 / Init 0x822baee0: every part render layer 5, depth 25001: in front of the players
 	init_hp = max_hp
 	home_pt = position
 	spr.animation_finished.connect(_on_cycle)

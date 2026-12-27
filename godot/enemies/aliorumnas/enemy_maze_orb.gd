@@ -44,7 +44,7 @@ func _ready() -> void:
 	spr = _part(7)
 	for i in 2:
 		streaks.append(_part(8))
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.FRONT - 1   # 0x824eabb0: layer 5, base depth 24934 (just behind the layer-5 enemies)
 	_place()
 
 func _part(anim: int) -> AnimatedSprite2D:

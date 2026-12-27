@@ -134,7 +134,7 @@ func _tick_anim() -> bool:   # true while a non-looping anim has ended (stays on
 
 func _ready() -> void:
 	flags = FLAGS[kind]
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.FRONT + 1   # 0x824a3d00 / 0x824a5808 / 0x824a76e0: layer 5
 	_spr.centered = false
 	add_child(_spr)
 	match kind:
@@ -200,7 +200,7 @@ class Part extends Sprite2D:   # one drawn part: an OPD anim of `dir` (60 Hz tic
 		data = p_data
 		centered = false
 		material = OpdLoader.make_material(p_dir)
-		z_index = DrawOrder.WEAPON
+		z_index = 0   # its shot carries the layer
 		visible = false
 
 	func set_anim(id: int, p_loop: bool) -> void:
@@ -635,7 +635,7 @@ func _puff() -> void:   # 0x824a8e28 -> class 0x8222d478 (ctor 0x824a8ee8): a vi
 	p.material = OpdLoader.make_material(BRAU)
 	p.centered = false
 	p.offset = Vector2(f.ox, f.oy)
-	p.z_index = DrawOrder.WEAPON
+	p.z_index = 1
 	p.scale = Vector2.ZERO
 	add_child(p)
 	var life := 255.0 / 300.0

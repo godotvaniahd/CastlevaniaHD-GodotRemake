@@ -118,7 +118,7 @@ func _s_death(dt: float) -> void:
 			own.wisp_stop = false
 			own.wisp_cd = 0.0
 			own.boss_music_stop.emit()
-			own._cue("VX_DEATH_OUT")
+			SePlayer.play_cue("VX_DEATH_OUT")   # 0x82599468: no point, full level everywhere
 			_finish_voice()
 			own.t = 0.0
 			own.sub = 2
@@ -149,9 +149,9 @@ func _s_death(dt: float) -> void:
 				own.sub = 4
 		4:
 			own.t += dt
-			_wisps(dt)
-			if own.t > 2.0:
+			if own.t > 2.0:   # 0x822c0c00: before the wisp routine
 				own.wisp_stop = true
+			_wisps(dt)
 			if own.t > 5.0:
 				own.finished = true
 				own.t = 0.0
@@ -170,6 +170,8 @@ func _s_death(dt: float) -> void:
 
 func _start_thrown() -> void:   # 0x822c38d0
 	own.f_scythe.visible = true
+	own.f_scythe.z_as_relative = true
+	own.f_scythe.z_index = 4
 	var d := -1.0 if own.facing > 0 else 1.0
 	own.th_off = Vector2(18.0 * d, -24.0)
 	own.th_c = 0.0
@@ -192,13 +194,16 @@ func _thrown_update(dt: float) -> void:   # 0x822c3ad0, at 59.94 Hz
 		own.th_acc -= own.THROWN_STEP
 		own.th_c += own.THROWN_STEP
 		own.f_scythe.rotation = (1.0 if own.facing < 0 else -1.0) * TAU * 0.033367 * 59.94 * own.th_c   # exe angle (f = 0 ? -1 : 1) x ..., Godot rotation = -angle (FACTS "Sprite angle handedness")
-		for k in 2:
-			own.th_off += w + Vector2(0.0, 0.5 * 9.80665 * own.th_c * own.th_c)
+		var st := w + Vector2(0.0, 0.5 * 9.80665 * own.th_c * own.th_c)
+		own.th_off += st   # two half steps per update: the floor is asked between them (0x822c3d2c..), the second one is always done (0x822c3eb0)
 		var wp := own.position + own.th_off
 		if own.th_off.y > 0.0 and wp.y > own.position.y:
 			if own._tile_hit(Vector2(wp.x, wp.y + 48.0)) or wp.y > own.stage_size.y:   # the stage-height test is a Godot guard (exe: only above his y, unreachable)
 				own.th_landed = true
 				own.f_scythe.rotation = (1.0 if own.facing < 0 else -1.0) * PI * 0.5   # exe angle f = 0 ? -pi/2 : +pi/2, Godot rotation = -angle
+				own.f_scythe.z_as_relative = false
+				own.f_scythe.z_index = DrawOrder.EFFECT_ORTHO   # vt+0xb0(3) at 0x822c3e60: the lying scythe leaves layer 5 (depth 25004)
+		own.th_off += st
 	own.f_scythe.extra = own.th_off
 	own.f_scythe.place()
 
@@ -224,7 +229,7 @@ func _disagrees(v: Vector2) -> bool:   # the facing vector's x disagrees with f
 func _s_ghost(dt: float) -> void:
 	if own.sub == 0:
 		own.contact_on = false
-		own._cue("VX_DEATH_LAUGH")
+		SePlayer.play_cue("VX_DEATH_LAUGH")   # 0x82599468: no point
 		own.sub = 1
 		return
 	own.ghost_alpha_t = minf(own.ghost_alpha_t + dt, 0.5)   # never reset: he blinks in from alpha 0 to 0x7f on the first ghost phase

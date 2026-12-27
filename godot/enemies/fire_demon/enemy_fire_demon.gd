@@ -92,6 +92,7 @@ var husk := FireDemonHusk.new()      # +0xf8[0]: OPD frame 30 (0x82242c88(this, 
 
 func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard := false) -> void:
 	super.setup(dir, enemy_json, p_target, is_hard)
+	z_index = DrawOrder.FRONT - 1   # 0x8231d970: joint model +0x38 = 5 and wings vt+0xb0(5) = render layer 5, in front of the players; depth id x 0.001 = behind the rest of that layer
 	jp = JntPlayer.new()
 	add_child(jp)
 	jp.load_dir(dir)
@@ -463,7 +464,7 @@ func _puff() -> void:
 	f.scale = Vector2.ONE * s
 	f.life = PUFF_LIFE
 	f.fade_out = true
-	f.z_index = z_index + 16   # in front of the 15 jnt sprites
+	f.z_index = z_index + 1   # layer 5, just in front of the joint model
 
 # 0x8231c830 +0xf45d: the held fireball (made at S_HOLD) starts flying
 func _release() -> void:

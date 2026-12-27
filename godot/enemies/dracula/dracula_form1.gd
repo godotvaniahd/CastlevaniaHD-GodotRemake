@@ -226,7 +226,7 @@ func _s_intro(dt: float) -> void:
 			var p := _arrival()
 			if p != null:
 				target = p
-				_voice("VX_DRA_EVENT2" if _alucard(p) else "VX_DRA_EVENT1")
+				SePlayer.play_cue("VX_DRA_EVENT2" if _alucard(p) else "VX_DRA_EVENT1")   # 0x82599468: no point, full level everywhere
 				boss_fight_started.emit()
 				started_fight = true
 				voice_t = TALK_T
@@ -470,7 +470,7 @@ func _s_death(dt: float) -> void:
 	match sub:
 		0:
 			_anim(4, false, true)
-			_voice("VX_DRA_CHANGE1")
+			SePlayer.play_cue("VX_DRA_CHANGE1")   # 0x82599468
 			voice_t = 2.57
 			t = 0.0
 			sub = 1
@@ -489,7 +489,7 @@ func _s_death(dt: float) -> void:
 				glow_clock = 0.0
 				handover = false
 				_se(SE_HENSIN)
-				_voice("VX_DRA_CHANGE5")
+				SePlayer.play_cue("VX_DRA_CHANGE5")   # 0x82599468
 				sub = 3
 		3:
 			morph_k = minf(morph_k + 0.5 * dt, 1.0)

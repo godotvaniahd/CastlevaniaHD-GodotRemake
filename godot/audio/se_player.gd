@@ -296,8 +296,9 @@ static func enemy_play_cue(node: Node, cue_name: String, pos = null) -> void:
 static func enemy_loop(node: Node, id: int, pos = null) -> AudioStreamPlayer2D:
 	return enemy_loop_cue(node, cue(id), pos)
 
-static func enemy_loop_cue(node: Node, cue_name: String, pos = null) -> AudioStreamPlayer2D:
-	var h := play_loop_cue(cue_name, pos)
+## flat: heard here without a point (0x82599468); the guests' message still carries the point (its loop message has no other form).
+static func enemy_loop_cue(node: Node, cue_name: String, pos = null, flat := false) -> AudioStreamPlayer2D:
+	var h := play_loop_cue(cue_name, null if flat else pos)
 	if relay.is_valid() and _of_enemy(node):
 		relay.call(cue_name, pos, node, h)
 	return h
@@ -400,6 +401,8 @@ static func play_loop_cue(cue_name: String, pos = null) -> AudioStreamPlayer2D:
 	p2.stream = s
 	if s is AudioStreamOggVorbis and (s as AudioStreamOggVorbis).loop:
 		p2.playback_type = AudioServer.PLAYBACK_TYPE_STREAM   # web "Sample" playback ignores loop_offset (BgmPlayer.create)
+	if not pos is Vector2:
+		p2.panning_strength = 0.0
 	p2.volume_db = level_db(cue_name, pos)
 	host.add_child(p2)
 	_track(p2, cue_name, c, p2.volume_db, fade_in)

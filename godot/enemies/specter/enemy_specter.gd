@@ -85,6 +85,7 @@ func _front(p: Vector2) -> bool:   # 0x822e7900(self, p) = self.x > p.x; "in fro
 # frand(rate / 3, rate) (0x821df680), timer 0, state 0 without its entry, home = target = the spawn point, the facing offset and the first
 # bob / pulse values (not added to the position: the first Aux removes them, so the first drawn point is the spawn point), the lantern.
 func _init_state() -> void:
+	z_index = DrawOrder.FRONT   # vt+0xb0(5) on both sprites, depth 25000 + id x 0.001: in front of the players
 	state = S_DRIFT
 	next = -1
 	speed = rng.randf_range(SPEED_MIN, SPEED_MAX)

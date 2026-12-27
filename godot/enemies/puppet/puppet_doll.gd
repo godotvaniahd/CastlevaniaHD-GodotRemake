@@ -53,7 +53,7 @@ static func make(dir_path: String, at: Vector2, p_target: Node2D, p_atk: float, 
 
 func _ready() -> void:
 	rng.randomize()
-	z_index = 20
+	z_index = DrawOrder.DEBRIS - 1   # 0x824b9ea0: layer 5, depth 25000 + 25 x 65.536: in front of all his parts
 	sf = OpdLoader.load_object(asset_dir)
 	spr.sprite_frames = sf
 	spr.material = OpdLoader.make_material(asset_dir)

@@ -24,7 +24,7 @@ static func make_enemy(at: Vector2, aim: Vector2, power: float, caster: Node, so
 	s.position = at
 	s.base_angle = base_angle_of(s.heading)
 	s.is_solid = solid
-	s.z_index = DrawOrder.WEAPON
+	s.z_index = DrawOrder.FRONT   # 0x824dee50: layer 5, depth 25000
 	s.set_meta("learn_spell", LEARN_ID)
 	if caster != null:
 		s.set_meta("caster", caster)

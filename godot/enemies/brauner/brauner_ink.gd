@@ -42,7 +42,7 @@ func recall(point: Vector2) -> void:   # 0x82271ae0 per live ink
 	_recalled = true
 
 func _ready() -> void:
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.FRONT + 1   # 0x824a24b8: layer 5, depth 25065
 	_part = BraunerShot.Part.new()
 	_part.setup(DIR, JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json")))
 	add_child(_part)

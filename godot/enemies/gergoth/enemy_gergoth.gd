@@ -625,7 +625,8 @@ func _think(dt: float) -> void:
 		S_ROAR:
 			if not fx_done and jp.step >= ROAR_CRY_STEP:
 				fx_done = true
-				_sound(SE_CRYOUT)
+				sounds.append(SE_CRYOUT)
+				SePlayer.play(SE_CRYOUT)   # 0x82292660 through 0x82599468: no point, full level everywhere (the cry of his death has one)
 			if anim_finished():
 				_end(DECIDE_MOVE)
 		S_WALK, S_BACK:
