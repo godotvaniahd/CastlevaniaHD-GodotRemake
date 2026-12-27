@@ -36,6 +36,7 @@ var w := W0
 var heading := Vector2.UP
 var target: Node2D = null
 var targets: Callable = Callable()   # () -> Array of enemies (CharacterSpells._targets)
+var stage_hit: StageHit = null     # set by CharacterSpells._add_shot
 var parts: Array = []
 var trail_t := 0.0
 var sparks_made := 0               # EF-T2 (tests)
@@ -69,22 +70,9 @@ static func centre_of(e: Node2D) -> Vector2:
 	return EnemyAimPoint.of(e)
 
 ## EF-P1: circles of radius 16, 32, ... 256 about the orb in order; the first enemy whose hurt box overlaps the smallest circle that has one.
-func _pick() -> void:
-	if not targets.is_valid():
-		return
-	var list: Array = targets.call()
-	var r := 16.0
-	while r <= RANGE:
-		for e in list:
-			if not is_instance_valid(e) or ("hp" in e and e.hp <= 0.0) or ("removed" in e and e.removed):
-				continue
-			for hb in (e.hurt_shapes() if e.has_method("hurt_shapes") else (e.hurt_boxes() if e.has_method("hurt_boxes") else [])):
-				var rc: Rect2 = hb.bounds() if hb is HitQuad else hb
-				var cp := Vector2(clampf(position.x, rc.position.x, rc.end.x), clampf(position.y, rc.position.y, rc.end.y))
-				if cp.distance_to(position) <= r:
-					target = e
-					return
-		r += 16.0
+func _pick() -> void:   # 0x82533fa0(.., 0x100) + 0x82534460
+	if targets.is_valid():
+		target = RingSearch.pick_enemy(position, targets.call(), stage_hit, RANGE)
 
 ## 0x82534650: the heading turned toward the target by weight w (lerp of unit vectors, renormalised).
 static func steer(h: Vector2, pos: Vector2, goal: Vector2, weight: float) -> Vector2:

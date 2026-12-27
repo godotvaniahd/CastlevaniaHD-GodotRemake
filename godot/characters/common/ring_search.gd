@@ -32,3 +32,14 @@ static func _first(near: Array, rooms: Array, k: int) -> Array:
 			if c[0] <= k and c[1] == r:
 				return c
 	return []
+
+## The first living enemy of `list` the circles meet, null = none.
+static func pick_enemy(at: Vector2, list: Array, hit: StageHit, radius := STEP * RINGS) -> Node2D:
+	var regions: Array = []
+	for e in list:
+		if not is_instance_valid(e) or ("hp" in e and e.hp <= 0.0) or ("removed" in e and e.removed) or not (e as Node2D).visible:
+			continue
+		for hb in (e.hurt_shapes() if e.has_method("hurt_shapes") else (e.hurt_boxes() if e.has_method("hurt_boxes") else [])):
+			regions.append([hb.bounds() if hb is HitQuad else hb, e])
+	var c := pick(at, regions, hit, -1, radius)
+	return null if c.is_empty() else c[1]

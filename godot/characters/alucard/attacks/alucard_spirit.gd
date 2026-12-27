@@ -19,7 +19,7 @@ const STEER := 0.1
 const LIFE := 2.0
 const LIFE_PER_TYPE := 0.125
 const SEARCH := 320.0
-const SEARCH_STEP := 16.0
+var stage_hit: StageHit = null   # set by CharacterSpells._add_shot
 const WANDER_MIN := 128.0
 const WANDER_MAX := 256.0
 
@@ -69,32 +69,12 @@ func _place() -> void:
 static func _aim_point(e: Node2D) -> Vector2:
 	return EnemyAimPoint.of(e)
 
-## The target search (0x82533fa0) is a region query, not the aim point: the hurt-box centre is the stand-in for its overlap test.
-static func _box_centre(e: Node2D) -> Vector2:
-	if e.has_method("hurt_boxes"):
-		var bs: Array = e.hurt_boxes()
-		if not bs.is_empty():
-			return (bs[0] as Rect2).get_center()
-	return e.position
-
 static func _alive(e) -> bool:
 	return is_instance_valid(e) and not e.removed and e.visible and e.hp > 0.0
 
-# 0x82533fa0 + 0x82534460: square rings of 16 px steps up to 320, first enemy inside wins.
+# 0x82533fa0(.., 0x140) + 0x82534460: circles of 16 px steps up to 320 against the hurt boxes, own room, its .hit2 list, room 0.
 func find_target() -> Node2D:
-	if not targets.is_valid():
-		return null
-	var best: Node2D = null
-	var best_ring := INF
-	for e in targets.call():
-		if not _alive(e):
-			continue
-		var d := _box_centre(e) - position
-		var ring := ceilf(maxf(absf(d.x), absf(d.y)) / SEARCH_STEP) * SEARCH_STEP
-		if ring <= SEARCH and ring < best_ring:
-			best = e
-			best_ring = ring
-	return best
+	return RingSearch.pick_enemy(position, targets.call(), stage_hit, SEARCH) if targets.is_valid() else null
 
 static func steer(v: Vector2, pos: Vector2, aim: Vector2, k: float) -> Vector2:   # 0x82534650
 	var spd := v.length()
