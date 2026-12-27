@@ -84,8 +84,8 @@ func _update(dt: float) -> void:
 			position += vel * dt
 			if t >= OUT_TIME:
 				_turn()
-			elif ShotTileHit.touch(is_solid, position) != 0:
-				ShotTileHit.once(self, position)
+			elif ShotTileHit.touch(is_solid, position + Vector2(4.0 * dir, 0.0)) != 0:   # tile offset +0x34 = 4 f (0x82581eb8)
+				ShotTileHit.once(self, position + Vector2(4.0 * dir, 0.0))
 				_contact_turn()   # +0x6c: a wall turns it at once, with the slash spark
 		1:
 			vel += acc * dt

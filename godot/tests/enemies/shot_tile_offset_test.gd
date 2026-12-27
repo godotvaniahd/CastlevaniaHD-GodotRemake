@@ -32,6 +32,21 @@ func _init() -> void:
 			sh.dir = 1
 			sh.position = Vector2(start, 100)
 			_run("%s from %.1f" % [c[1], start], sh, func(s) -> bool: return s.ended or s.get("lit") == true, func(s) -> Vector2: return s.vel * DT * float(c[2]))
+	# Alucard's Heaven's Sword (ctor 0x82581eb8): +0x34 = 4 x facing, a fixed offset
+	for f in [1, -1]:
+		for start in [40.0, 41.7, 44.9, 50.3]:
+			var hs := AlucardHeavensSword.new()
+			hs.setup_sword(f, Callable(), Vector2(WALL - start * f, 300), false)
+			hs.is_solid = func(p: Vector2) -> bool: return p.x * f >= WALL * f
+			root.add_child(hs)
+			hs.set_physics_process(false)
+			var before := -INF
+			while hs.state == 0 and not hs.dead and hs.age < 1.0:
+				before = hs.position.x * f
+				hs.step(DT)
+			th.check("Heaven's Sword facing %d from %.1f px: turns in the first update whose point 4 px ahead lies in the wall" % [f, start],
+				hs.position.x * f + 4.0 >= WALL * f and before + 4.0 < WALL * f and hs.age < 0.2, "at %.2f, before %.2f, age %.3f" % [hs.position.x, before * f, hs.age])
+			hs.queue_free()
 	th.finish()
 
 ## Steps the shot until it stops. The expected contact: the first update after which position + offset lies in the wall.
