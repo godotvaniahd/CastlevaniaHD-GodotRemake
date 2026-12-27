@@ -20,7 +20,21 @@ func _run() -> void:
 	_region_human()
 	_ryukotsu()
 	_dokugan()
+	_ryukibi()
 	th.finish()
+
+func _ryukibi() -> void:   # tile contact 0x85312c28: both kinds start at the point + the probe push, the sparks 8 px further out
+	for m in [[0x11, 200.0, 198.0], [0x21, 192.0, 190.0]]:
+		var kids := []
+		var a := DllShotFumaSoul.make({"pos": Vector2(0, 197.5), "vel": Vector2(0, 1), "mode": m[0], "flags": 0x40001042, "power": 5.0})
+		a.is_solid = func(p: Vector2) -> bool: return p.y >= 200.0
+		a.spawn_shot = func(n: Node) -> void: kids.append([n, n.position])
+		root.add_child(a)
+		_step(a, 6)
+		th.check("jet %x on the floor: two pieces, from the surface" % m[0], kids.size() == 2 and kids.all(func(k) -> bool: return k[1].y < m[1] and k[1].y >= m[2]), str(kids.map(func(k): return k[1])))
+		for k in kids:
+			k[0].free()
+		a.queue_free()
 
 func _dokugan() -> void:   # tile contact 0x85212d48: the fragments start on the surface (point + the probe push +0x234..0x240 along the normal)
 	var kids := []

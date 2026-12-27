@@ -409,9 +409,9 @@ func _tile_contact(n: Vector2) -> void:   # vt+0x38 0x85312c28
 			var fm := 0x102 if vsign > 0.0 else 0x2
 			for a in [FRAG_ANGLE, -FRAG_ANGLE]:
 				var vv := Vector2(n.x * cos(a) - n.y * sin(a), n.y * cos(a) + n.x * sin(a)) * spd
-				_child(position, vv, fm)
+				_child(surface_point(position, n), vv, fm)
 		elif sub == 2:
-			var p := position + n * JET2_DX
+			var p := surface_point(position, n) + n * JET2_DX   # + the probe push +0x234..0x240
 			_child(p, Vector2(-n.y, n.x) * SPEED_TAN, 3)
 			_child(p, Vector2(n.y, -n.x) * SPEED_TAN, 3)
 		_stop()
