@@ -4,7 +4,7 @@
 # "gear": every 8 s each of the 15 equipment slots gets a random item the character may wear (weapons, armour, souls, spells, use items), put on as the Grimoire does it.
 # "survival": the Survival arena (stage 00_00 with its own set: food, 180 s clock; Gergoth x10 on Hard), two more players of other characters with their own random moves.
 # "boss": always put near a boss of the stage (woken by a hit after 3 s); from 60 % of the time on every boss has 1 HP left and is hit once a second, so the death, the chest and the time after it run too.
-# Environment ZLOG=1: at the end every kind of drawn world node whose layers add up (own z and an ancestor's z both 30 or more) or that lies at 56 or above, damage numbers left out.
+# Environment ZLOG=1: at the end every kind of drawn world node whose layers add up (own z and an ancestor's z both 30 or more) or that lies at 56 or above, damage numbers left out; also what is meant for the front but lies lower, and characters or shots behind the scenery.
 extends SceneTree
 
 func _init() -> void:
@@ -140,6 +140,13 @@ func _init() -> void:
 
 var _zhi := {}
 
+func _scenery(n: Node, top: Node) -> bool:
+	while n != null and n != top:
+		var sc: String = n.get_script().resource_path if n.get_script() != null else ""
+		if sc.begins_with("res://gimmicks/") or sc.begins_with("res://stage/"): return true
+		n = n.get_parent()
+	return false
+
 func _zscan(top: Node) -> void:
 	var st: Array = top.get_children()
 	while not st.is_empty():
@@ -155,7 +162,8 @@ func _zscan(top: Node) -> void:
 			if c.z_index >= 30: high += 1
 			if not c.z_as_relative: break
 			c = c.get_parent()
-		if high < 2 and z < 56 and not (high == 1 and z < 29): continue   # the last: meant for the front layer, but under a node of a lower one
+		if high < 2 and z < 56 and not (high == 1 and z < 29) and z > -1100: continue   # meant for the front layer, but under a node of a lower one; behind the scenery's band
+		if z <= -1100 and _scenery(n, top): continue
 		if not ((n is Sprite2D and n.texture != null) or n is AnimatedSprite2D or n.has_method("_draw")): continue
 		var who := []
 		c = n
