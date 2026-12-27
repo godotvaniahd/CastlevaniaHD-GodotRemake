@@ -239,6 +239,7 @@ func _puff() -> void:
 	sp.src_part = "boss_x1dr00"
 	sp.pivoted = true
 	sp.anim = 10
+	sp.additive = true   # effect +0x5b = 1 (0x82560188)
 	sp.life = 0.48
 	sp.fade = true
 	(get_parent() if get_parent() != null else self).add_child(sp)
