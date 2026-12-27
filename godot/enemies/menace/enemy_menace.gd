@@ -23,6 +23,7 @@ const S_BACK_BODY := 0x13
 const S_DOWN := 0x14
 const S_GETUP := 0x15
 const S_DEATH := 0x16
+const DIE_LATER := [S_JUMP, S_BACK_HEAD, S_BACK_BODY, S_GETUP]   # 0x822a2878 / tick 0x8229e898
 # states 2..9 = punch combos (2n: anim 1, 2n+1: anim 2, n = 1..4 hits)
 
 # Skeleton anim ids (CONFIRMED from the state functions).
@@ -210,6 +211,7 @@ func _init_state() -> void:   # 0x8229e148 / 0x8229df28: state 0xc, parts at hal
 	awake = false
 	standing = false
 	woke = false
+	dying = false
 	script_done = false
 	script_n = 0
 	jv = Vector2.ZERO
@@ -226,6 +228,9 @@ func _enter(s: int) -> void:
 	window = 0
 
 func _to(s: int) -> void:   # 0x8229e548 (offline): never leaves the death state
+	if dying and state != S_DEATH:   # +0xf3ac: every request becomes state 0x16
+		_die()
+		return
 	if state == S_DEATH or s < 0 or s >= 0x18 or s == state:
 		if s == state and state != S_DEATH:
 			sub = 0   # the same state again restarts its sub 0 (picker 0x822a76f0 tail)
@@ -288,14 +293,15 @@ func _think(dt: float) -> void:
 	_burn(dt)
 	make_bombs()
 	_overlays(dt)
+	if dying and state != S_DEATH and not (state in DIE_LATER):   # tick 0x8229e898
+		_die()
 	match state:
 		S_READY: _ready_step()
 		S_ASLEEP: _sleep_step()
 		S_WAKE: _wake_step()
 		S_JUMP, S_JUMP2: _jump_step()
 		S_SWIPE: _swipe_step()
-		S_KICK: _kick_step(A_KICK, 2, 3, 4, SE_SWING, J_FOOT_B)
-		S_KICK2: _kick_step(A_KICK2, 3, 4, 5, SE_SMASH_A, J_FOOT_B)
+		S_KICK, S_KICK2: _kick_state()
 		S_SLAM: _slam_step()
 		S_BACK_HEAD, S_BACK_BODY: _back_step(dt)
 		S_DOWN: _down_step(dt)
@@ -535,9 +541,15 @@ func _swipe_step() -> void:   # 0x822a4ac0
 		window = 0
 		_pick()
 
-func _kick_step(anim: int, start: int, on: int, off: int, se: int, joint: int) -> void:   # 0x822a4cd8 / 0x822a4f48
+func _kick_state() -> void:
+	if state == S_KICK:
+		_kick_step(A_KICK, 3, 4, SE_SWING, J_FOOT_B)
+	else:
+		_kick_step(A_KICK2, 4, 5, SE_SMASH_A, J_FOOT_B)
+
+func _kick_step(anim: int, on: int, off: int, se: int, joint: int) -> void:   # 0x822a4cd8 / 0x822a4f48
 	if sub == 0:
-		_play(anim, false, start if _anchor_joint() == J_FOOT_A else maxi(start - 1, 0))
+		_play(anim, false, 1 if _anchor_joint() == J_FOOT_A else 0)   # the other entry (anim 0x1c, then step 2 / 3) needs +0xf4f7, which only the ctor writes (0)
 		window = 0
 		sub = 2
 		return
@@ -637,8 +649,15 @@ func _getup_step() -> void:   # 0x822a6258
 func _on_hit_alive() -> void:   # vt+0x84 0x822aa640
 	woke = true
 
-func _on_death() -> void:   # vt+0x88 0x822a2878 -> state 0x16 (except while knocked back, where it waits for the landing)
+var dying := false   # +0xf3ac: dead, but the jump / knock-back / get-up he is in ends first
+
+func _on_death() -> void:   # vt+0x88 0x822a2878 -> state 0x16, except in the states 10 / 0x12 / 0x13 / 0x15
 	_bombs_die()
+	dying = true
+	if not (state in DIE_LATER):
+		_die()
+
+func _die() -> void:
 	window = 0
 	vel = Vector2.ZERO
 	jv = Vector2.ZERO
@@ -983,9 +1002,9 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		weak_hp[part] -= d
 		flinch[part] = true   # 0x822aa030: the flinch flag, timer 0
 		flinch_t[part] = 0.0
+	var hb := hurt_boxes()
 	hp = clampf(hp - d, 0.0, max_hp)
 	if int(d) > 0:
-		var hb := hurt_boxes()
 		var at := position + Vector2(0, -80)
 		if part >= 0 and part < hb.size():
 			at = hb[part].get_center()
@@ -1039,7 +1058,7 @@ func weak_boxes() -> Array:   # the three 0x40020008 regions on joints 8 / 22 / 
 	return out
 
 func hurt_boxes() -> Array:   # weak regions first (indices 0..2 = hit_part), then the body boxes
-	if state == S_DEATH:
+	if state == S_DEATH or hp <= 0.0:
 		return []
 	var w := weak_boxes()
 	return (w if not w.is_empty() else []) + boxes()

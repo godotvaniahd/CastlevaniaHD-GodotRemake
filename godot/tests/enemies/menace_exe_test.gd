@@ -255,7 +255,44 @@ func _init() -> void:
 	bc.state = EnemyLastBomb.S_CHASE
 	th.check("a flying bomb has its 20 x 20 box and dies to one hit", bc.hurt_boxes().size() == 1 and bc.receive_hit(10.0) > 0.0 and bc.state == EnemyLastBomb.S_DYING)
 	bm.state = EnemyLastBomb.S_CHASE
+	# kicks: +0x70 = 1 with foot 0x1f as anchor, else 0 (0x822a4cd8 / 0x822a4f48; +0xf4f7 is only ever cleared, by the ctor)
+	for kick in [[EnemyMenace.S_KICK, EnemyMenace.A_KICK], [EnemyMenace.S_KICK2, EnemyMenace.A_KICK2]]:
+		e.jp.play(EnemyMenace.A_IDLE)
+		e._enter(kick[0])
+		var from_a: bool = e._anchor_joint() == EnemyMenace.J_FOOT_A
+		e._kick_state()
+		th.check("kick %x starts at step 1 / 0 by the standing foot" % kick[0], e.jp.anim == kick[1] and e.jp.step == (1 if from_a else 0), "anim %x step %d" % [e.jp.anim, e.jp.step])
+	# killed in a jump, a knock-back or the get-up: that move ends first (0x822a2878: +0xf3ac, tick 0x8229e898)
+	var ej := _make(target, 2000.0)
+	_run(ej, 1)
+	ej.awake = true
+	ej.standing = true
+	ej._enter(EnemyMenace.S_JUMP)
+	_run(ej, 3)
+	ej.hp = 1.0
+	ej.hit_part = 7
+	ej.receive_hit(500.0, 0)
+	th.check("killed in a jump: the jump goes on", ej.state == EnemyMenace.S_JUMP and ej.hp == 0.0, "%x" % ej.state)
+	th.check("  no more hits in it", ej.hurt_boxes().is_empty())
+	var fell := [false]
+	th.check("  after the landing he dies", _until(ej, func() -> bool:
+		fell[0] = fell[0] or ej.sub == 4
+		return ej.state != EnemyMenace.S_JUMP, 900) and ej.state == EnemyMenace.S_DEATH and fell[0], "%x" % ej.state)
+	ej.queue_free()
+	var eg := _make(target, 2000.0)
+	_run(eg, 1)
+	eg.awake = true
+	eg.standing = true
+	eg._enter(EnemyMenace.S_BACK_BODY)
+	_run(eg, 2)
+	eg.hp = 1.0
+	eg.hit_part = 7
+	eg.receive_hit(500.0, 0)
+	th.check("killed in the knock-back: it goes on", eg.state == EnemyMenace.S_BACK_BODY, "%x" % eg.state)
+	th.check("  then he dies, without lying 20 s", _until(eg, func() -> bool: return eg.state != EnemyMenace.S_BACK_BODY, 900) and eg.state == EnemyMenace.S_DEATH, "%x" % eg.state)
+	eg.queue_free()
 	# death
+	e._enter(EnemyMenace.S_READY)
 	e.hp = 1.0
 	e.hit_part = 7
 	e.receive_hit(500.0, 0)
