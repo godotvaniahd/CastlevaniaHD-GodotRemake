@@ -16,6 +16,7 @@ const FALL_CAP := 300.0
 const WALK := 30.0
 const FADE := 0.5
 const COM_DIR := "res://assets/fx/common/com00"
+const SLOPE_K := 0.7
 const FOOT := Vector2(8.0, 16.0)   # vt+0xb8 of the Init
 const PROBE_DY := 4.0              # ctor +0x88
 const POSES := [114, 116, 118]
@@ -28,6 +29,7 @@ var dir := 1.0
 var vel := Vector2.ZERO
 var fade_t := 0.0
 var on_floor := false
+var walk_k := 1.0              # +0x328: 0.7 after a contact with a slope cell, 1 after any other
 var landed := false
 var puff_t := 0.0
 var puffs := 0          # puff records spawned (tests read it)
@@ -181,8 +183,11 @@ func _physics_process(dt: float) -> void:
 		return
 	if spr.visible:
 		var f := int(_sf.get_meta("steps")["a000"][spr.frame]) if _sf.has_meta("steps") else 104 + spr.frame
-		vel.x = 0.0 if f == 104 or f == 108 else dir * WALK
+		vel.x = 0.0 if f == 104 or f == 108 else dir * WALK * walk_k
 	var foot := position + Vector2(dir * FOOT.x, FOOT.y)
+	var slope := hit != null and (hit.tile_px(int(foot.x), int(foot.y)) & 0xc0) != 0   # +0x228
+	if hit != null and _shell_tile_hit(foot):
+		walk_k = SLOPE_K if slope else 1.0
 	if on_floor:   # state 1
 		var push := _push(foot + Vector2(0.0, PROBE_DY))
 		if push == 0.0:
@@ -198,7 +203,7 @@ func _physics_process(dt: float) -> void:
 			vel.y += GRAVITY * dt
 		if _solid(foot):   # tile contact 0x83892120
 			var n := host_normal(foot, vel)
-			if absf(n.x) > 0.9 and n.y < 0.1:
+			if not slope and absf(n.x) > 0.9 and n.y < 0.1:   # a slope never counts as a wall
 				_die()
 				return
 			on_floor = true

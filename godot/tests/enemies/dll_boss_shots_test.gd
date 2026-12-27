@@ -155,6 +155,22 @@ func _region_human() -> void:   # Init 0x83891ab8, Update 0x83891d40, tile 0x838
 	_step(k, 5)
 	th.check("  struck in the air: the next frame of its pose, straight down", k.pose_f == f0 + 1 and absf(k.position.x - x) < 0.01 and k.vel.y > 0.0, "%d -> %d" % [f0, k.pose_f])
 	k.queue_free()
+	# 0x83892120: a contact with a slope cell (host bits 0xc0) makes it walk at 0.7 of its speed, one with any other cell at the full speed again
+	var hm := StageHit.new()
+	hm.w = 40
+	hm.h = 20
+	hm.data.resize(hm.w * hm.h * 2)
+	for tx in hm.w: hm.data[(12 * hm.w + tx) * 2 + 1] = 3
+	for tx in range(8, 20): hm.data[(11 * hm.w + tx) * 2 + 1] = 0x81
+	var sl := _human(0, Vector2(150, 140), Callable())
+	sl.hit = hm
+	sl.is_solid = hm.point
+	_step(sl, 40)
+	sl.spr.pause()
+	sl.spr.set_frame_and_progress(1, 0.0)
+	_step(sl, 1)
+	th.check("  landed on a slope: walks 0.7 x 30 px/s", sl.on_floor and is_equal_approx(sl.vel.x, 21.0), "%s %.1f state %d at %s" % [sl.on_floor, sl.vel.x, sl.state, sl.position])
+	sl.queue_free()
 	var steps := func(p: Vector2) -> bool: return p.y >= 200.0 or (p.x >= 130.0 and p.y >= 180.0)
 	var w := _human(0, Vector2(100, 180), steps)
 	_step(w, 60)
