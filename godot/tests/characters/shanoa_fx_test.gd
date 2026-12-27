@@ -706,24 +706,23 @@ func _fulgur(world: Node2D) -> void:
 	var seen_orb2 := false
 	var seen_impact := false
 	var drift_max := 0.0
-	for i in 118:
+	var life := 0
+	for i in 60:
 		await physics_frame
+		if not is_instance_valid(fu) or fu.dead:
+			break
+		life = i + 1
 		seen_orb2 = seen_orb2 or fu.orb2.visible
 		seen_impact = seen_impact or fu.impact.visible
-		if i == 29:
+		if i == 12:
 			th.check_eq("FU-O1 the orb (part 0) is shown from 0.1 s, anim 0 or 2 (state %d)" % fu.state, [fu.state, fu.orb.animation == "a000" or fu.orb.animation == "a002"], [2, true])
-		if i == 40:
+		if i == 25:
 			for k in range(1, 12):
 				drift_max = maxf(drift_max, (fu.pts[k] as Vector2).distance_to(start[k]))
 			th.check_eq("FU-V1 drift: every interior vertex slid 7.5 .. 12.6 px and stopped (brake 4 x speed)", [drift_max >= 7.0, drift_max <= 13.5, range(1, 12).all(func(k): return fu.drift[k].speed == 0.0)], [true, true, true])
 			th.check_eq("FU-V1 the end vertices do not drift", [fu.pts[0] == start[0], fu.pts[12] == start[12]], [true, true])
-		if i == 100:
-			th.check_eq("FU-E1 alive at ~1.6 s (alpha gone at 0.32 s, but the end waits for 2 s of state 2)", is_instance_valid(fu) and not fu.dead, true)
 	th.check_eq("FU-O1 the `pp` part was shown after the orb anim 0, the impact anim 4 at the end point", [seen_orb2, seen_impact], [true, true])
-	th.check_eq("FU-O1 orb, `pp` part and impact hidden after their anims", [fu.orb.visible, fu.orb2.visible, fu.impact.visible], [false, false, false])
-	for i in 40:
-		await physics_frame
-	th.check_eq("FU-E1 gone after alpha <= 0 and 2 s of state 2", not is_instance_valid(fu) or fu.dead, true)
+	th.check("FU-E1 the whole object ends when alpha reaches 0 (0x824fefd8: only alpha > 0 looks at the 2 s): 0.1 + 0.32 s", life >= 25 and life <= 29, str(life))
 	# with a target: the aim point is the end, the vertices m .. n - 2 get the 40 px push
 	var e := _fu_stub(world, Vector2(100.0 + 30.0 + 110.0, 390.0 + 5.0))
 	var ft := ShanoaGlyphShot.new()

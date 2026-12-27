@@ -46,7 +46,6 @@ const FULGUR_SCAN_BACK := 28
 const FULGUR_ALPHA_RATE := 800.0           # 0x821d64c4
 const FULGUR_SEG := 35.0                   # 1 / 0x821dfe24
 const FULGUR_STEP := 16.0                  # 1 / 0x821d6564
-const FULGUR_END_AFTER := 2.0              # FU-E1: the object ends when alpha <= 0 and the state-2 time passed 2 s (0x821d8f38)
 const FULGUR_BOW := 40.0                   # FU-V1: the push of vertices m .. n - 2 toward a target (0x821d8f34)
 const FULGUR_SEG_W := 28.0                 # FU-S1: segment sprite x scale = length / 28
 const FULGUR_SECOND := Color8(0x33, 0x33, 0xff)
@@ -737,8 +736,8 @@ func _fulgur_step(dt: float) -> void:
 			t += dt
 			alpha -= FULGUR_ALPHA_RATE * dt
 			_fulgur_drift(dt)
-			_fulgur_parts()
-			if alpha <= 0.0 and t > FULGUR_END_AFTER:   # FU-E1
+			_fulgur_parts(dt)
+			if alpha <= 0.0:   # FU-E1: 0x824fefd8 leaves at alpha <= 0; its 2 s limit never comes first
 				_end()
 
 ## FU-O1 / the draw slot of an anim part: it advances only while shown; mirrored (flip) for a left cast except the impact.
@@ -765,7 +764,7 @@ func _fulgur_drift(dt: float) -> void:
 		pts2[i] = (pts2[i] as Vector2) + mv
 		d.speed = maxf(float(d.speed) - float(d.brake) * dt, 0.0)
 
-func _fulgur_parts() -> void:
+func _fulgur_parts(dt: float) -> void:
 	var col_a := clampf(alpha / 255.0, 0.0, 1.0)
 	for sg in segs:
 		var sp: Sprite2D = sg.spr
@@ -786,7 +785,7 @@ func _fulgur_parts() -> void:
 		elif orb.animation == "a002":
 			orb.visible = false
 			orb2.visible = false
-	if t > 0.1 and not impact.visible and not _impact_done:
+	if t - dt > 0.1 and not impact.visible and not _impact_done:
 		_impact_done = true
 		_show_anim(impact, "a004", false, target_pt - position)
 	if impact.visible and not impact.is_playing():

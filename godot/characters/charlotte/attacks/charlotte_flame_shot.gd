@@ -250,7 +250,7 @@ class Trail extends StepSprite:
 		t.smoke = is_smoke
 		t.position = at
 		t.rotation = rot
-		t.z_index = z + 1
+		t.z_index = z - 1 if is_smoke else z + 1   # depth = flame - 0.001 (0x824cb960) / + 0.001 (0x824cbc50)
 		t.b = randf_range(0.8, 1.2)
 		return t
 
