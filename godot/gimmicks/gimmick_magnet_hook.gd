@@ -59,6 +59,7 @@ func build() -> void:
 		s.centered = false
 		s.position = pt
 		s.z_index = z
+		s.z_as_relative = false   # an absolute layer (the host's own z is not added)
 		add_child(s)
 		s.play(n)
 		if not started:

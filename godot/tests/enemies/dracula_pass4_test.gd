@@ -21,7 +21,7 @@ func _run() -> void:
 	th.check("R_0 opens to the left, R_1 to the right", fx.r_hw[0] < 0.0 and fx.r_hw[1] > 0.0)
 	th.check("R: normal alpha blend (no additive material), layer FRONT", fx.material == null and fx.z_index == DrawOrder.FRONT)
 	fx.update(0.5, 0.3, 0.016)
-	th.check("N bands: two, with the es10_01 x warp_mask shader, layer FRONT", fx.bands.size() == 2 and fx.bands[0].material is ShaderMaterial and fx.bands[1].z_index == DrawOrder.FRONT and fx.n_on)
+	th.check("N bands: two, with the es10_01 x warp_mask shader, layer FRONT", fx.bands.size() == 2 and fx.bands[0].material is ShaderMaterial and fx.z_index + fx.bands[1].z_index == DrawOrder.FRONT and fx.n_on)
 	th.check("N_0 / N_1 mask v end 1 / 0", fx.bands[0].material.get_shader_parameter("ve") == 1.0 and fx.bands[1].material.get_shader_parameter("ve") == 0.0)
 	await physics_frame
 

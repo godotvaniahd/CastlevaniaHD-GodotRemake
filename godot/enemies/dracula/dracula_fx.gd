@@ -128,7 +128,7 @@ class MaskBand extends Node2D:
 	var fx: DraculaFx = null
 	var idx := 0
 	func _ready() -> void:
-		z_index = DrawOrder.FRONT
+		z_index = 0   # the layer of the ripple it belongs to (its parent, front)
 		if DraculaFx._mask_shader == null:
 			DraculaFx._mask_shader = Shader.new()
 			DraculaFx._mask_shader.code = DraculaFx.MASK_SHADER
@@ -145,6 +145,7 @@ class MaskBand extends Node2D:
 
 func _ready() -> void:
 	z_index = DrawOrder.FRONT   # R_i: normal alpha blend (0x82931b4c), layer 5
+	z_as_relative = false   # an absolute layer (the host's own z is not added)
 	for i in 2:
 		var b := MaskBand.new()
 		b.fx = self

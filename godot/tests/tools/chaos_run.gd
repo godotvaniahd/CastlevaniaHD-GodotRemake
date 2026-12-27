@@ -4,6 +4,7 @@
 # "gear": every 8 s each of the 15 equipment slots gets a random item the character may wear (weapons, armour, souls, spells, use items), put on as the Grimoire does it.
 # "survival": the Survival arena (stage 00_00 with its own set: food, 180 s clock; Gergoth x10 on Hard), two more players of other characters with their own random moves.
 # "boss": always put near a boss of the stage (woken by a hit after 3 s); from 60 % of the time on every boss has 1 HP left and is hit once a second, so the death, the chest and the time after it run too.
+# Environment ZLOG=1: at the end every kind of drawn world node whose layers add up (own z and an ancestor's z both 30 or more) or that lies at 56 or above, damage numbers left out.
 extends SceneTree
 
 func _init() -> void:
@@ -52,6 +53,7 @@ func _init() -> void:
 	var said := {}
 	var nodes0 := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
 	var peak := nodes0
+	var zlog := OS.get_environment("ZLOG") != ""
 	var t := 0
 	while t < int(secs * 60.0):
 		t += 1
@@ -108,6 +110,7 @@ func _init() -> void:
 			for c in so.get_children():
 				if c is LeverSwitch and rng.randf() < 0.5: c.message()
 		await physics_frame
+		if zlog and t % 3 == 0: _zscan(so)
 		if t % 60 == 0 and GameInput.menu_mode != 0: _close_pages(so)   # else a page opened by chance keeps the input off for the rest of the run
 		if t % 30 == 0:
 			peak = maxf(peak, Performance.get_monitor(Performance.OBJECT_NODE_COUNT))
@@ -128,11 +131,38 @@ func _init() -> void:
 						print("BAD in the ground ", nm, " ", e.position, " state ", e.get("state"))
 						for c in so.get_children():   # a flesh block: does the enemy touch it at all?
 							if c is GimmickCell and c.hurt_rect().has_point(pt): print("CELL type %d state %s broken %s rect %s, touched by %d of %d boxes" % [c.type, c.state, c.broken, c.hurt_rect(), e.contact_boxes().filter(func(b: Variant) -> bool: return HitCheck.overlap(b, c.hurt_rect())).size(), e.contact_boxes().size()])
+	for k in _zhi: print("ZHI ", k)
 	for n in held: Input.action_release(n)
 	await _aftermath(so, hit)
 	if boss_run: print("BOSS %s left %d, stage done %s, states %s" % [so.bosses.map(func(b: Variant) -> String: return b.get_script().resource_path.get_file() if is_instance_valid(b) else "gone"), so.bosses.filter(func(b: Variant) -> bool: return is_instance_valid(b) and not b.removed).size(), so.boss_flag, seen_states])
 	print("DONE %s char %d: %d s, enemies left %d, nodes %d -> peak %d" % [id, ch, int(secs), so.all_enemies().filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.removed).size(), nodes0, peak])
 	quit()
+
+var _zhi := {}
+
+func _zscan(top: Node) -> void:
+	var st: Array = top.get_children()
+	while not st.is_empty():
+		var n: Node = st.pop_back()
+		if n is CanvasLayer or n is DamageNumber or not n is CanvasItem or not (n as CanvasItem).visible:
+			continue
+		st.append_array(n.get_children())
+		var z := 0
+		var high := 0
+		var c: Node = n
+		while c is CanvasItem:
+			z += c.z_index
+			if c.z_index >= 30: high += 1
+			if not c.z_as_relative: break
+			c = c.get_parent()
+		if high < 2 and z < 56 and not (high == 1 and z < 29): continue   # the last: meant for the front layer, but under a node of a lower one
+		if not ((n is Sprite2D and n.texture != null) or n is AnimatedSprite2D or n.has_method("_draw")): continue
+		var who := []
+		c = n
+		while c != null and c != top and who.size() < 4:
+			who.append((c.get_script().resource_path.get_file() if c.get_script() != null else c.get_class()) + ("" if c.z_index == 0 else ":%d" % c.z_index) if c is CanvasItem else c.get_class())
+			c = c.get_parent()
+		_zhi["%d %s" % [z, " < ".join(who)]] = true
 
 var _start := {}   # the player's plain values before the chaos
 

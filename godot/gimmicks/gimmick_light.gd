@@ -76,6 +76,7 @@ func build() -> void:
 	cone = LampLayer.new()
 	cone.owner_light = self
 	cone.z_index = DrawOrder.layer_depth(3, 5065.536)
+	cone.z_as_relative = false   # an absolute layer (the host's own z is not added)
 	cone.tex = load(DIR + "wpicture00_01.png")
 	cone.material = OpdLoader.blend_material(OpdLoader.BLEND_ADD)
 	body.add_child(cone)
@@ -83,12 +84,14 @@ func build() -> void:
 	shade.owner_light = self
 	shade.layer = 1
 	shade.z_index = DrawOrder.layer_depth(3, 5131.072)
+	shade.z_as_relative = false   # an absolute layer (the host's own z is not added)
 	shade.tex = load(DIR + "wpicture00_02.png")
 	body.add_child(shade)
 	var fixed := LampLayer.new()
 	fixed.owner_light = self
 	fixed.layer = 2
 	fixed.z_index = DrawOrder.layer_depth(3, 5196.608)
+	fixed.z_as_relative = false   # an absolute layer (the host's own z is not added)
 	fixed.tex = load(DIR + "wpicture00_03.png")
 	body.add_child(fixed)
 	_apply_tilt()

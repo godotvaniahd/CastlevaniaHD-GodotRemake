@@ -197,7 +197,7 @@ class DraculaPillar extends Node2D:
 			var at := base_pt + Vector2(offs[i], 0.0)
 			var n := FxSprite.spawn(self, 0x40, at, true)
 			if n != null:
-				n.z_index = DrawOrder.FRONT
+				n.z_index = 0   # the pillar's own front layer
 				n.visible = false
 				n.scale = Vector2.ZERO
 			flames.append({"pt": at, "delay": 0.0 if i == 0 else 0.5, "on": false, "k": 0.0, "node": n})

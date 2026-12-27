@@ -13,6 +13,7 @@ var trails := [[], []]   # per marker: [{pos, t}]
 func _ready() -> void:
 	top_level = true
 	z_index = DrawOrder.FRONT + 5   # depth 25010
+	z_as_relative = false   # an absolute layer (the host's own z is not added)
 
 func feed(slot: int, p: Variant) -> void:   # p: Vector2 or null (marker box missing)
 	if p == null:

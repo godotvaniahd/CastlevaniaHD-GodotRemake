@@ -107,6 +107,7 @@ func build() -> void:
 		pedestal.texture = load(DIR + "/" + fr.png)
 		pedestal.position = Vector2(fr.ox, fr.oy)
 		pedestal.z_index = z_book
+		pedestal.z_as_relative = false   # an absolute layer (the host's own z is not added)
 		add_child(pedestal)
 		kira = StepSprite.new()
 		kira.sprite_frames = sf
@@ -118,6 +119,7 @@ func build() -> void:
 		kira.modulate.a = 128.0 / 255.0
 		sf.set_animation_loop("a005", false)
 		kira.z_index = z_book   # depth 5032.768 (fix 5): same z band as the book, drawn after it (tree order, moved below), under the rings (z_ring)
+		kira.z_as_relative = false   # an absolute layer (the host's own z is not added)
 		add_child(kira)
 		kira.animation_finished.connect(func():
 			kira.visible = false
@@ -128,6 +130,7 @@ func build() -> void:
 		book.centered = false
 		book.visible = false
 		book.z_index = z_book
+		book.z_as_relative = false   # an absolute layer (the host's own z is not added)
 		add_child(book)
 		sf.set_animation_loop("a001", true)
 		sf.set_animation_loop("a004", false)
@@ -147,6 +150,7 @@ func _build_fx() -> void:
 		words_tex = load(WORDS)
 		ring_node = Node2D.new()
 		ring_node.z_index = z_ring
+		ring_node.z_as_relative = false   # an absolute layer (the host's own z is not added)
 		add_child(ring_node)
 		ring_node.draw.connect(_draw_rings)
 		for g in 2:
@@ -176,6 +180,7 @@ func _build_fx() -> void:
 			sp.spr.centered = false
 			sp.spr.visible = false
 			sp.spr.z_index = z_spark
+			sp.spr.z_as_relative = false   # an absolute layer (the host's own z is not added)
 			add_child(sp.spr)
 			_respawn_spark(sp)
 			sparks.append(sp)

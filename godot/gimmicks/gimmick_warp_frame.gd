@@ -116,6 +116,7 @@ func build() -> void:
 		_frame_draw.size = FRAME_SIZE
 		_frame_draw.mesh = model_mesh()
 		_frame_draw.z_index = DrawOrder.GIMMICK
+		_frame_draw.z_as_relative = false   # an absolute layer (the host's own z is not added)
 		add_child(_frame_draw)
 		_dest_draw = PicDraw.new()
 		_dest_draw.tex = tex
@@ -123,6 +124,7 @@ func build() -> void:
 		_dest_draw.size = FRAME_SIZE
 		_dest_draw.mesh = model_mesh()
 		_dest_draw.z_index = DrawOrder.GIMMICK
+		_dest_draw.z_as_relative = false   # an absolute layer (the host's own z is not added)
 		_dest_draw.visible = false
 		fly_draw = PicDraw.new()   # part +0xf0 (pass 3, fix 14): the same frame model flying with the swallowed sprite, model origin at the sprite point
 		fly_draw.tex = tex
@@ -131,6 +133,7 @@ func build() -> void:
 		fly_draw.mesh = model_mesh_origin()
 		fly_draw.top_level = true
 		fly_draw.z_index = DrawOrder.FRONT - 1
+		fly_draw.z_as_relative = false   # an absolute layer (the host's own z is not added)
 		fly_draw.visible = false
 		add_child(fly_draw)
 		add_child(_dest_draw)

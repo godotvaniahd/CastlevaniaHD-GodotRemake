@@ -140,6 +140,7 @@ func build() -> void:
 		base_spr.position = Vector2.ZERO
 		base_spr.rotation = d.angle() + PI / 2.0
 		base_spr.z_index = Z_BASE
+		base_spr.z_as_relative = false   # an absolute layer (the host's own z is not added)
 	mat = OpdLoader.make_material(DIR, OpdLoader.BLEND_ADD) if mat != null else null   # the flames 0x82390bf0: sprite +0x8c = 1; the pedestal keeps the normal blend
 	_make_segments()   # states 0/1 (0x82390ae0, 0x82390bf0) are folded in; the 3-frame start is kept by `state`
 
@@ -168,6 +169,7 @@ func _make_segments() -> void:
 			s.spr.sprite_frames = frames
 			s.spr.visible = false
 			s.spr.z_index = Z_FLAME   # children in index order = depth + i x 65.536
+			s.spr.z_as_relative = false   # an absolute layer (the host's own z is not added)
 			s.spr.set_meta("seg", s)
 			_apply(s)
 		s.vis = false

@@ -56,6 +56,7 @@ func build() -> void:
 		s.material = mat
 		s.offset = Vector2(f.ox, f.oy)
 		s.z_index = DrawOrder.FRONT   # layer 5; slot i is added after slot i - 1 = 1.31 depth in front
+		s.z_as_relative = false   # an absolute layer (the host's own z is not added)
 		add_child(s)
 		sprs.append(s)
 	_apply()

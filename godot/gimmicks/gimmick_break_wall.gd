@@ -118,9 +118,11 @@ static func add_to(so: Node, o: Dictionary) -> GimmickBreakWall:
 	b.hit_grid = so.hit
 	if b.spr != null:
 		b.spr.z_index = b.z
+		b.spr.z_as_relative = false   # an absolute layer (the host's own z is not added)
 	b._markers = Markers.new()
 	b._markers.wall = b
 	b._markers.z_index = b.z + 1
+	b._markers.z_as_relative = false   # an absolute layer (the host's own z is not added)
 	b.add_child(b._markers)
 	so.add_child(b)
 	b._write_cells(CELL_SOLID)
