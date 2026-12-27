@@ -41,6 +41,8 @@ const VOICE_7 := ["VX_DEATH_ATK1", "VX_DEATH_ATK2", "VX_DEATH_ATK3", "VX_DEATH_A
 const VOICE_STREAM := ["VX_DEATH_ATK8", "VX_DEATH_ATK10", "VX_DEATH_ATK15"]
 const VOICE_BOUREI := ["VX_DEATH_ATK6", "VX_DEATH_ATK7", "VX_DEATH_ATK9"]
 const HOME_SCAN := 16.0
+const ROLL_BANK := 2         # Init 0x822baee0: vt+0xac(0.05, 1, 2): palette bank 2 (the red lining) turns one entry every 0.05 s
+const ROLL_T := 0.05
 const DIE_FRAME := 7
 const DIE2_FRAME := 109
 const SCYTHE_FRAME := 0
@@ -112,6 +114,8 @@ var th_acc := 0.0
 var wisp_cd := 0.0
 var wisp_stop := false
 var scythe_a := 1.0
+var roll_t := 0.0                           # body sprite +0x98
+var roll_n := 0                             # +0x92
 
 func _init() -> void:
 	art_dir = -1   # 0x822c57d8: every part flip mode 2 (mirrored) when f = 1 (facing right): the p_sgami00 art faces left (slam frame 91 lunges left)
@@ -140,6 +144,9 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	spr.animation_finished.connect(_on_cycle)
 	spr.animation_looped.connect(_on_cycle)
 	var mat := spr.material
+	spr.material = mat.duplicate()   # the body alone has the palette roll
+	(spr.material as ShaderMaterial).set_shader_parameter("roll_bank", ROLL_BANK)
+	(spr.material as ShaderMaterial).set_shader_parameter("roll_n", 0)
 	for i in 10:   # #1..8 slash parts (alpha 0x40), #9 kamae effect (0x70), #10 patin kirakira
 		var a := 0x40 / 255.0 if i < 8 else (0x70 / 255.0 if i == 8 else 1.0)
 		var p := DeathPart.make(sf, mat, a, 1)
@@ -473,6 +480,17 @@ func _on_death() -> void:   # OnDeath 0x822bb2a8
 	sub = 0
 	t = 0.0
 	contact_on = false
+
+func _roll(dt: float) -> void:   # 0x823d42b0, at every draw of the body
+	roll_t += dt
+	if roll_t >= ROLL_T - 0.0001:
+		roll_t = 0.0
+		roll_n = (roll_n + 1) & 15
+		(spr.material as ShaderMaterial).set_shader_parameter("roll_n", roll_n)
+
+func _process(dt: float) -> void:   # a draw matter: on every console, in every state
+	if spr.visible:
+		_roll(minf(dt, Player.DT_MAX))
 
 # ---- Think 0x822ba9a0
 func _think(dt: float) -> void:

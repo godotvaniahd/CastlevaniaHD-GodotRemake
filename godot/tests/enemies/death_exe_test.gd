@@ -599,6 +599,17 @@ func _scythe_lands(m: EnemyDeath, t: int) -> bool:
 # at the landing its part goes to render layer 3 (vt+0xb0(3)), all others stay on 5; 0x822c0aa8 sets the wisp stop byte before it runs 0x822c4368;
 # wisps depth 25001, dissolve (frame 7 part) 25003.
 func _death_state_2026_12_27(m: EnemyDeath) -> void:
+	# Init 0x822baee0: body part vt+0xac(0.05, 1, 2) = the palette roll of sprite +0x8e..+0x98 (0x823d42b0): bank 2 (the red lining) turns one entry every 0.05 s
+	var bm: ShaderMaterial = m.spr.material
+	var rolls := []
+	m.state = EnemyDeath.S_FLY
+	m.roll_t = 0.0
+	m.roll_n = 0
+	for i in 50:
+		m._roll(1.0 / 60.0)
+		rolls.append(int(bm.get_shader_parameter("roll_n")))
+	th.check("cloak: palette bank 2 rolls one entry every 3 updates, 16 in a round", int(bm.get_shader_parameter("roll_bank")) == 2 and rolls[1] == 0 and rolls[2] == 1 and rolls[5] == 2 and rolls[47] == 0 and rolls[44] == 15, str(rolls))
+	th.check("  the body alone", (m.parts[0].material as ShaderMaterial) != bm and (m.f_die.material as ShaderMaterial) != bm)
 	for row in range(28, 34):
 		var h := StageHit.new()
 		h.w = 200
