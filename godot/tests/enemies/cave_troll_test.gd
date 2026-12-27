@@ -183,4 +183,12 @@ func _init() -> void:
 	dt_.queue_free()
 	await _frames(2)
 	th.check("destructor: the live tongue is cut", not is_instance_valid(tq) or tq.dead)
+	# Init 0x822fd578: body 10000, anim part 1 (small glow) 10065.5, anim part 2 (the spark ball) 9934.5
+	var od := EnemyCaveTroll.new()
+	root.add_child(od)
+	od.set_physics_process(false)
+	od.setup("res://assets/enemies/cyupa", JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/cyupa/enemy.json")), null)
+	var zb := DrawOrder.effective_z(od.spr)
+	th.check("the small glow lies in front of the body, the spark ball behind it", DrawOrder.effective_z(od.fx1) > zb and DrawOrder.effective_z(od.fx2) < zb, "%d %d %d" % [zb, DrawOrder.effective_z(od.fx1), DrawOrder.effective_z(od.fx2)])
+	od.free()
 	th.finish()

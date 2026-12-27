@@ -78,6 +78,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 		f.visible = false
 		f.z_index = 1
 		add_child(f)
+	fx2.z_index = -1   # depth 9934.5 (the body 10000, fx1 10065.5): the spark ball lies behind the troll
 	fx1.modulate.a = float(0x7f) / 255.0   # vt+0x8c 0xffffff7f
 	fx2.modulate.a = float(0xcc) / 255.0   # 0xffffffcc
 	fx1.frame_changed.connect(_place_fx.bind(fx1))
