@@ -69,7 +69,7 @@ static func make_spawner(facing: int, dmg: float, cast_point: Vector2, type: int
 func _ready() -> void:
 	if spawner:
 		return
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.SHOT   # the player variant (p_gs16) stays on layer 3 at the shot base depth (0x824efe18)
 	part_anim = make_part(SPR, ANIM_APPEAR, false)
 	flip_part(part_anim, flipped)
 	part_spin = make_part(SPR, ANIM_APPEAR, false)

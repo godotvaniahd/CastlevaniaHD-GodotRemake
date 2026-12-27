@@ -167,7 +167,7 @@ func setup_glyph(glyph_id: int, facing: int, dmg: float, at: Vector2, n := 1, i 
 	count = n
 	index = i
 	typ = type
-	z_index = DrawOrder.WEAPON
+	z_index = [DrawOrder.FRONT, DrawOrder.EFFECT_ORTHO, DrawOrder.FRONT, DrawOrder.SHOT][kind]   # Ignis 0x824dd7d8 and Fulgur 0x824fe740 layer 5, Grando 0x824d42b8 depth 25000, Nitesco the shot base
 	position = at + (origin_offset if kind == 3 else OFFSET) * Vector2(dir, 1.0)   # NI-O1: Nitesco body centre + (33 dir, -15)
 	if kind == 0:
 		var a := deg_to_rad(float(IGNIS_ANGLES[clampi(i, 0, 2)]))
@@ -523,7 +523,7 @@ func _spawn_tip() -> void:
 		sp.centered = true
 		sp.top_level = true
 		sp.flip_h = dir < 0
-		sp.z_index = DrawOrder.WEAPON
+		sp.z_index = z_index
 		add_child(sp)
 		sp.global_position = global_position
 		tip_chunks.append({"spr": sp, "pos": global_position, "dir": Vector2(float(dir) * cos(deg_to_rad(float(TIP_ANGLES[k]))), sin(deg_to_rad(float(TIP_ANGLES[k]))))})

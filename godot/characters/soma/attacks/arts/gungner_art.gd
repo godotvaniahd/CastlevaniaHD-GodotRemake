@@ -172,13 +172,13 @@ var _beam_layer: BeamLayer = null
 func _make_layers() -> void:
 	_spear_layer = BeamLayer.new()
 	_spear_layer.art = self
-	_spear_layer.z_index = DrawOrder.WEAPON
+	_spear_layer.z_index = DrawOrder.FRONT   # layer 5 (0x82561f68)
 	_spear_layer.material = OpdLoader.make_material(WeaponArtPart.WP + "wp68")
 	add_child(_spear_layer)
 	_beam_layer = BeamLayer.new()
 	_beam_layer.art = self
 	_beam_layer.additive = true
-	_beam_layer.z_index = DrawOrder.WEAPON + 1   # one depth step above the spear
+	_beam_layer.z_index = DrawOrder.FRONT + 1   # one depth step above the spear
 	_beam_layer.material = OpdLoader.make_material(WeaponArtPart.WP + "wp68", OpdLoader.BLEND_ADD)
 	add_child(_beam_layer)
 

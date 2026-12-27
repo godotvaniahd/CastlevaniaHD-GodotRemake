@@ -35,7 +35,7 @@ func setup_shot(p_kind: int, facing: int, at: Vector2, point: Callable) -> void:
 	setup_cast(facing, point, at)
 	free_with_owner = point.is_valid()
 	kind = p_kind
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.FRONT   # layer 5 (0x8255c8a0, 0x8255e150)
 
 func _ready() -> void:
 	match kind:

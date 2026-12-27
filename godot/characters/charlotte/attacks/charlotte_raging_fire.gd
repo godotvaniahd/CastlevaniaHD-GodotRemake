@@ -36,7 +36,7 @@ func setup_spell(facing: int, dmg: float, cast_point: Vector2) -> void:
 	dir = -1 if facing < 0 else 1
 	power = dmg
 	position = cast_point + Vector2(OFFSET.x * dir, OFFSET.y)
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 	rng.randomize()
 
 func _physics_process(dt: float) -> void:

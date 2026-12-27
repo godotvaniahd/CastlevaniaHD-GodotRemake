@@ -50,7 +50,7 @@ static func make(facing: int, dmg: float, cast_point: Vector2) -> CharlotteNight
 	n.power = dmg
 	n.harmful = false
 	n.position = cast_point + Vector2(OFFSET * n.dir, 0.0)
-	n.z_index = DrawOrder.WEAPON
+	n.z_index = DrawOrder.SHOT   # shot base 0x82481d60: layer 3, depth 24934.464
 	return n
 
 func _ready() -> void:

@@ -24,7 +24,7 @@ static func ghost(parent: Node, at: Vector2, rot: float, facing: int, lvl_byte: 
 	g.rotation = rot
 	g.dir = facing
 	g.frame = 3 if lvl_byte == 8 else 1
-	g.z_index = DrawOrder.WEAPON - 1
+	g.z_index = DrawOrder.SHOT   # depth 25000 + 32.768: just under the cross
 	parent.add_child(g)
 	for i in randi_range(2, 4):
 		var s := BelmontCrossGhost.new()
@@ -36,7 +36,7 @@ static func ghost(parent: Node, at: Vector2, rot: float, facing: int, lvl_byte: 
 		s.life = randf_range(0.2, 0.8)
 		s.scale = Vector2.ONE * 0.4
 		s.anim = true
-		s.z_index = DrawOrder.WEAPON - 1
+		s.z_index = DrawOrder.SHOT   # depth 25000 + 32.768: just under the cross
 		parent.add_child(s)
 	return g
 

@@ -39,7 +39,7 @@ static func make_cast(facing: int, dmg: float, cast_point: Vector2, type: int, c
 		s.position = at
 		s.vel = Vector2(VX0 * d, randf_range(-VY_RANGE, VY_RANGE))
 		s.accel = randf_range(2.0, 22.0)
-		s.z_index = DrawOrder.WEAPON
+		s.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 		out.append(s)
 	Player.attack_se(who, SE_SPAWN, at) if who != null else SePlayer.play(SE_SPAWN, at)
 	return out

@@ -50,7 +50,7 @@ static func make_cast(skel: bool, facing: int, dmg: float, cast_point: Vector2, 
 		m.cast = cast_point
 		m.on_shot = shot_cb
 		m.position = cast_point + Vector2(m.dir * (32.0 - 12.0 * m.idx), 32.0)
-		m.z_index = DrawOrder.WEAPON
+		m.z_index = DrawOrder.FRONT   # layer 5 (0x8257c858)
 		out.append(m)
 	return out
 

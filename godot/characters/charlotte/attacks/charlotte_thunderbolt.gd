@@ -40,7 +40,7 @@ static func make(facing: int, dmg: float, cast_point: Vector2, type: int) -> Cha
 	b.power = dmg
 	b.dur = DUR + DUR_PER_TYPE * type
 	b.position = cast_point + Vector2(OFFSET.x * b.dir, OFFSET.y)
-	b.z_index = DrawOrder.WEAPON
+	b.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 	return b
 
 func _ready() -> void:

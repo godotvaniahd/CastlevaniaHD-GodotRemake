@@ -144,7 +144,7 @@ func _anim_step(dt: float, loop: bool) -> void:
 		remaining -= float(_steps[i].dur)
 
 func _ready() -> void:
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.layer_depth(3, 25065.536)   # every subweapon start: layer 3, depth 25000 + 65.536
 	add_child(spr)
 	_start()
 

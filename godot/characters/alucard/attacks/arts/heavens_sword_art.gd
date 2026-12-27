@@ -69,7 +69,7 @@ func _make_part(b: Dictionary) -> void:
 		pt.blend = OpdLoader.BLEND_ADD
 	if pt.play_frame(self, WeaponArtPart.AR, "arsw01", 5, dir):
 		pt.pivot.top_level = true
-		pt.pivot.z_index = DrawOrder.WEAPON
+		pt.pivot.z_index = DrawOrder.FRONT   # layer 5 (0x82563b80)
 		if b.sub > 0:
 			pt.set_row(ROWS[b.sub % 14])
 			pt.pivot.modulate.a = float(0xbb) / 255.0

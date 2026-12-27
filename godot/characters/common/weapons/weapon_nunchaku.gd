@@ -44,7 +44,7 @@ func _ready() -> void:
 	spr.material = OpdLoader.make_material(SPR_DIR)
 	spr.centered = false
 	add_child(spr)
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 	SePlayer.play(SE_ID, global_position)
 	_show()
 

@@ -61,7 +61,7 @@ static func make(facing: int, dmg: float, cast_point: Vector2, type_ := 0) -> Ch
 	f.heading = Vector2(f.dir, 1.0).normalized()
 	f.vel = f.heading * SPEED
 	f.position = cast_point + Vector2(OFFSET.x * f.dir, OFFSET.y)
-	f.z_index = DrawOrder.WEAPON
+	f.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 	return f
 
 func _add_mat(spr: Sprite2D, shift := false) -> ShaderMaterial:

@@ -74,7 +74,7 @@ static func make(facing: int, dmg: float, cast_point: Vector2, type: int, follow
 	s.follow = follow_cb
 	s.position = cast_point + Vector2(OFFSET.x * s.dir, OFFSET.y)
 	s.base_angle = base_angle_of(s.heading)
-	s.z_index = DrawOrder.WEAPON
+	s.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 	return s
 
 static func base_angle_of(h: Vector2) -> float:

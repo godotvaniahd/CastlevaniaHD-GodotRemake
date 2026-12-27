@@ -21,7 +21,7 @@ func setup_flare(facing: int, point: Callable, at: Vector2, p_terrain: StageHit)
 	setup_cast(facing, point, at)
 	free_with_owner = point.is_valid()
 	terrain = p_terrain
-	z_index = DrawOrder.WEAPON + 1
+	z_index = DrawOrder.FRONT + 1
 	var mat := CanvasItemMaterial.new()
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	material = mat

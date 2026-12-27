@@ -49,7 +49,7 @@ static func make(facing: int, dmg: float, cast_point: Vector2) -> CharlotteFlame
 	f.power = dmg
 	f.heading = Vector2(f.dir, 0.0)
 	f.position = cast_point + Vector2(OFFSET.x * f.dir, OFFSET.y)
-	f.z_index = DrawOrder.WEAPON
+	f.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 	return f
 
 func _ready() -> void:

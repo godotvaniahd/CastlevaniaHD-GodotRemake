@@ -43,7 +43,7 @@ func play(host: Node2D, p_base: String, p_part: String, n: int, facing: int, p_l
 		if FileAccess.file_exists(base + part + "/object.json"):
 			sprite.material = OpdLoader.make_material(base + part, blend)
 		pivot.add_child(sprite)
-		pivot.z_index = DrawOrder.WEAPON
+		pivot.z_index = DrawOrder.FRONT   # every art object sets layer 5
 		host.add_child(pivot)
 	if steps.is_empty():
 		return false
@@ -64,7 +64,7 @@ func play_frame(host: Node2D, p_base: String, p_part: String, n: int, facing: in
 		if FileAccess.file_exists(base + part + "/object.json"):
 			sprite.material = OpdLoader.make_material(base + part, blend)
 		pivot.add_child(sprite)
-		pivot.z_index = DrawOrder.WEAPON
+		pivot.z_index = DrawOrder.FRONT   # every art object sets layer 5
 		host.add_child(pivot)
 	var o := BelmontShot.opd(part, base)
 	if o.is_empty() or n >= o.frames.size():
@@ -184,7 +184,7 @@ func trail_on(host: Node2D, life: float, scale0: float, interval: float, colour 
 	if trail == null:
 		trail = AfterimageTrail.new()
 		trail.top_level = true
-		trail.z_index = DrawOrder.WEAPON - 1
+		trail.z_index = DrawOrder.FRONT - 1
 		trail.colour = colour
 		if sprite != null:
 			trail.material = sprite.material

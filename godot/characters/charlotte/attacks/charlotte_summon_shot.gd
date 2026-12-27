@@ -43,7 +43,7 @@ static func make_bullet(facing: int, dmg: float, at: Vector2) -> CharlotteSummon
 	s.power = dmg
 	s.position = at + Vector2(BULLET_OFFSET.x * s.dir, BULLET_OFFSET.y)
 	s.vel = Vector2(BULLET_V * s.dir, 0.0)
-	s.z_index = DrawOrder.WEAPON
+	s.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 	return s
 
 static func make_bone(facing: int, dmg: float, at: Vector2) -> CharlotteSummonShot:
@@ -54,7 +54,7 @@ static func make_bone(facing: int, dmg: float, at: Vector2) -> CharlotteSummonSh
 	s.position = at
 	s.vel = Vector2(BONE_V.x * s.dir, BONE_V.y)
 	s.spin = randf_range(0.05, 0.2) * (-1.0 if s.dir > 0 else 1.0)
-	s.z_index = DrawOrder.WEAPON
+	s.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 	return s
 
 func _ready() -> void:

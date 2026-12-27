@@ -47,7 +47,7 @@ func _ready() -> void:
 	sword.play(self, WeaponArtPart.AR, "arsw00", 3, dir, true)
 	sword.set_visible(false)
 	outline = Node2D.new()
-	outline.z_index = DrawOrder.WEAPON + 1   # depth: the double + 0, the sword + 0.001, the outlines + 0.002
+	outline.z_index = DrawOrder.FRONT + 1   # depth: the double + 0, the sword + 0.001, the outlines + 0.002
 	outline.material = ShaderMaterial.new()
 	(outline.material as ShaderMaterial).shader = EDGE
 	outline.draw.connect(_draw_outlines)

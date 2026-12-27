@@ -17,7 +17,7 @@ static func spawn(parent: Node, at: Vector2) -> BelmontHolyWaterSplash:
 	s.position = at + Vector2(randf_range(-3.0, 3.0), -randf_range(2.0, 6.0))
 	s.vel = SPEED * Vector2(cos(a), sin(a))
 	s.scale = Vector2.ONE * 0.3
-	s.z_index = DrawOrder.WEAPON - 1
+	s.z_index = DrawOrder.SHOT   # depth 25000 + 32.768: just under the bottle
 	s.set_meta("frame", randi_range(5, 10))
 	if parent != null:
 		parent.add_child(s)
@@ -32,7 +32,7 @@ func _ready() -> void:
 		if o != null and n < o.frames.size() and o.frames[n].get("png") != null:
 			var f: Dictionary = o.frames[n]
 			spr.texture = load(DIR + "/" + f.png)
-			spr.material = OpdLoader.make_material(DIR)
+			spr.material = OpdLoader.make_material(DIR, OpdLoader.BLEND_ADD)   # part vt+0xb8(1) (0x8252aedc)
 			spr.centered = false
 			spr.position = Vector2(f.ox, f.oy)
 

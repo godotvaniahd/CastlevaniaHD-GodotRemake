@@ -52,7 +52,7 @@ static func make_cast(facing: int, dmg: float, cast_point: Vector2, type: int) -
 		b.position = at
 		b.heading = Vector2(0.0 if i >= 3 else float(d), TILT[i]).normalized()
 		b.delay = DELAY[i]
-		b.z_index = DrawOrder.WEAPON
+		b.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 		out.append(b)
 	return out
 

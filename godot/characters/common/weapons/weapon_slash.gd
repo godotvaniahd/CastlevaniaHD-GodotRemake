@@ -51,7 +51,7 @@ func _ready() -> void:
 	pivot.add_child(spr)
 	add_child(pivot)
 	SePlayer.play(SE, position)
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 	_apply()
 
 func _apply() -> void:

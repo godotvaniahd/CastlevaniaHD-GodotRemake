@@ -44,7 +44,7 @@ func _make_rec() -> void:
 		var sp := Sprite2D.new()
 		sp.centered = false
 		sp.material = shared.sprite.material
-		sp.z_index = DrawOrder.WEAPON
+		sp.z_index = DrawOrder.FRONT   # layer 5
 		add_child(sp)
 		r.spr = sp
 		Player.attack_se(self, 0x1d, position)

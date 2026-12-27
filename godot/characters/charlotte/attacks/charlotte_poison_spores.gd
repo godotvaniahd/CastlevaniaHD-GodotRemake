@@ -62,7 +62,7 @@ static func make_burst(facing: int, dmg: float, cast_point: Vector2, type: int, 
 			kx += 0.5 * d
 			s.vel = Vector2(15.0 * 2.0 * kx, 90.0 * ky)
 			s.rate = randi_range(100, 199) * 0.1
-			s.z_index = DrawOrder.WEAPON
+			s.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 			out.append(s)
 	Player.attack_se(who, SE_BURST, at) if who != null else SePlayer.play(SE_BURST, at)
 	return out

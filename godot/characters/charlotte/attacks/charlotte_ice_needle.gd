@@ -69,7 +69,7 @@ static func make_spawner(facing: int, dmg: float, cast_point: Vector2, follow_cb
 func _ready() -> void:
 	if spawner:
 		return
-	z_index = DrawOrder.WEAPON
+	z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 	var p := make_part(SPR, 0)
 	p.steps = [{"frame": 7 + randi() % 2, "dur": 1}]
 	p.cur = -1
@@ -105,7 +105,7 @@ class FrostCrystal extends Sprite2D:
 		c.offset = Vector2(float(f.ox), float(f.oy))
 		c.material = OpdLoader.make_material(SPR, OpdLoader.BLEND_ADD)
 		c.position = at
-		c.z_index = DrawOrder.WEAPON
+		c.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 		return c
 
 func hit_rects() -> Array:

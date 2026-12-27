@@ -59,7 +59,7 @@ static func make_cast(facing: int, dmg: float, cast_point: Vector2, type: int, w
 		b.position = cast_point + Vector2(OFFSET.x * d, OFFSET.y)
 		var a := angle_of(base, i, n)
 		b.heading = Vector2(cos(a), sin(a))
-		b.z_index = DrawOrder.WEAPON
+		b.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 		out.append(b)
 		if i == 0 and n % 2 == 1:
 			Player.attack_se(who, SE, b.position) if who != null else SePlayer.play(SE, b.position)
