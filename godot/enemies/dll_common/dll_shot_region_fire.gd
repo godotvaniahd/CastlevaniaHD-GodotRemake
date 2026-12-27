@@ -111,13 +111,15 @@ func _physics_process(dt: float) -> void:
 	if owner_ref != null and (o == null or ("removed" in o and o.removed)):
 		_end()
 		return
+	scale_f = minf(1.0 + SCALE_RATE * t, 2.0)   # also in the fade (0x83811c80)
+	_place()
 	if state == 0:
-		scale_f = minf(1.0 + SCALE_RATE * t, 2.0)
-		_place()
 		if _shell_tile_hit(position):
 			_contact()
-		elif t > LIFE_CAP or position.distance_to(start) > MAX_DIST:
-			_contact()
+		elif t > LIFE_CAP or position.distance_to(start) > MAX_DIST:   # pre-update 0x83811bd0: the box goes off, the speed stays
+			state = 1
+			harmful = false
+			fade_t = 0.0
 	else:
 		fade_t += dt
 		spr.modulate.a = clampf(1.0 - fade_t / FADE, 0.0, 1.0)

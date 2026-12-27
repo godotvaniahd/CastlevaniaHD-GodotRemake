@@ -3,7 +3,7 @@
 # Vtable 0x85401dc0: Init vt+0x10 0x85411ac8, Update vt+0x24 0x85412038, tile contact vt+0x38 0x85412310, player contact vt+0x40 0x854122a0 (jumps to vt+0x48), vt+0x44 0x854122b0,
 # player attack vt+0x48 0x85412230, form 3..5 mover 0x85412370. Spec word 8 (vt+0x160 -> +0x284) = the mode word: byte 0 = form (0..5, > 5 removes the shot), byte 1 = angle
 # (half-degrees) for forms 3..5, byte 2 = bounce limit, byte 3 != 0 = a sound at the start (0x70, form 2: 0xb4).
-#   Form 0 / 1: fumacom anim 8 (looped), v = (dir x 150, 0) (UNK 0x85401d04), life 5 s (UNK 0x85401d10). Form 0 also pushes ONE companion record {0xb, 4, word 1, flags 0x40000042} at
+#   Form 0 / 1: fumacom anim 8 (looped), v = (dir x 150, 0) (UNK 0x85401d04), life 5 s (UNK 0x85401d10). Form 0 also pushes ONE companion record {0xb, 4, word 1, its own flags} at
 #     (x - dir x 4, y). Form 2: ryukotsu anim 0 (second part vector), v = (dir x 150, 0), life 5 s; ends removed at once on a hit. Forms 3 / 4 / 5: fumacom anim 9 / fumacom anim 6 /
 #     ryukotsu anim 0; v = 150 (form 5: 75) x (cos, sin)(byte 1 x 0.0349066 rad); life 10 s (UNK 0x85401d2c); probes at +-8 (form 5: +-4) on four sides: a contact against the
 #     motion of that axis reverses it and counts a bounce; limit <= bounces -> v = 0, hit box off, pop; the first bounce switches anim 9 -> 8 and 6 -> 1 (fumacom); forms 3 / 4 cycle
@@ -12,7 +12,7 @@
 #   Hit slots: tile (0x38): forms 0 / 1 / 2 pop (3..5 use their probes); player contact = player attack (0x40 -> 0x48): form 2 never, forms 3 / 4 only after a bounce, forms 0 / 1 / 5 pop;
 #   slot 0x44: forms 0 / 1 / 5 pop.
 # Rule 9 (CLAUDE.md): BREAKABLE where the DLL's attack slot pops it: forms 0, 1, 5 and forms 3 / 4 after their first bounce (spec flags 0x4000010a / 0x4000100a / 0x4000900a / 0x400040aa
-# have bit 3); form 2 (flags 0x400040aa) and the form 0 companion (flags 0x40000042, bit 3 clear) are NOT breakable.
+# have bit 3); form 2 (flags 0x400040aa) is NOT breakable.
 # INFERRED (host unread): the pop anim list (current list, anim 5), the part vector of form 2 drawn like vector A, sin / cos assignment of the two helpers, the frame box = box 0 of the shown
 # frame, y up = negative, damage = the record power. The spec's int word 14 (5) is the DRAW LAYER (host 0x82485f88 stores it at shell +0x154 and hands it to every part), NOT a lifetime:
 # the shot lives by its own clock (5 s forms 0 / 1 / 2, 10 s forms 3 / 4 / 5), a hit or a bounce limit (PS3-dll-ryukotsu-1).
@@ -114,9 +114,9 @@ func _init_word(word: int) -> void:   # Init 0x85411ac8
 func _ready() -> void:
 	_build()
 
-func _companion() -> void:   # form 0: one record {0xb, 4, word 1, flags 0x40000042} at (x - dir x 4, y)
+func _companion() -> void:   # form 0: one record {0xb, 4, word 1, this ball's flags (vt+0x1c4), power, re-hit} at (x - dir x 4, y)
 	companions += 1
-	var c := DllShotFumaRyukotsu.make({"pos": position + Vector2(-dir * COMPANION_OFS, 0.0), "mode": 1, "flags": 0x40000042, "power": atk, "face_left": dir < 0.0}, rng)
+	var c := DllShotFumaRyukotsu.make({"pos": position + Vector2(-dir * COMPANION_OFS, 0.0), "mode": 1, "flags": flags, "power": atk, "face_left": dir < 0.0}, rng)
 	c.is_solid = is_solid
 	c.hit = hit
 	c.spawn_shot = spawn_shot

@@ -4,7 +4,9 @@
 # a fade of 0.5 s with two puff records and SE 0x38, then removed.
 # Rule 9: BREAKABLE YES (INFERRED slot meaning: vt+0x3c receives the attacker's flag struct, the only evidence): hurt_rect + take_player_hit.
 # Pass 3 (2026-11-13): SE 0x128 on the first landing; death state: alpha = 255 - 510 t (0.5 s) and every 0.2 s (the first at once) 2 p_com00 anim 0 puffs at +-12 / -24..0 + SE 0x38.
-# INFERRED: "anim by rand % 3" is not mapped (a_dwalk is the only anim; the spec word 8 is the coin = the flip).
+# Two parts (Init 0x83891ab8): the walker (anim 0, hidden until the first landing) and a still frame (rand % 3 + 0x39) x 2 = 114 / 116 / 118 for the fall;
+# struck in the air it shows the next frame (115 / 117 / 119, x speed 0), struck as walker frame 113 (x speed x -0.5). The walker stands on frames 104 / 108.
+# Foot point = 8 px ahead, 16 px down (shell offset); the floor probe 4 px deeper: a rise of more than 12 px ahead or a wall ends it (rewritten 2026-12-27).
 # A corpse OUTLIVES the boss (CONFIRMED 2026-11-13): its Update reads no owner pointer, and the host shot shell (0x8248faf8 / 0x82490cf0) uses the owner handle
 # only for the base point, the hit credit and child spawns; it dies only by an attack or a wall contact (+0xa4 / +0xa8 are the contact normal, DLC_ENEMIES.md shell tile test; fix 2026-11-28: it used to turn around and walk forever).
 class_name DllShotRegionHuman extends DllShotBase
@@ -14,7 +16,10 @@ const FALL_CAP := 300.0
 const WALK := 30.0
 const FADE := 0.5
 const COM_DIR := "res://assets/fx/common/com00"
-const FOOT := 18.0             # box bottom below the corpse point (frame box y -14 + 32)
+const FOOT := Vector2(8.0, 16.0)   # vt+0xb8 of the Init
+const PROBE_DY := 4.0              # ctor +0x88
+const POSES := [114, 116, 118]
+const POSE_HIT := 113
 
 var atk := 0.0
 var flags := 0x40000042
@@ -31,6 +36,8 @@ var room_at: Callable = Callable()
 var on_se: Callable = Callable()
 var home_room := 0
 var owner_ref: WeakRef = null
+var pose_f := 114              # the still frame (part +0x268)
+var pose: Sprite2D = null
 var spr: AnimatedSprite2D = null
 var _sf: SpriteFrames
 
@@ -41,6 +48,8 @@ static func make(spec: Dictionary) -> DllShotRegionHuman:
 	s.atk = float(spec.get("power", 0.0))
 	s.flags = int(spec.get("flags", 0x40000042))
 	s.dir = -1.0 if int(spec.get("coin", 0)) != 0 else 1.0
+	s.vel = Vector2(s.dir * WALK, 0.0)
+	s.pose_f = POSES[randi() % 3]
 	return s
 
 static func emit(e: Node2D, rec: Dictionary) -> DllShotRegionHuman:
@@ -77,7 +86,22 @@ func _build() -> void:
 	add_child(spr)
 	spr.frame_changed.connect(_place)
 	spr.play("a000")
+	spr.visible = false
+	pose = Sprite2D.new()
+	pose.centered = false
+	pose.material = spr.material
+	add_child(pose)
+	_show_pose(pose_f)
 	_place()
+
+func _show_pose(f: int) -> void:
+	pose_f = f
+	var fr: Dictionary = _sf.get_meta("frames")[f]
+	pose.texture = load(DIR + "/" + fr.png)
+	pose.flip_h = dir > 0.0
+	pose.position = Vector2(-float(fr.ox) - float(fr.w) if dir > 0.0 else float(fr.ox), float(fr.oy))
+	pose.visible = true
+	spr.visible = false
 
 func _place() -> void:
 	if spr == null or spr.sprite_frames == null:
@@ -90,9 +114,9 @@ func net_contact_vars() -> Dictionary:
 
 func box_local() -> Rect2:
 	_build()
-	var bs := HitCheck.frame_boxes(_sf, "a000", spr.frame)
+	var bs: Array = HitCheck.frame_boxes(_sf, "a000", spr.frame) if spr.visible else _sf.get_meta("frames")[pose_f].boxes
 	if bs.is_empty():
-		return Rect2(-8, -14, 16, 32)
+		return Rect2()
 	return Rect2(SpriteFlip.mirror_x(float(bs[0].x), float(bs[0].w), dir > 0.0, 0.0), bs[0].y, bs[0].w, bs[0].h)
 
 func hit_rects() -> Array:
@@ -109,28 +133,41 @@ func take_player_hit(_power: float, hit_flags: int, _from: Vector2, _kick := fal
 		_die()
 	return 0.0
 
-func _die() -> void:
+func _die() -> void:   # state 2 of 0x83891d40
 	if state != 0:
 		return
+	_build()
 	state = 2
 	harmful = false
-	vel = Vector2.ZERO
 	puff_t = 0.0
-	_build()
+	if spr.visible:
+		vel = Vector2(vel.x * -0.5, 0.0)
+		position.y -= PROBE_DY
+		_show_pose(POSE_HIT)
+	else:
+		vel.x = 0.0
+		_show_pose(pose_f + 1)
 
 func _solid(p: Vector2) -> bool:
 	return is_solid.is_valid() and is_solid.call(p)
+
+func _push(p: Vector2) -> float:   # floor probe 0x823c2d80: 0 = nothing, else the way up to the surface
+	if not _solid(p):
+		return 0.0
+	var k := 1
+	while k < 40 and _solid(p - Vector2(0.0, k)):
+		k += 1
+	return -float(k - 1) - fposmod(p.y, 1.0) if k > 1 or fposmod(p.y, 1.0) > 0.0 else -0.01
 
 func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
 	if dead:
 		return
 	_build()
-	if state != 2:
-		position += vel * dt   # AT-P3-3: base tick 0x824823a0 first (x and y, old v), then the DLL update; no own move below
+	position += vel * dt   # AT-P3-3: base tick 0x824823a0 first (old v), then the DLL update
 	if state == 2:
 		fade_t += dt
-		spr.modulate.a = clampf(1.0 - fade_t / FADE, 0.0, 1.0)   # 255 - 510 t
+		pose.modulate.a = clampf(1.0 - fade_t / FADE, 0.0, 1.0)   # 255 - 510 t
 		puff_t -= dt
 		if puff_t <= 0.0 and fade_t < FADE:   # every 0.2 s, the first at once: 2 effect records + SE 0x38
 			puff_t = 0.2
@@ -142,21 +179,35 @@ func _physics_process(dt: float) -> void:
 			dead = true
 			queue_free()
 		return
-	on_floor = _solid(position + Vector2(0.0, FOOT + 1.0))
-	if on_floor and not landed:
-		landed = true   # state 0 -> 1: SE 0x128
-		if on_se.is_valid():
-			on_se.call(0x128, position)
-	if on_floor:
-		vel.y = 0.0
-		vel.x = dir * WALK
+	if spr.visible:
+		var f := int(_sf.get_meta("steps")["a000"][spr.frame]) if _sf.has_meta("steps") else 104 + spr.frame
+		vel.x = 0.0 if f == 104 or f == 108 else dir * WALK
+	var foot := position + Vector2(dir * FOOT.x, FOOT.y)
+	if on_floor:   # state 1
+		var push := _push(foot + Vector2(0.0, PROBE_DY))
+		if push == 0.0:
+			on_floor = false
+		elif push < -16.0:   # a rise ahead
+			_die()
+			return
+		else:
+			position.y += PROBE_DY + push
+			vel.y = 0.0
 	else:
-		vel.y = minf(vel.y + GRAVITY * dt, FALL_CAP)
-	if _solid(position + Vector2(dir * 8.0, -8.0)):   # 0x83892120: a wall contact (host normal (+-1, 0): x > 0.9 / < -0.9 with y < 0.1) sets state 2 (death); the DLL has no turn-around
-		_die()
-		return
-	if on_floor and _solid(position + Vector2(0.0, FOOT)):
-		position.y -= 1.0
+		if vel.y < FALL_CAP:
+			vel.y += GRAVITY * dt
+		if _solid(foot):   # tile contact 0x83892120
+			var n := host_normal(foot, vel)
+			if absf(n.x) > 0.9 and n.y < 0.1:
+				_die()
+				return
+			on_floor = true
+			landed = true
+			if on_se.is_valid():   # at every landing
+				on_se.call(0x128, position)
+			if not spr.visible:
+				spr.visible = true
+				pose.visible = false
 	if room_at.is_valid() and room_at.call(position) != home_room:   # the room edge kills it
 		_die()
 

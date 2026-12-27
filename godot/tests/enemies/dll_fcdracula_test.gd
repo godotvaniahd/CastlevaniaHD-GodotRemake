@@ -154,7 +154,7 @@ func _init() -> void:
 	th.check("fire type A: decelerates and reverses (accel 200 / 256 x 25 x 256)", sa.vel.x > -500.0 and sa.param > 4000.0, "vx %.0f param %.0f" % [sa.vel.x, sa.param])
 	for i in 100:
 		sa._physics_process(DT)
-	th.check("fire shot life 1.5 s -> pop", sa.popped)
+	th.check("fire shot: gone after 1.5 s, without the pop (0x85611c90 clears +0x351)", sa.dead and not sa.popped)
 	var sm := DllShotFcDraMaku.make({"pos": Vector2(0, 0), "vel": Vector2(0, -500), "power": 76.8, "flags": 0x40021002, "word8": 0})
 	root.add_child(sm)
 	th.check("maku starts at speed 50 toward the spec direction, cap 500, rule 9 NO", absf(sm.vel.length() - 50.0) < 0.5 and absf(sm.cap - 500.0) < 0.5 and not sm.has_method("hurt_rect"))

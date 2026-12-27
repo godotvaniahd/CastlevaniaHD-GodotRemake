@@ -133,8 +133,8 @@ func _physics_process(dt: float) -> void:
 		return
 	position += vel * dt   # AT-P3-3: base tick 0x824823a0 first (old v), then the DLL update, then one tile test
 	life += dt
-	if life > LIFE:
-		_pop()
+	if life > LIFE:   # clears +0x351: state 2 goes straight to the end, the pop belongs to a tile contact only
+		_end()
 		return
 	if type_b:
 		vel.y -= param * dt

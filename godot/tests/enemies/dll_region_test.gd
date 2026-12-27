@@ -473,7 +473,7 @@ func _pass3_tests(hit: StageHit, p: Node2D) -> void:
 	th.check("fire jet: the square grows 0.6 / s (g += 0.6 dt)", r2.size.x > r1.size.x + 2.0, "%.1f" % r2.size.x)
 	for i in 30:
 		fj._physics_process(DT)
-	th.check("fire jet: after 200 px (0.71 s) the box is off and it fades (0.2 s)", not fj.harmful and fj.state == 1 and fj.position.x - AT.x > 199.0 and fj.position.x - AT.x < 220.0, "%.1f" % (fj.position.x - AT.x))
+	th.check("fire jet: after 200 px (0.71 s) the box is off and it fades (0.2 s), still flying (0x83811bd0)", not fj.harmful and fj.state == 1 and fj.position.x - AT.x > 220.0 and fj.position.x - AT.x < 245.0, "%.1f" % (fj.position.x - AT.x))
 	for i in 15:
 		fj._physics_process(DT)
 	th.check("fire jet frees itself after the fade", fj.dead)
@@ -509,6 +509,8 @@ func _pass3_tests(hit: StageHit, p: Node2D) -> void:
 		for w in walkers:
 			if is_instance_valid(w):
 				w._physics_process(DT)
+				if not w.dead and w.spr.visible:   # the walk anim (its frames 104 / 108 stand still)
+					w.spr.set_frame_and_progress((i / 14) % 8, 0.0)
 	th.check("humans die at a wall and free themselves (no endless walking): none left alive", walkers.all(func(w) -> bool: return not is_instance_valid(w) or w.dead), "")
 	# debris: 2.0 s life, full alpha to 1.0 s, linear to 0, v then a
 	var zd := _boss(hit, p)
