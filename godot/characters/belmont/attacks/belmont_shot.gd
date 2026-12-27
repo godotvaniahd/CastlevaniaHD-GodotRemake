@@ -229,6 +229,23 @@ func fall(dt: float, cap := 300.0) -> void:
 func solid_at(p: Vector2) -> bool:
 	return is_solid.is_valid() and is_solid.call(p)
 
+## The shot shell's floor and ceiling probe (0x823c2d80 / 0x823c29c8) at a point: the offset out of the solid, 0 = free. Without a stage (tests) by `is_solid`.
+func floor_probe(p: Vector2) -> int:
+	if stage_hit != null:
+		return stage_hit.floor_ofs(int(p.x), int(p.y), false, true)
+	var n := 0
+	while n < 17 and solid_at(Vector2(int(p.x), int(p.y) - n)):
+		n += 1
+	return -n
+
+func ceil_probe(p: Vector2) -> int:
+	if stage_hit != null:
+		return stage_hit.ceil_ofs(int(p.x), int(p.y), true)
+	var n := 0
+	while n < 17 and solid_at(Vector2(int(p.x), int(p.y) + n)):
+		n += 1
+	return n
+
 ## The shot ends: velocity 0, hit flag off, removed on the next update.
 func end_shot() -> void:
 	if ended or dead:

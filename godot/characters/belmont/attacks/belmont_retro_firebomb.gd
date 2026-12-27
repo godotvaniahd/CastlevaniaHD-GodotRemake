@@ -3,7 +3,7 @@
 ## pillar (BelmontRetroPillar) at the contact point; each pillar lights the next one 14 px further forward after 0.5 s while the generation is
 ## below `PILLARS[level byte]` (0, 0, 1, 1, 1, 2, 2, 2, 3 more pillars), so 1 / 2 / 3 / 4 pillars in all. Sprite UY0a anim 1 `holy w` (frame 1,
 ## 8 x 8 box -4,-4 8 x 8).
-## INFERRED: the bomb itself hurts while flying and pierces (init sets the hurt byte); a wall contact lights the pillar the same way.
+## The bomb itself hurts while flying and pierces (contact slots are stubs); every tile contact, a wall too, lights the pillar.
 class_name BelmontRetroFireBomb extends BelmontShot
 
 const SET := "uy0a"
@@ -32,7 +32,6 @@ func _start() -> void:
 	z_index = DrawOrder.FRONT   # the shot DLL gives part 0 layer 5
 	set_frame(SET, 1)
 	vel = Vector2(SPEED * dir, 0.0)
-	probe = Vector2(0.0, 4.0)
 
 func _update(dt: float) -> void:
 	if popping:
@@ -42,6 +41,9 @@ func _update(dt: float) -> void:
 			# calls vt158 (remove) on the following update, not here.
 			spr.visible = false
 			end_shot()
+		return
+	if lit:
+		_light_pillar()
 		return
 	vel.y += GRAVITY * dt
 	if age > LIFE:
@@ -69,16 +71,17 @@ func _pop() -> void:
 	spr.texture = null
 	set_anim(FC_SET, 2)
 
+## Slot +0x38 (0x846123c8): the bomb stops; its next update (state 1) lights the pillar and removes it.
 func _light() -> void:
 	if lit or dead:
 		return
 	lit = true
-	var p := BelmontRetroPillar.new()
-	adopt(p)
-	p.generation = 0
-	p.position = position
-	if has_host():
-		add_shot.call(p)
-	elif get_parent() != null:
-		get_parent().add_child(p)
+	vel = Vector2.ZERO
+
+## State 1 of 0x84611e00: free 16 px above -> child 1 on the floor surface; a block there -> child 2 at the bomb's own point, which never spreads.
+func _light_pillar() -> void:
+	if ceil_probe(position + Vector2(0, -16)) == 0:
+		BelmontRetroPillar.light(self, position + Vector2(0, floor_probe(position)), 0)
+	else:
+		BelmontRetroPillar.light(self, position, BelmontRetroPillar.LAST)
 	remove()

@@ -27,6 +27,7 @@ func _start() -> void:
 
 func _update(dt: float) -> void:
 	vel.y += GRAVITY * dt
+	probe = vel * dt   # tile offset +0x6c / +0x70 (0x84691f44): one step ahead
 	_anim_step(dt, true)
 	if age > LIFE:
 		remove()

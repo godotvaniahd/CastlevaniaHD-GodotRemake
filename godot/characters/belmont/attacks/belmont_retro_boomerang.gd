@@ -63,6 +63,7 @@ func _update(dt: float) -> void:
 				var d := position - (thrower.position + Vector2(0, anchor))
 				if absf(d.x) < CATCH.x and absf(d.y) < CATCH.y:
 					remove()
+	probe = vel * dt   # tile offset +0x6c / +0x70 (0x84591f14): one step ahead
 	# exe anim clock (AT-P2-1): clock += speed * dt, wraps at L once per frame, no wrap below 0
 	clock += spin * dt
 	if clock >= LOOP:

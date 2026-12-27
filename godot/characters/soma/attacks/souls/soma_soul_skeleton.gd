@@ -58,7 +58,7 @@ func _update(dt: float) -> void:
 	if state == 0:
 		if t > LIFE:
 			_stop()
-		elif shell_tile(position):   # SO-P7-3: the position is already moved by the base tick
+		elif shell_tile(position + (vel + Vector2(0.0, GRAVITY * dt)) * dt):   # tile offset = this update's new v x dt (0x84111f80); SO-P7-3: the position is already moved by the base tick
 			_stop()
 	if stopped and state == 0:
 		state = 1

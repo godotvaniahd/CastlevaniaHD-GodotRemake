@@ -61,6 +61,7 @@ func _init() -> void:
 	_axe()
 	_boomerang()
 	_fire_bomb()
+	_pillar_ground()
 	_guard_ends()
 	_javelin()
 	_equip_masks()
@@ -239,6 +240,60 @@ func _fire_bomb() -> void:
 			th.check_near("pillar spacing 14 at level %d" % lvl, spots[i].x - spots[i - 1].x, 14.0, 0.6)
 		th.check_eq("the bomb is gone", s[0].dead, true)
 		th.check_eq("pillars sit on the floor (y %s)" % [spots.map(func(v): return v.y)], spots.all(func(v): return absf(v.y - FLOOR) <= 6.0), true)
+
+## R. Fire Bomb on uneven ground (84611e00 state 1, 846120b8): floor and ceiling probe of the shot shell. Ground of 1-cell columns: heights in cells above row 30, "o" = jump-through.
+func _pillar_ground() -> void:
+	for f in [1, -1]:
+		for c in [["flat", [0, 0, 0, 0, 0, 0], 4, [0, 0, 0, 0]], ["one cell up", [0, 1, 1, 1, 1, 1], 1, [0]], ["half a cell up", [0, 0.5, 0.5, 0.5, 0.5, 0.5], 4, [0, 0.5, 0.5, 0.5]],
+				["one cell down", [0, -1, -1, -1, -1, -1], 4, [0, -1, -1, -1]], ["two cells down", [0, -2, -2, -2, -2, -2], 1, [0]]]:
+			var got := _pillar_chain(f, c[1], 3, false)
+			th.check_eq("pillars facing %d, %s: how many" % [f, c[0]], got.size(), c[2])
+			var want: Array = c[3].map(func(h): return 480.0 - 16.0 * float(h) + 1.0)   # the free row over the floor (top - 1) + 2
+			th.check_eq("pillars facing %d, %s: heights" % [f, c[0]], got.map(func(v): return floorf(v.y)), want)
+		th.check_eq("facing %d: on a jump-through floor the fire does not spread" % f, _pillar_chain(f, [0, 0, 0, 0, 0, 0], 1, false).size(), 1)
+		var wall := _pillar_chain(f, [6, 6, 6, 6, 6, 6], 3, true)   # thrown at a wall: solid 16 px above the contact -> child 2, at the bomb's own point + 2, no spreading
+		th.check("facing %d: a bomb thrown at a wall burns there, once" % f, wall.size() == 1 and absf(wall[0].y - 442.0) < 0.1 and absf(wall[0].x - (480.0 if f > 0 else 496.0)) < 2.0, str(wall))
+
+func _pillar_chain(f: int, cols: Array, type: int, at_wall: bool) -> Array:
+	var h := StageHit.new()
+	h.w = 60
+	h.h = 60
+	h.data.resize(h.w * h.h * 2)
+	for i in cols.size():
+		var tx: int = 30 + i * f
+		var top: int = 30 - int(ceilf(cols[i]))
+		var half: bool = ceilf(cols[i]) != float(cols[i])
+		for ty in (range(top, top + 1) if type == 1 else range(top, 40)):
+			h.data[(ty * h.w + tx) * 2 + 1] = type | (0x30 if half and ty == top else 0)   # 0x30 = lower half solid
+	var made: Array = []
+	var world := Node2D.new()
+	root.add_child(world)
+	var bomb := BelmontRetroFireBomb.new()
+	bomb.b = 8
+	bomb.dir = f
+	bomb.stage_hit = h
+	bomb.is_solid = h.point
+	bomb.tile_type = func(q: Vector2) -> int: return BelmontShot.contact_type(h, q)
+	world.add_child(bomb)
+	bomb.position = Vector2(488 + (4 if f > 0 else -4), 472)
+	bomb.vel = Vector2(0, 60)
+	if at_wall:
+		bomb.position = Vector2(480 + (16 if f < 0 else 0) - 20 * f, 440)
+		bomb.vel = Vector2(100 * f, 0)
+	bomb.set_physics_process(false)
+	var out: Array = []
+	for i in 240:
+		for n in world.get_children():
+			n.set_physics_process(false)
+			if n is BelmontRetroPillar and not made.has(n):
+				made.append(n)
+				out.append(n.position)
+			if not n.dead:
+				n.step(DT)
+			if at_wall and n == bomb and not bomb.lit and not bomb.dead:
+				bomb.vel.y = 0.0   # level flight: only the wall counts
+	world.queue_free()
+	return out
 
 func _guard_ends() -> void:
 	var fb := BelmontRetroFireBomb.new()

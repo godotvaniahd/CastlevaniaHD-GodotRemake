@@ -178,7 +178,7 @@ func _physics_process(dt: float) -> void:
 	vel.y += GRAVITY * dt
 	vel = shell_cap(vel)
 	_spin(dt)
-	if _shell_tile_hit(position):
+	if _shell_tile_hit(position + vel * dt):   # tile offset +0x6c / +0x70 = the new v x dt (0x83a91e4c): one step ahead
 		_pop()
 
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED DLL vt+0x40): the shot touched Alucard's guard region.

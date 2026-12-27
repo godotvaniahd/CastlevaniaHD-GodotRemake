@@ -70,12 +70,15 @@ func _init() -> void:
 	th.check("after 0.6 s: state 4, anim 1 blade, side -1: v = (-150, 0), dir -1", k.state == 4 and k.spr.animation == "a001" and k.dir == -1.0 and k.vel.x < -149.0 and k.vel.y == 0.0, "%d %s %s" % [k.state, k.spr.animation, k.vel])
 	var x0 := k.position.x
 	_step(k, 60)
-	th.check("slash: accelerates 14 px/s^2 along dir", absf(k.vel.x - (-150.0 - 14.0 * 1.0)) < 2.0 and k.position.x < x0 - 150.0, "%s %f" % [k.vel, k.position.x - x0])
+	th.check("slash: keeps 150 px/s (0x85292704 writes the tile offset, no acceleration)", absf(k.vel.x + 150.0) < 0.01 and absf(k.position.x - (x0 - 150.0)) < 3.0, "%s %f" % [k.vel, k.position.x - x0])
 	th.check("slash: blade box (28 x 4) as hit box", k.harmful and absf(k.hit_rects()[0].size.y - 4.0) < 0.01 and absf(k.hit_rects()[0].size.x - 28.0) < 0.01, str(k.hit_rects()))
 	# --- tile contact: hit off, v = 0, burst (1 puff), slot active 0, removed
 	var fx0 := _fx()
 	k.is_solid = func(p: Vector2) -> bool: return p.x <= 0.0   # a wall at x = 0
-	k.position.x = 0.5
+	k.position.x = 20.0
+	_step(k, 1)
+	th.check("slash: the wall is asked 14 px ahead: not yet at 17.5", k.harmful and not k.burst_flag, str(k.position))
+	k.position.x = 16.0
 	_step(k, 1)
 	th.check("tile contact in state 4: hit box off, v 0, burst flag", not k.harmful and k.vel == Vector2.ZERO and k.burst_flag)
 	_step(k, 3)

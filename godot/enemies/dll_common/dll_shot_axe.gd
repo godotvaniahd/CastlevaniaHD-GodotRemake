@@ -200,7 +200,7 @@ func _physics_process(dt: float) -> void:
 		dead = true
 		queue_free()
 		return
-	if (state < 3 or state == PLAYER_STATE) and _shell_tile_hit(position):   # base update tile test -> DLL vt+0x38 = 0x83992090
+	if (state < 3 or state == PLAYER_STATE) and _shell_tile_hit(position + vel * dt):   # tile offset +0x6c = v dt (0x8399205c): one step ahead; base update tile test -> DLL vt+0x38 = 0x83992090
 		_hit()
 
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED DLL vt+0x40): the shot touched Alucard's guard region.

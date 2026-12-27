@@ -6,12 +6,12 @@
 # Update vt+0x24 0x85291e40 (dispatch by the mode word +0x284: 0 = the player's Fuma soul 0x85291e78 (not built here: the player soul), 1 = katana 0x852923e8, 2 = rain 0x85292828,
 # else removed), tile contact vt+0x38 0x85292ac0; vt+0x40 / 0x44 / 0x48 (player contact / attack) are the DLL's empty stub 0x8529aa08.
 # MODE 1 (katana; the spec carries a pointer to the owner's 0x1c-byte slot record, word [0xce] = +0x338; no pointer = removed at Init). Init: dir by the spec facing flag, state 0, hit
-#   box off, part 0 = anim 2 looped, hidden, flip 2 when dir >= 0, layer 5, v = 0. Every update: palette row 0, ready byte 0, hit flags word re-set, acceleration 0. States (+0x318):
+#   box off, part 0 = anim 2 looped, hidden, flip 2 when dir >= 0, layer 5, v = 0. Every update: palette row 0, ready byte 0, hit flags word re-set, tile offset 0. States (+0x318):
 #   0 setup: timer 0, anim 2, anim time = index x 0.05 s, palette counter = index -> 1.   1 materialise: hit box off, position = owner position + slot anchor (+0x33c / +0x340), the
 #   part blinks (visible toggles every update) for 2.0 s, then timer 0, visible, state 2.   2 armed: ready byte = 1 (the owner's scheduler waits for it), hit box ON, palette row
 #   cycles 9..15 every update (table 0x85281d10), hit flags | 0x10, position follows owner + anchor, the slot's go word == 1 -> timer 0, ready 0, state 3.   3 wind-up: 0.6 s
-#   (UNK 0x85281d6c), then anim 1 (the straight blade) restarted, dir = slot side (< 0 -> -1, flip 0, else +1, flip 2), v = (dir x 150, 0), state 4.   4 slash: acceleration x = dir x
-#   14 (UNK 0x85281cf8) while it flies; tile contact (vt+0x38, state 4 only) -> hit off, v = 0, burst flag.   Burst flag -> 7: hit off, one effect record {sprite list 1, anim 5, layer 5} at the
+#   (UNK 0x85281d6c), then anim 1 (the straight blade) restarted, dir = slot side (< 0 -> -1, flip 0, else +1, flip 2), v = (dir x 150, 0), state 4.   4 slash: tile offset +0x6c = dir x
+#   14 (0x85281cf8; the wall is asked 14 px ahead, the speed stays 150); tile contact (vt+0x38, state 4 only) -> hit off, v = 0, burst flag.   Burst flag -> 7: hit off, one effect record {sprite list 1, anim 5, layer 5} at the
 #   point, hidden, slot active byte 0, -> 8; 8: removed.   6 orphan (slot byte +8 = the owner is dying, set while state < 6): hit off, blinks 2.0 s, then hidden, active 0, 8.
 #   Host sync every update (vt+0x20): slot active (+9) <- this active byte, slot ready (+0x15) <- the ready byte, ready 0 -> slot go word cleared, then the whole slot record is
 #   copied into the shot (+0x33c: anchor, +0x344 dying, +0x348 go, +0x34c side, +0x350 index); not once the owner is dying.
@@ -28,7 +28,7 @@ const BURST_DIR := "res://assets/enemies_dlc/03/dll_fumacom/fumacom"
 const ANIM_SPIN := "a002"
 const ANIM_BLADE := "a001"
 const SPEED := 150.0              # UNK 0x85281cf4
-const ACCEL := 14.0               # UNK 0x85281cf8
+const TILE_AHEAD := 14.0          # tile offset +0x6c while it slashes (0x85281cf8)
 const BLINK := 2.0                # UNK 0x85281cfc
 const WINDUP := 0.6               # UNK 0x85281d6c
 const RAIN_BLINK := 0.8           # UNK 0x85281d00
@@ -44,7 +44,7 @@ var dir := 1.0
 var state := 0
 var timer := 0.0
 var vel := Vector2.ZERO
-var accel_x := 0.0
+var tile_x := 0.0
 func _init() -> void:
 	harmful = false   # hit box off until the shot arms
 var visible_part := false
@@ -210,18 +210,16 @@ func _physics_process(dt: float) -> void:
 		return
 	if dead:
 		return
-	vel.x += accel_x * dt
 	if state == 4:
 		age += dt
 		if age > SAFETY:
 			_finish()
 			return
-		if _shell_tile_hit(position) and not tile_done:   # vt+0x38 (state 4 only)
+		if _shell_tile_hit(position + Vector2(tile_x, 0.0)) and not tile_done:   # vt+0x38 (state 4 only)
 			tile_done = true
 			burst_flag = true
 			harmful = false
 			vel = Vector2.ZERO
-			accel_x = 0.0
 	_sync()
 
 func _gate() -> bool:   # 0x85292a58: the burst flag sends state 7
@@ -232,7 +230,7 @@ func _gate() -> bool:   # 0x85292a58: the burst flag sends state 7
 
 func _update_katana(dt: float) -> void:   # 0x852923e8
 	_gate()
-	accel_x = 0.0
+	tile_x = 0.0
 	ready_byte = false
 	if _dying and state < 6:
 		timer = 0.0
@@ -277,7 +275,7 @@ func _update_katana(dt: float) -> void:   # 0x852923e8
 				vel = Vector2(dir * SPEED, 0.0)
 				state = 4
 		4:
-			accel_x = dir * ACCEL
+			tile_x = dir * TILE_AHEAD   # 0x85292704
 		6:
 			harmful = false
 			if timer < BLINK:
