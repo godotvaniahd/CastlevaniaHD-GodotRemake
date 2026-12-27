@@ -34,7 +34,7 @@ const CHARACTERS := [   # id = character record id (DATA_TABLES.md), playable = 
 const COLOR_COUNT := 8
 # Select Character per-character data of the exe record (player_default.def / player_*.def): +0x10 float (feet y of the popup sprites),
 # +0x290 idle anim, +0x292 anim played once on the chosen colour, select voice code (VX_<code>_SELECT; ids >= 10 none), biography text index in category 7
-# (text_en.json; Fuma and Simon have their text in a DLC package that is not extracted: no biography text, open).
+# (text_en.json; -1 = Fuma and Simon: the text of their pack, dlc_characters.json).
 # Alucard idle: the record says 47, but that number in p_aru_00 is a sword art; Xenia shows him standing (V 2026-12-14), so 0. The mapping of 47 is unread.
 const SEL_DATA := {
 	1: {"f10": 1, "idle": 0, "sel": 25, "voice": "SOM", "bio": 0}, 2: {"f10": -24, "idle": 0, "sel": 5, "voice": "ALC", "bio": 1},
@@ -754,7 +754,18 @@ func bio_input(action: String) -> void:
 
 func bio_text(char_id: int) -> String:
 	var i := int(SEL_DATA.get(char_id, {}).get("bio", -1))
-	return GameText.get_text(7, i, "") if i >= 0 else ""
+	return GameText.get_text(7, i, "") if i >= 0 else _pack_bio(char_name(char_id))
+
+## Fuma and Simon: the text list of their pack, name (category 6), biography (7), short name (8) in a row.
+func _pack_bio(full_name: String) -> String:
+	const PATH := "res://assets/json/dlc_characters.json"
+	var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH)) if FileAccess.file_exists(PATH) else null
+	if d is Dictionary:
+		for c: Dictionary in d.get("characters", []):
+			var i: int = (c.get("textEn", []) as Array).find(full_name)
+			if i >= 0 and i + 1 < c.textEn.size():
+				return str(c.textEn[i + 1])
+	return ""
 
 # ---- left page
 static func format_play_time(sec: int) -> String:

@@ -174,7 +174,7 @@ func _init() -> void:
 	th.check_eq("name", SoloLobby.char_name(lob.bio_char), "Alucard")
 	th.check_eq("bio text", lob.bio_text(2).begins_with("The dhampir son of Dracula"), true)
 	th.check_eq("Soma bio text", lob.bio_text(1).begins_with("The reincarnation of Dracula."), true)
-	th.check_eq("Fuma has no extracted text", lob.bio_text(11), "")
+	th.check_eq("Fuma's and Simon's texts come with their packs (package text category 7)", [lob.bio_text(11).begins_with("Youngest of three brothers in"), lob.bio_text(10).begins_with("The most famous Belmont, a")], [true, true])
 	th.check_eq("legend B Back", lob.legend[0][1], "Back")
 	th.check_near("legend B x", lob.legend[0][2].x + 24.0, 522.67, 0.05)
 	th.check_near("legend B bottom", lob.legend[0][2].y + 10.0, 658.67, 0.05)
