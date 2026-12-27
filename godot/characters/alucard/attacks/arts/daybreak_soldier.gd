@@ -66,14 +66,13 @@ func _end() -> void:
 		fading = true
 		fade_t = 0.0
 		hit_on = false
-		vel.x = 0.0
+		vel = Vector2.ZERO   # 0x8255c698; no gravity from here on: it fades where it is
 
 func _update(dt: float) -> void:
 	if fading:
 		fade_t += dt
 		if part.pivot != null:
 			part.pivot.modulate.a = clampf(1.0 - 2.0 * fade_t, 0.0, 1.0)
-		_fall(dt)
 		if fade_t >= FADE:
 			finish()
 		return
@@ -95,8 +94,9 @@ func _update(dt: float) -> void:
 	_fall(dt)
 
 func _fall(dt: float) -> void:
-	if not fading and terrain != null and terrain.moving_collider_at(int(position.x), int(position.y)):   # WA-AL09i: the feet inside a moving collider (kind bit 29) end the unit before the floor snap
+	if terrain != null and terrain.moving_collider_at(int(position.x), int(position.y)):   # WA-AL09i: the feet inside a moving collider (kind bit 29) end the unit before the floor snap
 		_end()
+		return
 	vel.y += GRAV * dt
 	position.y += vel.y * dt
 	if terrain != null:

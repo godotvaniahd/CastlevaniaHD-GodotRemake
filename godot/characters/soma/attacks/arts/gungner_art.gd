@@ -15,7 +15,7 @@ const LAST_SE_1 := 0.2
 var terrain: StageHit = null
 var enemies_of: Callable = Callable()   # () -> Array of enemies (hurt boxes) for the beam end
 var length := 0.0
-var _len_prev := INF
+var _len_prev := 0.0   # +0x188 / +0x18c: the lengths of the last two updates, both 0 at the start
 var _se1 := false
 var _se2 := false
 const NET_SKIP := ["part", "spark", "spark_b"]   # online replica (NetVisuals): it needs only the step of its own part
@@ -102,8 +102,6 @@ func _update(dt: float) -> void:
 		var l := maxf(0.0, end_d - 68.0 + 2.0)
 		length = minf(l, _len_prev)
 		_len_prev = l
-		if _len_prev == INF:
-			length = l
 		var x0 := o.x + 68.0 * dir - 20.0 * dir
 		var x1 := o.x + 68.0 * dir + (length + 4.0) * dir
 		beam_rect = Rect2(minf(x0, x1), o.y - 10.0, absf(x1 - x0), 20.0)
