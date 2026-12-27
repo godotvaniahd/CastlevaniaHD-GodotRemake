@@ -105,8 +105,15 @@ func _walk(id: String) -> void:
 			if e.position.distance_to(e.spawn_pos) > reach:
 				bad.append("%s@%s strayed from %s" % [e.get_meta("set_name", ""), e.position, e.spawn_pos])
 			continue
+		if e is EnemyWhiteDragon:   # root fixed on the wall, no terrain step; the head swings wander 40 + (25, 75) about neck node 12 (0x8236ba48, 0x8236ad18)
+			var c: Vector2 = e.head_world() - (e.position + e.base[EnemyWhiteDragon.ANCHOR])
+			if absf(c.x) > 66.0 or absf(c.y) > 116.0:
+				bad.append("wdrag head %s from its centre" % c)
+			continue
 		var bs: Array = e.boxes() if e.has_method("boxes") else []
 		var inside := false
+		if e is EnemyImp:   # the box rides on the bob of the drawn part (0x8232d950, sin over 1 s); the object point is the one that must be free
+			bs = []
 		if bs.is_empty():   # no body box: the origin (the row above it is free: feet / body centre)
 			inside = hit.solid(int(e.position.x), int(e.position.y) - (2 if e is EnemyDllBase or e is EnemyFinalGuard else 1))   # the Final Guard's feet anchor is origin - 1: the base landing rests it 0..2 px into the floor row, origin = floor + 1 (enemy_bt6f_final_test "y 321")
 		elif ANCHORED.has(e.get_meta("set_name", "")):
