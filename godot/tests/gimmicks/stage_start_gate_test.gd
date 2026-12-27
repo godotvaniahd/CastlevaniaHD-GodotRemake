@@ -54,6 +54,9 @@ func _init() -> void:
 	var rn_angle := rn.angle
 	var od_clock := od.clock
 	var mf_x := mf.position.x
+	var pe := GimmickPendulum.add_to(so, {"x": 500, "y": 100, "params": [0, 0, f32(35.0), f32(3.5), f32(0.0)]})
+	var pe_phase := pe.phase
+	pe.step(0.5)
 	lever.message(true)   # a request before the start waits in state 1
 	for i in 20:   # 2 s before the stage start
 		rock.step(0.1)
@@ -76,16 +79,18 @@ func _init() -> void:
 	th.check("enemySwitch: state 0, no search yet", es.state == 0 and es.tries == 0)
 	th.check("ceilingGuillotine: state 1, region off", cg.state == 1 and not cg.region_on)
 	th.check("guillotine: state 1, angle held", gu.state == 1 and gu.angle == gu_angle)
-	th.check("firePillar: flame cycle runs from the load, but no SE loop", fp.state >= 3 and fp._loop == null and not (fire_cue in SePlayer.played))
+	th.check("firePillar: the on / off clock waits (0x82390790), no SE loop", fp.state == 2 and fp._loop == null and not (fire_cue in SePlayer.played))
 	th.check("magnetHook: anims hold", mh.get_children().all(func(s): return not (s is AnimatedSprite2D) or not s.is_playing()))
-	th.check("moveFloor: path moves from the load, anim holds", mf.position.x != mf_x and (mf.spr == null or not mf.spr.is_playing()))
+	th.check("moveFloor: neither the path (flag +0xc bit 2, 0x8239c754) nor the anim runs", mf.position.x == mf_x and (mf.spr == null or not mf.spr.is_playing()))
 	th.check("opdObject: clock held at the start offset", od.clock == od_clock and od.state == 1)
 	th.check("rotateNeedle: angle held", rn.angle == rn_angle)
 	th.check("survivalItem: state 0, no timer, no spawn", si.state == 0 and si.timer == 0.0 and si.spawned == 0)
 	th.check("survivalItem p1 <= 0: Init spawns at once (spawn step not gated), update still waits", si0.spawned == 1 and si0.state == 0)
 	th.check("candle: start anim holds", cd.spr != null and not cd.spr.is_playing())
 
+	var pe_still: bool = pe.phase == pe_phase
 	so.begin_stage()
+	pe.step(0.1)
 	th.check("hook fired", so.stage_started and rock.started and box.started and lever.state == 2 and es.started and cg.started and gu.state == 2 and fp.started and mh.started and mf.started and od.started and rn.started and si.started and cd.spr.is_playing())
 	for i in 10:   # 1 s after the stage start
 		rock.step(0.1)
@@ -107,6 +112,9 @@ func _init() -> void:
 	th.check("firePillar: SE loop 0x114 started", fire_cue != "" and fire_cue in SePlayer.played, fire_cue)
 	th.check("magnetHook: anims play", mh.get_children().all(func(s): return not (s is AnimatedSprite2D) or s.is_playing()))
 	th.check("moveFloor: anim plays", mf.spr == null or mf.spr.is_playing())
+	mf.step(0.1)
+	th.check("moveFloor: the path runs", mf.position.x != mf_x)
+	th.check("pendulum: hung still before the start (0x8239ff40), swings now", pe_still and pe.phase != pe_phase)
 	th.check("opdObject: clock advances", absf(od.clock - od_clock - 1.0) < 1e-4)
 	th.check("rotateNeedle: turns", rn.angle != rn_angle)
 	for i in 30:   # _physics_process clamps dt to Player.DT_MAX (2 / 59.94): 1.0 s delay = 30 updates after state 0 -> 1

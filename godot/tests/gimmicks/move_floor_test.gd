@@ -6,6 +6,7 @@ var th := TestHarness.new(self)
 func _init() -> void:
 	var hit := StageHit.load_bin("res://assets/stage00/stage00_00_hit.bin")
 	var so := StageObjects.new()
+	so.stage_started = true   # the path runs from the stage start on
 	root.add_child(so)
 	so.setup(hit, "00_00", [])
 	var floors := so.movers.filter(func(m): return m is GimmickMoveFloor)
@@ -35,6 +36,7 @@ func _init() -> void:
 	th.check("player rides the platform", absf(p.fy - v.position.y) < 1.5 and absf(v.position.y - y0) > 5.0, "p=%.1f plat=%.1f" % [p.fy, v.position.y])
 	# --- checklist fix list (docs/gimmicks/moveFloor.md): loop wrap is a move, reverse starts, 0x209 / 0x20a, layer 3
 	var so2 := StageObjects.new()
+	so2.stage_started = true   # the path runs from the stage start on
 	root.add_child(so2)
 	var loop_o := {"x": 0, "y": 0, "fields": {"p1": true, "p2": true, "p4zero": true, "reverse": false, "speed": 120.0, "type": 5.0,
 		"path": [[1584.0, 1792.0], [1584.0, 2816.0], [1712.0, 2816.0], [1712.0, 1280.0], [1584.0, 1280.0]]}}   # 00_10 loop floor: the last point is not the first

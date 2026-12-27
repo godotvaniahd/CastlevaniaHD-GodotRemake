@@ -17,7 +17,7 @@ var path: Array = []        # Vector2
 var seg := 0                # target point index
 var dir := 1                # +1 forward, -1 backward (+0x109)
 var spr: AnimatedSprite2D = null
-var started := false        # stage_start() called: the anim play flag (vt+0x50 == 0) is on; the path step is not gated
+var started := false        # stage_start() called: the anim play flag (vt+0x50 == 0) and the path step (update 0x8239c708 sets flag +0xc bit 2) are on
 
 func _init() -> void:
 	moving_flag = true   # kind 0x20000001 / 0x20000003 (0x8239c178)
@@ -93,7 +93,7 @@ func message(on) -> void:   # 0x209 toggle (on == null) / 0x20a set
 	_draw_state()
 
 func step(dt: float) -> void:
-	if not moving or path.size() < 2 or speed <= 0.0:
+	if not started or not moving or path.size() < 2 or speed <= 0.0:
 		return
 	var left := speed * dt
 	var guard := 0

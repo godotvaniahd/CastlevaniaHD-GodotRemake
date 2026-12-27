@@ -43,7 +43,16 @@ static func add_to(so: Node, o: Dictionary) -> GimmickPendulum:
 		so.hit.movers.append(g)
 	so.movers.append(g)
 	g.build()
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(g.stage_start)
+	else:
+		g.stage_start()                     # a test parent without the hook: started at once
 	return g
+
+var started := false         # stage_start() called: the move step 0x8239ff40 returns while vt+0x50 is set
+
+func stage_start() -> void:   # 0x8247c3b0
+	started = true
 
 static func _f32(u) -> float:   # set.dat u32 bits -> float
 	var b := PackedByteArray(); b.resize(4); b.encode_u32(0, int(u) & 0xffffffff)
@@ -90,6 +99,8 @@ func _riding(p) -> bool:
 	return absf(p.fy - r.position.y) < 2.0 and p.fx >= r.position.x - 6 and p.fx < r.end.x + 6
 
 func step(dt: float) -> void:
+	if not started:
+		return
 	phase = fposmod(phase + rate * dt, TAU)
 	_place()
 	var ex := absf(amp * sin(phase)) - SE_ZONE
