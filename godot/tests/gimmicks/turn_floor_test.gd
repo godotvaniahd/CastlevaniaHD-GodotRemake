@@ -88,4 +88,5 @@ func _init() -> void:
 	th.check("update with a rider starts the delay", f2.state == 2)
 	# effects: none; free with owner
 	th.check("no effect nodes: only the sprite child", f.get_child_count() == 1)
+	th.check("layer 3, depth 5065.536 (0x823ab3b8)", GimmickTurnFloor.add_to(so, {"x": 0, "y": 0, "params": []}).z_index == DrawOrder.layer_depth(3, 5065.536))
 	th.finish()

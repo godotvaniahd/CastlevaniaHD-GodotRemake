@@ -56,4 +56,12 @@ func _run() -> void:
 	th.check("colour: white at ring 0, 0x333333 at the rim ring", cols[v00].is_equal_approx(Color.WHITE) and absf(cols[v01].r - (1.0 - (1.0 - 0.2) / 24.0)) < 1e-3)
 	th.check("last ring colour reaches 0x333333", absf(cols[g.vert_index(0, 24)].r - 0.2) < 1e-3, str(cols[g.vert_index(0, 24)]))
 	th.check("layer 2 depth 5000: behind the bg picture (depth 10000) and the room tiles", g.z_index < DrawOrder.STAGE_BG and g.z_index > DrawOrder.BG2 and g.z_index == DrawOrder.layer_depth(2, 5000.0))
+	var w := GimmickViscera.add_to(so, {"x": 1952, "y": 1152, "params": [8, 1, 1200, 32, 2, 12, -1, 0x333333ff, 0x41200000, 0x40e00000]})
+	w.set_physics_process(false)
+	w.started = false
+	for k in 30: w._physics_process(1.0 / 60.0)
+	var still := w.scroll == 0.0 and w.clock == 0.0
+	w.stage_start()
+	for k in 30: w._physics_process(1.0 / 60.0)
+	th.check("the disc moves from the stage start on (0x823bd584)", still and w.scroll > 0.0)
 	th.finish()

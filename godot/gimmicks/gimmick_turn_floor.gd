@@ -30,7 +30,7 @@ static func add_to(so: Node, o: Dictionary) -> GimmickTurnFloor:
 	f.w = 32.0
 	f.h = 8.0
 	f.solid = false   # one-way
-	f.z_index = DrawOrder.GIMMICK   # gimmick band (depth 5065.536, behind enemies / players)
+	f.z_index = DrawOrder.layer_depth(3, 5065.536)   # 0x823ab3b8: layer 3, behind enemies / players
 	f.build()
 	so.add_child(f)
 	if so.hit:

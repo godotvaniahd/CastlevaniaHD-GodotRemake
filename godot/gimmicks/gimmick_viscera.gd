@@ -79,7 +79,16 @@ static func add_to(so: Node, o: Dictionary) -> GimmickViscera:
 		g.mat.set_shader_parameter("nrm", g.nrm)
 		g.material = g.mat
 	so.add_child(g)
+	if so.has_method("on_stage_start"):
+		so.on_stage_start(g.stage_start)
+	else:
+		g.stage_start()                     # a test parent without the hook: started at once
 	return g
+
+var started := false             # stage_start() called: vt+0x50 cleared
+
+func stage_start() -> void:   # 0x8247c3b0
+	started = true
 
 static func colour_of(v: int) -> Color:   # p6 / p7: 0xRRGGBBAA (INFERRED byte order; 0xffffffff white, 0x333333ff dark grey)
 	return Color(float((v >> 24) & 255) / 255.0, float((v >> 16) & 255) / 255.0, float((v >> 8) & 255) / 255.0, float(v & 255) / 255.0)
@@ -205,7 +214,9 @@ func _physics_process(dt: float) -> void:
 	match state:
 		0:   # textures loaded -> 1
 			state = 1
-		1:   # 0x823bd540 state 1
+		1:   # 0x823bd540 state 1: waits while vt+0x50 is set (stage not started)
+			if not started:
+				return
 			scroll = fposmod(scroll + scroll_speed * dt, 1.0)
 			wobble = fposmod(wobble + wobble_speed * dt, TAU)
 			clock += dt
