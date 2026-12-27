@@ -156,7 +156,7 @@ func _wisp() -> void:
 	w.vel = Vector2(dir * speed if state == 1 else 0.0, 0.0)
 	w.drift = Vector2(-20.0 * cos(w.a), 20.0 * sin(w.a))
 	w.position = position
-	w.z_index = z_index
+	w.z_index = DrawOrder.ENEMY   # its own part: layer 3, depth 10000 (the part default 0x8223f810; nobody sets another)
 	get_parent().add_child(w)
 
 class Wisp extends CharlotteSpellObj:
