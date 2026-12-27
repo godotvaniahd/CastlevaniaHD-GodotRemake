@@ -19,7 +19,20 @@ func _run() -> void:
 	_region_fire()
 	_region_human()
 	_ryukotsu()
+	_dokugan()
 	th.finish()
+
+func _dokugan() -> void:   # tile contact 0x85212d48: the fragments start on the surface (point + the probe push +0x234..0x240 along the normal)
+	var kids := []
+	var a := DllShotFumaDokugan.make({"pos": Vector2(0, 197.5), "vel": Vector2(0, 1), "mode": 0x21, "flags": 0x40001102, "power": 5.0})
+	a.is_solid = func(p: Vector2) -> bool: return p.y >= 200.0
+	a.spawn_shot = func(n: Node) -> void: kids.append([n, n.position])
+	root.add_child(a)
+	_step(a, 3)
+	th.check("soul ball on the floor: fragments and pillar start on the surface", kids.size() == 5 and kids.all(func(k) -> bool: return k[1].y <= 200.0 and k[1].y > 198.0), str(kids.map(func(k): return k[1])))
+	for k in kids:
+		k[0].free()
+	a.queue_free()
 
 func _ryukotsu() -> void:   # Init 0x85411ac8: the form 0 companion takes flags (vt+0x1c4), power and re-hit of the first ball
 	var kids := []

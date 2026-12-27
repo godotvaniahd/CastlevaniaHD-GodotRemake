@@ -40,6 +40,15 @@ const SHELL_SPEED_MAX := 600.0
 static func shell_cap(v: Vector2) -> Vector2:
 	return v.limit_length(SHELL_SPEED_MAX)
 
+## The way out of a tile along a contact normal n (screen space): the DLLs add the probe push +0x234..+0x240 to the point where a burst starts.
+func surface_point(p: Vector2, n: Vector2) -> Vector2:
+	var q := p
+	for i in 16:
+		if not _shell_tile_hit(q):
+			return q
+		q += n
+	return p
+
 func _remove() -> void:
 	dead = true
 	harmful = false

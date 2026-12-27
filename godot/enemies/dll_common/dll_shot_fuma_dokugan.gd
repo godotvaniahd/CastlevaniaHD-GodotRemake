@@ -444,12 +444,13 @@ func _tile_contact(n: Vector2) -> void:   # 0x85212d48
 			n = Vector2(n.x, 0.0)
 		else:
 			n = Vector2(0.0, n.y)
+		var at := surface_point(position, n)
 		if sub >= 1 and sub <= 3:
 			for a in FRAG_ANGLES:
 				var vv := Vector2(n.x * cos(a) - n.y * sin(a), n.y * cos(a) + n.x * sin(a)) * SPEED_FRAG
-				_child(position, vv, 2)
+				_child(at, vv, 2)
 		if sub == 2 or sub == 3:
-			_child(position, n, 3 if sub == 2 else 0x13)
+			_child(at, n, 3 if sub == 2 else 0x13)
 		_explode(n)
 	elif mode == 2 or mode == 4:
 		_stop()
