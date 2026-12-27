@@ -272,8 +272,7 @@ func _run(dt: float) -> void:
 	_blink_tick(dt)
 	_head_physics(dt)
 	_spiral(dt)
-	if fling_pending and head_on:
-		_set_vis("head", true)   # the head fling: mode 1 (shown, no box)
+	if fling_pending:   # 0x8bf11e40: once; the head starts to move when a state raises +0x4524 (_head_loose)
 		head_v = Vector2(cos(float(fling_octant) * PI / 4.0), sin(float(fling_octant) * PI / 4.0)) * fling_speed
 		fling_pending = false
 	if running:   # +0x44d1: a state runs until it clears the flag, then the pick timer takes over
@@ -405,6 +404,11 @@ func _octant(v: Vector2) -> int:   # 0x8bf15068 (y down: 0 right, 2 down, 4 left
 	return 3 if y > 0.0 else 5
 
 # head physics 0x8bf12380: gravity 9.81 per update, bounce at the room edges (x -0.7, y -0.6), settle when the rebound vy lies in [-11.772, 0)
+func _head_loose() -> void:   # +0x4524 = 1: the cape attack does it at once, else the start of the transform; the head's anim stops
+	head_on = true
+	headspr.pause()
+	_set_vis("head", true)
+
 func _head_physics(dt: float) -> void:
 	if not latch or head_settled or not head_on:
 		return
@@ -426,7 +430,6 @@ func _head_physics(dt: float) -> void:
 		head_settled = true
 		head_v = Vector2.ZERO
 		_blink_in("head", 1.0, 3)   # flicker 1.0 s, then hidden
-		head_on = false   # (the head stays out of the fight afterwards: no box in form 1 once it has settled)
 	_place_parts()
 
 func _on_death() -> void:
@@ -452,10 +455,12 @@ func _reset() -> void:
 	state = S_SCAN
 	form = 0
 	latch = false
+	head_on = false
 	awake = false
 	running = false
 	head_settled = false
 	head_off = Vector2.ZERO
+	headspr.play("a000")
 	spiral_done = true
 	pick_t = PICK_WAIT
 	for k in ["demon", "cape", "head"]:

@@ -7,6 +7,12 @@ func _init(o: EnemyDllFcDracula) -> void:
 	own = o
 
 func _st_cape(dt: float) -> void:   # 0x8bf13348
+	if own.phase != 0 and own.latch:   # the head came off: the attack ends at once, both anims stopped
+		own._head_loose()
+		own.cape.pause()
+		own._set_vis("cape", true)
+		own._end()
+		return
 	match own.phase:
 		0:
 			own.vel.x = 0.0
@@ -90,12 +96,12 @@ func _st_spiral(dt: float) -> void:   # 0x8bf13f30
 		3:
 			own.timer += dt
 			if own.timer >= 0.5 and own.spiral_done:
-				own._anim(5, 1.0)
-				own._end()
+				own._end()   # no animation call: the last frame of anim 9 stays until the next state
 
 func _st_cast(dt: float) -> void:   # 0x8bf145f0
 	match own.phase:
 		0:
+			own._face(1.0 if own.dir_byte == 1 else -1.0)
 			own._anim(9, 2.0)
 			own.timer = 0.0
 			own.phase = 1

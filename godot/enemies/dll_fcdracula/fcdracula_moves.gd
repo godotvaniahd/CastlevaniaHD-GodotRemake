@@ -66,34 +66,32 @@ func _st_appear(dt: float) -> void:   # 0x8bf12ea0: the head rises 44 px at 14.6
 				own._end()
 
 func _st_teleport(dt: float) -> void:   # 0x8bf12f50
+	var t_len := 1.0 if own.hard else 1.5
 	match own.phase:
 		0:
 			own._set_vis("cape", false)
 			own._set_vis("head", false)
-			own.head_on = false
-			var t_len := 1.0 if own.hard else 1.5
 			own.timer = 0.0
 			own.vel.x = (own.target_x - own.position.x) / t_len
 			own.phase = 1
 		1:
 			own.timer += dt
-			var t_len := 1.0 if own.hard else 1.5
 			var wall := (own.r_wall_r != 0) if own.vel.x > 0.0 else (own.r_wall_l != 0)
 			if own.timer >= t_len or wall:
 				own.vel.x = 0.0
-				own.position.x = own.target_x if not wall else own.position.x
-				own.position.y = own.bottom
+				own.position = Vector2(own.target_x, own.bottom)   # also after a wall
 				own._face(1.0 if own.dir_byte == 1 else -1.0)
+				own.phase = 2
+		2:   # the same timer runs on: after a wall he stays hidden for the rest of the time
+			own.timer += dt
+			if own.timer >= t_len:
 				own._cape_play("a002")
-				own.head_on = true
 				own.head_off = Vector2(0.0, -EnemyDllFcDracula.HEAD_RISE)
 				own._blink_in("cape", 1.0, 2)   # teleport blink-in mode 4 for 1.0 s, next = 2 (the head box comes on)
 				own._blink_in("head", 1.0, 2)
-				own.phase = 2
-				own.timer = 0.0
-		2:
-			own.timer += dt
-			if own.timer >= 1.0:
+				own.phase = 3
+		3:
+			if own.mach.cape.mode != 4 and own.mach.head.mode != 4:
 				own._end()
 
 func _st_dash(dt: float) -> void:   # 0x8bf131b0
@@ -108,8 +106,7 @@ func _st_dash(dt: float) -> void:   # 0x8bf131b0
 			var wall := (own.r_wall_r != 0) if own.vel.x > 0.0 else (own.r_wall_l != 0)
 			if (own.vel.x > 0.0 and own.position.x >= own.target_x) or (own.vel.x < 0.0 and own.position.x <= own.target_x) or wall:
 				own.vel.x = 0.0
-				if not wall:
-					own.position.x = own.target_x
+				own.position.x = own.target_x   # also after a wall
 				own.timer = 0.0
 				own.phase = 2
 		2:
@@ -123,14 +120,14 @@ func _st_transform(dt: float) -> void:   # 0x8bf135b8
 			own.vel.x = 0.0
 			own.timer = 0.0
 			own.phase = 1
+			if not own.head_on:
+				own._head_loose()
+			own.cape.pause()
 			own._set_vis("cape", true)
-			own._set_vis("head", false)
 		1:
 			own.timer += dt
 			if own.timer >= 1.5:
-				own._set_vis("cape", false)
-				own._set_vis("head", false)
-				own.head_on = false
+				own._set_vis("cape", false)   # the head is left alone: it bounces on until it settles
 				own._anim(5, 1.0)
 				own._blink_in("demon", 1.0, 2)   # the demon box comes on at the end of the blink-in (mode 2)
 				own.sparkles.clear()

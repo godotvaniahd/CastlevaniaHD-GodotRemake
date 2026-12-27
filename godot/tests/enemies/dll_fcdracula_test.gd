@@ -323,4 +323,70 @@ func _init() -> void:
 	_step(zd, 3)
 	th.check("death: state 11, no boxes", zd.state == EnemyDllFcDracula.S_DEATH and zd.boxes().is_empty())
 	th.check("death flame (part 4, FCcommon anim 4) shown, every body part hidden (removal = the anim end, checked by the render)", zd.fx != null and not zd.vis.demon and not zd.vis.cape and not zd.vis.head)
+	# HP trigger during the cape attack (0x8bf13348): the attack ends at once, no volley; the head flies on through the transform (0x8bf135b8 phase 0)
+	var zf := _boss(hit, p)
+	_step(zf, 3)
+	zf.awake = true
+	zf.running = false
+	zf.pick_t = 0.5
+	zf.form = 1
+	zf._go(EnemyDllFcDracula.S_CAPE)
+	_step(zf, 5)
+	zf.hp = zf.max_hp * 0.601
+	HitCheck.mark_attack(zf, zf.position + Vector2(-60.0, -40.0), 500.0)
+	zf.receive_hit(40.0, 0x40000009)
+	var h0: Vector2 = zf.head_off
+	_step(zf, 2)
+	th.check("head off in the cape attack: the attack ends at once", not zf.running and zf.state == EnemyDllFcDracula.S_CAPE)
+	_step(zf, 20)
+	th.check("  no fan, the head flies", zf.shots.is_empty() and zf.head_off != h0, "%d shots %s" % [zf.shots.size(), zf.head_off])
+	fr = _until(zf, func() -> bool: return zf.state == EnemyDllFcDracula.S_TRANSFORM, 40)
+	th.check("  0.5 s later the transform", fr >= 0, "frame %d" % fr)
+	_step(zf, 3)
+	th.check("  head and body stay visible in it", zf.head_settled or zf.vis.head, str(zf.vis))
+	th.check("  body shown", zf.vis.cape)
+	# head off outside the cape attack: the head stays on until the transform starts
+	var zt := _boss(hit, p)
+	_step(zt, 3)
+	zt.awake = true
+	zt.running = false
+	zt.pick_t = 0.5
+	zt.form = 1
+	zt.state = EnemyDllFcDracula.S_TELEPORT
+	zt._mode("head", 2)
+	zt.head_off = Vector2(0.0, -44.0)
+	zt.hp = zt.max_hp * 0.601
+	HitCheck.mark_attack(zt, zt.position + Vector2(-60.0, -40.0), 500.0)
+	zt.receive_hit(40.0, 0x40000009)
+	_step(zt, 20)
+	th.check("head off between attacks: it stays on for the 0.5 s pause", zt.head_off == Vector2(0.0, -44.0), str(zt.head_off))
+	_step(zt, 20)
+	th.check("  and flies when the transform starts", zt.state == EnemyDllFcDracula.S_TRANSFORM and zt.head_off != Vector2(0.0, -44.0), "%d %s" % [zt.state, zt.head_off])
+	# teleport that meets a wall: snaps to the target column, blinks in only after the full time (0x8bf12f50)
+	var zw := _boss(hit, p)
+	_step(zw, 3)
+	zw.awake = true
+	zw.form = 1
+	zw.running = false
+	zw.target_x = zw.position.x + 40.0
+	zw._go(EnemyDllFcDracula.S_TELEPORT)
+	_step(zw, 10)
+	zw.r_wall_r = 1
+	zw._st_teleport(DT)
+	th.check("teleport, wall: on the target column at once, still hidden", zw.position.x == zw.target_x and not zw.vis.cape and zw.mach.cape.mode == 3, "%.1f %.1f mode %d" % [zw.position.x, zw.target_x, zw.mach.cape.mode])
+	# spiral: ends on the last frame of anim 9; the cast turns first
+	var zs := _boss(hit, p)
+	_step(zs, 3)
+	zs.awake = true
+	zs.form = 2
+	zs.running = false
+	zs.pick_t = 999.0
+	zs._go(EnemyDllFcDracula.S_SPIRAL)
+	fr = _until(zs, func() -> bool: return not zs.running, 600)
+	th.check("spiral over: keeps the cast pose until the next move (0x8bf13f74: no animation call)", fr > 0 and zs.spr.animation == &"a009", str(zs.spr.animation))
+	zs.dir_byte = 0 if zs.facing_f > 0.0 else 1
+	var f0: float = zs.facing_f
+	zs._go(EnemyDllFcDracula.S_CAST)
+	_step(zs, 2)
+	th.check("cast: turns to the picked side (0x8bf145f0 phase 0)", zs.facing_f == -f0, "%f" % zs.facing_f)
 	th.finish()
