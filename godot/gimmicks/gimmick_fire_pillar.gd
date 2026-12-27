@@ -242,8 +242,9 @@ func step(dt: float) -> void:
 		1:
 			state = 2
 		2:
-			timer = 0.0
-			state = 3 if on else 4
+			if started:   # 0x82390790: the clock waits for vt+0x50 false (stage started)
+				timer = 0.0
+				state = 3 if on else 4
 		3:
 			timer += dt
 			match mode:

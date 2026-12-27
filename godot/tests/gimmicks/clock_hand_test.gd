@@ -48,7 +48,7 @@ func _init() -> void:
 	c = _clock(14, 45)
 	th.check("14:45 (hour 2, minute 45): both platforms", c.hour_platform and c.min_platform and c.hour == 2)
 	c = _clock(15, 20)
-	th.check("15:20: hour 3, minute 20 inside the range: both", c.hour == 3 and c.min_platform and c.hour_platform)
+	th.check("15:20: both hands on the right: only the minute hand (0x823bea88)", c.hour == 3 and c.min_platform and not c.hour_platform)
 	c = _clock(9, 9)
 	th.check("09:09: hour 9 platform, minute 9 not", c.hour_platform and not c.min_platform)
 	c = _clock(11, 51)

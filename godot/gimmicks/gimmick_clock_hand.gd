@@ -47,8 +47,10 @@ func set_time(h: int, m: int) -> void:   # Load 0x823be3f0
 	hour = h % 12
 	a_min = fposmod(TAU * float(minute) / 60.0, TAU)
 	a_hour = fposmod(TAU * (float(hour) / 12.0 + float(minute) * 0.0016667), TAU)
-	min_platform = (minute >= 10 and minute <= 20) or (minute >= 40 and minute <= 50)
-	hour_platform = (hour >= 2 and hour <= 3) or (hour >= 8 and hour <= 9)
+	var min_r := minute >= 10 and minute <= 20
+	var min_l := minute >= 40 and minute <= 50
+	min_platform = min_r or min_l
+	hour_platform = (hour >= 2 and hour <= 3 and not min_r) or (hour >= 8 and hour <= 9 and not min_l)   # 0x823bea88..0x823beaf4: never beside the minute platform on the same side
 
 func build() -> void:
 	if not ResourceLoader.exists(DIR + "/clockhand00.png"):

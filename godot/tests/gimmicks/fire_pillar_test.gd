@@ -94,4 +94,12 @@ func _init() -> void:
 	th.check("refreshed after 1 s (re-posted if the handle ended)", q.on and SePlayer.played.count(SePlayer.cue(0x114)) == 2, str(SePlayer.played.count(SePlayer.cue(0x114))))
 	_run(q, 2.0)   # ON 3.0 s -> OFF
 	th.check("OFF stops the loop", not q.on and q._loop == null and q._loop_t == 0.0)
+	var w := GimmickFirePillar.add_to(so, {"x": 700, "y": 400, "params": [0, 160, 0, 1, 1077936128, 1065353216]})
+	w.set_physics_process(false)
+	w.started = false
+	_run(w, 5.0)
+	th.check("the on / off clock waits for the stage start (0x82390790)", w.on and w.state == 2, "state=%d" % w.state)
+	w.stage_start()
+	_run(w, 2.9)
+	th.check("  then its full 3 s", w.on and w.state == 3)
 	th.finish()
