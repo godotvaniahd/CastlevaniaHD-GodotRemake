@@ -108,9 +108,9 @@ func _limbs_update(dt: float, from_i := 0) -> void:
 	for i in 4:
 		if i >= from_i and not own.hold[i]:
 			_follow(i, dt)
-		if own.state == own.S_CRAWL and own.sub == 10:
+		if own.state == own.S_CRAWL and own.reach_ph == 1 and not (i == own.anchor and own.sub == 2):
 			continue   # +0xf3c6 = 0 during the elbow flip: no rope is stepped
-		if own.state == own.S_DEATH or own.state == own.S_ENTER and own.sub >= 4 and own.sub <= 5 or own.state == own.S_CRAWL and (i == own.anchor and own.sub == 2 or i == own.reach_i and own.sub == 1):
+		if own.state == own.S_DEATH or own.state == own.S_ENTER and own.sub >= 4 and own.sub <= 5 or own.state == own.S_CRAWL and (i == own.anchor and own.sub == 2 or i == own.reach_i and own.reach_ph == 2):
 			if own.state != own.S_ENTER:
 				_nudge(i)
 			_solve(i, dt)

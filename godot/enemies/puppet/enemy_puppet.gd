@@ -84,7 +84,9 @@ var maiden_cur := -1          # index of the current anchor in maiden_points
 var hold := [false, false, false, false]   # limbs driven by the crawl, not by the idle follower
 var anchor := -1              # +0xf5d8
 var reach_i := -1             # +0xf5dc
-var grab := Vector2.ZERO
+var reach_ph := 0             # +0xf658, the reach runs beside the body (0x822b2198)
+var grab := Vector2.ZERO      # +0xf5a8, moves with the body
+var plant := Vector2.ZERO     # +0xf5b0, the planted hand
 var body_from := Vector2.ZERO
 var body_to := Vector2.ZERO
 var crawl_dir := Vector2.ZERO   # +0xf5b8 (start vector, 0 until the first crawl)
@@ -246,6 +248,8 @@ func _shift_targets() -> void:   # the limb records (+0xf48c from / to) are in r
 			limbs[i].want += d
 			limbs[i].from += d
 			limbs[i].to += d
+		if state == S_CRAWL:
+			grab += d
 
 func _hand_sway(dt: float) -> void:   # Think 0x822adee8 head: the hand angle +0xf41c = sin(5 x phase) x amplitude for every limb not owned by the crawl (+0xf5d8 / +0xf5dc)
 	for i in 4:
@@ -451,6 +455,7 @@ func _release_crawl() -> void:   # leaving state 5 for 6 / 7: no limb stays plan
 		hold[i] = false
 	anchor = -1
 	reach_i = -1
+	reach_ph = 0
 
 # ---- state 6 doll summon (0x822b2e90)
 func _dolls_step(dt: float) -> void:
