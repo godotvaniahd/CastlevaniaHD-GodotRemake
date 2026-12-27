@@ -12,6 +12,7 @@ func _init() -> void:
 	for facing in [1, -1]:
 		_agni(facing)
 	_trail_looks()
+	_moon_trail()
 	_daybreak()
 	_gungner()
 	for facing in [1, -1]:
@@ -224,6 +225,16 @@ func _trail_looks() -> void:
 		th.check("%s: the trail's colour and additive blend" % c[0], tr != null and tr.colour.is_equal_approx(c[2]) and tr.material is ShaderMaterial
 			and (tr.material as ShaderMaterial).shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD], str(tr.colour) if tr != null else "no trail")
 		o.free()
+
+## Sickle Moon (0x824dee50): the trail object's colour 0x0000ffff, its blend byte stays 0 (normal).
+func _moon_trail() -> void:
+	var m := CharlotteSickleMoon.new()
+	root.add_child(m)
+	m.set_physics_process(false)
+	m._start_trail()
+	th.check("Sickle Moon: blue trail, normal blend", m.trail != null and m.trail.colour.is_equal_approx(Color8(0, 0, 0xff)) and m.trail.material is ShaderMaterial
+		and (m.trail.material as ShaderMaterial).shader != OpdLoader.SHADERS[OpdLoader.BLEND_ADD], str(m.trail.colour) if m.trail != null else "no trail")
+	m.free()
 
 func _find_trail(n: Node) -> AfterimageTrail:
 	for k in n.get_children():

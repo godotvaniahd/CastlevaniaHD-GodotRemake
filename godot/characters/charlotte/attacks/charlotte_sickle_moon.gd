@@ -95,7 +95,8 @@ func _start_trail() -> void:   # 0x82233d28(0.1, 1.0, 0.02), placed on the moon 
 		return
 	trail = AfterimageTrail.new()
 	trail.z_index = -1
-	trail.material = spr.material
+	trail.material = OpdLoader.make_material(SPR, OpdLoader.BLEND_NORMAL)   # 0x824dee50: colour +0x68 = 0x0000ffff, blend byte +0x56 left at 0
+	trail.colour = Color8(0, 0, 0xff)
 	trail.set_frame_source(spr.texture, spr.offset, false, false)
 	add_child(trail)
 	trail.start(0.1, 1.0, 0.02)
