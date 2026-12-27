@@ -109,12 +109,18 @@ func _venom() -> void:
 	q.facing_dir = -1
 	q.room_at = func(pt: Vector2) -> int: return 0
 	root.add_child(q)
-	await _until(func(): return q.sub == 5, 900)
+	# the update that enters sub 5 returns before the ends move (0x824a5aa0), so wait until end B has left the stop point
+	var left := await _until(func(): return q.sub == 5 and int(q._ends[1].pos.x) != int(q.position.x), 900)
+	th.check("brau-2: end B creeps away from the stop point", left, str(q._ends))
+	var same0 := q._venom_n
+	for i in 600:
+		q._venom_spawn()
+	th.check("brau-2: droplets while end B is still in the stop point's room", q._venom_n > same0, str(q._venom_n - same0))
 	q.room_at = func(pt: Vector2) -> int: return 0 if pt.x == q.position.x else 1
 	var n0 := q._venom_n
 	for i in 300:
 		q._venom_spawn()
-	th.check("brau-2: no droplet while end B is outside the stop point's room", q._venom_n == n0)
+	th.check("brau-2: no droplet while end B is outside the stop point's room", q._venom_n == n0, str(q._venom_n - n0))
 
 func _fade_by_room() -> void:
 	var p := BraunerShot.new()
