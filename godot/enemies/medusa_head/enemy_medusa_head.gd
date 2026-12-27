@@ -249,6 +249,7 @@ func _se_start() -> void:
 func _se_move() -> void:
 	if se_loop != null and is_instance_valid(se_loop):
 		se_loop.position = Vector2(int(position.x), int(position.y))
+		se_loop.volume_db = SePlayer.level_db(SePlayer.cue(SE_FLY), se_loop.global_position)   # 0x82591d70: the distance level too
 
 func _se_stop() -> void:
 	se_loop_on = false

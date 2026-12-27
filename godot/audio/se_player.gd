@@ -186,6 +186,17 @@ static func _set_fade_progress(progress: float, entry: Dictionary) -> void:
 	var target: float = entry.base_db + SoundVolume.offset_db(entry.group)
 	entry.node.volume_db = lerpf(SoundVolume.SILENT_DB, target, progress)
 
+## A held sound follows its owner: place and distance level (0x82591d70, called once a second by the Medusa Head 0x822d8700, the boss chest 0x823a8f78 and
+## Soma's vacuum 0x8252cc90). `h` may be freed or null.
+static func move_loop(h: Variant, cue_name: String, pos: Vector2) -> void:
+	if h == null or not is_instance_valid(h):
+		return
+	h.global_position = pos
+	for entry: Dictionary in _active:
+		if entry.node == h:
+			entry.base_db = level_db(cue_name, pos) - SoundVolume.offset_db(entry.group)
+			_set_fade_progress(entry.progress, entry)
+
 ## Apply a category change to running one-shots and loops without restarting them.
 static func apply_volume(group: int) -> void:
 	for entry: Dictionary in _active:

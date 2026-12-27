@@ -144,7 +144,18 @@ func _se(on: bool) -> void:
 			Player.attack_loop_stop(loop_se)
 		loop_se = null
 		return
+	se_t = 0.0
 	loop_se = Player.attack_loop(self, SE_LOOP, position)
+
+var se_t := 0.0   # +0x184
+
+func _se_follow(dt: float) -> void:   # 0x8252cc90: once a second while the sound is held
+	if loop_se == null:
+		return
+	se_t += dt
+	if se_t >= 1.0:
+		se_t -= 1.0
+		SePlayer.move_loop(loop_se, SePlayer.cue(SE_LOOP), position)
 
 func step(dt: float) -> void:
 	if dead:
@@ -159,6 +170,7 @@ func step(dt: float) -> void:
 			if state <= 1:
 				anim_t = 0.0
 	_place()
+	_se_follow(dt)
 	if heal_acc > 0.0:   # slot 0x64 0x8252cc00
 		var amt := int(heal_acc)
 		if amt >= 1 and heal_owner.is_valid():

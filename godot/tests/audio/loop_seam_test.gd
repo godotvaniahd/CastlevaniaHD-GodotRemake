@@ -28,6 +28,19 @@ func _init() -> void:
 			var gap := _longest_silence(s, maxf(len - 0.4, 0.0), 1.0)
 			th.check("  without the pad's silence (%.3f s)" % gap, gap < 0.05)
 		SePlayer.stop(h)
+	# 0x82591d70 once a second (0x8252cc90): Soma's vacuum follows him, position and distance level
+	var vac := SomaSoulPersephone.new()
+	root.add_child(vac)
+	vac.set_physics_process(false)
+	vac.position = SePlayer.listener
+	vac._se(true)
+	var near_db: float = vac.loop_se.volume_db
+	vac.position = SePlayer.listener + Vector2(3000, 0)
+	vac._se_follow(0.5)
+	var early: bool = vac.loop_se.volume_db == near_db
+	vac._se_follow(0.6)
+	th.check("held sound: place and level refreshed once a second", early and vac.loop_se.global_position == vac.position and vac.loop_se.volume_db < near_db - 1.0, "%.1f -> %.1f dB" % [near_db, vac.loop_se.volume_db])
+	vac.free()
 	var once := SePlayer.play_loop_cue("SE_SW_CROSS")
 	th.check("SE_SW_CROSS plays once (its event has loop count 0)", once != null and not (once.stream as AudioStreamOggVorbis).loop)
 	SePlayer.stop(once)

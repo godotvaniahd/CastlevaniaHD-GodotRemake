@@ -290,8 +290,7 @@ func step(dt: float) -> void:
 		_loop_t += dt
 		if _loop_t >= LOOP_REFRESH:
 			_loop_t = 0.0
-			if is_instance_valid(_loop):
-				_loop.global_position = global_position
+			SePlayer.move_loop(_loop, SePlayer.cue(SE_APPEAR), global_position)
 	if type == MIMIC and _mimic_alive() and visible and mimic.state != EnemyMimic.S_HIDDEN and state <= S_MIMIC:   # state 8: Mimic state != 0 -> u16 +0xe = 0, state 9
 		visible = false
 		dormant = true
