@@ -75,7 +75,7 @@ func step(dt: float) -> void:   # 0x82271420 (called from the boss Think)
 				_window(dx / 128.0)
 		1:
 			hold = 0.0
-			alpha += dt * 400.0
+			alpha = float(int(alpha + dt * 400.0))   # the alpha byte: whole steps
 			if alpha >= 255.0:
 				alpha = 255.0
 				cycle = 2
@@ -86,7 +86,7 @@ func step(dt: float) -> void:   # 0x82271420 (called from the boss Think)
 				hold = 0.0
 		3:
 			hold = 0.0
-			alpha -= dt * 400.0
+			alpha = float(int(alpha - dt * 400.0))
 			if alpha <= 0.0:
 				alpha = 0.0
 				cycle = 0

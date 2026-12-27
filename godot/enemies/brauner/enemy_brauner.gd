@@ -213,8 +213,8 @@ func _think(dt: float) -> void:
 	if wall != null:   # 0x82271420
 		wall.flipped = facing != art_dir
 		wall.step(dt)
-	if pic.visible and ((state == S_PAINT and cur_anim() == 0x19) or state == S_DEATH):   # 0x8226e130 / 0x82270168: alpha -= 200 dt
-		pic_alpha -= 200.0 * dt
+	if pic.visible and ((state == S_PAINT and (cur_anim() == 0x19 or sub == 3)) or state == S_DEATH):   # 0x8226e130 / 0x82270168: alpha = (int)(alpha - 200 dt), to 0
+		pic_alpha = float(int(pic_alpha - 200.0 * dt))
 		if pic_alpha <= 0.0:
 			pic_alpha = 0.0
 			pic.visible = false
@@ -613,7 +613,6 @@ func _s_paint(dt: float) -> void:
 			if a == 0x19 or not fin():
 				if a == 0x19 and fin():
 					play(0, true)
-					ghosts_on = true
 					sub = 3
 				elif a == 0x19:
 					t += dt
@@ -628,7 +627,13 @@ func _s_paint(dt: float) -> void:
 				_show_pic()
 				if wall != null:
 					wall.pattern = variant + 1   # +0xf554
-		3:
+		3:   # until the painting is gone
+			t += dt
+			if not pic.visible:
+				ghosts_on = true
+				play(0, true)
+				sub = 4
+		4:
 			t += dt
 			if t > (3.0 if hard else 5.0):
 				t = 0.0
@@ -767,7 +772,8 @@ func _spawn_ink() -> void:   # aux flag +0xf4ac: ink bit at (x, y - 70), heading
 	b.is_solid = is_solid
 	ink_count += 1
 	_inks = _inks.filter(func(i): return is_instance_valid(i) and not i.dead)
-	_inks.append(b)
+	if t >= 0.5 and _inks.size() < 20:   # +0xf4ac = 1: only these are listed (+0xf498) and called back by the shot; the first ones (2) fly on
+		_inks.append(b)
 	if spawn_shot.is_valid():
 		spawn_shot.call(b)
 	else:
