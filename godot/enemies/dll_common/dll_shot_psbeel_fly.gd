@@ -175,8 +175,7 @@ func _pop(inst: bool) -> void:   # 0x85492678; the boss learns of the loss (slot
 		if b != null and b.has_method("fly_died"):
 			b.fly_died(slot)
 	box_on = false
-	harmful = false
-	vel = Vector2.ZERO
+	harmful = false   # 0x85492678 leaves the speed alone: a fading fly drifts on
 	if inst:
 		instant = true
 		dead = true
@@ -206,8 +205,7 @@ func _physics_process(dt: float) -> void:
 		return
 	_build()
 	var prev := position   # AT-P3-3: base tick 0x824823a0 moves by the previous update's v first; the states below only set v
-	if state != S_POP:
-		position += vel * dt
+	position += vel * dt
 	var b = boss_ref.get_ref() if boss_ref != null else null
 	if slot >= 32:
 		_pop(true)

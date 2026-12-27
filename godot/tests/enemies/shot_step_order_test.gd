@@ -19,6 +19,7 @@ func _init() -> void:
 	_cast_fireball()
 	_doll()
 	_pillar()
+	_dlc()
 	th.finish()
 
 func _ball_path() -> void:
@@ -215,3 +216,28 @@ func _pillar() -> void:
 	for i in 15: p._physics_process(DT)
 	th.check("pillar: its flames shrink with the column", absf(p.flames[0].k - 0.75) < 0.01 and absf(p.w - 0.5) < 0.01, "k %.2f w %.2f" % [p.flames[0].k, p.w])
 	p.free()
+
+## DLC shots: 0x85492678 (a Beelzebub fly that pops) leaves the speed alone, so it drifts on while it fades; Ukobach's flame takes the shell's tile test
+## (0x824823a0 / 0x82482ac0), where a jump-through floor cell (type 1) counts as a contact.
+func _dlc() -> void:
+	var f := DllShotPsBeelFly.new()
+	f.position = Vector2(100, 100)
+	f.set_physics_process(false)
+	root.add_child(f)
+	f.slot = 0
+	f.state = DllShotPsBeelFly.S_PATH
+	f.vel = Vector2(400, 0)
+	f._pop(false)
+	for i in 12: f._physics_process(DT)
+	th.check("fly: drifts on while it fades", not f.dead and absf(f.position.x - 100.0 - 400.0 * 12 * DT) < 0.01, "x %.2f" % f.position.x)
+	f.free()
+	var g := _grid(39)
+	g.data[(12 * g.w + 12) * 2 + 1] = 1
+	var u := DllShotPsUkobach.make(Vector2(200, 200), false, 5.0)
+	u.hit = g
+	u.is_solid = g.point
+	u.set_physics_process(false)
+	root.add_child(u)
+	u._physics_process(DT)
+	th.check("Ukobach's flame: goes out inside a jump-through floor cell", u.state == 1, "state %d" % u.state)
+	u.free()

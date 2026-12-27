@@ -126,8 +126,8 @@ func _physics_process(dt: float) -> void:
 		dead = true
 		queue_free()
 		return
-	elif is_solid.is_valid() and is_solid.call(position):
-		_contact()   # tile contact (vt+0x38): the shot point inside a solid tile (INFERRED)
+	elif _shell_tile_hit(position):
+		_contact()   # tile contact (vt+0x38) by the shell test
 
 ## SH-G3 (shield.md "Shot guard reaction", CONFIRMED DLL vt+0x40 0x83c11da8): the shot touched Alucard's guard region.
 func on_guarded() -> void:
