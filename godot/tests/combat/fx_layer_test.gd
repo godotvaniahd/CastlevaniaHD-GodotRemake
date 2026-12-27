@@ -88,4 +88,35 @@ func _init() -> void:
 	var dn := DamageNumber.spawn(world, at, 12)
 	th.check("damage numbers: over every effect of the stage (layer 7)", dn != null and dn.z_index > DrawOrder.EFFECT + 5, str(dn.z_index if dn != null else null))
 	world.queue_free()
+	# classes that set their layer in their own on-load slot vt+0x40: maze orb spark (0x824eb680), Daybreak marker flash (0x8255a4d8) and its sparkles (0x8255a6f8): layer 5
+	for c in world.get_children():
+		c.free()
+	var orb := EnemyMazeOrb.MazeOrbSpark.new()
+	var sf := OpdLoader.load_object("res://assets/enemies/maze")
+	orb.setup(sf, null, at)
+	world.add_child(orb)
+	th.check_eq("maze orb spark: front layer, not turned (its random angle +0x80 is never read)", [_abs_z(orb.spr), orb.spr.rotation], [DrawOrder.FRONT, 0.0])
+	orb.free()
+	var mk := DaybreakMarker.new()
+	mk.setup_marker(at, 1, Callable())
+	world.add_child(mk)
+	mk.set_physics_process(false)
+	for i in 6: mk.step(1.0 / 60.0)
+	var zs := {}
+	var stack: Array = world.get_children()
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		stack.append_array(n.get_children())
+		if n is Sprite2D and n.texture != null:
+			zs[_abs_z(n)] = true
+	th.check_eq("Daybreak marker: flash and sparkles in the front layer", zs.keys(), [DrawOrder.FRONT])
 	th.finish()
+
+func _abs_z(n: Node) -> int:
+	var z := 0
+	while n is CanvasItem:
+		z += (n as CanvasItem).z_index
+		if not (n as CanvasItem).z_as_relative:
+			break
+		n = n.get_parent()
+	return z

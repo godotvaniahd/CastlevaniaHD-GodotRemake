@@ -16,7 +16,7 @@ func setup_marker(at: Vector2, side: int, point: Callable) -> void:
 	setup_cast(side, point, at)
 	s = side
 	free_with_owner = point.is_valid()
-	z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25000.002 (0x8255a2f0)
+	z_index = 0   # the flashes bring the front layer themselves: made on layer 3 (0x8255a2f0), on-load slot 0x8255a4d8 sets layer 5, depth 25000.002
 
 func _ready() -> void:
 	Player.attack_se(self, 0x7d, position)
@@ -62,7 +62,7 @@ func _spark() -> void:
 	sp.frame = 102
 	sp.vel0 = Vector2(randf_range(-50.0, 50.0), randf_range(-150.0, 0.0))
 	sp.life = 0.5
-	sp.z_index = DrawOrder.EFFECT
+	sp.z_index = 0   # its part brings layer 5 (0x8255a6f8)
 	(get_parent() if get_parent() != null else self).add_child(sp)
 
 func finish() -> void:

@@ -2,7 +2,7 @@
 ## that follows the owner's body middle and spawns its children for the first 0.1 s (the children hurt with the art power; the charge itself has no box except Indra's).
 ##  AGNI    point (15, -19), life 0.3 s, a spark every 0.01 s: p_com00 anim 1 + rand % 3, palette row 0xab, additive, x offset t x 320 s, velocity rand(10, 30) x 6.667 s braked to 0 in 0.3 s,
 ##          angle -rand(0, pi/2) s, 16 x 16 box, SE 0x70 each.
-##  INDRA   point (15, -19), life 0.5 s, hidden, SE 0x81; two Thunder-Demon arcs pointing down at -10..0 / 0..10 deg, length rand(44.8, 48), width 16, 0.5 s; own box 0..48 f x -8..8.
+##  INDRA   point (15, -19), life 0.5 s, hidden, SE 0x81; two Thunder-Demon arcs forward at -10..0 / 0..10 deg, length rand(44.8, 48), width 16, 0.5 s; own box 0..48 f x -8..8.
 ##  RAHAB   point (15, -15), life 0.3 s, a crystal every 0.0125 s: the Rahab crystal with its ctor defaults (hold 0.18, SE 0xbf each), x offset t x 320 s, speed rand(10, 45) x 5 downward
 ##          +-18 deg, braked x -2.5, anim 2 / 4 / 6 / 8 / 10 (random).
 ##  LAEVATAIN point (15, -15), life 0.3 s, a flame every 0.02 s: the Laevatain flame (SE 0x38 each), x offset t x 320 s, velocity rand(10, 35) x 3.1746 s braked x -1.5873.
@@ -105,7 +105,7 @@ func _make_arcs() -> void:
 			var arc := ThunderDemonArc.make(position, end, RandomNumberGenerator.new())
 			arc.seg = 16.0
 			arc.life = 0.5
-			arc.z_index = DrawOrder.EFFECT
+			arc.z_index = DrawOrder.FRONT   # layer 5 (0x825698c0)
 			get_parent().add_child(AttackFx.tag(arc))
 
 ## Indra's own box: 48 x 16 in front of the charge point for 0.5 s.

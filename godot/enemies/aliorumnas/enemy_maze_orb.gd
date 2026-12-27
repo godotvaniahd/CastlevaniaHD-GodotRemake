@@ -134,8 +134,8 @@ func _end() -> void:
 
 # Spark 0x824eb540 (init 0x824eb680, update 0x824eb7f0): frame 0x2d + 2 rand(0, 7) (45..57), layer 5, direction (sin a, cos a) with
 # a = frand(0, 2 pi), speed rand(1500, 2000) x 0.1 px/s slowed by rand(1500, 2000) x 0.1 px/s^2 (not below 0), alpha 255 - rand(3000, 5000)
-# x 0.1 x age (removed at 0); the frame shows its pair base - 1 when (age x 60) % 8 != 0 and % 4 == 0. +0x80 = frand(0, 2 pi) is applied as
-# the sprite angle (INFERRED: field meaning not traced).
+# x 0.1 x age (removed at 0); the frame shows its pair base - 1 when (age x 60) % 8 != 0 and % 4 == 0. A random angle is stored at +0x80,
+# but neither the update nor the draw reads it: the spark is not turned (2026-12-27).
 func _spark() -> void:
 	var p := get_parent()
 	if p == null:
@@ -160,14 +160,13 @@ class MazeOrbSpark extends Node2D:
 		rng.randomize()
 		_sf = sf
 		position = at
-		z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 65535 (0x824eb540)
+		z_index = DrawOrder.FRONT   # made on layer 3 (0x824eb540), its on-load slot sets layer 5 (0x824eb680)
 		base = 0x2d + rng.randi_range(0, 6) * 2
 		var a := rng.randf_range(0.0, TAU)
 		v_dir = Vector2(sin(a), cos(a))
 		speed = rng.randi_range(1500, 1999) * 0.1
 		decel = rng.randi_range(1500, 1999) * 0.1
 		fade = rng.randi_range(3000, 4999) * 0.1
-		spr.rotation = rng.randf_range(0.0, TAU)
 		spr.material = mat
 		spr.centered = false
 		add_child(spr)
