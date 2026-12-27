@@ -3,7 +3,7 @@
 # player depth 15000 (docs/STAGES.md "Draw order"; list read from every Init in the exe 2026-12-27). suite-timeout: 200
 extends SceneTree
 var th := TestHarness.new(self)
-const FRONT := ["enemy_death.gd", "enemy_fire_demon.gd", "enemy_sea_demon.gd", "enemy_thunder_demon.gd", "enemy_specter.gd", "enemy_bat.gd", "enemy_sniper.gd", "enemy_puppet.gd",
+const FRONT := ["enemy_death.gd", "enemy_fire_demon.gd", "enemy_sea_demon.gd", "enemy_thunder_demon.gd", "enemy_specter.gd", "enemy_white_dragon.gd", "enemy_bat.gd", "enemy_sniper.gd", "enemy_puppet.gd",
 	"enemy_man_eating_plant.gd", "enemy_aliorumnas.gd", "enemy_frozen_shade.gd", "enemy_ectoplasm.gd", "enemy_imp.gd", "enemy_last_bomb.gd", "enemy_witch.gd", "enemy_harpy.gd"]
 const BACK := ["enemy_skeleton.gd", "enemy_axe_knight.gd", "enemy_fleaman.gd", "enemy_bone_pillar.gd", "enemy_minotaur.gd", "enemy_merman.gd", "enemy_une.gd", "enemy_treant.gd",
 	"enemy_persephone.gd", "enemy_yorick.gd", "enemy_menace.gd", "enemy_gurkha_master.gd", "enemy_final_guard.gd", "enemy_dullahan.gd", "enemy_gergoth.gd", "enemy_mum.gd"]

@@ -142,6 +142,8 @@ func setup(dir_path: String, enemy_json: Dictionary, p_target: Node2D = null, is
 	sf.set_animation_loop(die_spr.animation, false)
 	_place(die_spr)
 	die.visible = false
+	move_child(hib, body.get_index() + 1)   # draw order of 0x822cb098: ball, spark flare, wreck, the five flames on top
+	move_child(die, hib.get_index() + 1)
 
 func _ensure_frame_anim(frame: int) -> String:
 	var n := "f%03d" % frame

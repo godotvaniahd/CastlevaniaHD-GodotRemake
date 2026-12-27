@@ -105,6 +105,7 @@ func _init() -> void:
 	origin_shift = Vector2(-72, -64)   # the head frames' pivot (72, 64) on the neck's end; the neck frame has its own, (64, 64)
 
 func _init_state() -> void:   # Init 0x823684b0 (+ the wall snap 0x82368278)
+	z_index = DrawOrder.FRONT - 2   # draws 0x82368ea0 / 0x8236c1d8: head and neck on render layer 5 at depth 25000: in front of the players (its breath, 25065, in front of it)
 	_snap_to_wall()
 	var f5 = sf.get_meta("frames")[5]
 	spacing = float(f5.w) * SPACING_K

@@ -180,4 +180,11 @@ func _init() -> void:
 		guard += 1
 		left = par.get_children().filter(func(c): return not (c is EnemyBuer) and is_instance_valid(c))
 	th.check("5 s after the owner left nothing remains on the stage", left.size() == 0, str(left.map(func(c): return c.get_class())))
+	# Draw 0x822cb098: ball, spark flare, wreck, then the five flames on top (equal depths: the later draw wins)
+	var bo := EnemyBuer.new()
+	root.add_child(bo)
+	bo.set_physics_process(false)
+	bo.setup("res://assets/enemies/buer", JSON.parse_string(FileAccess.get_file_as_string("res://assets/enemies/buer/enemy.json")), null)
+	th.check("the flames are drawn over the wreck and the spark flare", bo.flame_nodes.all(func(f: Dictionary) -> bool: return f.node.get_index() > bo.die.get_index() and f.node.get_index() > bo.hib.get_index()) and bo.die.get_index() > bo.body.get_index())
+	bo.free()
 	th.finish()
