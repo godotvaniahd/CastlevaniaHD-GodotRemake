@@ -57,6 +57,7 @@ var age := 0.0
 var puffs := 0
 var is_solid: Callable = Callable()
 var owner_pos: Callable = Callable()
+var owner_dir: Callable = Callable()   # shell +0x54: the owner sprite's mirror (0 = looks left)
 var rng: RandomNumberGenerator = null
 var spr: AnimatedSprite2D = null
 var piv: Node2D = null
@@ -96,6 +97,7 @@ static func emit(e: Node2D, rec: Dictionary) -> DllShotFumaKatana:
 	if "is_solid" in e:
 		s.is_solid = e.is_solid
 	s.owner_pos = func() -> Vector2: return e.position if is_instance_valid(e) else Vector2.INF
+	s.owner_dir = func() -> float: return e.dir if is_instance_valid(e) and "dir" in e else 0.0
 	if s.dead:
 		return s
 	var cb = e.get("spawn_shot")
@@ -254,6 +256,10 @@ func _update_katana(dt: float) -> void:   # 0x852923e8
 		2:
 			ready_byte = true
 			harmful = true
+			var od: float = owner_dir.call() if owner_dir.is_valid() else 0.0
+			if od != 0.0 and (od > 0.0) != (dir > 0.0):   # 0x8529257c: turns with its owner until the order
+				dir = 1.0 if od > 0.0 else -1.0
+				_place()
 			pal_i = (pal_i + 1) % PAL.size()
 			(spr.material as ShaderMaterial).set_shader_parameter("palette_offset", int(PAL[pal_i]))
 			position = _owner() + _anchor

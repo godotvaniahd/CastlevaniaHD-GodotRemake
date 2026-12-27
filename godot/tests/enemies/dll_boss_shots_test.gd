@@ -21,7 +21,26 @@ func _run() -> void:
 	_ryukotsu()
 	_dokugan()
 	_ryukibi()
+	_kyokotsu()
 	th.finish()
+
+class KatanaOwner extends Node2D:
+	var dir := -1.0
+	var slots := [{"ax": 0.0, "ay": 0.0, "dying": false, "active": false, "go": false, "side": 1.0, "idx": 0, "ready": false}]
+	var spawn_shot: Callable
+
+func _kyokotsu() -> void:   # state 2 0x8529257c: a ready katana takes the owner sprite's mirror (shell +0x54, 0x8248ff20) at every update
+	var own := KatanaOwner.new()
+	own.spawn_shot = func(n: Node) -> void: root.add_child(n)
+	root.add_child(own)
+	var a := DllShotFumaKatana.emit(own, {"pos": Vector2.ZERO, "mode": 1, "flags": 0x400010a2, "power": 5.0, "face_left": true, "slot": 0})
+	_step(a, 130)
+	var left := a.state == 2 and a.dir == -1.0
+	own.dir = 1.0
+	_step(a, 1)
+	th.check("ready katana turns with its owner", left and a.dir == 1.0 and a.spr.flip_h, "%d %s %s" % [a.state, a.dir, a.spr.flip_h])
+	a.queue_free()
+	own.queue_free()
 
 func _ryukibi() -> void:   # tile contact 0x85312c28: both kinds start at the point + the probe push, the sparks 8 px further out
 	for m in [[0x11, 200.0, 198.0], [0x21, 192.0, 190.0]]:
