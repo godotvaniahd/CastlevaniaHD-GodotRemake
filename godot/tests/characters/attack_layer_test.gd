@@ -16,7 +16,7 @@ func _init() -> void:
 	SePlayer.enabled = false
 	var props := DrawOrder.layer_depth(3, 20000.0)
 	var g := ShanoaGlyphShot.new()
-	for e in [[ShanoaGlyphShot.IGNIS, DrawOrder.FRONT], [ShanoaGlyphShot.GRANDO, DrawOrder.EFFECT_ORTHO], [ShanoaGlyphShot.FULGUR, DrawOrder.FRONT], [ShanoaGlyphShot.NITESCO, DrawOrder.SHOT]]:
+	for e in [[ShanoaGlyphShot.IGNIS, DrawOrder.FRONT], [ShanoaGlyphShot.GRANDO, DrawOrder.EFFECT_ORTHO], [ShanoaGlyphShot.FULGUR, DrawOrder.FRONT], [ShanoaGlyphShot.NITESCO, DrawOrder.FRONT]]:
 		g.setup_glyph(e[0], 1, 10.0, Vector2.ZERO)
 		th.check("glyph %d layer" % e[0], g.z_index == e[1], str(g.z_index))
 	g.free()

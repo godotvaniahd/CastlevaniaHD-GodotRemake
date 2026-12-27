@@ -167,7 +167,7 @@ func setup_glyph(glyph_id: int, facing: int, dmg: float, at: Vector2, n := 1, i 
 	count = n
 	index = i
 	typ = type
-	z_index = [DrawOrder.FRONT, DrawOrder.EFFECT_ORTHO, DrawOrder.FRONT, DrawOrder.SHOT][kind]   # Ignis 0x824dd7d8 and Fulgur 0x824fe740 layer 5, Grando 0x824d42b8 depth 25000, Nitesco the shot base
+	z_index = [DrawOrder.FRONT, DrawOrder.EFFECT_ORTHO, DrawOrder.FRONT, DrawOrder.FRONT][kind]   # Ignis 0x824dd7d8, Fulgur 0x824fe740 and Nitesco 0x8250c570 layer 5, Grando 0x824d42b8 depth 25000
 	position = at + (origin_offset if kind == 3 else OFFSET) * Vector2(dir, 1.0)   # NI-O1: Nitesco body centre + (33 dir, -15)
 	if kind == 0:
 		var a := deg_to_rad(float(IGNIS_ANGLES[clampi(i, 0, 2)]))

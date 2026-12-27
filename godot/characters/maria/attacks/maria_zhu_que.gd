@@ -42,6 +42,7 @@ func _sign() -> float:
 	return 1.0 if flag != 0 else -1.0
 
 func _start() -> void:
+	z_index = DrawOrder.FRONT   # layer 5 (0x8254ab20)
 	set_anim("mws00", 3)
 	if flag == 1:
 		Player.attack_se(self, SE_CRY, position)

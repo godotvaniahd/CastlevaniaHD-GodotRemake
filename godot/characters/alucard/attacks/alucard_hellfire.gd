@@ -88,7 +88,7 @@ func setup_spell(facing: int, dmg: float, cast_point: Vector2) -> void:
 	power = dmg
 
 func _ready() -> void:
-	z_index = DrawOrder.PLAYER + 1
+	z_index = DrawOrder.FRONT   # layer 5 (0x824d8758)
 	add_child(vis)
 	if ResourceLoader.exists(SPRITE + "/object.json") or FileAccess.file_exists(SPRITE + "/object.json"):
 		spr.sprite_frames = OpdLoader.load_object(SPRITE)
