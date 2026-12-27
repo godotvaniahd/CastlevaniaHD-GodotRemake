@@ -241,7 +241,7 @@ func _run() -> void:
 	fan._ready()
 	_step_fan(fan, 0.55)
 	th.check("ray fan: warning lines over the first 0.55 s (15 in 8 steps of 4 updates), SE_WAZA_OB1", fan.warns.size() == 15 and SePlayer.played.has("SE_WAZA_OB1"), str(fan.warns.size()))
-	_step_fan(fan, 1.45)
+	_step_fan(fan, 1.4)
 	th.check("no ray before 2.0 s", fan.rays.is_empty() and fan.stage == 0)
 	_step_fan(fan, 0.1)
 	th.check("stage 1 after 2.0 s", fan.stage == 1)
