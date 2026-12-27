@@ -63,6 +63,8 @@ func _physics_process(_d: float) -> bool:
 	if f == 2:
 		for c in cases:
 			var m: GimmickIronMaiden = c[0]
+			var so := m.get_parent() as StageObjects
+			so.players = [c[1]]   # a maiden only takes the console's own player
 			m.process_mode = Node.PROCESS_MODE_DISABLED
 			for i in int(c[2] * 60.0):
 				m.update(1.0 / 60.0, [c[1]])
