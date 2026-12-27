@@ -9,7 +9,7 @@
 ##   ends after 1.5 s or on its first hit (vt+0x6c 0x824ac1a0 / vt+0x84 0x824ac178): cue 0x16b, part 0 plays anim 2 "spark", part 1 hidden, stops, removed after the anim;
 ## - hit region (0x824abe58) only in flight: square, half size 20 x scale (0x820f8cdc), centred on the bubble.
 ##   A tile contact (vt+0x6c 0x824ac1a0, the base tile check 0x82482ac0) pops it too, except contact kinds 1 and 8.
-## INFERRED: contact kinds 1 / 8 (not decoded; every tile contact pops it here).
+## Contact kinds 1 (jump-through floor) and 8 do not pop it (`_tile_pops`).
 class_name CharlotteAcidBubbles extends CharlotteSpellObj
 
 const SPR := "res://assets/fx/skill/mg/mg0e"

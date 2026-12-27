@@ -2,7 +2,7 @@
 ## straight dagger: 300 px/s, 5 s life. The thrown dagger is moved by (+8 x facing, -8) from the cast point; at level byte >= 4 one extra dagger
 ## is spawned, at level byte 8 two: the extras start at the cast point + (-4, 0) and (-12, +4) (x forward). Sprite: UY0a anim 3 `knife` (frame 0,
 ## 16 x 16, box -8,-2 16 x 4).
-## INFERRED (the DLL has no hit code, the host decides): the dagger is gone on an enemy hit or a tile contact, as the Knife.
+## Every contact ends it: tile, guard region, the first enemy or breakable shot (slots +0x38 / +0x40 / +0x44 = 0x84711f40, CONFIRMED). No tile offset.
 class_name BelmontRetroDagger extends BelmontShot
 
 const SET := "uy0a"

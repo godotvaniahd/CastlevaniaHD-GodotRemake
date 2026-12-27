@@ -4,7 +4,7 @@
 ## sound 0x1a, and an extra box x +-(10 + 0.75 b) reaching 16 + 6 n px up (n = explosions so far). A solid object ends the explosion.
 ## The explosion is drawn with the fire anim of `p_com01` (effect 0x82527898): a column per blast (0x82527898);
 ## each (0x82527f78, CONFIRMED 2026-12-25) is anim 0 once, additive, at the spot + (rand(-3, 3), -rand(0, 6)), scale 1. The grenade frame hides at the blast.
-## GAPS: slope bounce factors (0.9 / -0.8) and the box edges are VMX readings (INFERRED).
+## Slope bounce factors 0.9 / -0.8 and box edges: CONFIRMED (docs/attacks/subweapon/grenade.md, pass 2).
 class_name BelmontGrenade extends BelmontShot
 
 const SPAWN := Vector2(10, -8)

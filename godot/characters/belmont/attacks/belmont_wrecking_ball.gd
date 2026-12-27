@@ -2,8 +2,8 @@
 ## subweapon. A ball 72 px from a pivot at the cast point + (-4 x facing, -26), the pivot follows the thrower's body; the angle starts at
 ## 0 (pi facing left) and turns 2pi x 1.4 rad/s (clockwise on screen facing right). Always hurting, no tile response, sound 0x19 every
 ## 0.7 s. Gone when the hold ends (`release`, base vt+0x5c -> +0x16d): the thrower keeps pose 0xde until B is up and 0.7 s passed.
-## GAPS: the ball position is VMX code (pivot + 72 (cos, sin) INFERRED); the 24 chain links (frame 20) are drawn as plain sprites between
-## pivot and ball; the sprite scale 1 + b / 16 is an INFERRED reading of the draw (box not scaled).
+## The ball lies at pivot + 72 (cos, sin) (CONFIRMED, wrecking-ball.md); the 24 chain links (frame 20) are drawn as plain sprites between
+## pivot and ball; the sprite scale 1 + b / 16 is set in the draw (CONFIRMED; box not scaled).
 class_name BelmontWreckingBall extends BelmontShot
 
 const PIVOT := Vector2(-4, -26)

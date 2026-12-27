@@ -2,7 +2,7 @@
 ## point - 8 px up and flies straight: 120 px/s forward for 0.8 s, then 0.6 s of braking at 400 px/s^2 (speed -120 at the end), then back at 120 px/s
 ## until it is within 6 x 16 px of the thrower, where it is gone (a catch); at the latest after 5 s. No level effect (damage only).
 ## Sprite UY0a anim 0 `cros` (frames 6-8, 3 ticks each; box -7,-6 14 x 13).
-## INFERRED: pierces; the return target is the thrower's position at the throw height (the DLL reads a host position, +0x48).
+## Pierces (contact slots are stubs, CONFIRMED); the return target is the thrower's position at the throw height (the DLL reads a host position, +0x48).
 class_name BelmontRetroBoomerang extends BelmontShot
 
 const SET := "uy0a"

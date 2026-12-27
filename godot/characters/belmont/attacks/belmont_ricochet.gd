@@ -1,8 +1,7 @@
 ## Ricochet Rock (row 4, global id 1555; ctor 0x82538fc0, JONATHAN.md 4 "The other eleven objects"). Thrown at 400 px/s, pi/8 below
 ## forward; every tile it touches reflects it at the same speed (sound 0x16 per bounce). Hurts for 3 + 0.25 b s, then fades over 0.5 s
 ## and is gone at 4 + 0.25 b s. A solid object halves and reverses it and ends it. Removed at once if spawned in a floor. Pierces.
-## GAPS: the game reflects off the contact normal of the tile (slopes 45 / 22.5 degrees, VMX code 0x825396b0); here a wall flips x, a
-## floor / ceiling flips y, a slope tile reflects off its 45 degree normal (INFERRED).
+## Reflection off the tile's contact normal (0x825396b0): a wall flips x, a floor / ceiling y, slopes by their steepness (1:1, 1:2, 1:4), CONFIRMED (ricochet-rock.md).
 class_name BelmontRicochet extends BelmontShot
 
 const SPAWN := Vector2(16, -16)
