@@ -35,6 +35,7 @@ func _init() -> void:
 	var cues := []
 	for c in [[0x20, _res(50, 0)], [0x20, _res(0, 0)], [0x120, [50, 0, 0, -50, 0, 0, 0, 0, 0, 0, 0]], [0x2020, _res(50, 0)], [0x20, _res(-50, 0)]]:
 		var e := _foe(c[1])
+		e.stats["record"] = {"o4a": 0}   # it bleeds (EnemyParam); without blood a slash is neutral (0x82228938)
 		SePlayer.played.clear()
 		e.receive_hit(100.0, c[0])
 		cues.append(SePlayer.played.filter(func(s: String) -> bool: return s.begins_with("SE_HIT"))[0])
