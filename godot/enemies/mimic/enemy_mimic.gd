@@ -137,7 +137,7 @@ func _think(dt: float) -> void:
 					state = S_CHARGE
 				else:
 					_anim(2, false, true)
-			if state == S_HOP and not _path_clear():
+			if not _path_clear():   # 0x82335df8, also when it has just decided to charge
 				_anim(2, true, true)
 				state = S_BRAKE
 		S_PICK:
