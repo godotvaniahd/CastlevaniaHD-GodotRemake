@@ -15,10 +15,12 @@ var kind := 2                      # 2 right / 0 left (the chain type)
 var dirv := Vector2(1, 1)
 var flags := 0x40000102
 var speed := SPEED0
+var start := Vector2.ZERO          # +0x164
 var spawn_shot: Callable = Callable()
 var spr: AnimatedSprite2D = null
 
 func _ready() -> void:
+	start = position
 	z_index = DrawOrder.FRONT
 	spr = StepSprite.new()
 	spr.sprite_frames = DraculaFx.frames2()
@@ -52,28 +54,52 @@ func _physics_process(delta: float) -> void:
 		var a := randf() * TAU
 		var r := sqrt(randf()) * 10.0
 		FxBlob.spawn(p, position + Vector2(cos(a), sin(a)) * r, Vector2(randf_range(-1.0, 1.0), -randf_range(0.5, 2.0)), Vector2.ONE * randf_range(0.85, 0.95), Color(1.0, 0.8, 127.0 / 255.0), 0.4, 127.0)
-	if ShotTileHit.touch(is_solid, position) != 0:
+	var tile := ShotTileHit.touch(is_solid, position)
+	if tile != 0:
 		ShotTileHit.once(self, position)
-		_hit_tile()
+		_hit_tile(tile)
 
-func _hit_tile() -> void:
+## Tile slot 0x824bb568. The flame chain starts on the floor: a contact up to 15 px inside a floor is lifted to its surface, a contact without a floor probe
+## looks 64 px down (nothing there: the launch point). A tall wall (probe -16 or more) or a type 8 cell only gives the smoke.
+func _hit_tile(tile := 3) -> void:
 	dead = true
-	var p := get_parent()
-	var at := position
-	for i in 64:   # snap the point to the floor (64 px ray down)
-		if ShotTileHit.touch(is_solid, at + Vector2(0, i)) != 0:
-			at = at + Vector2(0, i)
-			break
-	if p != null:
-		FxBurst.start(p, position, 15.0, 0.3, 5, func(q: Vector2) -> void: DraculaCastFireball.smoke_puff(p, q))
+	_smoke()
+	var at: Variant = null if tile & 8 != 0 else _chain_point()
+	if at == null:
+		if tile & 8 == 0:
+			_smoke()   # the wall branch makes a second emitter
+	else:
 		var s := FinalGuardShot.make(at, kind, atk)
 		s.is_solid = is_solid
 		s.spawn_shot = spawn_shot
 		if spawn_shot.is_valid():
 			spawn_shot.call(s)
-		else:
-			p.add_child(s)
+		elif get_parent() != null:
+			get_parent().add_child(s)
 	queue_free()
+
+func _smoke() -> void:
+	var p := get_parent()
+	if p != null:
+		FxBurst.start(p, position, 15.0, 0.3, 5, func(q: Vector2) -> void: DraculaCastFireball.smoke_puff(p, q))
+
+func _chain_point() -> Variant:
+	var h := is_solid.get_object() as StageHit
+	if h == null:   # a query that is not the stage's own (tests): the first solid row below
+		for i in 64:
+			if is_solid.call(position + Vector2(0, i)):
+				return position + Vector2(0, i)
+		return start
+	var x := int(position.x)
+	var y := int(position.y)
+	var o := h.floor_ofs(x, y, false, true)
+	if o != 0:
+		return Vector2(x, y + o) if o > -16 else null
+	for i in range(0, 65):
+		o = h.floor_ofs(x, y + i, false, true)
+		if o != 0:
+			return Vector2(x, y + i + o)
+	return start
 
 # Burst object 0x8222dd18 via the emitter 0x824bb9e8 (RE pass 7 B): p_com00 ani_smoke02 (anim 0x21), life 0.5 s, scale s = frand(1.6, 2.0) -> s x 1.2, colour 0xccccccff
 # (grey 0.8, alpha fading over the life), velocity (sin a, -cos a) x frand(30, 70), a = frand(-pi/4, pi/4), rotation a.

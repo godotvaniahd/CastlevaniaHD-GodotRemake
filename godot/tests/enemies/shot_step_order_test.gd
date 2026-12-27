@@ -16,6 +16,7 @@ func _init() -> void:
 	_rock_knock()
 	_rock_push_out()
 	_scythes()
+	_cast_fireball()
 	th.finish()
 
 func _ball_path() -> void:
@@ -143,3 +144,27 @@ func _scythes() -> void:
 		var want := 0.0 if wall else 96.0 * 12 * DT
 		th.check("Charlotte's scythe %s" % ("stops at a wall" if wall else "drifts on after its flight time"), c.state == 3 and absf(c.position.x - cx - want) < 0.01, "state %d dx %.2f want %.2f" % [c.state, c.position.x - cx, want])
 		c.free()
+
+## Dracula form 2's cast fireball, tile slot 0x824bb568: where the flame chain starts.
+func _cast_fireball() -> void:
+	var floor_at := _grid(20)                      # floor top y 320
+	var wall := _grid(39)
+	for y in range(0, 39):                         # a wall from x 320 on
+		for x in range(20, wall.w):
+			wall.data[(y * wall.w + x) * 2 + 1] = 3
+	for c in [["on the floor: the chain starts at the surface", floor_at, Vector2(200, 316), 1], ["into a tall wall: no chain", wall, Vector2(316, 200), 0]]:
+		var made := []
+		var b := DraculaCastFireball.new()
+		b.position = c[2]
+		b.is_solid = (c[1] as StageHit).point
+		b.spawn_shot = func(s: Node2D) -> void: made.append(s)
+		b.set_physics_process(false)
+		root.add_child(b)
+		for i in 10:
+			b._physics_process(DT)
+			if b.dead: break
+		var ok: bool = b.dead and made.size() == int(c[3])
+		if ok and made.size() == 1:
+			ok = is_equal_approx(made[0].position.y, 319.0)
+		th.check("cast fireball " + str(c[0]), ok, "made %d %s" % [made.size(), str(made[0].position) if made.size() > 0 else ""])
+		for m in made: m.free()
