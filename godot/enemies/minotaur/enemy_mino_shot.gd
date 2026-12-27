@@ -15,6 +15,7 @@ class_name EnemyMinoShot extends EnemyProjectile
 const SPR := "res://assets/fx/skill/mg/mg06"
 const HALF := 5.0             # box +-5 (0x824ee890, 0x821f8a10)
 const G_FRAME := 5.0          # vy += 5 per frame (0x821f8a10 lanes)
+const BASE_G := 9.8           # base gravity 0x824822b8 while +0x106: T += dt, vy += 9.8 T per frame
 const LIFE := 10.0            # 0x82103b00
 const FADE_STEP := 8          # alpha -= 8 per frame after the first bounce
 # vel: +0x44
@@ -26,6 +27,9 @@ var hit_knock: float = -1.0
 var hit_vec: Vector2 = Vector2.ZERO
 var hit_from: Vector2 = Vector2.ZERO
 var age := 0.0                # +0x188
+var started := false          # +0x17c: the first update only sets the rock up
+var g_on := false             # +0x106: the shot base's own gravity, on after a knock
+var g_t := 0.0                # +0x108
 var angle := 0.0              # +0x190
 var spin := 0.05              # +0x194
 var bounces := 0              # +0x180
@@ -58,12 +62,26 @@ func _ready() -> void:
 		_spr.offset = Vector2(f.ox, f.oy)
 		add_child(_spr)
 
-func step() -> void:   # one game frame of vt+0x64
+## One game frame in the original's order: own update (with the floor probe), base gravity, move, tile contact.
+func step() -> void:
 	if dead:
 		return
-	age += 1.0 / 60.0
 	if launch_room < 0 and stage_hit != null:
 		launch_room = stage_hit.room_px(position)
+	if started:
+		_update()
+		if dead:
+			return
+	started = true
+	if g_on:
+		g_t += 1.0 / 60.0
+		vel.y += BASE_G * g_t
+	position += vel / 60.0
+	if _base_tile_contact():   # PC-O3: base tick 0x824823a0 -> contact check 0x82482ac0 (+0x15e = 1) -> vt+0x6c
+		_floor_bounce()
+
+func _update() -> void:   # vt+0x64 0x824ee470
+	age += 1.0 / 60.0
 	harmful = bounces == 0
 	vel.y += G_FRAME
 	angle += rng.randf_range(0.1, 1.5) * spin * 0.5
@@ -74,14 +92,17 @@ func step() -> void:   # one game frame of vt+0x64
 		fade += FADE_STEP
 		var v := clampf((255.0 - fade) / 255.0, 0.0, 1.0)   # colour (v, v, v, v): darkens as it fades
 		modulate = Color(v, v, v, v)
-	position += vel / 60.0
 	rotation = -angle   # part angles are counter-clockwise: moving right it rolls clockwise
-	if _base_tile_contact():   # PC-O3: base tick 0x824823a0 -> contact check 0x82482ac0 (+0x15e = 1) -> vt+0x6c
-		_floor_bounce()
-	if vel.y > 0.0 and is_solid.is_valid() and is_solid.call(position + Vector2(0, 10)):
+	if vel.y > 0.0 and _floor_below():
 		_floor_bounce()
 	if age > LIFE or fade > 254:
 		_end()
+
+## The rock's own floor probe (+0x1b1), 10 px below it, before the move.
+func _floor_below() -> bool:
+	if stage_hit != null:
+		return stage_hit.floor_ofs(int(position.x), int(position.y + 10.0), false, true) != 0
+	return is_solid.is_valid() and is_solid.call(position + Vector2(0, 10))
 
 ## PC-O3 (minoHD.md "Rock tile pre-check"): the rock point inside a non-zero cell the base filter passes (slope bits, or neither 0x10 nor 0x20; types 1 and 8 ignored)
 ## and the forward room trace passes -> vt+0x6c. The own floor probe (+0x1b1) stays unchecked.
@@ -96,16 +117,22 @@ func _base_tile_contact() -> bool:
 func _floor_bounce() -> void:   # vt+0x6c 0x824eea70
 	bounces += 1
 	spin /= float(bounces)
+	position.y += push_out(stage_hit, position, vel.y)
 	var fx := 0.4
 	var fy := -0.1
 	if bounces > 2:
 		fx = 0.33 / bounces
 		fy = -0.03 / bounces
 	vel = Vector2(vel.x * fx, vel.y * fy)
+	if vel.y < 0.0:
+		g_t = 0.0
+	if absf(vel.x) <= 1e-5 or absf(vel.y) <= 1e-5:
+		_end()
 
 func _knock() -> void:   # vt+0x84 0x824eeea8
 	bounces += 1
 	vel *= -0.5
+	g_on = true
 	harmful = false
 
 ## Body contact uses the rock's direction and the struck player's knock.

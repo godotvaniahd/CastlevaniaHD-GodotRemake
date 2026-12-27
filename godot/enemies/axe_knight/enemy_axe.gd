@@ -148,12 +148,7 @@ func _contact(prev: Vector2) -> void:
 		var cy := int(position.y)
 		if stage_hit.floor_ofs(cx + ahead_x, cy, false, true) < 0 and stage_hit.floor_ofs(cx - ahead_x, cy + 16, false, true) >= 0:
 			vel.x = -vel.x
-	if stage_hit != null and absf(vy0) > 1e-5:   # A-S1: 0x82483aa0 = vertical push-out (floor probe moving down, ceiling probe moving up), y += depth when |depth| < 16
-		var px := int(floor(position.x))
-		var py := int(floor(position.y))
-		var depth := float(stage_hit.floor_ofs(px, py, false, true) if vy0 > 0.0 else stage_hit.ceil_ofs(px, py, true))
-		if absf(depth) < 16.0:
-			position.y += depth
+	position.y += push_out(stage_hit, position, vy0)   # A-S1: 0x82483aa0
 
 func hit_rects() -> Array:   # frame 8 box 24 x 24 centred
 	return [Rect2(position - Vector2(12, 12), Vector2(24, 24))] if harmful and not dead else []

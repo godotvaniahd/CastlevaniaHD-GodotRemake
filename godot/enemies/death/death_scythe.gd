@@ -144,6 +144,7 @@ func _physics_process(dt: float) -> void:
 				harmful = false
 				part.play_anim(ANIM, false, true, true)
 		3:
+			position += vel * dt   # the speed stays: it drifts on while the anim runs backwards
 			if not part.busy:
 				state = 4
 		_:

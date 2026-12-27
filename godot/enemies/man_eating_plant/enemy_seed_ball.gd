@@ -3,9 +3,10 @@
 #   init 0x82840630; x 0.6 on each bounce) x the facing sign (+0x16c) per second (0x824faa08 end: angle -= spin x sign x dt in the exe's y-up angles);
 # - launch (0x824faa08, first update, +0x180): angle +0x184 = -pi / 6 (2 pi x -1 / 12, static init 0x82840608; the older reading "angle 0" was wrong), speed +0x188
 #   (the plant sets frand(20, 80)): vx = cos(angle) x sign x speed, vy = sin(angle) x speed (up and out at 30 degrees), SE 0x67;
-# - flight 0x824faa08: vy += 250 x dt (0x821c4440), position += vel x dt, spin +0x18c;
+# - flight 0x824faa08 is slot +0x68: the base tick 0x824823a0 has already moved the ball by vel x dt; it adds vy += 250 x dt (0x821c4440) and moves the ball
+#   by vel x dt AGAIN, so the ball covers twice its speed (the first update has no speed for the base move yet);
 # - tile contact vt+0x6c 0x824fae18: SE 0x68, the first two bounces vx x 0.6, vy x -0.6, spin x 0.6 (0x821f9980, 0x821f8920, 0x821c5144);
-#   the third: burst 0x824fad08 (effect 0x8222d4d0, SE 0x69), removed;
+#   the third plays SE 0x68 too and changes the state: burst 0x824fad08 (effect 0x8222d4d0, SE 0x69) in the next update, removed;
 # - hit region 0x824faf40: square +-3 around the position, power +0x110 = owner ATK, flags +0xb0.
 # Burst 0x824fad08 = p_com00 effect ctor 0x8222d4d0 type 0 (anim 0) at the ball + SE 0x69 (read 2026-11-02; was a HitSpark stand-in).
 # Tile contact = the shared shot test (ShotTileHit.touch) at position + unit(v) x 8. Another room is no contact by itself: 0x824823a0 calls the check 0x82482ac0 only
@@ -29,6 +30,7 @@ var flags := 0x4000000a
 var hits := 0              # +0x178
 var spin := 4.0 * PI       # +0x18c
 var face := 1.0            # +0x16c
+var started := false       # the first update launches it
 var vis: Node2D = null
 var age := 0.0
 
@@ -84,21 +86,24 @@ func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
 	if dead:
 		return
+	if started:
+		position += vel * dt   # base move, before the ball's own update
+	started = true
+	if hits > BOUNCES:
+		_burst()
+		return
 	vel.y += GRAVITY * dt
-	position += vel * dt
+	position += vel * dt       # its own move on top
 	age += dt
 	if vis != null:
 		vis.rotation += spin * face * dt   # Godot rotation is clockwise-positive: exe angle -= spin x sign x dt (y-up)
 		vis.position = Vector2(float(int(position.x)), float(int(position.y))) - position   # drawn at the integer point (0x8225ba80)
 	if ShotTileHit.touch(is_solid, position + vel.normalized() * PROBE) != 0:   # every update with a contact counts (0x824fae18)
 		hits += 1
+		SePlayer.enemy_play(self, SE_BOUNCE, position)
 		if hits <= BOUNCES:
-			SePlayer.enemy_play(self, SE_BOUNCE, position)
 			vel = Vector2(vel.x * BOUNCE.x, vel.y * BOUNCE.y)
 			spin *= 0.6
-		else:
-			_burst()
-			return
 	if age > CULL:
 		dead = true
 		queue_free()

@@ -141,9 +141,13 @@ func step(dt: float) -> void:
 			if variant == 1:
 				_home(dt)
 			position += vel * dt
-			if t > FLY or _wall():
+			if _wall():
+				_vanish()
+				vel = Vector2.ZERO   # only the tile slot 0x824f09b8 stops it; at the end of the flight time it drifts on
+			elif t > FLY:
 				_vanish()
 		3:
+			position += vel * dt
 			part_anim.t += dt * OpdLoader.TICK_RATE
 			_show(part_anim, maxf(APPEAR_T - 1.0 - part_anim.t, 0.0))
 			if part_anim.t >= APPEAR_T - 1.0:
@@ -157,7 +161,6 @@ func _wall() -> bool:
 
 func _vanish() -> void:   # state 3: the appear anim backwards, no hit
 	state = 3
-	vel = Vector2.ZERO
 	part_anim.spr.visible = true
 	part_spin.spr.visible = false
 	part_anim.t = 0.0

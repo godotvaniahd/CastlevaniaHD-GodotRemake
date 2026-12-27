@@ -16,6 +16,16 @@ static func row_rehit(kind: int, row: int) -> float:
 	var t := ItemCatalog.table(kind)
 	return float(t[row].get(REHIT_COL[kind], 0)) * TargetRehit.FRAME_S if row < t.size() else PlayerDamage.REHIT
 
+## The vertical push-out of a contact: the y offset that lifts the point `p` out of the floor (moving down) or lowers it out of the ceiling (moving up);
+## 0 without vertical speed or when it is 16 px or more.
+static func push_out(stage: StageHit, p: Vector2, vy: float) -> float:
+	if stage == null or absf(vy) <= 1e-5:
+		return 0.0
+	var x := int(floor(p.x))
+	var y := int(floor(p.y))
+	var depth := float(stage.floor_ofs(x, y, false, true) if vy > 0.0 else stage.ceil_ofs(x, y, true))
+	return depth if absf(depth) < 16.0 else 0.0
+
 ## Its attack boxes this frame, in the space of its parent.
 func hit_rects() -> Array:
 	return []
