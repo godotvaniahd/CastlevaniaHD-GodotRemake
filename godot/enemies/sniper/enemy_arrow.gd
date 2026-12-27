@@ -7,7 +7,7 @@
 # State 3 (spun off, 0x82497f68): set by the sniper's OnDeath 0x822f2490 on every live burst arrow: no box (0x824988c8 boxes only in
 # state 2), spin +0x188 = frand(-0.25, 0.25) rad per frame, vy += 600 dt (0x821c6d4c), fade 480 alpha/s (0x821dff8c), removed at 10 s or
 # alpha 0. State 2 with +0x190 set (owner destructor 0x822ed0e8): harmless, spin +-0.5 rad/frame by the x sign, same fade, keeps flying.
-# State 4 (knocked away by a player hit, 2026-11-07): see take_player_hit. Wall contact (PC-O4): _tile_knock. Gap: cue 0x57 is only a hook.
+# State 4 (knocked away by a player hit, 2026-11-07): see take_player_hit. Wall contact (PC-O4): _tile_knock. Cue 0x57 at the launch.
 class_name EnemyArrow extends EnemyProjectile
 const SPEED := 600.0
 const LIFETIME := 10.0

@@ -588,7 +588,7 @@ func kill() -> void:   # vt+0x5c
 	died.emit(self)
 
 # Death part scatter (0x82247d00 per part: random angle/speed, 50 % mirrored, faded). The death frame's parts are re-cut from the
-# baked frame PNG (parts = [[ox, oy, w, h], ...] from the OPD frame). Gap: angle/speed ranges untraced (upward fan 60..140 px/s here),
+# baked frame PNG (parts = [[ox, oy, w, h], ...] from the OPD frame). No enemy calls `scatter` any more (each has the original part flight; the fan 60..140 px/s is ours); `_update_scatter` stays the per-frame hook,
 # gravity 600; overlapping parts duplicate the pixels of the part drawn above them.
 var _scatter: Node2D = null
 var _scatter_v: Array = []

@@ -6,7 +6,7 @@
 # States: 0 spawn, 1 grow (scale 5 -> 1 over 0.5 s, anim 4, hit box OFF until it ends), 2 orbit (chase 350, waits for the boss's dash flag, then (slot % 6) x 0.25 s, then dash at 300),
 # 3 dash (straight), 4 path (400 px/s, straight on after the last entry), 5 pop (hit box off, fade 0.5 s, instant when killed). 3 / 4 pop when the room at the fly differs from the room at the boss.
 # Rule 9: BREAKABLE YES (flags 0x4002104a bit 3; HP 120 / 240 the player's attacks reduce): hurt_rect + take_player_hit, active once the hit box is on (state 2 / 3 / 4).
-# Unread: the shot's DEF and the contact response (a player contact does not pop it here); the fly's own death effect (a kill removes it at once, the instant pop).
+# Contact: its tile, guard, contact and hit slots (vt+0x38..+0x48) are empty stubs, so touching the player does not pop it (read 2026-12-27). Unread: the shot's DEF; the fly's own death effect (a kill removes it at once, the instant pop).
 class_name DllShotPsBeelFly extends DllShotBase
 const DIR := "res://assets/enemies_dlc/01/dll_psbeel/bel"
 const PIVOT := Vector2(32.0, 32.0)
