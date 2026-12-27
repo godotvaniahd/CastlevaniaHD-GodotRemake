@@ -78,6 +78,13 @@ func _init() -> void:
 	world.add_child(pk)
 	th.check("pickups: in front of layer 3, behind the other layer-5 objects", pk.z_index > DrawOrder.EFFECT_ORTHO + 1 and pk.z_index < DrawOrder.FRONT - 1, str(pk.z_index))
 	# Damage numbers: their sprites are on layer 7 (0x825a7524): over every world effect
+	# Gergoth's rocks and vacuum chunks: holder +0xf42c on layer 3, depth 25000 (Init 0x8228ed28), only the sleep bubbles' +0xf430 on layer 5
+	var gr := GergothRocks.new()
+	gr.setup(RandomNumberGenerator.new(), Callable())
+	th.check_eq("Gergoth's rocks", gr.z_index, DrawOrder.EFFECT_ORTHO)
+	gr.free()
+	var chunk := Dust.frame_sprite(world, 5, at)
+	th.check_eq("vacuum chunks", chunk.z_index if chunk != null else -1, DrawOrder.EFFECT_ORTHO)
 	var dn := DamageNumber.spawn(world, at, 12)
 	th.check("damage numbers: over every effect of the stage (layer 7)", dn != null and dn.z_index > DrawOrder.EFFECT + 5, str(dn.z_index if dn != null else null))
 	world.queue_free()

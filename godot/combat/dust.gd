@@ -46,7 +46,7 @@ static func frame_sprite(parent: Node, n: int, pos: Vector2) -> Sprite2D:
 	sp.centered = false
 	sp.offset = Vector2(fr.ox, fr.oy)
 	sp.position = pos
-	sp.z_index = DrawOrder.EFFECT
+	sp.z_index = DrawOrder.EFFECT_ORTHO   # Gergoth's holder +0xf42c: layer 3, depth 25000 (0x8228ed28)
 	parent.add_child(sp)
 	return sp
 

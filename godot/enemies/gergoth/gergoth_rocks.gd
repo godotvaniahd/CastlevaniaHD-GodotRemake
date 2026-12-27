@@ -27,7 +27,7 @@ func setup(p_rng: RandomNumberGenerator, p_dust: Callable) -> void:
 	rng = p_rng
 	dust_cb = p_dust
 	pass   # the entries hold positions in the owner's parent space; step() cancels the owner offset (top_level would also drop the stage offset)
-	z_index = DrawOrder.EFFECT
+	z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 25000 (0x8228ed28)
 	for i in N:
 		rocks.append({"on": false, "held": false, "pos": Vector2.ZERO, "v": Vector2.ZERO, "ang": 0.0, "k": 0.0, "t": 0.0, "frame": 0, "spin": 0.0, "thrown": false})
 		_spr.append(null)
