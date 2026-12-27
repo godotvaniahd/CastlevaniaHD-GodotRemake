@@ -28,6 +28,7 @@ func _death_step(dt: float) -> void:
 				own.play(13, false)
 				own.sub = 2
 		2:
+			own._limbs_update(dt)
 			if own.anim_finished():
 				own.play(14, true)   # loops until the pieces have landed
 				for i in 4:
@@ -47,7 +48,7 @@ func _death_step(dt: float) -> void:
 				own.t = 0.0
 		4:
 			own.t += dt
-			if own.t >= 3.0 or _all_landed():
+			if (own.t >= 3.0 or _all_landed()) and own.spr._walk.completed:   # and at the end of a pass of anim 14
 				own.spr.visible = false
 				_burst_head()
 				own._se("SE_BS_PUPPET_OUT")

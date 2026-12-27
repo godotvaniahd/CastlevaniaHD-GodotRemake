@@ -8,6 +8,7 @@ func _init(p_g: EnemyPuppet) -> void:
 	own = p_g
 
 func _enter_step(dt: float) -> void:
+	own.ent_t = dt if own.sub == 0 else own.ent_t + dt
 	match own.sub:
 		0:   # camera-relative start: screen centre x, half a screen above the view; scale trunc(h x 0.005618 + 0.5); fall acceleration h x 0.5 x 12.5
 			var v := own._view()
@@ -112,8 +113,7 @@ func _enter_step(dt: float) -> void:
 				own.play(3, false)
 				own.sub = 7
 		7:
-			own.t += dt
-			if own.t >= 8.5 and own.anim_finished():   # DAT_821dc5e8: pass 0 on (+0xf3c8), growth rate = scale x 1.5
+			if own.ent_t >= 8.5 and own.anim_finished():   # DAT_821dc5e8 against the running time +0xf3d4 of the whole entrance (= the intro camera's hold): pass 0 on (+0xf3c8), growth rate = scale x 1.5
 				own.play(0, true)
 				own.p1_grow = own.p1_scale * 1.5
 				_make_ghost()

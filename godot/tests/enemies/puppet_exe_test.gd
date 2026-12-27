@@ -58,11 +58,20 @@ func _init() -> void:
 	m.on_shake = func(d: float, a: Vector2, n0: int, n1: int) -> void: shakes.append([d, a, n0, n1])
 	th.check("entrance starts at camera zoom 1.0, no player needed", await _until(func(): return m.state == EnemyPuppet.S_ENTER, 10))
 	th.check("no fight start while no player is in his room", sig.start == 0, str(sig.start))
+	var ent := {"n": 0, "ghost": -1}
+	var count := func() -> void:
+		if m.state == EnemyPuppet.S_ENTER:
+			ent.n += 1
+			if m.sub == 8 and ent.ghost < 0:
+				ent.ghost = ent.n
+	physics_frame.connect(count)
 	await _frames(2)
 	th.check("pass 1 starts at the screen centre x, half a screen above the view", is_equal_approx(m.position.x, 400.0) and m.position.y < 180.0, str(m.position))
 	th.check("pass-1 scale 1 at view height 240", m.p1_scale == 1.0, str(m.p1_scale))
 	th.check("bounces on the screen-centre line", await _until(func(): return m.sub == 5 and m.bounces >= 2, 300) and absf(m.position.y - 300.0) < 40.0, str(m.sub, m.position))
 	th.check("entrance ends in the wait state (first roll at once: +0xf66c = 0)", await _until(func(): return m.state == EnemyPuppet.S_WAIT, 2400), str(m.state, m.sub))
+	physics_frame.disconnect(count)
+	th.check("the copy fades once the entrance has run 8.5 s and anim 3 is over (+0xf3d4, the intro camera's hold)", ent.ghost >= 510 and ent.ghost <= 525, str(ent.ghost))
 	th.check_eq("entrance shakes: mainly up and down (0x822b03f0, 0x822b0a78)", shakes.slice(0, 2), [[0.3, Vector2(6, 12), 6, 10], [0.6, Vector2(10, 24), 8, 12]])
 	th.check("boss rests on the set.dat point", is_equal_approx(m.position.y, 300.0), str(m.position))
 	await _frames(120)
@@ -167,6 +176,7 @@ func _init() -> void:
 	await _frames(2)
 	th.check("death sub 0: boss music fades ([0x8291d9d0]+0x24) and FINISH1 / 2 voice", sig.stop == 1 and (sig.voice == 0x10 or sig.voice == 0x11) and sig.start == 1, str(sig))
 	var n13 := -1
+	var limb0: Array = []
 	var changes := 0
 	var last_f := -1
 	for i in 400:
@@ -175,10 +185,16 @@ func _init() -> void:
 		if m.spr.animation == &"a012" and m.spr.frame != last_f:
 			changes += 1
 			last_f = m.spr.frame
+		if m.sub == 2:
+			limb0.append(m.limbs[0].pos[2] - m.position)
 		if m.sub >= 3:
 			break
 		await physics_frame
 	th.check("death: the head shivers (%d frame changes) and falls apart after 1.0 s (anim 13 at tick %d)" % [changes, n13], changes >= 10 and n13 >= 56 and n13 <= 66)
+	var moved := false
+	for q: Vector2 in limb0:
+		moved = moved or q.distance_to(limb0[0]) > 0.01
+	th.check("death: the limbs go on flailing in anim 13 (0x822b48a0 sub 2 runs 0x822b6348)", moved, str(limb0.size()))
 	th.check("death removes the boss", await _until(func(): return m.removed, 1500), str(m.sub))
 	await _frames(3)
 	th.check("dolls cancelled with the owner", m._dolls.is_empty())

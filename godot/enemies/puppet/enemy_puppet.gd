@@ -342,6 +342,7 @@ var body_ang := 0.0           # +0xf3dc
 var ang_v := 0.0              # +0xf3e0
 var ang_a := 0.0              # +0xf3e4
 var fall_a := 0.0             # +0xf3ec
+var ent_t := 0.0             # +0xf3d4: running time of the entrance
 var ent_vy := 0.0             # +0x80 y
 var bounces := 0              # +0xf3e8
 var sway: Array = []          # per limb [phase t, amplitude, phase0]
