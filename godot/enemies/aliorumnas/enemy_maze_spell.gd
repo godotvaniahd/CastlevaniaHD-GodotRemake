@@ -253,12 +253,11 @@ func _se_start() -> void:
 	if not SePlayer.enabled:
 		se_loop = AudioStreamPlayer2D.new()   # placeholder handle so the start runs once
 		return
-	var s := SePlayer.stream(SePlayer.cue(SE_LEARN))
+	var s := SePlayer.loop_stream(SePlayer.cue(SE_LEARN))
 	se_loop = AudioStreamPlayer2D.new()
 	if s != null:
-		s = s.duplicate()
-		if "loop" in s: s.loop = true
 		se_loop.stream = s
+		se_loop.playback_type = AudioServer.PLAYBACK_TYPE_STREAM   # web "Sample" playback ignores loop points (BgmPlayer.create)
 	se_loop.position = goal - position
 	se_loop.max_distance = SePlayer.DIST_MAX
 	se_loop.attenuation = 0.0   # the level carries the exe distance curves (SePlayer.level_db)

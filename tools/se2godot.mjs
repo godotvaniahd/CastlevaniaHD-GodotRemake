@@ -15,8 +15,10 @@ const man = JSON.parse(fs.readFileSync(path.join(src, 'manifest.json'), 'utf8'))
 const BANKS = /^(SE_\w+_Preset|VX_Enemy_Preset|VX_SOMA|VX_ALUCARD|VX_JONATHAN|VX_CHARLOTTE|VX_SHANOA|VX_PAPPET|VX_ASH|VX_BRONEL|VX_DEATH|VX_DRA)$/;   // VX_SOMA / VX_ALUCARD / VX_JONATHAN / VX_CHARLOTTE / VX_SHANOA / VX_PAPPET = English voice banks (VX_SOM_* / VX_ALC_* / VX_JON_* / VX_CHA_* / VX_SHA_* / VX_PAPET_* cues); VX_ASH = Astarte (VX_ASH_* cues, docs/enemies/asyu.md); VX_DEATH = Death (VX_DEATH_* cues, docs/enemies/death.md); VX_DRA = Dracula (VX_DRA_* cues, docs/enemies/x1dr00.md)
 const cues = {};
 const isVoice = (c) => { let i = c.category; for (let n = 0; Number.isInteger(i) && i >= 0 && n < 8; n++) { const k = man.categories?.[i]; if (!k) break; if (k.name === 'Voice') return true; i = k.parent; } return false; };
-// loop points of a cue's waves (AUDIO.md: ogg.loop = true; loop_offset = oggLoopStart / rate); omitted when the wave has none
-const loopOf = (waves, m = man) => { const ws = waves.map((w) => (m.banks?.[w.bank] ?? []).find((e) => e.index === w.wave)); return ws.every((e) => e && e.oggLoopStart != null && e.rate) ? { loops: ws.map((e) => [e.rate, e.oggLoopStart]) } : {}; };
+// loop start of a looping cue's waves [[rate, start sample]]: a cue loops when its PlayWave event has loop count 0xff (AUDIO.md "Which cues loop"), from the
+// wave's loop region or, without one, over the whole wave
+const endless = (c) => [...(c.clips ?? []), ...(c.variations ?? []).flatMap((v) => v.clips ?? [])].some((k) => k.events.some((e) => e.loopCount === 0xff));
+const loopOf = (c, waves = c.waves, m = man) => { const ws = waves.map((w) => (m.banks?.[w.bank] ?? []).find((e) => e.index === w.wave)); return endless(c) && ws.every((e) => e && e.rate) ? { loops: ws.map((e) => [e.rate, e.oggLoopStart ?? 0]) } : {}; };
 // instance-limit and RPC fields of a manifest cue (AUDIO.md "Instance limits", "Distance curves")
 const limOf = (c) => ({ cat: c.category ?? -1, pri: c.priority ?? 0, ...(c.rpc ? { rpc: true } : {}),
   ...(c.instanceLimit !== undefined && c.instanceLimit < 255 ? { lim: c.instanceLimit, beh: (c.instanceFlags ?? 0) >> 3, fi: c.fadeInMs ?? 0, fo: c.fadeOutMs ?? 0 } : {}) });
@@ -24,7 +26,7 @@ const srcOf = {};   // wave file -> absolute source path
 for (const c of man.cues) {
   if (!BANKS.test(c.waves?.[0]?.bank ?? '')) continue;
   const files = c.waves.map((w) => w.file.replace(/^\w+\//, ''));
-  cues[c.name] = { files, db: cueGainDb(man, c), ...(isVoice(c) ? { voice: true } : {}), ...loopOf(c.waves), ...limOf(c) };   // cue volume + category chain (AUDIO.md)
+  cues[c.name] = { files, db: cueGainDb(man, c), ...(isVoice(c) ? { voice: true } : {}), ...loopOf(c), ...limOf(c) };   // cue volume + category chain (AUDIO.md)
   for (const w of c.waves) srcOf[w.file.replace(/^\w+\//, '')] = path.join(src, w.file);
 }
 // DLC character voice banks (assets/audio_dlc/<pack>/, convert_audio.mjs <pack sound dir> <that dir> VX_<NAME>): Yoko VX_YOKO (VX_YOK_* cues), Maria VX_MARIA (VX_MAR_*), Simon VX_CIMON (VX_CIM_DAM only), Richter VX_RICHTER (VX_RIC_* cues), Julius VX_JULIUS (VX_JUL_* cues); DLL bank path vt+0x448
@@ -35,7 +37,7 @@ for (const d of fs.existsSync(dlcRoot) ? fs.readdirSync(dlcRoot) : []) {
   if (!fs.existsSync(mp)) continue;
   for (const c of JSON.parse(fs.readFileSync(mp, 'utf8')).cues) {
     if (!DLC_BANKS.test(c.waves?.[0]?.bank ?? '') || !c.waves[0].file) continue;
-    cues[c.name] = { files: c.waves.map((w) => w.file.replace(/^\w+\//, '')), db: c.volumeDb ?? 0, voice: true, ...loopOf(c.waves), ...limOf(c) };   // DLC banks here are all voice banks
+    cues[c.name] = { files: c.waves.map((w) => w.file.replace(/^\w+\//, '')), db: cueGainDb(man, c), ...(isVoice(c) ? { voice: true } : {}), ...loopOf(c), ...limOf(c) };   // same categories as the base game's XGS
     for (const w of c.waves) srcOf[w.file.replace(/^\w+\//, '')] = path.join(dlcRoot, d, w.file);
   }
 }

@@ -41,7 +41,7 @@ for (const { f, x } of xsbs) {
 if (META) {
   const mp = path.join(outDir, 'manifest.json'), man = JSON.parse(fs.readFileSync(mp, 'utf8'));
   let n = 0;
-  for (const c of man.cues) { const s = cues[`${c.sb}:${c.name}`]; if (!s) continue; delete c.rpc; for (const k of ['rpc', 'instanceLimit', 'fadeInMs', 'fadeOutMs', 'instanceFlags']) if (s[k] !== undefined) c[k] = s[k]; n++; }
+  for (const c of man.cues) { const s = cues[`${c.sb}:${c.name}`]; if (!s) continue; delete c.rpc; for (const k of ['clips', 'variations', 'rpc', 'instanceLimit', 'fadeInMs', 'fadeOutMs', 'instanceFlags']) if (s[k] !== undefined) c[k] = s[k]; n++; }
   fs.writeFileSync(mp, JSON.stringify(man, null, 1));
   console.log('meta merged into', n, 'cues');
   process.exit(0);

@@ -68,10 +68,11 @@ static func stream(cue_name: String) -> AudioStreamOggVorbis:
 		return null
 	var ogg := load(p) as AudioStreamOggVorbis
 	var lp: Dictionary = _json("res://assets/audio/bgm.json").get(cue_name, {})
-	ogg.loop = true
-	ogg.loop_offset = float(lp.get("loopStart", 0)) / float(lp.get("rate", 48000))
+	ogg.loop = lp.is_empty() or lp.has("loopStart")   # BGM_005..012 (jingles, staff roll) play once: loop count 0 (AUDIO.md "Which cues loop")
+	if ogg.loop:
+		SePlayer.set_loop(ogg, float(lp.get("loopStart", 0)), float(lp.get("rate", 48000)))
 	return ogg
 
-# final XACT gain of a music cue in dB (cue volume + Stage_BGM / Music category chain, docs/AUDIO.md); DLC cues without a manifest entry: the category only (-3)
+# final XACT gain of a music cue in dB (cue volume + Stage_BGM / Music category chain, docs/AUDIO.md); a cue without an entry: the category only (-3)
 static func gain_db(cue_name: String) -> float:
 	return float(_json("res://assets/audio/bgm.json").get(cue_name, {}).get("db", -3.0))

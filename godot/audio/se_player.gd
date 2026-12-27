@@ -371,6 +371,27 @@ static func _start(cue_name: String, pos: Variant) -> void:
 static func play_loop(id: int, pos = null) -> AudioStreamPlayer2D:
 	return play_loop_cue(cue(id), pos)
 
+## Loops `ogg` from `start` (samples) to the end of its samples. tools/convert_audio.mjs pads every ogg with 2048 samples: looping at the end of the file leaves
+## a silence there. Godot has no loop end, but a beat count + bpm end the loop at an exact time (one beat = the whole stream; tests/audio/loop_seam_test).
+const OGG_PAD := 2048.0
+static func set_loop(ogg: AudioStreamOggVorbis, start: float, rate: float) -> void:
+	ogg.loop = true
+	ogg.loop_offset = start / rate
+	var end := ogg.get_length() - OGG_PAD / rate
+	if end > ogg.loop_offset:
+		ogg.beat_count = 1
+		ogg.bpm = 60.0 / end
+
+## A looping copy of a cue's stream for a player the caller owns (its playback_type must be PLAYBACK_TYPE_STREAM), or null without audio.
+static func loop_stream(cue_name: String) -> AudioStream:
+	var s := stream(cue_name)
+	var loops: Array = _load()["cues"].get(cue_name, {}).get("loops", [])
+	if s is AudioStreamOggVorbis:
+		s = s.duplicate()
+		if not loops.is_empty():
+			set_loop(s, float(loops[0][1]), float(loops[0][0]))
+	return s
+
 static func play_loop_cue(cue_name: String, pos = null) -> AudioStreamPlayer2D:
 	if cue_name == "":
 		return null
@@ -395,8 +416,7 @@ static func play_loop_cue(cue_name: String, pos = null) -> AudioStreamPlayer2D:
 	var loops: Array = c.get("loops", [])
 	if i < loops.size() and s is AudioStreamOggVorbis:
 		s = (s as AudioStreamOggVorbis).duplicate()
-		s.loop = true
-		s.loop_offset = float(loops[i][1]) / float(loops[i][0])
+		set_loop(s, float(loops[i][1]), float(loops[i][0]))
 	var p2 := _player_2d(pos if pos is Vector2 else Vector2.ZERO)
 	p2.stream = s
 	if s is AudioStreamOggVorbis and (s as AudioStreamOggVorbis).loop:

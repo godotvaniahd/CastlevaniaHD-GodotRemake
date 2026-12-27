@@ -260,18 +260,19 @@ async function dlcStages() {
   if (NO_AUDIO) { log('5d  DLC music skipped (--no-audio)'); return; }
   // cues from base banks are copied from assets/audio; the rest are DLC banks
   const loopsPath = P('godot/assets/audio/bgm.json'); const loops = fs.existsSync(loopsPath) ? JSON.parse(fs.readFileSync(loopsPath, 'utf8')) : {};
-  const baseMan = fs.existsSync(P('assets/audio/manifest.json')) ? JSON.parse(fs.readFileSync(P('assets/audio/manifest.json'), 'utf8')).banks : {};
+  const baseAll = fs.existsSync(P('assets/audio/manifest.json')) ? JSON.parse(fs.readFileSync(P('assets/audio/manifest.json'), 'utf8')) : { banks: {}, cues: [] }, baseMan = baseAll.banks;
+  const gain = (cue) => (cue ? { db: cueGainDb(baseAll, cue) } : {});   // cue volume + the base game's category chain (DLC cues use the same categories)
   for (const c of cues) if (!loops[c] && baseMan[c] && fs.existsSync(P(`assets/audio/${c}/${c}.ogg`))) {   // base-game cue (e.g. the map pack's BGM_2_2)
     fs.copyFileSync(P(`assets/audio/${c}/${c}.ogg`), P(`godot/assets/audio/${c}.ogg`));
-    loops[c] = { rate: baseMan[c][0].rate, loopStart: baseMan[c][0].oggLoopStart };
+    loops[c] = { rate: baseMan[c][0].rate, loopStart: baseMan[c][0].oggLoopStart, ...gain(baseAll.cues.find((x) => x.name === c)) };
   }
   for (const sd of sounds) {
     const od = P('assets/audio_dlc', path.basename(path.dirname(path.dirname(sd))));
     for (const c of cues) if (fs.existsSync(path.join(sd, c + '.xwb')) && !loops[c]) {
       node('convert_audio.mjs', sd, od, c);
-      const w = JSON.parse(fs.readFileSync(path.join(od, 'manifest.json'), 'utf8')).banks[c][0];
+      const dm = JSON.parse(fs.readFileSync(path.join(od, 'manifest.json'), 'utf8')), w = dm.banks[c][0];
       fs.copyFileSync(path.join(od, c, c + '.ogg'), P(`godot/assets/audio/${c}.ogg`));
-      loops[c] = { rate: w.rate, loopStart: w.oggLoopStart };
+      loops[c] = { rate: w.rate, loopStart: w.oggLoopStart, ...gain(dm.cues.find((x) => x.name === c)) };
     }
   }
   fs.writeFileSync(loopsPath, JSON.stringify(loops, null, 1) + '\n');
@@ -498,7 +499,8 @@ async function rebuild() {
     const man = JSON.parse(fs.readFileSync(P('assets/audio/manifest.json'), 'utf8')).banks;
     const loops = {};
     // result jingles of the stage end (docs/menus/game-over.md MN-game-over-4): BGM_005 / BGM_006 Success, BGM_008..BGM_012 Failed
-    const jingles = ['BGM_005', 'BGM_006', 'BGM_008', 'BGM_009', 'BGM_010', 'BGM_011', 'BGM_012'];
+    // BGM_001 = the title music
+    const jingles = ['BGM_001', 'BGM_005', 'BGM_006', 'BGM_008', 'BGM_009', 'BGM_010', 'BGM_011', 'BGM_012'];
     for (const c of new Set([...Object.values(sb).flatMap((v) => [v.bgm, v.boss, v.extra].filter(Boolean)), ...jingles])) {
       fs.copyFileSync(P(`assets/audio/${c}/${c}.ogg`), P(`godot/assets/audio/${c}.ogg`));
       const w = man[c][0];

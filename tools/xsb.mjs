@@ -85,7 +85,7 @@ function scanComplex(buf, off, end, nClips) {
 
 // Clip layout (sound offset + 10): per clip {u8 volume, u32 absolute clip offset, u16 filter freq?, u16 filter Q?} (9 bytes), preceded by
 // the RPC/DSP blob. At the clip offset: u8 eventCount, events {u32 info (low 5 bits = type, rest timestamp), u16 randomOffset, payload}.
-// type 1 (PlayWave): u8 0xff, u8 flags (0x0c; 0x0d = loop?), u16 wave, u8 bank, u8 weight? (0xff), u32 0.
+// type 1 (PlayWave): u8 0xff, u8 flags (0x0c; 0x0d on 4 of the looping cues, meaning open), u16 wave, u8 bank, u8 loop count (0xff = until stopped), u32 0.
 // type 4 (PlayWave + variation): as type 1 then s16 pitchMin, s16 pitchMax(-100..100), then volume/filter ranges (unverified, kept raw).
 function parseClips(buf, off, nClips) {
   const sndEnd = off + buf.readUInt16BE(off + 7);
@@ -100,7 +100,7 @@ function parseClips(buf, off, nClips) {
       const info = buf.readUInt32BE(q), type = info & 0x1f, ts = info >>> 5, rnd = buf.readUInt16BE(q + 4);
       q += 6;
       if (type === 1 || type === 4) {
-        const ev = { type, timestamp: ts, randomOffset: rnd, flags: buf[q + 1], wave: buf.readUInt16BE(q + 2), bank: buf[q + 4] };
+        const ev = { type, timestamp: ts, randomOffset: rnd, flags: buf[q + 1], wave: buf.readUInt16BE(q + 2), bank: buf[q + 4], loopCount: buf[q + 5] };
         q += 10;
         if (type === 4) { ev.pitchMin = buf.readInt16BE(q + 1); ev.pitchMax = buf.readInt16BE(q + 3); ev.rest = buf.subarray(q, q + 22).toString('hex'); q += 22; }
         events.push(ev);

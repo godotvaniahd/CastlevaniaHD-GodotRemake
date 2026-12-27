@@ -214,14 +214,12 @@ func _vacuum_se(on: bool) -> void:   # SE 0x49 held as a loop handle (+0x12824)
 	SePlayer.played.append(SePlayer.cue(SE_CLEANER))
 	if not SePlayer.enabled or _vac_se != null:
 		return
-	var s := SePlayer.stream(SePlayer.cue(SE_CLEANER))
+	var s := SePlayer.loop_stream(SePlayer.cue(SE_CLEANER))
 	if s == null:
 		return
-	s = s.duplicate()
-	if "loop" in s:
-		s.loop = true
 	_vac_se = AudioStreamPlayer2D.new()
 	_vac_se.stream = s
+	_vac_se.playback_type = AudioServer.PLAYBACK_TYPE_STREAM   # web "Sample" playback ignores loop points (BgmPlayer.create)
 	_vac_se.max_distance = SePlayer.DIST_MAX
 	_vac_se.attenuation = 0.0   # the level carries the exe distance curves (SePlayer.level_db)
 	_vac_se.volume_db = SePlayer.level_db(SePlayer.cue(SE_CLEANER), global_position)
