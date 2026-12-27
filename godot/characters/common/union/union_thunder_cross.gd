@@ -25,6 +25,7 @@ var ball_t := [0.0, 0.0]
 var ball_cell := [0, 0]
 var ball_alpha := 0.8               # +0x1a4: rand(0.7, 0.9) every update, first picture only
 var _ball: Array = []
+var cast_snd: AudioStreamPlayer2D = null
 
 func setup(p_owner: Node2D, p_partner: Node2D, p_index: int, p_param: int, hard := false) -> void:
 	super.setup(p_owner, p_partner, p_index, p_param, hard)
@@ -36,7 +37,7 @@ func _ready() -> void:
 	super._ready()
 	material = DraculaFx.add_material()
 	_ball = [DraculaFx.tex("sp04_02"), DraculaFx.tex("sp04_03")]
-	SePlayer.play(SE_CAST, position)
+	cast_snd = SePlayer.play_loop(SE_CAST, position)   # 0x8254fd68: handle +0x198, a looping cue
 
 func _stage_hit() -> StageHit:
 	return _owner_hit()
@@ -100,6 +101,8 @@ func finish() -> void:
 
 func _exit_tree() -> void:
 	_clear()
+	SePlayer.stop(cast_snd)   # dtor 0x8254fb60
+	cast_snd = null
 
 func request_release() -> void:   # +0x16d: the cross ends at once
 	finish()

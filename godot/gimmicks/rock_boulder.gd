@@ -4,7 +4,7 @@
 # Terrain: y >= 42 uses a body mover (box half 21, floor probe x offset -0.2 x 21 sign, approximation of 0x82484eb0 as in EnemyYorickSkull); above y 42 every frame
 # is a flat contact (tile 3), so factor 1.0 there.
 # Appear state: palette shifts 5 (0.1 s) then 6 (0.1 s) on every pixel (part shift 2 + int(10 x clock), clock starts 0.3), then the plain palette (fix 10).
-# SE 0x101: one play of a non-loop cue per ground contact (handle kept in +0x194), stopped in the air and at the break (fix 12).
+# SE 0x101 loops from the ground contact (handle +0x194), stopped in the air and at the break (fix 12; loop count ff, AUDIO.md "Which cues loop").
 # Break pieces: one per part of OPD frame 10 via RockPieces.burst_parts (fix 9).
 # Gaps: the 0.5 s re-hit is one gate for all players (the exe keeps it per player); the landing dust is the exe positional puff emitter (PlayerDust.spawn_at, fix 13).
 class_name RockBoulder extends Node2D

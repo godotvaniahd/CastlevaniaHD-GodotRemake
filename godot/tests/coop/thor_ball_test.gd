@@ -56,4 +56,17 @@ func _go() -> void:
 	SePlayer.stop_loops()
 	SePlayer.enabled = false
 	ts.queue_free()
+	# 0x8254fd68 / 0x8254fb60: the Thunder Cross keeps its looping cue 0x1c9 as a handle (+0x198) until it is removed
+	SePlayer.enabled = true
+	var tc := UnionThunderCross.new()
+	tc.position = Vector2(500, 300)
+	tc.set_physics_process(false)
+	root.add_child(tc)
+	tc.set_physics_process(false)
+	var th1: Variant = tc.get("cast_snd")
+	var ran: bool = th1 != null and bool(th1.stream.loop)
+	tc.free()
+	th.check("Thunder Cross: its sound loops until the object is gone", ran and (not is_instance_valid(th1) or th1.is_queued_for_deletion()))
+	SePlayer.stop_loops()
+	SePlayer.enabled = false
 	th.finish()
