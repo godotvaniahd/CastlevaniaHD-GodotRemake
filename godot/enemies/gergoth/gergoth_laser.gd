@@ -67,11 +67,15 @@ func _laser_step(dt: float) -> void:
 				own._fire_beam()
 				own.recoil_v = EnemyGergoth.LASER_RECOIL_V
 				own.recoil_t = 0.0
+				own._dust_t = 0.0
 				own.sub = 2
 		2:
+			_follow_beam()
 			if own.recoil_v > 0.0:   # MEASURED recoil: vx 120 backwards, falling by 512 t^2 per tick, ends at the sign change
 				own.recoil_t += dt
 				own.recoil_v -= EnemyGergoth.LASER_RECOIL_K * own.recoil_t * own.recoil_t * dt
+				if own.recoil_v > 0.0:
+					own._run_dust(dt)   # 0x82293684: every 10th update of the recoil
 				if own.recoil_v <= 0.0:
 					own.recoil_v = 0.0
 				own.vel.x = -own.facing * own.recoil_v
@@ -135,6 +139,15 @@ func _charge_beam() -> void:
 	else:
 		b.free()
 		own._laser_beam = null
+
+# 0x822932c4, every update of sub 3 (also while it fades): the beam starts 24 px before the mouth joint along the head axis and points at the stored far point.
+func _follow_beam() -> void:
+	var b := own._laser_beam
+	if b == null or not is_instance_valid(b) or b.dead:
+		return
+	b.position = own._mouth() + own._head_axis() * EnemyGergoth.LASER_P_K
+	if own._laser_far != Vector2.ZERO:
+		b.dir = (own._laser_far - b.position).normalized()
 
 # The shot (sub 2 at 2.5 s): +0x164, +0x19c = unit(F - P), flags 0x40000001, fire 0x824e1620.
 func _fire_beam() -> void:
