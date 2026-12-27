@@ -117,8 +117,10 @@ func _init() -> void:
 				th.check("walk (sub 1): after 1.0 s -> hold sub 5", z.sub == 5, str(z.sub))
 				th.check("walk speed 59.94 toward dir", absf(absf(z.vel.x) - 59.94) < 0.01 or z.vel == Vector2.ZERO, str(z.vel))
 			2:
-				z._restart(0, true)
-				z.vel = Vector2(z._t(z.T_WALK1) * z.dir * 3.0, z._t(z.T_JUMP))
+				z.sub = 0   # last pick 2, repeat < 2: the pick is 2 again
+				z.last_pick = 2
+				z._s_f1(DT)
+				th.check("jump start: anim 1, the attack pose (0x8bf13138 vt+0x31c(0, 0, 1, 1))", z.sub == 2 and z._anim_id() == 1, "sub %d anim %d" % [z.sub, z._anim_id()])
 				var y0: float = z.position.y
 				var top := y0
 				for i in 150:

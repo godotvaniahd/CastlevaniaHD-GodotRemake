@@ -356,7 +356,7 @@ func _s_f1(dt: float) -> bool:
 				_restart(0, true)
 				vel = Vector2(_t(T_WALK1) * dir, 0.0)
 			2:
-				_restart(0, true)
+				_restart(1, true)   # leaps in the attack pose
 				vel = Vector2(_t(T_WALK1) * dir * 3.0, _t(T_JUMP))
 			3:
 				_restart(0, true)
