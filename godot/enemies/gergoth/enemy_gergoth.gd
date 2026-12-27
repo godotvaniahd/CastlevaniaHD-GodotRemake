@@ -417,9 +417,14 @@ func _enter(s: int) -> void:
 		S_SLIDE:
 			play(A_JUMP, false)
 			_aim_back()
+			if not _aim_ok:   # 0x82297470 sub 0: under 64 px behind him: sub 3, the crouch
+				_states_h._slide_crouch()
 		S_SHATTER:
 			play(A_JUMP, false)
 			_aim_back()
+			if not _aim_ok:   # 0x82295d68 sub 1: straight to sub 5, anim 0x1b
+				play(A_SHATTER[0], false)
+				sub = 2
 		S_FALL:
 			play(A_FALL, true)
 			fall_v = maxf(vel.y, 0.0)   # the fall began during the shatter anim 0x1f (MEASURED): keep its speed

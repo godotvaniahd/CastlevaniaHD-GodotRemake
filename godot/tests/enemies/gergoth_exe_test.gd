@@ -434,4 +434,53 @@ func _closing_pass_4(target: Node2D) -> void:
 	th.check("death: the laser strip is gone after its fade (after-glow, harmless)", bm.state == EnemyGergothBeam.S_AFTER and bm.hit_rects().is_empty())
 	_run(d, 300)
 	th.check("death: finished at the anim end, the body stays", d.finished and not d.removed and d.visible, "finished=%s" % d.finished)
+	_floor_break_run(tg_floor_break())
 	th.finish()
+
+func tg_floor_break() -> Node2D:
+	var t := Node2D.new()
+	t.position = Vector2(3100, FLOOR)
+	root.add_child(t)
+	return t
+
+## State 12 (0x82295d68) and 17 (0x82297470): no room of 64 px behind him = no jump back at all (straight to anim 0x1b / 0x2b); the run ends at foot
+## event 3 once he is past the middle band in his direction (x < 3280 / > 3360) or after 3 s; three dust clouds every 10 updates of the slide.
+func _floor_break_run(target: Node2D) -> void:
+	var e := _make(target)
+	_run(e, 2)
+	e._enter(EnemyGergoth.S_SHATTER)   # no map behind him: no aim point
+	_run(e, 1)
+	th.check("floor break without room behind: no jump, wind-up at once", e.vel.y == 0.0 and e.jp.anim == EnemyGergoth.A_SHATTER[0], "anim %x" % e.jp.anim)
+	e._enter(EnemyGergoth.S_SLIDE)
+	_run(e, 1)
+	th.check("slide without room behind: crouches at once", e.jp.anim == EnemyGergoth.A_SLIDE[0], "anim %x" % e.jp.anim)
+	for c in [[3400.0, -1, 3280.0], [3240.0, 1, 3360.0]]:
+		e._enter(EnemyGergoth.S_SHATTER)
+		e.position.x = c[0]
+		e.facing = c[1]
+		e.play(EnemyGergoth.A_SHATTER[1], true)
+		e.jp.speed = 1.2
+		e.sub = 3
+		e.timer = 0.0
+		var n := 0
+		var cut := -1
+		while e.sub == 3 and n < 600:
+			cut = e.jp.step
+			_run(e, 1)
+			n += 1
+		th.check("run from %.0f: over at foot event 3 past the middle, before 3 s" % c[0], n < 180 and (e.position.x - c[2]) * c[1] > 0.0 and absf(e.position.x - c[2]) < 110.0, "%d ticks, x %.0f, step before %d" % [n, e.position.x, cut])
+	e._enter(EnemyGergoth.S_SHATTER)
+	e.position.x = 3496.0
+	e.facing = -1
+	var m := 0
+	while e.sub != 3 and m < 600:   # through the wind-up 0x1b, as in the log
+		_run(e, 1)
+		m += 1
+	var x0 := e.position.x
+	m = 0
+	while e.sub == 3 and m < 600:
+		_run(e, 1)
+		m += 1
+	th.check("the long run: 204 updates and 301 px as in V's Xenia log (3473 -> 3172)", absi(m - 204) <= 3 and absf(x0 - e.position.x - 301.0) <= 10.0, "%d ticks %.0f px" % [m, x0 - e.position.x])
+	e.queue_free()
+	target.queue_free()

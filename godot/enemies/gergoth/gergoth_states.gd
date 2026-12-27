@@ -94,17 +94,20 @@ func _slide_step(dt: float, landed: bool) -> void:
 			if landed and own._risen:   # +0xf44a: only once anim 0x21 has started
 				own._land()
 				own._sound(EnemyGergoth.SE_CHAKUTI)
+				own._rumble(EnemyGergoth.LAND_SHAKE, EnemyGergoth.Rumble.RIGHT)
+				own._dust3(own.position + Vector2(own.jp.joint_pos(5).x, 0.0))
 				_slide_crouch()
 		4:   # crouch
 			own.vel.x = 0.0
 			if own.anim_finished():
 				own.play(EnemyGergoth.A_SLIDE[1], true)
 				own.cmag = EnemyGergoth.SLIDE_V_HARD if own.hard else EnemyGergoth.SLIDE_V
+				_slide_n = 0
 				SePlayer.enemy_play_cue(own, "SE_BS_GEGOS_SLIUDE", own.position)   # 0x82297dcc (sic)
 				own.sub = 2
 				own._rumble(EnemyGergoth.SLIDE_SHAKE, EnemyGergoth.Rumble.RIGHT)   # 0x82297d70
 		2:
-			own._run_dust(dt)
+			_slide_dust()
 			own.cmag -= EnemyGergoth.SLIDE_DECEL * dt
 			if own.cmag <= 0.0 or _slide_stop_due():
 				own.cmag = 0.0
@@ -123,6 +126,21 @@ func _slide_crouch() -> void:
 	own.play(EnemyGergoth.A_SLIDE[0], false)
 	own.sub = 4
 
+
+## 0x82297470 tail: while joint 2 is the anchor, every 10th update a dust cloud at joints 17, 19 and 16 (+ 8 px down).
+var _slide_n := 0
+func _slide_dust() -> void:
+	if int(own.jp.sk.poses[own.jp.from_pose].anchor) != 2:
+		return
+	_slide_n += 1
+	if _slide_n % 10 == 0:
+		own._dust3(own.position + own.jp.joint_pos(17))
+		own._dust3(own.position + own.jp.joint_pos(19))
+		own._dust3(own.position + own.jp.joint_pos(16) + Vector2(0.0, 8.0))
+
+func _landing_smoke(at: Vector2) -> void:
+	if own.get_parent() != null:
+		FxSprite.smoke(own.get_parent(), at, own.rng.randf_range(0.4, 0.6), own.rng.randf_range(1.0, 2.0), own.rng.randf_range(2.0, 3.0), own.rng.randf_range(15.0, 30.0))
 
 func _aim_back() -> void:
 	own._aim_ok = false
@@ -199,10 +217,11 @@ func _shatter_step(landed: bool) -> void:
 				own.sub = 3
 		3:
 			_run_footfall()
-			if own.timer >= EnemyGergoth.RUN_T and not own._centre():   # MEASURED: 3.4 s = 3 s, outside the band, then the next anim step (foot event 3)
-				if own._cut_step < 0:
-					own._cut_step = own.jp.step
-				elif own.jp.step != own._cut_step:
+			# 0x82295d68 case 7: at foot event 3, once he is past the middle band in his direction, or after 3 s (the log's run: event 3 at tick 203)
+			var past := own.position.x > EnemyGergoth.ARENA_X1 if own.facing > 0 else own.position.x < EnemyGergoth.ARENA_X0
+			if own.jp.step != own._cut_step:
+				own._cut_step = own.jp.step
+				if own.jp.step == 3 and (past or own.timer > EnemyGergoth.RUN_T):
 					own.vel.x = 0.0
 					own.play(EnemyGergoth.A_SHATTER[2], false)
 					own.sub = 8
@@ -220,6 +239,8 @@ func _shatter_step(landed: bool) -> void:
 				own._dust3(own.position)
 				own.broken_under = own._stomp_floor()
 				own.sub = 5
+				for k in 2:   # two smoke puffs at the point under him and 32 px beside it (0x8222dd18)
+					_landing_smoke(own.position + Vector2(32.0 * k, 0.0))
 		5:
 			if own.anim_finished():
 				if own.broken_under:
@@ -281,7 +302,9 @@ func _fall_step(dt: float) -> void:
 			own.vel.y = 0.0
 			own._sound(EnemyGergoth.SE_CHAKUTI)
 			own._rumble(EnemyGergoth.STOMP_SHAKE, EnemyGergoth.Rumble.RIGHT)
-			own._dust3(own.position)
+			_landing_smoke(own.position)
+			for k in 3:
+				own._dust3(own.position + Vector2(own.rng.randf_range(-128.0, 128.0), own.rng.randf_range(-64.0, 0.0)))
 			own.play(EnemyGergoth.A_FALL_LAND, false)
 			own.sub = 1
 	elif own.sub == 1:
