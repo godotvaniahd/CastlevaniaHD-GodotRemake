@@ -112,7 +112,7 @@ func _burn_fx() -> void:
 		return
 	var r := rng
 	FxBurst.start(par, position, 10.0, 0.7, 30, func(p: Vector2) -> void:
-		var f := AttackFx.fx_sprite(par, 0, p)
+		var f := AttackFx.spark(par, 0, p)   # 0x8222d4d0: additive (0x8257dea0)
 		if f != null:
 			f.vel = Vector2(0, -5)
 			f.accel = Vector2(0, -r.randf_range(100.0, 400.0)))

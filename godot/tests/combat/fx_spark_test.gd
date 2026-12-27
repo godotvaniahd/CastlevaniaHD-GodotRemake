@@ -7,7 +7,7 @@ var th := TestHarness.new(self)
 # scripts whose effect the exe makes with 0x8222d4d0 (docs/enemies/*.md, EFFECTS.md): each must call spark and no longer spawn a normal-blend anim 0 / type-table anim
 const FAMILIES := [
 	"enemies/treant/enemy_treant.gd", "enemies/eye/enemy_eye.gd", "enemies/ectoplasm/enemy_ectoplasm.gd", "enemies/skeleton_gunman/enemy_skeleton_gunman.gd",
-	"enemies/ghost/enemy_ghost.gd", "enemies/une/enemy_une.gd", "enemies/fleaman/enemy_fleaman.gd", "enemies/malachi/enemy_evil.gd",
+	"enemies/ghost/enemy_ghost.gd", "enemies/une/enemy_une.gd", "enemies/fleaman/enemy_fleaman.gd", "characters/soma/attacks/souls/soma_soul_fleaman.gd", "enemies/malachi/enemy_evil.gd",
 	"enemies/axe_knight/enemy_axe_knight.gd", "enemies/brauner/brauner_stone.gd", "enemies/dead_warrior/enemy_dead_warrior.gd", "enemies/death/death_scythe.gd",
 	"enemies/disc_armor/enemy_disc_armor.gd", "enemies/imp/enemy_imp.gd", "enemies/lerajie/enemy_lerajie.gd", "enemies/man_eating_plant/enemy_seed_ball.gd",
 	"enemies/merman/enemy_merman.gd", "enemies/skeleton/enemy_bone.gd", "enemies/skeleton/enemy_skeleton.gd", "enemies/sniper/enemy_sniper.gd",
