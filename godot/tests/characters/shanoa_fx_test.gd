@@ -13,6 +13,30 @@ func _sparks(w: Node) -> Array:
 func _init() -> void:
 	var world := Node2D.new()
 	root.add_child(world)
+	# Both glyphs store the velocity before the speed changes (Ignis 0x824ddbe8..0x824ddcbc: 400 - 15 per update, Grando 0x824d470c: 60 + 5 per update)
+	var fly := ShanoaGlyphShot.new()
+	fly.setup_glyph(ShanoaGlyphShot.IGNIS, 1, 5.0, Vector2(100, 400), 3, 1)
+	world.add_child(fly)
+	fly.set_physics_process(false)
+	await physics_frame
+	var x0 := fly.position.x
+	for i in 42:
+		fly._physics_process(1.0 / 60.0)
+	th.check_near("Ignis flies 92.2 px (400 + 385 + .. + 10 - 5, / 60)", fly.position.x - x0, 5530.0 / 60.0, 0.05)
+	fly.free()
+	fly = ShanoaGlyphShot.new()
+	fly.setup_glyph(ShanoaGlyphShot.GRANDO, 1, 5.0, Vector2(100, 400))
+	world.add_child(fly)
+	fly.set_physics_process(false)
+	await physics_frame
+	x0 = fly.position.x
+	for i in 60:
+		if fly.state < 2:
+			fly._physics_process(1.0 / 60.0)
+	for i in 4:
+		fly._physics_process(1.0 / 60.0)
+	th.check_near("Grando starts at 60 px/s: 60 + 65 + 70 + 75 in four updates", fly.position.x - x0, 270.0 / 60.0, 0.05)
+	fly.free()
 	var ig := ShanoaGlyphShot.new()
 	ig.setup_glyph(ShanoaGlyphShot.IGNIS, 1, 5.0, Vector2(100, 400), 3, 1)
 	world.add_child(ig)

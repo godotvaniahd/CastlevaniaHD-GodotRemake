@@ -330,7 +330,7 @@ func _ignis_boxes() -> Array:
 	for k in 3:
 		if not (fx[k] as CanvasItem).visible:
 			continue
-		var c := position - heading * (trail * float(k))   # child 1 / 2 trail behind (sign INFERRED)
+		var c := position - heading * (trail * float(k))   # child 1 / 2 trail behind (0x824dddb8..0x824ddeec: -heading x trail, x 2)
 		out.append(SpriteFlip.box({"x": IGNIS_BOX.position.x, "y": IGNIS_BOX.position.y, "w": IGNIS_BOX.size.x, "h": IGNIS_BOX.size.y}, c, dir < 0))
 	return out
 
@@ -359,8 +359,8 @@ func _ignis_step(dt: float) -> void:
 				t = 0.0
 		2, 3:
 			if state == 2:
-				speed = maxf(speed - IGNIS_DECEL * dt, 0.0)
-				vel = heading * speed
+				vel = heading * speed   # stored before the brake (0x824ddbe8..0x824ddcbc): 92 px in all
+				speed = speed - IGNIS_DECEL * dt if speed > 0.0 else 0.0
 				position += vel * dt
 				if t > IGNIS_SHOW:
 					for s: CanvasItem in fx:
@@ -426,8 +426,8 @@ func _grando_step(dt: float) -> void:
 				_mist_step(dt)
 		2:
 			t += dt
+			vel = Vector2(float(dir) * speed, 0.0)   # stored before the speed grows (0x824d470c)
 			speed = minf(speed + GRANDO_ACCEL * dt * 60.0, GRANDO_V_MAX)
-			vel = Vector2(float(dir) * speed, 0.0)
 			position += vel * dt
 			_mist_step(dt)
 			var tip := position + Vector2(45.0 * float(dir), 0.0)   # tile probe +0x34 = unit(v) x 45 (0x824d4848)
