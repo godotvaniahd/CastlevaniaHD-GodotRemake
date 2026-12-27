@@ -177,4 +177,15 @@ func _init() -> void:
 	await create_timer(1.6).timeout
 	_step(z, 2)
 	th.check("flame ended: removed", z.removed or z.is_queued_for_deletion())
+	# 0x88b128f8: dx < 0 -> left, else right (a target exactly above / below: right)
+	var ztg := Node2D.new()
+	root.add_child(ztg)
+	var zz := _boss(hit, Vector2(2655, 2546), ztg)
+	zz._ensure_init()
+	zz.home = zz._room(zz.position)
+	zz.start = zz.position
+	zz.state = EnemyDllFcMedusa.S_HOVER
+	ztg.position = zz.position + Vector2(0, 40)
+	zz._decide()
+	th.check("target at the same x: flies right", zz.dvec.x > 0.9, str(zz.dvec))
 	th.finish()

@@ -150,7 +150,7 @@ func _decide() -> void:   # 0x88b12088 (offline)
 	var tp := _t_pos()
 	var v: Vector2
 	if lock:   # (sign dx, clamp((start y - y) / 64, -1, 1)) normalised
-		v = Vector2(1.0 if tp.x - position.x > 0.0 else -1.0, clampf((start.y - position.y) / 64.0, -1.0, 1.0))
+		v = Vector2(-1.0 if tp.x - position.x < 0.0 else 1.0, clampf((start.y - position.y) / 64.0, -1.0, 1.0))
 	else:
 		v = tp - position
 	v = v.normalized() if v.length() != 0.0 else Vector2.ZERO
