@@ -69,7 +69,7 @@ func _update(dt: float) -> void:
 		remove()
 		return
 	snd_t += dt
-	if snd_t > 0.2 and state < 3:
+	if snd_t > 0.2:   # every state (0x8254ab90)
 		snd_t = 0.0
 		Player.attack_se(self, SOUND, position)
 	_anim_step(dt, true)

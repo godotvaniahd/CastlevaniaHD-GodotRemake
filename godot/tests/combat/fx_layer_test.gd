@@ -61,6 +61,16 @@ func _init() -> void:
 	wb.set_physics_process(false)
 	wb._update(1.0 / 60.0)
 	th.check("wrecking ball: the first whoosh comes with the first update (timer starts at 1, 0x82576528)", SePlayer.played.size() == 1, str(SePlayer.played))
+	SePlayer.played.clear()
+	var bird := MariaZhuQue.new()
+	bird.setup_bird(0, 0, 1.0, at)
+	world.add_child(bird)
+	bird.set_physics_process(false)
+	SePlayer.played.clear()
+	bird.state = 3
+	bird.snd_t = 0.199
+	bird._update(1.0 / 60.0)
+	th.check("Zhu Que: the wing sound goes on while the bird fades (no state test, 0x8254ab90..0x8254abc4)", SePlayer.played.size() == 1, str(SePlayer.played))
 	SePlayer.enabled = false
 	th.check("grenade: the blast sound comes 0.05 s after the blast", g.exploding and (wait == 3 or wait == 4), str(wait))
 	# Pickups: layer 5, depth 20196.6 + 0.001 x index (0x82374e30): in front of the characters, behind everything else of that layer (25000)
