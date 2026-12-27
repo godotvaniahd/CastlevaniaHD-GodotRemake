@@ -254,7 +254,7 @@ func decide() -> int:
 	if not _immune() and hp < max_hp * 0.5 and r < 3:
 		return S_IMMUNE
 	if _held():
-		return S_FIRE if r < 5 else (S_MEGIDDO if r >= 8 else S_S8)
+		return S_FIRE if r < 5 else (S_MEGIDDO if r < 8 else S_S8)   # li r4: 9 / 7 / 8 (0x8228c284, c718, c2a0)
 	if r < 2:
 		if position.y <= _tpt().y:
 			return _strafe()
@@ -344,10 +344,16 @@ func _claws_home() -> bool:
 			return false
 	return true
 
-func _claw_anim(k: int, n: int, speed := 1.0) -> void:
+func _claw_anim(k: int, n: int, start := 0.0) -> void:   # f1 of 0x8225cec0 = the start time (+0x6c -> clock +0x68, 0x823d1f10), not a speed
 	var c: DeathPart = claws[k]
 	c.play_anim(n, n == 7, true)
-	c.speed_scale = speed
+	var tk := start * 59.94
+	var fr := 0
+	while fr < sf.get_frame_count(c.animation) - 1 and tk >= sf.get_frame_duration(c.animation, fr):
+		tk -= sf.get_frame_duration(c.animation, fr)
+		fr += 1
+	c.set_frame_and_progress(fr, tk / maxf(sf.get_frame_duration(c.animation, fr), 1.0))
+	c.place()
 
 # ---- wings / hands
 func _open() -> void:
@@ -359,11 +365,14 @@ func _open() -> void:
 func _close() -> void:
 	wing_l.play_anim(6, false, true)
 	wing_r.play_anim(6, false, true)
-	hand_l.play_anim(3, true, true)
-	hand_r.play_anim(3, true, true)
+	hand_l.play_anim(3, false, true)
+	hand_r.play_anim(3, false, true)
 
 func _wings_done() -> bool:
 	return not wing_l.busy and not wing_r.busy
+
+func _closed() -> bool:   # the state ends 0x82286f48 / 0x82287020 / 0x822873d0 / 0x82287ac0: wings and hands
+	return _wings_done() and not hand_l.busy and not hand_r.busy
 
 func _think(dt: float) -> void:
 	nd_cd = maxf(nd_cd - dt, 0.0)

@@ -32,8 +32,7 @@ func _s_claws(dt: float) -> void:
 		1:
 			own.t += dt
 			if own.t > 0.25:
-				(own.claws[0] as DeathPart).play_anim(9, false, true)
-				(own.claws[0] as DeathPart).speed_scale = 1.5
+				own._claw_anim(0, 9, 1.5)
 				own._claw_anim(1, 8, 2.0)
 				own._claw_aim(1, own._tpt(), own.REACH)
 				own.claw_front[1] = true
@@ -43,7 +42,7 @@ func _s_claws(dt: float) -> void:
 		2:
 			own.t += dt
 			if own.t > 0.25:
-				(own.claws[1] as DeathPart).play_anim(9, false, true)
+				own._claw_anim(1, 9, 1.5)
 				own._claw_anim(2, 8, 2.0)
 				own._claw_aim(2, own._tpt(), own.REACH)
 				own.claw_front[2] = true
@@ -55,13 +54,12 @@ func _s_claws(dt: float) -> void:
 			if own.t > 1.0 and own._claw_arrived(0) and own._claw_arrived(1) and own._claw_arrived(2):
 				for k in 3:
 					own._claw_return(k, own.RETURN_SPEED)
-					own.claw_front[k] = false   # the return resets the tip depth (0x82285a30)
-				(own.claws[2] as DeathPart).play_anim(9, false, true)
+				own._claw_anim(2, 9, 1.5)
 				own.sub = 4
 		4:
 			if own._claws_home():
 				for k in 3:
-					own._claw_anim(k, 7)
+					own.claw_front[k] = false   # the tip depths go back only here, all claws home (0x82285e34)
 				own.sway_on = true
 				own._to(own.S_IDLE)
 				own.phase = 0
@@ -80,7 +78,7 @@ func _s_web(dt: float) -> void:
 			var pts := [base, base.rotated(sgn * TAU / 3.0), base.rotated(-sgn * TAU / 3.0)]
 			for k in 3:
 				own._claw_aim(k, own.position + (pts[k] as Vector2), own.REACH)
-				own._claw_anim(k, 8, 1.0)
+				own._claw_anim(k, 8, 2.0)
 			own._cue("SE_EN_SOCCERBOY_KICK")
 			own.sub = 1
 		1:
@@ -181,11 +179,11 @@ func _s_charm(dt: float) -> void:
 			own.t += dt
 			if own.t > 1.0 and own.charm_shot != null and is_instance_valid(own.charm_shot):
 				own.charm_shot.release()   # +0x164 = 2: the 16 hearts fly outward
-			if own.t > 2.0:
+			if own.t > 3.0:   # 1.0 s to the release, then +0xf67c from 0 over 2.0 s
 				own._close()
 				own.sub = 4
 		4:
-			if own._wings_done():
+			if own._closed():
 				own._to(own.S_IDLE)
 				own.phase = 0
 
@@ -250,7 +248,7 @@ func _s_megiddo(dt: float) -> void:
 				own._close()
 				own.sub = 5
 		5:
-			if own._wings_done():
+			if own._closed():
 				own._to(own.S_IDLE)
 				own.phase = 0
 
@@ -286,7 +284,7 @@ func _s_s8(dt: float) -> void:
 				own._close()
 				own.sub = 5
 		5:
-			if own._wings_done():
+			if own._closed():
 				own._to(own.S_IDLE)
 				own.phase = 0
 
@@ -301,10 +299,10 @@ func _s_fire(dt: float) -> void:
 			if own.t > 1.0:
 				own.wing_l.play_anim(5, false, true)
 				own.wing_r.play_anim(5, false, true)
-				for k in 3:
-					own._claw_anim(k, 8, 2.0)
 				own.sub = 1
 		1:
+			for k in 3:   # 0x82287908: restarted (at 2.0 s) every update until the wings are open
+				own._claw_anim(k, 8, 2.0)
 			if own._wings_done():
 				own.hand_l.play_anim(4, false, true)
 				own.hand_r.play_anim(4, false, true)
@@ -317,12 +315,10 @@ func _s_fire(dt: float) -> void:
 			if own.t > 4.0:
 				own._close()
 				for k in 3:
-					own._claw_anim(k, 9, 1.5)
+					own._claw_anim(k, 9)   # from its start here: 264 ticks
 				own.sub = 3
 		3:
-			if own._wings_done():
-				for k in 3:
-					own._claw_anim(k, 7)
+			if own._closed() and not own.claws[0].busy and not own.claws[1].busy and not own.claws[2].busy:   # 0x82287720 sub 6: the claws' +0x49 too
 				own._to(own.S_IDLE)
 				own.phase = 0
 
@@ -363,7 +359,7 @@ func _s_hunt(dt: float) -> void:
 				own._close()
 				own.sub = 5
 		5:
-			if own._wings_done():
+			if own._closed():
 				own._to(own.S_IDLE)
 				own.phase = 0
 
