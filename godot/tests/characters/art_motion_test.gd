@@ -17,6 +17,7 @@ func _init() -> void:
 		_claimh(facing)
 		_charges(facing)
 		_laevatain(facing)
+		_glows(facing)
 	th.finish()
 
 func _agni(f: int) -> void:
@@ -144,3 +145,62 @@ func _laevatain(f: int) -> void:
 	th.check("Laevatain facing %d: each flame turned with its place" % f, turn < 0.001, "off %.2f" % turn)
 	for n in got: n.free()
 	o.free()
+
+## The glow disc 0x82234c70 of Laevatain (0x8256ba60 / 0x8256bea8), Rahab (0x8256f240 / 0x8256f6b0) and Holy Sword (0x82567b10 / 0x82567f60): centre alpha of every update.
+func _glows(f: int) -> void:
+	var take := func(c: Node) -> void: c.free()
+	var la := LaevatainArt.new()
+	la.setup_art(f, Callable(), Vector2(200, 200), take)
+	_glow_run(la, "Laevatain facing %d" % f, 59, func(n: int) -> float:
+		var t := DT * n
+		return 221.0 * t / 0.3 if t < 0.3 else 221.0 * (1.0 - (t - 0.3) / 0.7), Color8(0xff, 0xdd, 0), Color8(0xff, 0x44, 0, 0))
+	var ra := RahabArt.new()
+	ra.setup_art(f, Callable(), Vector2(200, 200), take)
+	_glow_run(ra, "Rahab facing %d" % f, 57, func(n: int) -> float:
+		var t := DT * (n - 1)
+		if t < 0.7 - 0.0001:
+			return 221.0 * t / 0.7
+		if n == 43:
+			return 221.0 * DT * 41 / 0.7      # the update that changes the state leaves the disc as it is
+		return 255.0 * (1.0 - 4.0 * DT * (n - 44)), Color8(0xff, 0xff, 0xff), Color8(0xcc, 0xcc, 0xff, 0))
+	var ho := HolySwordArt.new()
+	ho.setup_art(f, Callable(), Vector2(200, 200))
+	_glow_run(ho, "Holy Sword facing %d" % f, 19, func(n: int) -> float:
+		var t := DT * n
+		return 2550.0 * t if t < 0.1 - 0.0001 else maxf(255.0 * (1.0 - (t - 0.1) / 0.21), 0.0), Color8(0xff, 0xff, 0xff), Color8(0xbb, 0xbb, 0xff, 0))
+	ho = HolySwordArt.new()
+	ho.setup_art(f, Callable(), Vector2(200, 200))
+	ho.set_physics_process(false)
+	root.add_child(ho)
+	for i in 15: ho.step(DT)
+	th.check("Holy Sword facing %d: the lights keep their full alpha, only the disc fades" % f, ho.parts.all(func(p) -> bool: return is_equal_approx(p.pivot.modulate.a, 1.0)), str(ho.parts[0].pivot.modulate.a))
+	th.check("Holy Sword facing %d: the lights grow from the time before the step, the round box from the one after it" % f,
+		absf(ho.parts[1].pivot.scale.x - 4.0 * DT * 14 / 0.31) < 0.01 and absf(ho.radius() - 48.0 * DT * 15 / 0.31) < 0.05, "%s %s" % [ho.parts[1].pivot.scale.x, ho.radius()])
+	ho.free()
+
+func _glow_run(o: Node2D, label: String, updates: int, want: Callable, centre: Color, rim: Color) -> void:
+	o.set_physics_process(false)
+	root.add_child(o)
+	var g: Object = o.get("glow")
+	th.check(label + ": has its glow disc in the raw colours", g != null and g.centre.is_equal_approx(centre) and g.rim.is_equal_approx(rim))
+	if g == null:
+		o.free()
+		return
+	var worst := 0.0
+	var at := 0
+	for n in range(1, updates + 1):
+		o.step(DT)
+		if o.dead:
+			break
+		var d := absf(float(g.alpha) - float(want.call(n)))
+		if d > worst:
+			worst = d
+			at = n
+	th.check(label + ": the disc's alpha in every update", worst < 1.5, "off by %.1f at update %d" % [worst, at])
+	th.check(label + ": still there after update %d" % updates, not o.dead)
+	for i in 3:
+		if not o.dead:
+			o.step(DT)
+	th.check(label + ": gone soon after", o.dead)
+	if not o.is_queued_for_deletion():
+		o.free()

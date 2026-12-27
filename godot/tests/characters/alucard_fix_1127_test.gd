@@ -323,6 +323,7 @@ func _al_i_8(world: Node2D) -> void:
 	var w := AlucardKatanaWave.new()
 	w.setup_wave(10, 1, pt, Vector2(100, 380))
 	world.add_child(w)
+	w.step(DT)   # the first copy comes after the first full 0.02 s (0x825847dc)
 	w.step(DT)
 	th.check_eq("AL-I-8 a copy is spawned as a Masamune slash", w.copies.size() > 0 and w.copies[0] is MasamuneArt.Slash, true)
 	var s: MasamuneArt.Slash = w.copies[0]
