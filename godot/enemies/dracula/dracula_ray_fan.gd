@@ -113,7 +113,8 @@ func step(dt: float) -> void:
 	match stage:
 		0:
 			wt += dt
-			while wn < 8 and wt >= WARN_EVERY * float(wn + 1) - 0.0001:
+			if wn < 8 and wt > WARN_EVERY:   # 0x824bc768: the clock starts again at 0, so one pair every 4 updates
+				wt = 0.0
 				_warn(wn)
 				wn += 1
 			if t > CHARGE:

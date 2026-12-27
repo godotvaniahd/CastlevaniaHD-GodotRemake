@@ -17,6 +17,8 @@ func _init() -> void:
 	_rock_push_out()
 	_scythes()
 	_cast_fireball()
+	_doll()
+	_pillar()
 	th.finish()
 
 func _ball_path() -> void:
@@ -168,3 +170,48 @@ func _cast_fireball() -> void:
 			ok = is_equal_approx(made[0].position.y, 319.0)
 		th.check("cast fireball " + str(c[0]), ok, "made %d %s" % [made.size(), str(made[0].position) if made.size() > 0 else ""])
 		for m in made: m.free()
+
+## Puppet Master's doll 0x824ba138: no region and not mirrored while it pops out; in flight it aims from the point it is drawn at (with the bob) and turns its
+## picture only with each new speed (every 1.4 s).
+func _doll() -> void:
+	var t := Node2D.new()
+	t.position = Vector2(400, 200)
+	root.add_child(t)
+	var d := PuppetDoll.make("res://assets/enemies/boss_puppet", Vector2(200, 200), t, 5.0)
+	d.set_physics_process(false)
+	root.add_child(d)
+	d._physics_process(DT)
+	th.check("doll: harmless and unmirrored while it pops out", d.state == 1 and d.hit_rects().is_empty() and d.hurt_rect().size == Vector2.ZERO and not d.spr.flip_h, "state %d flip %s" % [d.state, d.spr.flip_h])
+	d.spr.stop()
+	d._physics_process(DT)
+	th.check("doll: mirrored toward a player on the right once it flies", d.state == 2 and d.spr.flip_h, "state %d flip %s" % [d.state, d.spr.flip_h])
+	d.sp_t = 0.0
+	d.path = Vector2(300, 200)
+	d.position = Vector2(300, 240)   # 40 px of bob below its path
+	d.dir = Vector2.RIGHT
+	t.position = Vector2(400, 200)
+	d._physics_process(DT)
+	th.check("doll: aims from its bobbing point (up here)", d.dir.y < -0.0001, str(d.dir))
+	t.position = Vector2(100, 200)
+	for i in 5: d._physics_process(DT)
+	th.check("doll: keeps its picture until the next speed", d.spr.flip_h)
+	for i in 90: d._physics_process(DT)
+	th.check("doll: turned with the next speed", not d.spr.flip_h or d.dead)
+	d.free()
+	t.free()
+
+## Pillar 0x824c11c0 state 5: the base flames shrink 1 / s while the column closes 2 / s.
+func _pillar() -> void:
+	var p := DraculaPillarCtl.DraculaPillar.new()
+	p.base_pt = Vector2(200, 300)
+	p.set_physics_process(false)
+	root.add_child(p)
+	p._reset_flames()
+	for f in p.flames:
+		f.k = 1.0
+		f.on = true
+	p.state = 5
+	p.w = 1.0
+	for i in 15: p._physics_process(DT)
+	th.check("pillar: its flames shrink with the column", absf(p.flames[0].k - 0.75) < 0.01 and absf(p.w - 0.5) < 0.01, "k %.2f w %.2f" % [p.flames[0].k, p.w])
+	p.free()

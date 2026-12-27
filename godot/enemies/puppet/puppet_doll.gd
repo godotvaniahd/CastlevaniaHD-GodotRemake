@@ -39,6 +39,7 @@ var bob_t := 1.6          # +0x1b4 (ctor DAT_821ca718 = 1.6): time since both bo
 var amp_rec := [0.0, 0.0, 0.0, 0.0]    # +0x184: from, to, t, duration (value = bob_amp)
 var rate_rec := [0.0, 0.0, 0.0, 0.0]   # +0x198
 var timer := 0.0
+var mirror := false       # +0x174: set when the flight starts and with every new speed
 var rng := RandomNumberGenerator.new()
 var asset_dir := ""
 
@@ -84,7 +85,6 @@ func _place() -> void:
 	if offs.has(spr.animation) and spr.frame < offs[spr.animation].size():
 		spr.offset = Vector2.ZERO
 		spr.position = offs[spr.animation][spr.frame]
-		var mirror := target != null and target.position.x > position.x
 		spr.flip_h = mirror
 		if mirror:
 			spr.position.x = -spr.position.x - float(spr.sprite_frames.get_frame_texture(spr.animation, spr.frame).get_width())
@@ -97,12 +97,12 @@ func _frame_rects() -> Array:   # base shot 0x82481d60: the box of the current O
 	return out
 
 func hit_rects() -> Array:
-	if dead or not harmful:
+	if dead or not harmful or state == 1:   # +0xc0 = 0 until it flies
 		return []
 	return _frame_rects()
 
 func hurt_rect() -> Rect2:   # flag 8 of +0xb0: the player's attacks land on the same box
-	var r := _frame_rects()
+	var r := _frame_rects() if state != 1 else []
 	return r[0] if not r.is_empty() else Rect2(position, Vector2.ZERO)
 
 func take_player_hit(_power: float, _flags: int, _from: Vector2, _kick := false) -> float:
@@ -135,6 +135,7 @@ func _physics_process(dt: float) -> void:
 			speed += accel * dt
 			path += dir * speed * dt
 			if not spr.is_playing() and target != null:
+				_face()
 				state = 2   # 0x824ba85c: +0x1c0 = +0x1b8 (the record keeps the pop-out speed), +0x1d0 = 0
 				timer = 0.0
 				sp_from = speed
@@ -150,7 +151,7 @@ func _physics_process(dt: float) -> void:
 				explode()
 				return
 			var tp: Vector2 = target.target_point() if target.has_method("target_point") else target.position
-			var to_t: Vector2 = tp - path   # 0x824486b8: the player's point +0x8d4 / +0x8d8
+			var to_t: Vector2 = tp - position   # 0x824486b8: the player's point +0x8d4 / +0x8d8, from where the doll is drawn (path + bob)
 			if to_t.length() > 0.5:
 				dir = _turn(dir, to_t.normalized(), TURN_EARLY if timer < 1.0 else TURN_LATE, dt)
 			# speed record 0x8236b868 / 0x822b8160: when it has finished and 1.0 s have passed, a new speed rand(30, 60) over 0.4 s (the pop-out speed is kept until then)
@@ -164,6 +165,7 @@ func _physics_process(dt: float) -> void:
 					sp_dur = 0.4
 					sp_rt = 0.0
 					sp_t = 0.0
+					_face()
 			path += dir * speed * dt
 			# bob records: amplitude rand(30, 50) px and rate rand(60, 120 deg)/s, each over 0.8 s, re-rolled every 1.6 s once both have finished
 			amp_rec[2] = minf(amp_rec[2] + dt, amp_rec[3])
@@ -181,6 +183,11 @@ func _physics_process(dt: float) -> void:
 					bob_t = 0.0
 	position = path + Vector2(0, sin(bob_ph) * bob_amp * wob) if state == 2 else path
 	_place()
+
+func _face() -> void:
+	if target != null:
+		var tp: Vector2 = target.target_point() if target.has_method("target_point") else target.position
+		mirror = tp.x >= position.x
 
 func explode() -> void:
 	if dead:

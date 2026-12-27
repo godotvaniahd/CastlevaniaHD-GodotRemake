@@ -239,8 +239,8 @@ func _run() -> void:
 	fan.spawn_shot = _spawn
 	root.add_child(fan)
 	fan._ready()
-	_step_fan(fan, 0.5)
-	th.check("ray fan: warning lines over the first 0.5 s (15 in 8 steps), SE_WAZA_OB1", fan.warns.size() == 15 and SePlayer.played.has("SE_WAZA_OB1"), str(fan.warns.size()))
+	_step_fan(fan, 0.55)
+	th.check("ray fan: warning lines over the first 0.55 s (15 in 8 steps of 4 updates), SE_WAZA_OB1", fan.warns.size() == 15 and SePlayer.played.has("SE_WAZA_OB1"), str(fan.warns.size()))
 	_step_fan(fan, 1.45)
 	th.check("no ray before 2.0 s", fan.rays.is_empty() and fan.stage == 0)
 	_step_fan(fan, 0.1)

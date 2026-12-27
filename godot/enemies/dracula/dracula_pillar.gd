@@ -260,6 +260,8 @@ class DraculaPillar extends Node2D:
 			5:
 				w = maxf(w - 2.0 * dt, 0.0)
 				al = maxf(al - 2.0 * dt, 0.0)
+				for f in flames:
+					f.k = maxf(f.k - dt, 0.0)
 				if w <= 0.0:
 					_stop_fire()
 					state = 6
