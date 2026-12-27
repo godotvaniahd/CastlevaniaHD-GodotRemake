@@ -37,7 +37,7 @@ func _run() -> void:
 	th.check("poison: end A boxes (21) off while its alpha is below 127.5", p.hit_rects().size() == 21, str(p.hit_rects().size()))
 	p._ends[0].alpha255 = ink_sp
 	await _frames(300)
-	th.check("poison speed keeps growing (40 px/s per s, cap 400)", p._speed > 100.0 and p._speed <= 400.0 + 0.01, str(p._speed))
+	th.check("poison speed ends at 60 px/s (0x821c3000)", absf(p._speed - 60.0) < 0.7, str(p._speed))
 	# ink bit (0x824a2638): lands on a tile with a snap, splash, removed; a hit -> state 2 fall + 600 / s fade
 	var floor_y := 560.0
 	var ink := BraunerInk.new()

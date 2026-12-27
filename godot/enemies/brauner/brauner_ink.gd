@@ -2,13 +2,13 @@
 # ctor flag `+0xb0 |= 8` (bit 3 = a player's attack lands on it) and the hit callback 0x824a36d8, so it is BREAKABLE (rule 9: yes), no attack bit in the ctor.
 # Update 0x824a2638 (read 2026-11-10, Opus; built 2026-11-10, Sonnet): the sprite is a brau00 player (anims 0x1a / 0x1b / 0x26), not the okunoe frame.
 # state 0: angle rand(0, pi), anim 0x1a, speed rand(180, 220) along the heading; state 1: anim 0x1a -> 0x1b when it ends, spin pi / 5 per s (minus while vx >= 0),
-# vy += 500 dt, a tile probe along the velocity: on a hit it snaps to the surface, angle pi / 2 (3 pi / 2 on a ceiling hit with vx < 0), v = 0, SE 0x139, state 3
+# vy += 500 dt, a floor probe 5 px ahead along the velocity: on a hit it snaps to the surface, angle pi / 2 (3 pi / 2 on a ceiling hit with vx < 0), v = 0, SE 0x139, state 3
 # (splash anim 0x26 after 0x1b, removed when it ends). State 2 (set by the hit callback while in state 1): spin, gravity, alpha 255 - 600 t, removed at 0.
 # The hit callback sets the velocity = (hit direction) x (attacker's +0x18 = the attack's knock speed, an int, no clamp; fix list INK5, brau.md): hit_from / hit_knock are filled by
 # HitCheck.mark_attack (weapon swings); an attack without a knock speed (0, or a skill / sub-weapon shot that does not pass its o08 yet: open item as DLL_FcDracula) leaves it at 0.
 # State 4 (recalled; read 2026-11-12): when Brauner builds a shot object he calls recall(point) (0x82271ae0) on every live ink: byte +0x190 = 1 and the
-# point +0x17c / +0x180 = the shot's spawn point. In state 1 (still flying) that moves the ink to state 4: drag v *= rand(0, 0.05) x 60 x dt + 0.8 per update
-# while +0x184 <= rand(0, 0.5) + 0.1, then spin and a flight to the point (v components += +-10 per update toward it, clamped +-100), gone within 7 px.
+# point +0x17c / +0x180 = the shot's spawn point. In state 1 (still flying) that moves the ink to state 4: drag v *= rand(0, 0.05) x 60 x dt + 0.8 in EVERY
+# update (re-read 2026-12-27); once +0x184 > rand(0, 0.5) + 0.1 also spin and a flight to the point (v components += +-10 per update toward it), gone within 7 px.
 # Landed / hit inks (state 3 / 2) are not recalled.
 class_name BraunerInk extends EnemyProjectile
 
@@ -19,7 +19,8 @@ const GRAVITY := 500.0      # 0x821cbb08
 const SPIN := 0.6283185     # 0x828ff178 = pi / 5 rad/s
 const FADE := 600.0         # state 2: alpha 255 - 600 t
 const ROOM_MAX_Y := 624.0   # 0x821dd560, ink +0x194 via SetRoomMaxY
-const GUARD := 8.0         # not in the exe: stages with no solid in reach (tests / render)
+const PROBE := 5.0          # 0x821f8a10: the probe point lies 5 px ahead
+const CULL := 60.0          # the shared shot age
 
 var heading := Vector2.UP
 var flags := 0x40000008
@@ -32,6 +33,7 @@ var _part: BraunerShot.Part = null
 var _t2 := 0.0                       # +0x184 (state 2 clock)
 var _recalled := false               # +0x190
 var _target := Vector2.ZERO          # +0x17c / +0x180
+var _push := Vector2.ZERO            # +0x174 / +0x178
 var _t4 := 0.0                       # +0x184 (state 4 clock)
 
 func _init() -> void:
@@ -94,6 +96,7 @@ func _spin(dt: float) -> void:
 func _physics_process(dt: float) -> void:
 	t += dt
 	_part.tick()
+	position += vel * dt   # the shot base moves it before its own update
 	if state == 1 and _recalled:   # 0x824a2638: +0x190 set while still flying -> state 4
 		state = 4
 		_t4 = 0.0
@@ -103,44 +106,34 @@ func _physics_process(dt: float) -> void:
 				_part.set_anim(0x1b, true)
 			_spin(dt)
 			vel.y += GRAVITY * dt
-			var step := vel * dt
-			if is_solid.is_valid() and is_solid.call(position + step):
-				_land(step)
-			else:
-				position += step
-				if t >= GUARD:
-					_remove()
+			var lead := vel.normalized() * PROBE
+			if _floor_ofs(position + lead) < 0:
+				_land(lead)
 		2:
 			_spin(dt)
 			vel.y += GRAVITY * dt
-			position += vel * dt
 			_t2 += dt
 			alpha = 255.0 - FADE * _t2
 			_part.modulate.a = clampf(alpha / 255.0, 0.0, 1.0)
 			if alpha <= 0.0:
 				_remove()
 		4:
-			if _part.anim == 0x1a and _part.done:
-				_part.set_anim(0x1b, true)
+			vel *= randf_range(0.0, 0.05) * 60.0 * dt + 0.8   # the drag, in every update: the flight home settles at 50 to 67 px/s per axis
 			_t4 += dt
-			if _t4 <= randf_range(0.0, 0.5) + 0.1:   # drag
-				vel *= randf_range(0.0, 0.05) * 60.0 * dt + 0.8
-			else:
+			if _t4 > randf_range(0.0, 0.5) + 0.1:
 				_spin(dt)
-				var k := dt * 60.0
-				for i in 2:
-					vel[i] = clampf(vel[i] + (10.0 if _target[i] > position[i] else -10.0) * k, -100.0, 100.0)
+				vel = (vel + _push).clamp(Vector2(-100, -100), Vector2(100, 100))
+				_push = Vector2(signf(_target.x - position.x), signf(_target.y - position.y)) * 10.0   # used from the next update on
 				if position.distance_to(_target) < 7.0:   # 0x821d87bc
 					_remove()
 					return
-			position += vel * dt
-			if t >= GUARD:
-				_remove()
 		3:
 			if _part.anim == 0x1b:
 				_part.set_anim(0x26, false)
 			if _part.done:
 				_remove()
+	if t >= CULL and not dead:
+		_remove()
 
 ## Splash rotation on a tile hit (PS3-brau-5, CONFIRMED 0x824a2638): above the line room max Y - 5 (a wall) 3 pi / 2 when vx < 0 else pi / 2; at or below it (the floor) 0.
 static func splash_rotation(pre_snap_y: float, vx: float) -> float:
@@ -148,16 +141,32 @@ static func splash_rotation(pre_snap_y: float, vx: float) -> float:
 		return 3.0 * PI / 2.0 if vx < 0.0 else PI / 2.0
 	return 0.0
 
-func _land(step: Vector2) -> void:   # tile probe hit: snap to the surface, stop, SE 0x139, splash
-	var n := int(ceil(step.length())) + 1
-	var d := step / float(n)
-	var p := position
-	for i in n:
-		if is_solid.call(p + d):
-			break
-		p += d
+## 0x823c2d80 at `p`; a query that is not the stage's own (tests) is walked up row by row.
+func _floor_ofs(p: Vector2) -> int:
+	if not is_solid.is_valid():
+		return 0
+	var h := is_solid.get_object() as StageHit
+	if h != null:
+		return h.floor_ofs(int(p.x), int(p.y), false, true)
+	var n := 0
+	while n <= 16 and is_solid.call(Vector2(p.x, p.y - n)):
+		n += 1
+	return -n
+
+## 0x823c2468 / 0x823c2720 at `p`: the first free column beside a wall, on the side the ink comes from.
+func _wall_ofs(p: Vector2, left: bool) -> int:
+	var h := is_solid.get_object() as StageHit
+	if h == null:
+		return 0
+	return h.edge_l(int(p.x), int(p.y), true) if left else h.edge_r(int(p.x), int(p.y), true)
+
+## Floor probe hit at position + lead: snap (x by the wall edge, y by the floor probe, both from the probe point), stop, SE 0x139, splash. On the floor the
+## right-hand edge counts whichever way it flew: the splash sits at the left end of its cell, as in the original.
+func _land(lead: Vector2) -> void:
+	var at := position + lead
+	var on_wall := position.y < ROOM_MAX_Y - 5.0
 	_part.rotation = -splash_rotation(position.y, vel.x)   # 0x824a2638: the pre-snap y against the room-max-Y line, not the velocity
-	position = p
+	position = at + Vector2(_wall_ofs(at, on_wall and vel.x < 0.0), _floor_ofs(at))
 	vel = Vector2.ZERO
 	SePlayer.enemy_play(self, 0x139, position)
 	state = 3

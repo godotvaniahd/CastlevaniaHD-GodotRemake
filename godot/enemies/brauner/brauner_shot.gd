@@ -1,7 +1,7 @@
 # Brauner's three status shots (state 4 curse "noroi", state 5 poison "doku", state 6 petrify "sekika"). docs/enemies/brau.md Stage C.
 # POISON (CONFIRMED, update 0x824a5aa0): spawn (x, y - 90); sub 1 scale 0 -> 1 at 2 / s; sub 2 brau00 anim 0x1c -> 0x1d (vial), 0.1 s; sub 3 horizontal burst
 # (+-280, 0) (0x821dfbcc, side = facing) for 0.25 s then x 0.85 per frame until 0.5 s, SE 0x13c, stop; sub 4 / 5 two gas ends (doku anim 0) at the stop
-# point separate along x, speed += 40 / s up to 400 px/s, SE 0x13d every 1/3 s, each end fades (1000 / s) once its map area differs from the start area (here: a
+# point separate along x, speed += 40 / s up to 60 px/s (0x821c3000), SE 0x13d every 1/3 s, each end fades (1000 / s) once its map area differs from the start area (here: a
 # solid tile), 5 trailing segments per end. Boxes (0x824a6790): one per end + the segments, flags 0x4000 (power ATK x 1.25).
 # Rebuilt 2026-11-10 (Sonnet, from the Opus "Stage E" read): sub 2 ends with the vial hidden and the thrown blob (brau00 frame 0x8b) shown; sub 4 (0.64 s): the
 # blob grows 1 + min(3 t, 5) and fades 255 - 400 t, the end parts scale min(t, 1) and fade in min(400 t, 255); each end carries FIVE SPOKE segments (doku frame 6,
@@ -75,6 +75,7 @@ var _start_room := 0               # poison: room id at the stop point (+0x180, 
 var _venom_n := 0                  # droplets spawned (test)
 var _puff_t := 0.0
 var _speed := 0.0
+const GAS_SPEED := 60.0   # 0x821c3000
 var _scale := 0.0
 var _t2 := 0.0
 var _se_t := 0.0
@@ -499,6 +500,7 @@ func _poison(dt: float) -> void:
 					_start_room = _room_of(position)
 					_make_ends()
 		4, 5:
+			var moving := sub == 5   # the update that ends state 4 returns before the ends move
 			_se_t += dt
 			if sub == 5 and _se_t >= 20.0 / 60.0:
 				_se_t = 0.0
@@ -513,15 +515,16 @@ func _poison(dt: float) -> void:
 					_speed = 0.0
 					sub = 5
 			_t2 += dt   # +0x1a0: not reset at sub 5, so the end scale stays at 1
+			if moving:
+				_speed = GAS_SPEED if _speed >= GAS_SPEED else _speed + 40.0 * dt   # once per update, for both ends
 			var alive := 0
 			for e in _ends:
 				e.scale = minf(_t2, 1.0)
-				if sub == 4:
+				if not moving:
 					e.vis = minf(_t2 * 400.0, 255.0)
-				if sub == 5:
-					_speed = minf(_speed + 40.0 * dt, 400.0)
+				if moving:
+					_fade_end(e, dt)   # the room test comes before the move
 					e.pos.x += e.dir * _speed * dt
-					_fade_end(e, dt)
 					e.vis = e.alpha255
 				if not e.ended:
 					alive += 1
@@ -541,11 +544,11 @@ func _poison(dt: float) -> void:
 				sp.rotation = -_seg_a[i]   # the exe's rotation runs the other way round
 				sp.visible = true
 				_seg_t[i] += dt
-			if sub == 5:
+			if moving:
 				_venom_spawn()
 			if sub == 5 and alive == 0:
 				_end()
-			if t > 12.0:
+			if t > 60.0:   # the shared shot age
 				_end()
 
 # ---- petrify 0x824a8740
