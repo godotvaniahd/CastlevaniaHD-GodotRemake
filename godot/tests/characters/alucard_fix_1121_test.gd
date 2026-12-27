@@ -88,9 +88,6 @@ func _init() -> void:
 	var world := Node2D.new()
 	root.add_child(world)
 	# --- WA-AL09j ring order
-	th.check_eq("rings 256", RingFinder.rings(256.0).size(), 16)
-	var r450 := RingFinder.rings(450.0)
-	th.check_eq("rings 450 = 28 x 16 + 450", [r450.size(), r450[27], r450[28]], [29, 448.0, 450.0])
 	var a := FakeEnemy.new()
 	a.box = Rect2(100, 0, 8, 8)      # 100 away -> ring 112
 	var b := FakeEnemy.new()
@@ -99,13 +96,13 @@ func _init() -> void:
 	c.box = Rect2(44, 0, 8, 8)       # also ring 48, later in the list
 	for e in [a, b, c]:
 		world.add_child(e)
-	th.check_eq("WA-AL09j smallest ring wins", RingFinder.pick(Vector2.ZERO, 450.0, [a, b, c]), b)
-	th.check_eq("WA-AL09j first in list inside one ring (not the closest)", RingFinder.pick(Vector2.ZERO, 450.0, [c, b, a]), c)
-	th.check_eq("WA-AL09j out of range = none", RingFinder.pick(Vector2.ZERO, 50.0, [a]), null)
+	th.check_eq("WA-AL09j smallest ring wins", RingSearch.pick_enemy(Vector2.ZERO, [a, b, c], null, 450.0), b)
+	th.check_eq("WA-AL09j first in list inside one ring (not the closest)", RingSearch.pick_enemy(Vector2.ZERO, [c, b, a], null, 450.0), c)
+	th.check_eq("WA-AL09j out of range = none", RingSearch.pick_enemy(Vector2.ZERO, [a], null, 50.0), null)
 	var far := FakeEnemy.new()
 	far.box = Rect2(449, 0, 8, 8)    # only the last ring (exactly 450) reaches it
 	world.add_child(far)
-	th.check_eq("WA-AL09j last ring is exactly the range", RingFinder.pick(Vector2.ZERO, 450.0, [far]), far)
+	th.check_eq("WA-AL09j last ring is exactly the range", RingSearch.pick_enemy(Vector2.ZERO, [far], null, 450.0), far)
 	# --- HF-S1 / HF-W1 Hellfire
 	var hf := AlucardHellfire.new()
 	hf.y0 = 100.0

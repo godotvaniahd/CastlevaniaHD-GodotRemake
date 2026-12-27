@@ -11,6 +11,15 @@ class Foe extends Node2D:
 	func hurt_boxes() -> Array:
 		return [Rect2(position + box.position, box.size)]
 
+class AimFoe extends Foe:
+	func aim_point() -> Vector2:
+		return position + Vector2(0, 60)
+
+class Atk extends RefCounted:
+	var foes: Array = []
+	func _targets() -> Array:
+		return foes
+
 func _rooms() -> StageHit:   # 40 x 40 tiles: x < 20 room 1, else room 2; neither lists the other
 	var h := StageHit.new()
 	h.w = 40; h.h = 40
@@ -49,6 +58,32 @@ func _init() -> void:
 	foe.position = Vector2(200, 100)
 	ef._pick()
 	th.check("Energy Flow: the same room", ef.target == foe)
+	# Daybreak's wizard spell (0x8255e2f8, 0x1c2 = 450 px) flies at the enemy aim point (+0xf37c); Ghost Chaser (0x824d21c8, 0xfa = 250 px) too
+	var foe2 := AimFoe.new()
+	world.add_child(foe2)
+	var one := func() -> Array: return [foe2]
+	var gc := CharlotteGhostChaser.new()
+	gc.targets = one
+	gc.pre_hit = _rooms()
+	gc.position = Vector2(100, 100)
+	foe2.position = Vector2(100, 320)   # nearest edge 210 px away, its aim point 280
+	gc._upkeep()
+	th.check("Ghost Chaser: the circle meets the hurt box within 250 px", gc.target == foe2)
+	gc.target = null
+	gc.position = Vector2(280, 100)
+	foe2.position = Vector2(340, 100)
+	gc._upkeep()
+	th.check("Ghost Chaser: another room", gc.target == null)
+	var host := Atk.new()
+	host.foes = [foe2]
+	var ds := DaybreakShot.new()
+	ds.setup_shot(DaybreakShot.SPELL, 1, Vector2(100, 100), Callable())
+	ds._atk = weakref(host)
+	foe2.position = Vector2(200, 100)
+	ds._find_target()
+	th.check_eq("Daybreak spell: aims at the enemy aim point, not the hurt box", ds.target_pt, Vector2(200, 160))
+	ds.free()
+	gc.free()
 	sp.free()
 	ef.free()
 	world.queue_free()

@@ -130,11 +130,9 @@ func _find_target() -> void:
 	if target != null and (not is_instance_valid(target) or target.removed or target.hp <= 0.0):
 		target = null
 	if target == null and _atk != null and _atk.get_ref() != null:
-		target = RingFinder.pick(position, 450.0, _atk.get_ref()._targets())   # WA-AL09j: 16 px rings, list order inside a ring
+		target = RingSearch.pick_enemy(position, _atk.get_ref()._targets(), terrain, 450.0)   # WA-AL09j: 0x82533fa0(.., 0x1c2)
 	if target != null:
-		var hb: Array = target.hurt_boxes()
-		if not hb.is_empty() and hb[0] is Rect2:
-			target_pt = (hb[0] as Rect2).get_center()
+		target_pt = EnemyAimPoint.of(target)   # +0xf37c / +0xf380 (0x8255e3a8)
 
 func _spell(dt: float) -> void:
 	match state:

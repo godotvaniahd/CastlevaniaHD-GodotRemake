@@ -107,7 +107,7 @@ func _clear_line(a: Vector2, b: Vector2) -> bool:
 	return true
 
 func _tpoint(e: Node2D) -> Vector2:
-	return e.target_point() if e.has_method("target_point") else e.global_position
+	return EnemyAimPoint.of(e)   # +0xf37c / +0xf380
 
 func _valid(e) -> bool:
 	if not is_instance_valid(e) or not e is Node2D:
@@ -125,14 +125,9 @@ func _upkeep() -> void:
 	if target != null and not (_valid(target) and _clear_line(position, _tpoint(target))):
 		target = null
 	if target == null and targets.is_valid():
-		var bd := PICK
-		for e in targets.call():
-			if not _valid(e) or not e.visible:
-				continue
-			var d := _tpoint(e).distance_to(position)
-			if d <= bd and _clear_line(position, _tpoint(e)):
-				bd = d
-				target = e
+		target = RingSearch.pick_enemy(position, targets.call(), pre_hit, PICK)   # 0x82533fa0(.., 0xfa); a pick without a clear line is dropped by the next check
+		if target != null and not _clear_line(position, _tpoint(target)):
+			target = null
 
 ## 0x825fe538 / 0x825fec78: non-loop endpoints use quadratic coefficients.
 func spline(sv: float) -> Vector2:
