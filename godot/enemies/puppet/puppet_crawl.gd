@@ -151,7 +151,6 @@ func _reach_step(dt: float) -> bool:   # true when the phase is back at 0
 			own.hand_ang[own.reach_i] = lerpf(own.hand_rec[0], own.hand_rec[1], own.hand_rec[2] / own.hand_rec[3])   # +0xf41c = its record
 			if l.et < l.edur and l.edur - l.et <= 0.8 * own._hand4_len():   # listing 0x822b25b4..ec: in the last 0.8 x len(anim 4) the hand's anim 4 is restarted every update
 				own._hand4(own.reach_i, false)
-				own.arms[own.reach_i][2].set_frame_and_progress(0, 0.0)   # force flag: held on its first frame (play() alone does not rewind)
 			if l.et >= l.edur:
 				own.reach_ph = 3
 		3:   # listing 0x822b2250..a8: once the hand's anim 4 has run half its length it restarts at 0.6 x its length (once), then the reach is done

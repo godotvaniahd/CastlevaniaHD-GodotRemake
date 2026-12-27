@@ -626,6 +626,7 @@ func _hand4(i: int, loop: bool, start := 0.0) -> void:
 	var h: AnimatedSprite2D = arms[i][2]
 	hand_loop[i] = loop
 	h.play("a004")
+	h.set_frame_and_progress(0, 0.0)   # every start of anim 4 has the force flag (0x8225cec0 r6 = 1); play() alone does not rewind a running one
 	if start > 0.0:
 		var a := &"a004"
 		var spd := sf.get_animation_speed(a)
