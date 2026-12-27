@@ -54,7 +54,7 @@ func setup_spell(facing: int, dmg: float, cast_point: Vector2) -> void:
 	power = dmg
 
 func _ready() -> void:
-	z_index = DrawOrder.PLAYER + 1
+	z_index = DrawOrder.FRONT   # layer 5, depth 25000 (0x824bed38)
 	if FileAccess.file_exists(SPRITE + "/object.json"):
 		spr.sprite_frames = OpdLoader.load_object(SPRITE, true, Vector2.ZERO)
 		spr.material = OpdLoader.make_material(SPRITE)

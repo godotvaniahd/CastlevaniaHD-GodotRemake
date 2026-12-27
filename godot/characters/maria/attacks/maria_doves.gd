@@ -28,6 +28,7 @@ func setup_doves(facing: int, dmg: float, at: Vector2) -> void:
 	setup(DOVES, 1, facing, dmg, at)
 
 func _start() -> void:
+	z_index = DrawOrder.WEAPON   # layer 3, depth 15000 + 0.001 x index (0x82588d70)
 	mdir = dir
 	set_anim("wpa5", 0)
 	v = Vector2(SPEED * mdir, 0.0)

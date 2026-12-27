@@ -45,7 +45,7 @@ func setup_spell(type: int, facing: int, dmg: float, cast_pt: Vector2) -> void:
 	wander = cast_point + Vector2(randf_range(WANDER_MIN, WANDER_MAX) * (-1.0 if randi_range(-10, 9) < 1 else 1.0), -randf_range(WANDER_MIN, WANDER_MAX))
 
 func _ready() -> void:
-	z_index = DrawOrder.PLAYER + 1
+	z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 30000 (0x82547a70)
 	call_deferred("_start_ripple")   # AL-R1: the start ripple at the spawn point (stays there while the spirit flies off)
 	if not silent:
 		Player.attack_se(self, 0x183, position)   # Start 0x82547a70: SE_PL_SOUL
