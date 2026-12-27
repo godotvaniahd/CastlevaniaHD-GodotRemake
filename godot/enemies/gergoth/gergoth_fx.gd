@@ -50,6 +50,7 @@ func _sleep_bubbles(dt: float) -> void:
 	if b != null:
 		b.scale = Vector2.ONE * g.BUBBLE_SCALE
 		b.z_index = DrawOrder.FRONT
+		b.z_as_relative = false   # not under his own z
 	g.bubbles.append(b)   # a null entry (no sheet, headless without assets) still counts for the timing
 
 func _clear_bubbles() -> void:

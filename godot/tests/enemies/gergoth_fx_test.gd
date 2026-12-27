@@ -28,6 +28,8 @@ func _init() -> void:
 	th.check("bubbles 1, 2, 3, 4, then cleared, then 1 again", counts == [1, 2, 3, 4, 0, 1], str(counts))
 	e._sleep_bubbles(0.2)
 	th.check("no bubble before 0.5 s have passed", e.bubbles.size() == 1)
+	var bz: int = e.bubbles[0].z_index + (e.z_index if e.bubbles[0].z_as_relative else 0) if e.bubbles[0] != null else 0
+	th.check_eq("the bubbles lie in the front layer (holder +0xf430, layer 5)", bz, DrawOrder.FRONT)
 	e._wake()
 	th.check("waking clears the bubbles", e.bubbles.is_empty())
 
