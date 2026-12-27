@@ -330,4 +330,14 @@ func _init() -> void:
 	th.check_eq("sort label: By Type for every weapon-type mode", shl.sort_label(), "By Type")
 	shl.free()
 	th.check_eq("Potion line", Shop.use_line(potion).map(func(u): return u[0]), ["HP%+d" % ItemDef.of(potion).use_amount()])
+	# 0x824334f8 / 0x82439678: p_ui_equip0 frame 58 (up) / 59 (down), origin bottom centre: at (1015, 252 + 40 k) of every stat row that changes (V's Xenia captures
+	# menus_shop_buy_*), and at (value x - 10, 962) before an HP / MP bonus in the info line
+	var sa := Shop.new()
+	sa.stat_arrows({"ATK": 9, "DEF": 3, "STR": 5, "CON": 5, "INT": 5, "MND": 5, "LCK": 5}, {"ATK": 6, "DEF": 4, "STR": 5, "CON": 5, "INT": 5, "MND": 5, "LCK": 5})
+	th.check_eq("stat arrows: ATK down, DEF up", sa.arrows, [{"foot": Vector2(1015, 252), "up": false}, {"foot": Vector2(1015, 292), "up": true}])
+	sa.arrows.clear()
+	sa.info_arrows([["HP", Color.BLACK, 536.0], ["12", Color8(0, 64, 255), 626.0], ["MP", Color.BLACK, 806.0], ["3", Color(1, 0, 0), 896.0]])
+	th.check_eq("info line arrows: HP up, MP down", sa.arrows, [{"foot": Vector2(616, 962), "up": true}, {"foot": Vector2(886, 962), "up": false}])
+	sa.free()
+	th.check_eq("the equipment list has its stat arrows at the same place", FileAccess.get_file_as_string("res://ui/menus/grimoire.gd").contains("_arrow(Vector2(1015, 252 + 40.0 * k)"), true)
 	th.finish()

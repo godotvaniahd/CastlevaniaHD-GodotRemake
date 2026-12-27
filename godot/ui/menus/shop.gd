@@ -252,6 +252,9 @@ static func use_line(id: int) -> Array:
 			out.append(["%d" % absi(e.value), Color8(0, 64, 255) if e.value > 0 else PURE_RED, x + 90.0])
 	return out
 
+var arrows: Array = []         # [{foot (1080p), up}] of the page as it stands
+var _arrow_nodes: Array = []
+
 # ---- screen
 func _ready() -> void:
 	super()
@@ -679,8 +682,40 @@ func widget(key: String) -> Dictionary:
 func text_of(key: String) -> String:
 	return str(widget(key).get("text", ""))
 
+## 0x82433e18..0x82433e68: `p_ui_equip0` frame 58 (up) / 59 (down) between the two columns of a stat that changes.
+func stat_arrows(cur: Dictionary, aft: Dictionary) -> void:
+	for k in GrimoireStats.ORDER.size():
+		var n: String = GrimoireStats.ORDER[k]
+		if aft[n] != cur[n]:
+			arrows.append({"foot": Vector2(1015.0, 252.0 + 40.0 * k), "up": aft[n] > cur[n]})
+
+## 0x82433fc0..0x82434048: the same arrow before the value of an HP / MP bonus.
+func info_arrows(info: Array) -> void:
+	for u: Array in info:
+		if u[1] != BLACK:
+			arrows.append({"foot": Vector2(float(u[2]) - 10.0, 962.0), "up": u[1] != PURE_RED})
+
+func _show_arrows() -> void:
+	while _arrow_nodes.size() < arrows.size():
+		var r := TextureRect.new()
+		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		r.size = Vector2(16, 32) * K
+		if ResourceLoader.exists(Grimoire.ICON_PAL + "/object.json"):
+			r.material = OpdLoader.make_material(Grimoire.ICON_PAL)
+		root.add_child(r)
+		_arrow_nodes.append(r)
+	for i in _arrow_nodes.size():
+		var r: TextureRect = _arrow_nodes[i]
+		r.visible = i < arrows.size()
+		if r.visible:
+			var path := Grimoire.ICON_PAL + "/frames/%03d.png" % (58 if arrows[i].up else 59)
+			r.texture = load(path) if ResourceLoader.exists(path) else null
+			r.position = (arrows[i].foot - Vector2(8, 32)) * K   # origin bottom centre
+
 func _collect() -> void:
 	widgets.clear()
+	arrows.clear()
 	if save == null:
 		return
 	var gold := gold_shown()
@@ -703,6 +738,7 @@ func _collect() -> void:
 			_collect_list(gold)
 	_t("ok", "OK", 17 if mode != Mode.LIST else 78)
 	_t("back", "Back", 18 if mode != Mode.LIST else 79)
+	_show_arrows()
 
 func _collect_list(gold: int) -> void:
 	_t("shop", "Shop", 1)
@@ -719,6 +755,7 @@ func _collect_list(gold: int) -> void:
 		if aft[n] != cur[n]:
 			col = Color8(0, 64, 255) if aft[n] > cur[n] else PURE_RED
 		_t("new%d" % k, str(aft[n]), 17 + k, col)
+	stat_arrows(cur, aft)
 	var rv := resist_values(id)
 	for k in 11:
 		_t("res%d" % k, "%+d" % rv[k], 24 + k)
@@ -727,9 +764,11 @@ func _collect_list(gold: int) -> void:
 		var lines := d.desc.split("\n")
 		for k in lines.size():
 			_t("desc%d" % k, lines[k], 37, BLACK, false, NAN, 876.0 + ItemInfoLine.DESC_PITCH * k)
-		for k in use_line(id).size():
-			var u: Array = use_line(id)[k]
+		var info := use_line(id)
+		for k in info.size():
+			var u: Array = info[k]
 			_t("use%d" % k, u[0], 38, u[1], false, u[2])
+		info_arrows(info)
 	var owned := save.count(id) if d != null else -1
 	var unit := 0 if d == null else (sell_price(id) if selling else price(id))
 	_t("stock_label", "Stock:", 46)

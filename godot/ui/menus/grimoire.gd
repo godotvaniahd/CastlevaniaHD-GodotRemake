@@ -917,7 +917,7 @@ func _stat_table(f: Font, cur: Dictionary, aft: Dictionary) -> void:
 		if aft[n] != cur[n]:
 			var up: bool = aft[n] > cur[n]
 			col = UP_BLUE if up else DOWN_RED
-			_arrow(Vector2(1005, 254 + 40.0 * k), up, col)   # p_ui_equip0 frame 58 "up" / 59 "down" (16 x 32, origin bottom centre) at (1015 - 10, 252 + 40 k + 2)
+			_arrow(Vector2(1015, 252 + 40.0 * k), up, col)   # 0x823e98e8: p_ui_equip0 frame 58 "up" / 59 "down" (16 x 32, origin bottom centre) at (1015, 252 + 40 k): no offset here (the info line has -10, +2)
 		_tw(15 + k, str(aft[n]), col)
 
 # 16 x 16 icon sheet tile of an item (Pickup.icon_texture, the same sheets and fields), top-left at the 1080p point, drawn 32 x 32 (size INFERRED from the HUD icon)
