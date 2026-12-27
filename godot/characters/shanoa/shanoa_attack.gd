@@ -118,7 +118,7 @@ func _push_weapon_shot() -> void:
 	var snap := {"kind": kind, "power": power(), "flags": 0x80000042 if weapon_row == LAPISTE else 0x80000022, "rehit_time": rehit_time}   # SH-F1: Lapiste 0x80000042, Pneuma 0x80000022
 	s.set_meta("snap", snap)
 	s.set_meta("hit_flags", snap.flags)
-	s.follow = _cast_point
+	s.follow = _lapiste_point
 	s.caster = player
 	if weapon_row == PNEUMA:
 		if stage != null:
@@ -140,6 +140,12 @@ func _push_custos() -> void:
 	var s := ShanoaCustos.new()
 	s.setup_custos(weapon_row, _facing(), kind, power(), player)
 	_add_weapon_shot(s, {"kind": kind, "power": power(), "flags": ShanoaCustos.ROWS[weapon_row][1], "rehit_time": rehit_time})
+
+## Lapiste's anchor (0x8253abc0): the feet point 0x82448998 in the low postures 7 / 8 / 10 / 0x13 / 0x18 / 0x1b, else the body centre.
+func _lapiste_point() -> Vector2:
+	if player.has_method("beam_feet_state") and player.beam_feet_state():
+		return player.beam_feet_point()
+	return _cast_point()
 
 func _add_weapon_shot(s: Node2D, snap: Dictionary) -> void:
 	s.set_meta("snap", snap)

@@ -99,6 +99,7 @@ func _init() -> void:
 	await _dlc_tests(world)
 	await _grando_shards(world)
 	await _nitesco(world)
+	_lapiste_thrust(world)
 	await _pneuma(world)
 	await _fulgur(world)
 	await _fulgur_rooms(world)
@@ -836,3 +837,25 @@ func _grando_tip(world: Node2D) -> void:
 		await physics_frame
 		await physics_frame
 		th.check_eq("GR-T1 chunks freed with the lance", sps.all(func(nn): return not is_instance_valid(nn)), true)
+
+# Lapiste state 1 (0x8253aec8): the fist leaves the follow point at 300 px/s (+0x1ac, 0x8253b564), after t > 0.09 s (0x821efa68) slowed by 2000 px/s^2
+# to 0 (0x8253b0f0..0x8253b11c); offset += v dt (0x8253b22c..0x8253b290). 1/60 s steps: five at 5 px, then 40 / 9, 35 / 9, .. 5 / 9.
+func _lapiste_thrust(world: Node2D) -> void:
+	var tick := 1.0 / 60.0
+	for d in [1, -1]:
+		var la := ShanoaWeaponShot.new()
+		la.setup_shot(ShanoaWeaponShot.LAPISTE, d, 0, 5.0, Vector2(300, 300))
+		var at := [Vector2(300, 300)]
+		la.follow = func() -> Vector2: return at[0]
+		world.add_child(la)
+		la.set_physics_process(false)
+		la._physics_process(tick)
+		var x0 := la.position.x
+		var got := []
+		for k in 20:
+			if k == 14:
+				at[0].x += 7.0   # the owner walks: the offset stays on top of the follow point
+			la._physics_process(tick)
+			got.append(snappedf((la.position.x - x0) * float(d), 0.01))
+		th.check_eq("Lapiste's fist thrusts 45 px in 14 steps (dir %d)" % d, [got[0], got[4], got[5], got[13], got[19]], [5.0, 25.0, 29.44, 45.0, 45.0 + 7.0 * float(d)])
+		la.queue_free()

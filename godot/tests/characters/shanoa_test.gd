@@ -376,6 +376,13 @@ func _weapon_tests(world: Node2D) -> void:
 	atk.cooldowns = [0.0, 0.0]
 	th.check_eq("Lapiste X swing accepted, body anim 0x49 (OPD 38)", [atk.request(0), atk.body_ids[0]], [true, 38])
 	th.check_eq("swing pushes one Lapiste object with the weapon ATK", [atk.weapon_shots.size(), (atk.weapon_shots[0] as ShanoaWeaponShot).row, snappedf((atk.weapon_shots[0] as ShanoaWeaponShot).power, 0.001)], [1, 0x85, snappedf(atk.power(), 0.001)])
+	var lap_shot: ShanoaWeaponShot = atk.weapon_shots[0]
+	var stood: Vector2 = lap_shot.follow.call()
+	var body: Vector2 = p.target_point()
+	var was_low: bool = p.crouching
+	p.crouching = true   # postures 7 / 8 / 10 / 0x13 / 0x18 / 0x1b: 0x8253ac24..0x8253ac84 takes 0x82448998
+	th.check_eq("Lapiste follows the body centre standing, the feet point low", [stood, lap_shot.follow.call()], [body, p.beam_feet_point()])
+	p.crouching = was_low
 	atk.cancel()
 	for s in atk.weapon_shots:
 		s.queue_free()

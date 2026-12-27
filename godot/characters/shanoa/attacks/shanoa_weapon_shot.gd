@@ -17,6 +17,9 @@ const LAPISTE_FRAME := [11, 12]        # facing flag (+0x19c) == hand flag (+0x1
 const LAPISTE_BOX := Rect2(-30, -14, 68, 26)
 const LAPISTE_RAMP := 1500.0           # alpha per second, state 1
 const LAPISTE_HOLD := 0.3
+const LAPISTE_THRUST := 300.0         # px/s, set by state 0 (0x8253b55c)
+const LAPISTE_THRUST_TIME := 0.09     # 0x821efa68
+const LAPISTE_THRUST_BRAKE := 2000.0  # px/s^2, 0x82103664
 const LAPISTE_FALL := 700.0
 const LAPISTE_BOX_ALPHA := 127.0
 const LAPISTE_OFFSET_X := -10.0        # x dir: 0x821f8a60 (-10) facing right, 0x821f89d0 (+10) facing left, i.e. 10 px behind the body centre (0x8253abc0, all vaddfp128)
@@ -64,6 +67,8 @@ var speed := 0.0
 var scale_f := 1.0                     # 0x3b8: box / sprite scale
 var base_bright := 1.0                 # 0x3b4
 var vel := Vector2.ZERO
+var thrust := 0.0                      # Lapiste +0x1ac: forward speed
+var thrust_x := 0.0                    # Lapiste +0x18c: way made, on top of the follow point
 var heading := Vector2.ZERO            # 0x380 / 0x384 (the after-hit zeroes it)
 var hits := 0                          # 0x398
 var merged := false                    # 0x351
@@ -191,15 +196,21 @@ func lapiste_offset() -> Vector2:
 
 func _lapiste(dt: float) -> void:
 	if follow.is_valid():
-		position = (follow.call() as Vector2) + lapiste_offset()   # 0x8253abc0 tracks the owner every tick
+		position = (follow.call() as Vector2) + lapiste_offset() + Vector2(thrust_x, 0.0)   # 0x8253abc0 tracks the owner every tick
 	match state:
 		0:
 			Player.attack_se(self, LAPISTE_SE, position)
+			thrust = LAPISTE_THRUST
 			state = 1
 			t = 0.0
 			spr.visible = true
 		1:
 			t += dt
+			if t > LAPISTE_THRUST_TIME:   # 0x8253b0f0..0x8253b11c
+				thrust = maxf(thrust - LAPISTE_THRUST_BRAKE * dt, 0.0)
+			var step := thrust * dt * float(dir)   # 0x8253b22c..0x8253b2d0
+			thrust_x += step
+			position.x += step
 			if t < LAPISTE_HOLD:
 				alpha = minf(alpha + LAPISTE_RAMP * dt, 255.0)
 			else:
