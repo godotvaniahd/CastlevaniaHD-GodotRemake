@@ -108,4 +108,16 @@ func _init() -> void:
 	th.check("shot / holder draw: k = 2, plain blend", EnemyMermanShot.DRAW_K == 2.0 and sh.material == null and hd.material == null)
 	sh.queue_free()
 	hd.queue_free()
+	# 0x822e1198 / 0x822e1224 / 0x822e1290: under water while winding up, spitting or closing the mouth -> splash and swim
+	var wet := []
+	for a in [EnemyMerman.A_WINDUP, EnemyMerman.A_SPIT, EnemyMerman.A_RELEASE]:
+		var m := _make(Vector2(700, 260), null)
+		m.set_physics_process(false)
+		m._set_action(a)
+		m.req = -1
+		var n: int = m.splashes
+		m._think(1.0 / 60.0)
+		wet.append([m.state, m.splashes - n])
+		m.queue_free()
+	th.check_eq("under water in actions 2 / 3 / 4: one splash, then swim", wet, [[EnemyMerman.A_SWIM, 1], [EnemyMerman.A_SWIM, 1], [EnemyMerman.A_SWIM, 1]])
 	th.finish()

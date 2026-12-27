@@ -319,17 +319,25 @@ func _think(dt: float) -> void:
 					if _blocked():
 						vel.x = -vel.x
 						aim_t = 0.0
-		A_WINDUP:
+		A_WINDUP:   # 0x822e1198; actions 2, 3 and 4 all splash and swim when the head is under water
 			if _in_water():
+				_splash()
 				if req < 0:
 					req = A_SWIM
 			elif _frame_index() == WINDUP_END_FRAME and req < 0:
 				req = A_SPIT
 		A_SPIT:
-			vel.x -= 1.2 * vel.x * dt
-			if t >= 0.8 and req < 0: req = A_RELEASE
+			if _in_water():
+				_splash()
+				if req < 0: req = A_SWIM
+			else:
+				vel.x -= 1.2 * vel.x * dt
+				if t >= 0.8 and req < 0: req = A_RELEASE
 		A_RELEASE:
-			if anim_finished() and req < 0: req = A_WALK
+			if _in_water():
+				_splash()
+				if req < 0: req = A_SWIM
+			elif anim_finished() and req < 0: req = A_WALK
 		A_SWIM:   # 0x822e0558
 			_water_follow()
 			phase += SWIM_RATE * dt
