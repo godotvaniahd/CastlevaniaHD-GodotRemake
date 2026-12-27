@@ -26,6 +26,8 @@ const FLOATING := ["evil"]
 # Classes without tile collision: sedm (Sea Demon, no floor / wall probe in the class, docs/enemies/sedm.md) and a param-2 eye (wander steering keeps the spawn room id only, `0x822ce5b0`, eye.md) can drift into solid cells by design.
 # A param-1 sniper (amala.md step 13: no probes, the base collision never runs) appears at once, rises 104 px (0x822ee94c) and drifts through tiles;
 # the one of 00_00 at (2032, 1864) hangs 56 px under a ceiling. The param-0 ones wait at their point and are checked.
+# Aliorumnas (maze.md step 13: no probe call or store in 0x82331500..0x82335978): circles the spawn, v = ramp x r (cos, sin) (0x82333e24..0x82334020), about
+# 23 px down in 2 s; the one of 00_07 at (472, 500) is placed 28 px above a floor cell, so its box centre is in it in about half of all runs.
 const NO_TILES := ["sedm", "DLL_FCaltair", "DLL_FuHannya", "spec00"]
 # spec00 (Specter): floats with no floor / wall probe on its body (docs/enemies/spec00.md Spawn: "No floor drop: no floor probe"; only its lantern child tests terrain), the drawn point = logic point + bob (sin x 20 px, random phase from frand) and it drifts at 20..100 px/s, so a box centre inside a solid cell is by design and depends on the random draw (00_03 flaked 1 in 7 runs: spec00@(416, 200)).
 # Anchored DLL classes (no gravity, no probes, no spawn drop: the set.dat point is where they hang / perch, DLL_FCbat.md / DLL_FCcrow.md step 2): the body box may overlap the ceiling or the floor
@@ -96,7 +98,12 @@ func _walk(id: String) -> void:
 		if int(z.z.b10) != 0:
 			checked.append_array(z.members)
 	for e in checked:
-		if not is_instance_valid(e) or e.removed or so.bosses.has(e) or e is EnemyLastBomb or FLOATING.has(e.get_meta("set_name", "")) or NO_TILES.has(e.get_meta("set_name", "")) or (e.get("rider") == true) or (e is EnemyEye and e.param == 2) or (e is EnemySniper and e.param == 1):   # Menace's bombs are his children (local offsets)
+		if not is_instance_valid(e) or e.removed or so.bosses.has(e) or e is EnemyLastBomb or FLOATING.has(e.get_meta("set_name", "")) or NO_TILES.has(e.get_meta("set_name", "")) or (e.get("rider") == true) or (e is EnemyEye and e.param == 2):   # Menace's bombs are his children (local offsets)
+			continue
+		var reach := 40.0 if e is EnemyAliorumnas else (135.0 if e is EnemySniper and e.param == 1 else 0.0)
+		if reach > 0.0:   # no terrain step in the original: they pass through tiles, but only this far from the spawn in 2 s
+			if e.position.distance_to(e.spawn_pos) > reach:
+				bad.append("%s@%s strayed from %s" % [e.get_meta("set_name", ""), e.position, e.spawn_pos])
 			continue
 		var bs: Array = e.boxes() if e.has_method("boxes") else []
 		var inside := false
