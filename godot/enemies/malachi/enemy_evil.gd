@@ -14,6 +14,7 @@ const S_DEATH := 4
 const NEAR := 32.0                       # 0x821bf808: within -> approach
 const AIM_DIST := 70.0                   # 0x821c4510
 const MID_DIST := 144.0                  # 0x821d47e0
+const SIGHT := 480.0                     # 0x821035e8
 const FAR_DIST := 336.0                  # 0x821d19c8
 const SE_HOVER := 0x91                   # hover puff sound, every 0.2 s
 const SE_AIM := 0x98                     # aim wind-up sound, every 10 s
@@ -175,6 +176,19 @@ func _think(dt: float) -> void:
 		S_CAST: _cast(dt)
 		S_DEATH: _dying(dt)
 
+func _sees(p: Vector2) -> bool:   # 0x822de6d0: every px of the straight line to the player has tile byte 0 (0x823c31d8), and the player is nearer than 480 px
+	var d := position.distance_to(p)
+	if hit != null and d > 0.0:
+		var u := (p - position) / d
+		var at := position
+		var n := 0.0
+		while n < d:
+			at += u
+			if hit.tile_px(int(at.x), int(at.y)) != 0:
+				return false
+			n += 1.0
+	return d < SIGHT
+
 # ---- 0 idle / pick 0x822dd9f0: refresh the target + seen, face the player, pick the next state by distance.
 func _idle(dt: float) -> void:
 	timer -= dt
@@ -182,7 +196,9 @@ func _idle(dt: float) -> void:
 		return
 	timer = 1.0
 	ty_pos = _tp()
-	seen = position.distance_to(ty_pos) < 336.0   # 0x822de6d0 sets seen by the target existence
+	seen = _sees(ty_pos)
+	if not seen:   # no turn, no choice: the next look comes 1 s later
+		return
 	var was := facing
 	_face_target()
 	if facing != was:

@@ -67,6 +67,32 @@ func _leap_checks(p: Node2D) -> void:
 		th.check("pick odds at %d px: leap %.3f" % [int(d), float(n) / 3000.0], absf(float(n) / 3000.0 - odds[d]) < 0.03)
 		r.queue_free()
 	q.queue_free()
+	_sight_checks(p)
+
+# 0x822de6d0 (+0xf3b0): the pick runs only with a free straight line (tile byte 0 at every px) to the player under 480 px; else no turn, no choice, next look 1 s later
+func _sight_checks(p: Node2D) -> void:
+	var r := _make(p, 100)
+	r.hit = TestHarness.flat_floor(400)
+	var look := func(at: Vector2) -> int:
+		p.position = at
+		r.facing = 1
+		r.next = -1
+		r.state = EnemyMalachi.S_IDLE
+		r.timer = 0.0
+		r._idle(DT)
+		return r.next
+	var from: Vector2 = r.position
+	th.check("free line, 100 px left: turns and chooses", look.call(from + Vector2(-60, 0)) != -1 and r.facing == -1)
+	th.check("479 px away: still chooses", look.call(from + Vector2(479, 0)) != -1)
+	th.check("480 px away: no choice, no turn, next look in 1 s", look.call(from + Vector2(-480, 0)) == -1 and r.facing == 1 and r.timer == 1.0, "%d %d %f" % [r.next, r.facing, r.timer])
+	for ty in 20:
+		r.hit.set_type((int(from.x) + 100) >> 4, ty, 3)
+	th.check("wall between: no choice", look.call(from + Vector2(200, 0)) == -1, str(r.next))
+	for ty in 20:
+		r.hit.set_type((int(from.x) + 100) >> 4, ty, 1)
+	th.check("jump-through cells between block as well (any tile byte)", look.call(from + Vector2(200, 0)) == -1, str(r.next))
+	th.check("in front of the wall: chooses", look.call(from + Vector2(80, 0)) != -1)
+	r.queue_free()
 
 # A Malachi in the cast state, its own think off (the checks step the child objects by hand), the player on the `left` / right side so it faces that way.
 func _frozen_cast(p: Node2D, left: bool) -> EnemyMalachi:
