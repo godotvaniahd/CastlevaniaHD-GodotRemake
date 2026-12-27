@@ -171,26 +171,27 @@ func _ground_pair(n: int) -> void:   # 0x822c35b0: two ground scythes at (X +- (
 		own._spawn(g)
 
 # ---- S6 bourei = ghost trio 0x822be840
-func _s_bourei(dt: float) -> void:
+func _s_bourei(dt: float) -> void:   # the three decays last 1.0 s (f1 = 0x82102fdc at 0x822bea88 / ea10 / e988)
 	match own.sub:
 		0:
-			_s5_sub0()
+			if own.position.y + own.vel.y * dt < own._B() - 120.0:   # 0x822beafc: one step ahead here (0.5 s in S5)
+				own.saved_v.y = 0.0
 			own.sub = 1
 		1:
 			own.t += dt
-			own.vel = own._ease(0.5, own.t, own.saved_v)
+			own.vel = own._ease(1.0, own.t, own.saved_v)
 			own._anim(12, false, true)
 			own._voice(own.S_BOUREI)
 			own.sub = 2
 		2:
 			own.t += dt
-			own.vel = own._ease(0.5, own.t, own.saved_v)
+			own.vel = own._ease(1.0, own.t, own.saved_v)
 			if not own.busy:
 				own._anim(13, true, true)
 				own.sub = 3
 		3:
 			own.t += dt
-			own.vel = own._ease(0.5, own.t, own.saved_v)
+			own.vel = own._ease(1.0, own.t, own.saved_v)
 			if own._stopped():
 				_trio()
 				own.vel = Vector2.ZERO

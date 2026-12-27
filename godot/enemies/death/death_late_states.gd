@@ -18,9 +18,7 @@ func _s_sweep(dt: float) -> void:
 			own.sweep_right = right   # +0xfb25 = 1 for PR (he goes to PR, then sweeps left)
 			var corner := pr if right else pl
 			if own._behind(corner):
-				own._anim(4, true, true)
-			else:
-				own._anim(0, true, true)
+				own._anim(4, true, true)   # in front: the running anim goes on (0x822c0a10..50)
 			own.vel = Vector2.ZERO
 			own.mv_p0 = own.position
 			own.mv_vec = corner - own.position

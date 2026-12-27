@@ -482,7 +482,6 @@ func _think(dt: float) -> void:
 		_eyes()
 		if state <= S_2:
 			_picker(dt)
-		_toss(dt)
 		_punish(dt)
 	match state:
 		S_IDLE, S_FLY, S_2: pass
@@ -574,6 +573,7 @@ func _picker(dt: float) -> void:
 				return
 			ptimer += dt
 			_steer(dt)
+			_toss(dt)
 			if deck_n == 0:
 				_deal()
 			_try_attack()
@@ -660,9 +660,10 @@ func _steer(dt: float) -> void:
 		sub = 0
 		wander_t = 0.0
 
-# ---- homing toss 0x822c3198 (states 1 / 7 / 11)
+# ---- homing toss 0x822c3198: its only caller is the picker's phase 3 (bl 0x822bc360, states 0..2), so it is thrown while he flies in state 1 only;
+# its own tests for states 7 and 11 never hold there
 func _toss(dt: float) -> void:
-	if not (state == S_FLY or state == S_TATEGIRI or state == S_GHOST):
+	if state != S_FLY:
 		return
 	toss_t += dt
 	if toss_t <= (TOSS_T * (0.8 if hard else 1.0)):

@@ -507,7 +507,55 @@ func _run() -> void:
 		if left == 0: break
 	th.check("  and all free themselves by their own clocks, crescent and wisps too", left == 0 and not is_instance_valid(cre2), "%d -> %d %s" % [n_alive, left, shots.filter(func(s): return is_instance_valid(s)).map(func(s): return s.get_script().resource_path.get_file())])
 	await _tile_checks()
+	await _raw_checks_2026_12_27()
 	th.finish()
+
+# Raw code 2026-12-27: the toss 0x822c3198 has one caller, the picker's phase 3 (0x822bc360, states 0..2); the ghost trio 0x822be840 decays over 1.0 s; the sweep
+# 0x822c01f8 starts an anim (4) only when the corner lies behind him.
+func _raw_checks_2026_12_27() -> void:
+	var tg := _stub(Vector2(650, 480))
+	var m := _make(tg)
+	await _frames(2)
+	m.set_physics_process(false)
+	var tosses := func(st: int, ph: int) -> int:
+		for s in shots:
+			if is_instance_valid(s): s.queue_free()
+		shots.clear()
+		m.state = st
+		m.sub = 3 if st == EnemyDeath.S_TATEGIRI else 1
+		m.phase = ph
+		m.t = 0.0
+		m.ptimer = 0.0
+		m.toss_t = 5.0
+		m.position = Vector2(600, 400)
+		m._think(1.0 / 60.0)
+		return shots.filter(func(s): return s is DeathScythe and s.kind == 3).size()
+	th.check("homing toss: flying in phase 3 -> thrown", tosses.call(EnemyDeath.S_FLY, 3) == 1)
+	th.check("  not during the vertical slash (state 7)", tosses.call(EnemyDeath.S_TATEGIRI, 3) == 0)
+	m.bounded = false
+	th.check("  not in the ghost phase (state 11)", tosses.call(EnemyDeath.S_GHOST, 2) == 0)
+	m.bounded = true
+	m.state = EnemyDeath.S_BOUREI
+	m.sub = 1
+	m.t = 0.0
+	m.saved_v = Vector2(100, 0)
+	for i in 30:
+		m._s_bourei(1.0 / 60.0)
+	th.check("S6: half the speed is left after 0.5 s (decay 1.0 s)", absf(m.vel.x - 50.0) < 2.0, str(m.vel))
+	m.sub = 0
+	m.position.y = m._B() - 121.0
+	m.saved_v = Vector2(0, 30)
+	m.vel = m.saved_v
+	m._s_bourei(1.0 / 60.0)
+	th.check("S6 sub 0: y + vy dt above B - 120 -> the saved vy is dropped", m.saved_v.y == 0.0, str(m.saved_v))
+	m.state = EnemyDeath.S_SWEEP
+	m.sub = 0
+	m.position = Vector2(900, 400)
+	m.facing = 1
+	m._anim(1, true, true)
+	m._s_sweep(1.0 / 60.0)
+	th.check("S9 sub 0: corner in front -> the flight anim goes on", m.spr.animation == &"a001" and m.sub == 1, str(m.spr.animation))
+	m.queue_free()
 
 # BT-7 (5): the S8 sparks and the thrown scythe landing read the tile type (one-way floors count)
 func _sparks() -> int:
