@@ -255,6 +255,30 @@ func _run() -> void:
 	for i in 28:
 		g3._physics_process(1.0 / 60.0)
 	th.check("ground scythe: 15 speed steps in 30 updates", absf(g3.speed - 92.0) < 0.01, str(g3.speed))
+	# 0x824ec28c..0x824ec2a0: the trail object gets the sprite's angle; its ghosts take angle and flip byte like the sprite
+	for fl in [false, true]:
+		var gt := DeathGroundScythe.new()
+		gt.position = Vector2(300, 300)
+		gt.aim = Vector2(500, 420)
+		gt.boss = m
+		gt.flipped = fl
+		gt.target = behind
+		root.add_child(gt)
+		gt.set_physics_process(false)
+		gt._physics_process(1.0 / 60.0)
+		gt.state = 2
+		gt.t = 3.0
+		for i in 3:
+			gt._physics_process(1.0 / 60.0)
+		var last: Dictionary = gt.trail.samples[-1] if gt.trail != null and not gt.trail.samples.is_empty() else {}
+		th.check("ground scythe trail (flip %s): turned like the sprite" % fl, not last.is_empty() and absf(wrapf(float(last.rot) - gt.part.rotation, -PI, PI)) < 0.001, "%s against %s" % [last.get("rot"), gt.part.rotation])
+		if fl:
+			var ok: bool = gt.trail != null and gt.trail.has_method("mirrored_xf")
+			var p := Vector2(12, 5)   # a point of the art, right of the origin
+			var rot_w: float = gt.part.rotation
+			th.check("  a mirrored ghost is turned too, after the mirroring", ok and ((gt.trail.call("mirrored_xf", Vector2(40, 30), rot_w, 0.0) as Transform2D) * p).distance_to(Vector2(40, 30) + Vector2(-12, 5).rotated(rot_w)) < 0.001)
+			th.check("  unturned with a pivot: as before", ok and ((gt.trail.call("mirrored_xf", Vector2(40, 30), 0.0, 7.0) as Transform2D) * p).distance_to(Vector2(42, 35)) < 0.001)
+		gt.queue_free()
 	g3.angle = 2.195
 	g3.side = 1
 	g3.home_t = 0.5

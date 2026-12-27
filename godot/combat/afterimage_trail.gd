@@ -123,6 +123,10 @@ func ghost_colour(f: float) -> Color:   # tint 0xffffff00: channel x (tint + (25
 		return Color(colour.r * f, colour.g * f, colour.b, colour.a * f)
 	return Color(colour.r, colour.g, colour.b, colour.a * f)
 
+## A mirrored ghost: first mirrored about x = pivot, then turned about its point like the sprite itself (record +0x10 and flip byte).
+static func mirrored_xf(at: Vector2, rot: float, pivot: float) -> Transform2D:
+	return Transform2D(rot, at) * Transform2D(Vector2(-1.0, 0.0), Vector2(0.0, 1.0), Vector2(2.0 * pivot, 0.0))
+
 func _draw() -> void:
 	for g in ghosts():
 		var f: float = g.f
@@ -135,7 +139,7 @@ func _draw() -> void:
 		if g.m:   # mirrored art: x' = 2 pivot - x about the sample position (SpriteFlip.mirror_x)
 			var sz := tex.get_size() * s
 			var off: Vector2 = g.off * s
-			draw_set_transform(at + Vector2(2.0 * g.pv, 0.0), 0.0, Vector2(-1.0, 1.0))
+			draw_set_transform_matrix(mirrored_xf(at, g.rot, g.pv))
 			draw_texture_rect(tex, Rect2(off, sz), false, c)
 			draw_set_transform(Vector2.ZERO)
 		else:

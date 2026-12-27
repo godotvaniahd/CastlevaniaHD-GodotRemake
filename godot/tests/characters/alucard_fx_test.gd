@@ -99,7 +99,7 @@ func _init() -> void:
 	th.check_eq("SST-1 side flag from the horizontal offset (left of the goal -1, right +1)", [spk.side, spk2.side], [-1.0, 1.0])
 	th.check_eq("SST-2 star scale 0.8..1.0 (25.6..32 px), fixed over the life", spk.star_scale >= 0.8 and spk.star_scale <= 1.0, true)
 	var sc0 := spk.star_scale
-	th.check_eq("SST-2/3/4 z: star above halo above FRONT-1, trail behind the players, halo additive", [spk.star.z_index, spk.halo.z_index, spk.trail_layer.z_index, (spk.halo.material as CanvasItemMaterial).blend_mode, spk.star.material == null], [DrawOrder.FRONT + 1, DrawOrder.FRONT, DrawOrder.ENEMY, CanvasItemMaterial.BLEND_MODE_ADD, true])
+	th.check_eq("SST-2/3/4 z: star over every effect (layer 6), halo in the front layer, trail behind the players, halo additive", [spk.star.z_index, spk.halo.z_index, spk.trail_layer.z_index, (spk.halo.material as CanvasItemMaterial).blend_mode, spk.star.material == null], [DrawOrder.EFFECT + 1, DrawOrder.FRONT, DrawOrder.ENEMY, CanvasItemMaterial.BLEND_MODE_ADD, true])
 	for i in 30:
 		await physics_frame
 	th.check_eq("SST-2 scale unchanged, SST-4 one cross per tick", [spk.star_scale == sc0, spk.trail.size() >= 20], [true, true])

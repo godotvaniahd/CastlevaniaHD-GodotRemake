@@ -133,7 +133,7 @@ func _physics_process(dt: float) -> void:
 			if trail != null:
 				trail.record(global_position, flipped, 0.0)
 				if not trail.samples.is_empty():
-					trail.samples[-1]["rot"] = angle
+					trail.samples[-1]["rot"] = -angle   # 0x824ec294: the trail object gets the sprite's own angle +0x178 (Godot = -a)
 			if home_t > HOME_END:
 				if trail != null:
 					trail.hide_trail()
