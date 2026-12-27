@@ -134,6 +134,30 @@ func _init() -> void:
 		moved = moved or q0.pos != before
 	th.check_eq("HF-W1 puff moves under drift + wobble", moved, true)
 	hf.free()
+	# Trail and burst (raw 2026-12-27): embers drift BACKWARD (0x824d9728 facing right), from 10 px x scale ahead of the point; the burst = 7 fire sprites rising (0x824d9390) and int(4 x scale) + 1 rising embers
+	var hh := Node2D.new()
+	world.add_child(hh)
+	var h2 := AlucardHellfire.new()
+	h2.setup_spell(1, 5.0, Vector2(300, 100))
+	hh.add_child(h2)
+	h2.set_physics_process(false)
+	for i in 20:
+		h2._physics_process(1.0 / 60.0)
+	th.check("Hellfire trail drifts backward", not h2.puffs.is_empty() and h2.puffs.all(func(q): return q.vel.x < 0.0), str(h2.puffs.size()))
+	h2._explode()
+	var n_fire := {}
+	var n_blob := {}
+	var up := true
+	for i in 30:
+		for nd in hh.get_children():
+			if nd is FxSprite:
+				n_fire[nd.get_instance_id()] = true
+				up = up and (nd as FxSprite).vel.y < 0.0 and nd.z_index == DrawOrder.EFFECT
+			elif nd is FxBlob:
+				n_blob[nd.get_instance_id()] = true
+		await physics_frame
+	th.check_eq("Hellfire burst: 7 rising fire sprites in layer 5, 5 embers at full scale, no hit spark", [n_fire.size(), n_blob.size(), up, hh.get_children().any(func(nd2): return nd2 is HitSpark)], [7, 5, true, false])
+	hh.queue_free()
 	# --- DI-G2 Dark Inferno glow = optcam lens
 	var di := AlucardDarkInferno.new()
 	di.setup_spell(1, 5.0, Vector2(100, 380))

@@ -8,12 +8,12 @@
 # - Update 0x824d8880, state 1: child scale vt+0x50(+0x190), then +0x190 += 0.1 up to 1.0; velocity +0x44 = (dir.x * speed, slope * speed) = (+-speed, 0)
 #   px/s; speed += 10 per update up to 300 (0x821d9470) (so 10, 20 .. 300 px/s: 600 px/s^2); every update with int(timer * 100) even emits a flame puff (0x824d94b8);
 #   timer += dt; alpha byte = 153 - fade (+0x18c) via vt+0x8c; once timer > 1.5 s fade += 32 per update, alpha < 0 -> state 3 (removed); timer > 10 -> state 3.
-# - Puff (0x824d94b8, emitter 0x82228780: 1 particle in a disc of radius 10 x scale, 0x82103b00) = flame blob 0x824970a0 (0x824d95d0 facing right / 0x824d9728
-#   left; class Puff below): colour 0xFFCC7F99 (RGBA), drift x = +-rand[1, 3] px per tick in the flight direction, damped by rand[0.8, 0.95] per tick per axis,
+# - Puff (0x824d94b8, emitter 0x82228780: 1 particle in a disc of radius 10 x scale, 0x82103b00) = flame blob 0x824970a0 (0x824d9728 facing right / 0x824d95d0
+#   left: +0x194 != 0 = right, it gives direction +1 at 0x824d88b0; class Puff below): colour 0xFFCC7F99 (RGBA), starts 10 px x scale ahead of the point, drift x = rand[1, 3] px per tick BACKWARD, damped by rand[0.8, 0.95] per tick per axis,
 #   rise 0.5 px per tick, 5 sub-blobs at rand[-8, 8] offsets moving out at rand[2, 3] px per tick along rand[200, 340] deg (damped x 0.8 per tick); alpha 153,
 #   after 0.2 s it fades by rand[8, 16] per tick; gone at alpha 0 or after 3.2 s.
-# - Burst (state 2): 0x824d9390 = a rising spark 0x8222d4d0 (v (0, -rand[1, 5]), accel (0, -rand[100, 400])), 0x824d9880 = int(scale x 4) + 1 blobs over 0.3 s in
-#   a 3 px disc 8 px up, 0x824d9eb0 = 2 more blobs.
+# - Burst (state 2): emitter 0x82228780 (10 px disc, 0.1 s, 7 objects, layer 5) of 0x824d9390 = a rising fire 0x8222d4d0 (v (0, -rand[1, 5]), accel (0, -rand[100, 400])), 0x824d9880 = int(scale x 4) + 1 blobs over 0.3 s in
+#   a 3 px disc 8 px lower (0x821f8980 = +8), rising 0.5..2 px per tick; both 10 px x scale ahead.
 #   Total life 1.5 s + about 5 updates. Travel about 380 px unless a wall stops it.
 # - Collision 0x824d9b10 (after the move, not for hit kinds 1 and 8): a tile at the position with a non-zero collision byte (0x823c2230 = the dynamic overlay byte only) or a different room id
 #   60 px ahead (0x823c3150) than at the start -> state 2 (not when already 3). State 2: velocity 0, child visible off (vt+0x20(0)), the burst -> state 3 -> removed.
@@ -58,9 +58,6 @@ var is_solid := Callable()          # StageHit.point: the base tile contact (set
 var overlay_at := Callable()        # 0x823c2230 overlay byte test (StageHit.overlay_point); set by _add_shot (AL-I-2)
 var room_of := Callable()           # room id at a pixel (StageHit.room_px), set by _add_shot
 var room0 := -1                     # +0x178 room id at the start
-var burst_t := -1.0                 # 0x824d9880 emitter time (0.3 s)
-var burst_n := 0                    # blobs of the burst emitter
-var burst_done := 0
 var spr := StepSprite.new()
 var vis := Node2D.new()
 var puffs: Array = []
@@ -152,7 +149,7 @@ func _physics_process(delta: float) -> void:
 	speed = minf(speed + SPEED_STEP * k, SPEED_MAX)
 	emit_acc = int(timer * 100.0)
 	if emit_acc % 2 == 0:
-		_emit(1, position, 10.0 * applied)
+		_emit(1, position + Vector2(10.0 * scale_v * dir, 0.0), 10.0 * scale_v)   # 0x824d9044..0x824d90d4, radius 10 x scale (0x824d9538)
 	timer += dt
 	var alpha := ALPHA0 - fade
 	if timer > FADE_AFTER:
@@ -178,22 +175,29 @@ func on_hit(_e: Node2D) -> void:
 	if not exploded:
 		_explode()
 
-func _explode() -> void:   # state 2 -> 3: hide, the burst (0x824d9390 spark, 0x824d9880 blobs, 0x824d9eb0 two blobs)
+func _explode() -> void:   # state 2 (0x824d88e8): hidden, two burst emitters; the object itself goes with its last trail ember
 	exploded = true
 	vel = Vector2.ZERO
 	vis.visible = false
-	burst_t = 0.0
-	burst_n = int(applied * 4.0) + 1
-	_emit(2, position + Vector2(0.0, -8.0), 0.0)
-	if get_parent() != null:
-		AttackFx.hit_spark(get_parent(), position, 0)
+	var par := get_parent()
+	if par == null:
+		return
+	var at := position + Vector2(10.0 * scale_v * dir, 0.0)
+	FxBurst.start(par, at, 10.0, 0.1, 7, func(q: Vector2) -> void:   # factory 0x824d9390, layer 5
+		var f := FxSprite.front(AttackFx.spark(par, 0, q))
+		if f != null:
+			f.vel = Vector2(0.0, -randf_range(1.0, 5.0))
+			f.accel = Vector2(0.0, -randf_range(100.0, 400.0)))
+	FxBurst.start(par, at + Vector2(0.0, 8.0), 3.0, 0.3, int(4.0 * scale_v) + 1, func(q: Vector2) -> void:   # 0x824d9880, factory 0x824d99b8, layer 3
+		AttackFx.blob(par, q, Vector2(0.0, -randf_range(0.5, 2.0)), Vector2(randf_range(0.85, 0.95), randf_range(0.85, 0.95)), PUFF_COLOR, 0.4, 127.0))
+
 
 func _emit(n: int, at: Vector2, radius: float) -> void:   # flame blobs 0x824970a0
 	for i in n:
 		var p := Puff.new()
 		var a := randf_range(0.0, TAU)
 		p.pos = at + Vector2(cos(a), sin(a)) * sqrt(randf_range(0.0, radius * radius))
-		p.vel = Vector2(randf_range(1.0, 3.0) * dir, 0.0)
+		p.vel = Vector2(randf_range(1.0, 3.0) * -dir, 0.0)   # backward: 0x824d9728 (facing right) negates it, 0x824d95d0 (left) does not
 		p.damp = Vector2(randf_range(0.8, 0.95), randf_range(0.8, 0.95))
 		p.scale = maxf(applied, 0.3)
 		for k in 5:
@@ -204,14 +208,6 @@ func _emit(n: int, at: Vector2, radius: float) -> void:   # flame blobs 0x824970
 
 func _tick_puffs(dt: float) -> void:
 	var k := dt * 60.0
-	if burst_t >= 0.0:   # 0x824d9880: int(scale x 4) + 1 blobs spread over 0.3 s
-		burst_t += dt
-		var due := mini(burst_n, int(burst_t / 0.3 * burst_n) + 1)
-		while burst_done < due:
-			_emit(1, position + Vector2(0.0, -8.0), 3.0)
-			burst_done += 1
-		if burst_t >= 0.3:
-			burst_t = -1.0
 	for p in puffs:
 		p.t += dt
 		p.pos += (p.vel + Vector2(0.0, -0.5)) * k
