@@ -254,7 +254,7 @@ func decide() -> int:
 	if not _immune() and hp < max_hp * 0.5 and r < 3:
 		return S_IMMUNE
 	if _held():
-		return S_FIRE if r < 5 else (S_MEGIDDO if r < 8 else S_S8)   # li r4: 9 / 7 / 8 (0x8228c284, c718, c2a0)
+		return S_FIRE if r < 5 else (S_MEGIDDO if r >= 8 else S_S8)   # 0x8228c27c: < 5 li r4,9; 0x8228c29c branches to li r4,7 when r is not below 8, else li r4,8
 	if r < 2:
 		if position.y <= _tpt().y:
 			return _strafe()

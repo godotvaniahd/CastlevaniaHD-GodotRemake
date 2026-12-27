@@ -463,7 +463,7 @@ func _bt7_checks(tg: Node2D) -> void:
 	f.hit = _map(1600, [])
 	th.check("S9 row wall: no wall -> null", f._aux_h._row_wall() == null)
 
-# Raw code 2026-12-27: li r4 of 0x8228c1d8 (held: < 5 -> 9, < 8 -> 7, else 8); the state ends 0x82286f48 / 0x82287020 / 0x822873d0 / 0x82287ac0 wait for the wings and
+# Raw code 2026-12-27: li r4 of 0x8228c1d8 (held: < 5 -> 9, < 8 -> 8, else 7: 0x8228c29c branches to li r4,7 when r is NOT below 8); the state ends 0x82286f48 / 0x82287020 / 0x822873d0 / 0x82287ac0 wait for the wings and
 # the hands (anim 3, 60 ticks), 0x82287720 also for the claws (anim 9, 264 ticks); f1 of 0x8225cec0 = the anim's start time.
 func _until(f: DraculaForm3, cond: Callable, limit: int) -> int:   # 60 Hz game frames until cond holds
 	var n := 0
@@ -488,7 +488,7 @@ func _raw_checks_2026_12_27(tg: Node2D) -> void:
 	f.charm_t = 0.0
 	var meg := float(n.get(DraculaForm3.S_MEGIDDO, 0)) / 4000.0
 	var fan := float(n.get(DraculaForm3.S_S8, 0)) / 4000.0
-	th.check("held player: S9 50, Megiddo 30, ray fan 20 %", absf(meg - 0.3) < 0.03 and absf(fan - 0.2) < 0.03, "%f %f" % [meg, fan])
+	th.check("held player: S9 50, ray fan 30, Megiddo 20 %", absf(meg - 0.2) < 0.03 and absf(fan - 0.3) < 0.03, "%f %f" % [meg, fan])
 	f._claw_anim(0, 8, 2.0)
 	await _frames(16)
 	th.check("claw anim 8 starts at 2.0 s: open (frame 21) after 12 ticks", _claw_id(f, 0) == 21, str(_claw_id(f, 0)))
