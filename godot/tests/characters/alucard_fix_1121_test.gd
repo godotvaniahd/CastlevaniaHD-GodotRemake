@@ -171,6 +171,27 @@ func _init() -> void:
 	di._process(0.0)
 	th.check_eq("DI-G2 glow scale = 1.5 - time in the fade; no alpha fade", [snappedf(di.glow_holder.scale.x, 0.001), di.glow.modulate.a], [0.9, 1.0])
 	di.queue_free()
+	# State 3 brakes: speed - accel x dt (fnmsubs 0x824bee8c), accel falls by 5 per update; a blocked front only clears this update's velocity (0x824bfa70)
+	var d3 := AlucardDarkInferno.new()
+	d3.setup_spell(1, 5.0, Vector2(100, 380))
+	world.add_child(d3)
+	d3.set_physics_process(false)
+	d3.state = 3
+	d3.speed = 160.0
+	d3.accel = 910.0
+	var d3x := d3.position.x
+	for i in 20:
+		d3._physics_process(1.0 / 60.0)
+	th.check("Dark Inferno stops within 0.2 s once it fades (11 updates, about 14 px)", d3.speed == 0.0 and d3.position.x - d3x > 10.0 and d3.position.x - d3x < 17.0, "%.1f px, speed %.0f" % [d3.position.x - d3x, d3.speed])
+	d3.state = 2
+	d3.speed = 100.0
+	d3.accel = 110.0
+	d3.t = 1.0
+	d3.is_solid = func(_p: Vector2) -> bool: return true
+	d3.overlay_at = func(_p: Vector2) -> bool: return true
+	d3._physics_process(1.0 / 60.0)
+	th.check("Dark Inferno at a wall: state 3, the speed stays and is braked from there", d3.state == 3 and d3.speed > 100.0 and d3.vel == Vector2.ZERO, "%d %.0f" % [d3.state, d3.speed])
+	d3.queue_free()
 	# --- BK-P1 / BK-T1 Blue Knuckles
 	var feeth := [Vector2(300, 480)]
 	var feet: Vector2 = feeth[0]

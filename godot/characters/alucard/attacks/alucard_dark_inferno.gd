@@ -10,7 +10,7 @@
 #   anim 1 ("dark") shows; speed +0x180 = 40 (0x821d8f34), accel +0x17c = 10 (0x82103b00). State 2 (3.0 s, 0x821be748): accel += 5 per tick (0x821d8700), speed += accel x dt up to 160
 #   (0x821be488); velocity = (sign x speed, 0); ten emitter slots each wait rand[0.1, 1] s and then spawn a "bom" puff (anim 2, object 0x82233840) at a polar offset
 #   radius rand[8, 16] (0x821c0328 / 0x821bdd38), angle rand[-pi, pi], moving with the object's velocity of that moment.
-#   State 3 (after 3 s or a blocked front): accel -= 5 per tick, speed falls, 1 s fade (+0x188), then state 4 -> removed.
+#   State 3 (after 3 s or a blocked front): accel -= 5 per tick, speed -= accel x dt, 1 s fade (+0x188), then state 4 -> removed.
 # - Block test 0x824bf918: a collision byte (0x823c2230 = the dynamic overlay byte only) at the position, or a different room id 40 px ahead (0x821f8910) -> state 3 and velocity 0.
 # INFERRED / GAP: the glow object created in state 1 (0x4c bytes, class 0x821eb500), hit boxes taken from the frame boxes of the
 # shown anim (24 x 24 in "dark"), blend.
@@ -106,7 +106,7 @@ func _physics_process(delta: float) -> void:
 		_puffs(dt)
 	elif state == 3:
 		accel -= ACCEL_STEP * k
-		speed = maxf(speed + accel * dt, 0.0)
+		speed = maxf(speed - accel * dt, 0.0)   # fnmsubs 0x824bee8c: it brakes, about 0.2 s after the full 3 s
 		fade -= dt
 		if fade <= 0.0:
 			state = 4
@@ -118,10 +118,8 @@ func _physics_process(delta: float) -> void:
 	position += vel * dt
 	var other_room: bool = room_of.is_valid() and room0 >= 0 and room_of.call(position + Vector2(AHEAD * dir, 0.0)) != room0
 	if state < 3 and _wall() and ((overlay_at.is_valid() and overlay_at.call(position)) or other_room):
-		state = 3   # 0x824bf918: a collision byte, or another room 40 px ahead -> state 3, velocity 0
-		speed = 0.0
-		accel = 0.0
-		vel = Vector2.ZERO
+		state = 3   # 0x824bf918: a collision byte, or another room 40 px ahead -> state 3
+		vel = Vector2.ZERO   # only this update's velocity (0x824bfa70); state 3 brakes from the speed it has
 
 ## The base tile contact that runs the slot 0x824bf918; the wall effect shows once.
 func _wall() -> bool:
