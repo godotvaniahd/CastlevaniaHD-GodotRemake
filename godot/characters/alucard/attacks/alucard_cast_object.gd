@@ -29,6 +29,22 @@ func hit_rects() -> Array:
 func _update(_dt: float) -> void:
 	pass
 
+var spawn_clock := 0.0
+
+## Children due in this update by the exe's spawn clock (0x82573198, 0x8256bbd8, 0x8256c4b0, 0x8256f380, 0x8256fcb8, 0x825847dc, 0x82585614): it starts at 0,
+## one child per full period strictly above it, while the age before the step is below `until`. The exe's step is 1 / 59.94 s, so three steps pass 0.05 s: CLOCK_EPS.
+const CLOCK_EPS := 0.0001
+
+func spawns_due(dt: float, period: float, until: float) -> int:
+	if age - dt >= until - CLOCK_EPS:
+		return 0
+	spawn_clock += dt
+	var n := 0
+	while spawn_clock > period - CLOCK_EPS:
+		spawn_clock -= period
+		n += 1
+	return n
+
 func step(dt: float) -> void:
 	if dead:
 		return

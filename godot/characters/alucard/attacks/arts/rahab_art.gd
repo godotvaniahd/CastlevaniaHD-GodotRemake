@@ -7,23 +7,19 @@ class_name RahabArt extends AlucardCastObject
 const SPAWN_UNTIL := 0.5
 const EVERY := 1.0 / 120.0
 var spawn_child: Callable = Callable()
-var _acc := 0.0
 var _n := 0
 
 func setup_art(facing: int, point: Callable, cast_point: Vector2, spawner: Callable) -> void:
 	setup_cast(facing, point, cast_point + Vector2(5.0 * (-1 if facing < 0 else 1), -26.0))
 	spawn_child = spawner
 	life = 0.6
-	_acc = EVERY
 
 func _ready() -> void:
 	Player.attack_se(self, 0x36, position)
 
 func _update(dt: float) -> void:
 	_follow()
-	_acc += dt
-	while _acc >= EVERY and age < SPAWN_UNTIL:
-		_acc -= EVERY
+	for i in spawns_due(dt, EVERY, SPAWN_UNTIL):   # 0x8256f380
 		var a := float(_n % 4) * PI / 2.0 + randf_range(0.0, TAU) * 0.25
 		var off := Vector2(cos(a + PI / 2.0) * 40.0 * dir, cos(a) * 40.0)
 		var c := AlucardStreamChild.new()

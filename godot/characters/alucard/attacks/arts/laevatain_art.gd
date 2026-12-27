@@ -7,7 +7,6 @@ const ROUNDS := 4
 const EVERY := 0.1
 var spawn_child: Callable = Callable()
 var rounds := 0
-var _acc := EVERY
 
 func setup_art(facing: int, point: Callable, cast_point: Vector2, spawner: Callable) -> void:
 	setup_cast(facing, point, cast_point + Vector2(5.0 * (-1 if facing < 0 else 1), -26.0))
@@ -19,9 +18,7 @@ func _ready() -> void:
 
 func _update(dt: float) -> void:
 	_follow()
-	_acc += dt
-	while _acc >= EVERY and age < 1.0 and rounds < ROUNDS:
-		_acc -= EVERY
+	for i in mini(spawns_due(dt, EVERY, 1.0), ROUNDS - rounds):   # 0x8256bbd8
 		var r := 16.0 * float(rounds)
 		for j in 6:
 			var a := float(j) * TAU / 6.0

@@ -13,7 +13,6 @@ const CYCLE := [Vector2(4, 4), Vector2(4, -4), Vector2(-4, -4), Vector2(-4, 4), 
 
 const FRAME := 0x1f5   # p_com00 frame 501 (moon2) in every copy (KW-F1); the row selects the palette row
 var palette := 0x94
-var _next := 0.0
 var _n := 0
 var copies: Array = []
 
@@ -35,9 +34,7 @@ func hit_rects() -> Array:
 
 func _update(dt: float) -> void:
 	_follow()
-	_next -= dt
-	while _next <= 0.0 and age < LIFE and _n < 13:   # one copy per 0.02 s (up to 5 per update)
-		_next += EVERY
+	for i in spawns_due(dt, EVERY, LIFE):   # one copy per 0.02 s (0x825847dc)
 		var k: Vector2 = CYCLE[_n % 5]
 		_n += 1
 		_add_copy(position + Vector2(k.x * dir, k.y), _n)

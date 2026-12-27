@@ -15,7 +15,7 @@ var kind := AGNI
 var spawn_child: Callable = Callable()   # WeaponArts.register: adds a child to the world and to the weapon walk with the art snapshot
 var spawn_until := 0.1
 var every := 0.01
-var _acc := 0.0
+var _age0 := 0.0   # age before the step: the exe raises +0x170 after the children
 var _begun := false
 var _box_on := false
 
@@ -37,7 +37,6 @@ func setup_art(facing: int, point: Callable, cast_point: Vector2, p_kind: int, s
 		LAEVATAIN:
 			life = 0.3
 			every = 0.02
-	_acc = every
 
 func _ready() -> void:
 	if kind == INDRA:
@@ -51,13 +50,12 @@ func _update(dt: float) -> void:
 			_box_on = true
 			_make_arcs()
 		return
-	_acc += dt
-	while _acc >= every and age < spawn_until:
-		_acc -= every
+	_age0 = age - dt
+	for i in spawns_due(dt, every, spawn_until):   # 0x8256c4b0, 0x8256fcb8, 0x82555428
 		_spawn_one()
 
 func _at() -> Vector2:
-	return position + Vector2(age * 320.0 * dir, 0.0)
+	return position + Vector2(_age0 * 320.0 * dir, 0.0)
 
 func _spawn_one() -> void:
 	match kind:

@@ -5,23 +5,19 @@ class_name GreatSwordWaveArt extends AlucardCastObject
 
 const LIFE_T := 0.35
 const EVERY := 0.05
-var _acc := 0.0
 var item := 0
 
 func setup_art(facing: int, point: Callable, cast_point: Vector2, p_item := 0) -> void:
 	item = p_item
 	setup_cast(facing, point, cast_point + Vector2(47.0 * (-1 if facing < 0 else 1), 0.0))
 	life = LIFE_T
-	_acc = EVERY   # the first child on the first update
 
 func _ready() -> void:
 	Player.attack_se(self, 0x3b, position)
 
 func _update(dt: float) -> void:
 	_follow()
-	_acc += dt
-	while _acc >= EVERY and age < LIFE_T:
-		_acc -= EVERY
+	for i in spawns_due(dt, EVERY, LIFE_T):   # pre-step 0x82573198
 		var w := GreatSwordWave.new()
 		w.setup_wave(dir, position, item)
 		if get_parent() != null:

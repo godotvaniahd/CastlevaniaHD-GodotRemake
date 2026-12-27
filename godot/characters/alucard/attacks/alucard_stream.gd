@@ -13,7 +13,8 @@ const SPEED := 240.0
 var row := 0x19
 var angle := 0.0
 var spawn_child: Callable = Callable()   # (AlucardCastObject) -> void: AlucardAttack._spawn_cast
-var _next := 0.0
+var _queued := 0           # +0x18c: children the last update queued, all with its age (+0x190)
+var _queue_age := 0.0
 
 func setup_stream(p_row: int, facing: int, point: Callable, cast_point: Vector2, crouching: bool, down: bool, spawner: Callable) -> void:
 	row = p_row
@@ -25,12 +26,12 @@ func setup_stream(p_row: int, facing: int, point: Callable, cast_point: Vector2,
 
 func _update(dt: float) -> void:
 	_follow()
-	_next -= dt
-	while _next <= 0.0 and age < QUEUE_UNTIL:
-		_next += EVERY
-		var t := age
+	for i in _queued:   # the pre-step 0x825851b0 makes what the update before queued
+		var t := _queue_age
 		var at := position + Vector2(SPEED * cos(angle) * t * dir, SPEED * sin(angle) * t + randf_range(-10.0, 10.0))
 		var c := AlucardStreamChild.new()
 		c.setup_child(row, dir, at)
 		if spawn_child.is_valid():
 			spawn_child.call(c)
+	_queue_age = age - dt
+	_queued = spawns_due(dt, EVERY, QUEUE_UNTIL)   # 0x82585614 / 0x8258b5d4
