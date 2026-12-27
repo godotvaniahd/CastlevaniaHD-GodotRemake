@@ -129,9 +129,10 @@ func _step_moon(m: Dictionary, dt: float) -> void:
 				pt.free_part()
 				return
 	if m.state >= 1 and m.state <= 3:
-		m.row_t += dt
-		while m.row_t >= 0.05:
-			m.row_t -= 0.05
+		if m.row_t < 0.05 - CLOCK_EPS:   # 0x8256dff4: counts up to 0.05 s, the update after that starts it at 0: 4 updates a row
+			m.row_t += dt
+		else:
+			m.row_t = 0.0
 			m.row = (m.row + 1) % 8
 			pt.set_row(m.row)
 		m.spark_t += dt

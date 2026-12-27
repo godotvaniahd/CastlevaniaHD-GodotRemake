@@ -232,6 +232,39 @@ func _run() -> void:
 		sp_max = maxf(sp_max, gs.speed)
 	th.check("ground scythe: waits 2.8 s after its appear anim, then speeds up (2 + 6 per 0.02 s, cap 512)", t3 > 0 and (t3 / 60.0) > 3.0 and (t3 / 60.0) < 3.8 and is_equal_approx(sp_max, 512.0), "t3 %.2f s max %s" % [t3 / 60.0, sp_max])
 	th.check("  homing ends 5.0 s after it starts (state 4), then it is removed", t4 > 0 and absf((t4 - t3) / 60.0 - 5.0) < 0.1 and not is_instance_valid(gs), "t4-t3 %.2f" % ((t4 - t3) / 60.0))
+	# 0x824ebd50: +0x190 is reset to 0 after each speed step (every 2nd update); past the angle limit the angle is limit + n x 0.00628 with n counted from
+	# there (+0x194, 0x824ec054); the update that uses up the delay already homes (0x824ebe10)
+	var g3 := DeathGroundScythe.new()
+	g3.position = Vector2(300, 300)
+	g3.aim = Vector2(900, 300)
+	g3.boss = m
+	var behind := Node2D.new()
+	behind.position = Vector2(0, -60000)
+	root.add_child(behind)
+	g3.target = behind
+	root.add_child(g3)
+	g3.set_physics_process(false)
+	g3._physics_process(1.0 / 60.0)
+	g3.state = 3
+	g3.speed = 2.0
+	g3.delay = 0.02
+	var a0: float = g3.angle
+	for i in 2:
+		g3._physics_process(1.0 / 60.0)
+	th.check("ground scythe: homes in the update that ends the delay", absf(absf(g3.angle - a0) - 0.00942) < 0.0001, str(g3.angle - a0))
+	for i in 28:
+		g3._physics_process(1.0 / 60.0)
+	th.check("ground scythe: 15 speed steps in 30 updates", absf(g3.speed - 92.0) < 0.01, str(g3.speed))
+	g3.angle = 2.195
+	g3.side = 1
+	g3.home_t = 0.5
+	var past := []
+	for i in 3:
+		g3._physics_process(1.0 / 60.0)
+		past.append(snappedf(g3.angle, 0.0001))
+	th.check("ground scythe: past the limit the angle creeps on, no jump", past.size() == 3 and absf(past[0] - 2.2054) < 0.0003 and absf(past[1] - 2.2117) < 0.0003 and absf(past[2] - 2.2180) < 0.0003, str(past))
+	g3.queue_free()
+	behind.queue_free()
 	# ---- S8 slam
 	m.queue_free()
 	await _frames(1)

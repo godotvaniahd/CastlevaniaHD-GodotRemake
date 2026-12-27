@@ -38,6 +38,7 @@ var t := 0.0
 var speed := 0.0
 var speed_t := 0.0
 var home_t := 0.0
+var over_n := 0.0               # +0x194 / dt: updates past the angle limit
 var angle := 0.0
 var side := 0
 var heading := Vector2.RIGHT
@@ -116,11 +117,11 @@ func _physics_process(dt: float) -> void:
 				state = 3
 		3:
 			speed_t += dt
-			while speed_t >= SPEED_EVERY:
-				speed_t -= SPEED_EVERY
+			if speed_t > SPEED_EVERY:   # 0x824ebdbc: the timer starts again at 0, so every 2nd update
+				speed_t = 0.0
 				speed = minf(speed + SPEED_STEP, SPEED_MAX)
-			if delay > 0.0:
-				delay -= dt
+			delay -= dt
+			if delay > 0.0:   # 0x824ebe10
 				vel = heading * speed
 			else:
 				home_t += dt
@@ -158,12 +159,14 @@ func _turn(dt: float) -> void:
 		else:
 			angle = des
 		if angle < A_LIMIT:
-			angle = A_LIMIT - (home_t / dt) * A_RUN
+			over_n += k   # 0x824ec0b8
+			angle = A_LIMIT - over_n * A_RUN
 	else:
 		if angle > des or absf(angle - des) < r or absf(angle - des) > 2.0 * r:
 			angle += r
 		else:
 			angle = des
 		if angle > -A_LIMIT:
-			angle = -A_LIMIT + (home_t / dt) * A_RUN
+			over_n += k   # 0x824ec054
+			angle = -A_LIMIT + over_n * A_RUN
 	heading = Vector2(sin(angle), cos(angle))   # 0x824ebd50: (sin a, sin(a + pi / 2)) normalised; the sprite gets vt+0x64(a) (2026-11-10: was (cos a, sin a), a mirror about y = x)

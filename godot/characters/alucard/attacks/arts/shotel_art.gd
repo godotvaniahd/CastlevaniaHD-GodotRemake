@@ -1,7 +1,7 @@
 ## Weapon art row 15, Shotel boomerang (docs/attacks/art/weapon-art-alucard.md row 15, ctor 0x82574698, update 0x82574c10): P_ARSW0C static frame 0x39 (WA-AL15b) from cast + (3 f, -16), spinning f x 50.3 rad/s,
 ## trail (0.2, 0.9, 0.05), SE 0x13. Phase 0 (0.5 s): flies out at 520 f px/s losing 1040 px/s^2; phase 1: homes back on the owner's body middle at |v| + 1040 dt capped 520 px/s, snaps on
 ## arrival -> phase 2 fade (alpha 1 - 5 t, 0.2 s). Phase 3 (alpha 1 - 3.333 t, falls with 1000 px/s^2, removed after 0.3 s) is entered three ways (AL-P4-3, `0x82575520` / `0x82575b20` / `0x82574c10`):
-## the 60 s life (only the phase changes), a tile contact (shared shot tile filter at position + 25 x unit(v): mirrored bounce at half speed + 100 px/s down, spin x -0.5) and a touched guard
+## the 60 s life (only the phase changes), a tile contact (shared shot tile filter at position + 10 x unit(v), 0x821f89d0: mirrored bounce at half speed + 100 px/s down, spin x -0.5) and a touched guard
 ## region (v x -0.5, spin x 0.5). Both contacts (phases 0 / 1 only) switch the box off for the rest of the life, stop the trail, play SE 0x30 and restart the phase clock.
 ## Box = the frame boxes of the sprite (the base box path is untraced in the doc).
 class_name ShotelArt extends AlucardCastObject

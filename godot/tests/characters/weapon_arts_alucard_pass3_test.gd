@@ -94,6 +94,17 @@ func _moon_rod() -> void:
 	mr.terrain = floor_hit
 	world.add_child(mr)
 	await _frames(1)
+	mr.set_physics_process(false)
+	mr.moons[0].state = 1   # 0x8256dff4: `if +0x17c < 0.05: += dt, else row + 1 and 0`: a new palette row every 4 updates; sparkles 0.2 s
+	mr.moons[0].row_t = 0.0
+	mr.moons[0].row = 0
+	mr.moons[0].t = 0.0
+	var rows := []
+	for i in 12:
+		mr._step_moon(mr.moons[0], 1.0 / 60.0)
+		rows.append(mr.moons[0].row)
+	th.check("Moon Rod: palette row every 4 updates", rows == [0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3], str(rows))
+	mr.set_physics_process(true)
 	mr.moons[0].state = 3
 	mr.moons[0].scale = 1.0
 	mr.moons[0].pos = Vector2(300, FLOOR - 30)
