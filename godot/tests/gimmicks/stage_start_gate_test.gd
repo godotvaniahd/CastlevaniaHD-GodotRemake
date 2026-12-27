@@ -122,4 +122,10 @@ func _init() -> void:
 	th.check("survivalItem: state 1, food after the first delay", si.state == 1 and si.spawned == 1, "state %d spawned %d timer %f period %f" % [si.state, si.spawned, si.timer, si.period])
 	var late := GimmickRock.add_to(so, {"x": 300, "y": 300, "params": [1, 5, 0]})
 	th.check("a gimmick added after the start is started at once", late.started)
+	var starts := {}
+	for k in 12:
+		so._add_candle({"x": 400 + 20 * k, "y": 160, "fields": {"snap": "none", "variant": 5}, "params": [0, 5, 0]})
+		var c = so.candles.back()
+		starts[c.spr.frame + snappedf(c.spr.frame_progress, 0.05)] = true
+	th.check("candle flames start at a random point of their anim (0x8238230c)", starts.size() > 4, str(starts.keys()))
 	th.finish()

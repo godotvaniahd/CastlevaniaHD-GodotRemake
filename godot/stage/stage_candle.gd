@@ -80,6 +80,7 @@ func build() -> void:
 		if mirrored:
 			spr.scale.x = -1.0
 		spr.play(a)
+		_random_start(a)
 		add_child(spr)
 		var so := get_parent()
 		if so != null and so.has_method("on_stage_start"):
@@ -103,6 +104,18 @@ func build() -> void:
 			glows.append(g)
 # Hit rects 0x82382268 from the frame of the start anim (static): no box -> the bounding box of the frame's parts (= the baked frame box); one box -> box 0;
 # several -> boxes 1.. always, box 0 only when b4 bit 0. Drop point = the centre of the single rect, or of box 0 in the several-box case.
+func _random_start(a: String) -> void:   # 0x823822f0..0x82382320: the anim starts at frand(0, its length); the hit rects still come from its first step
+	var t := 0.0
+	for i in frames.get_frame_count(a):
+		t += frames.get_frame_duration(a, i)
+	t = randf_range(0.0, t)
+	for i in frames.get_frame_count(a):
+		var d := frames.get_frame_duration(a, i)
+		if t < d:
+			spr.set_frame_and_progress(i, t / d)
+			return
+		t -= d
+
 func _build_rects(frame_idx: int) -> void:
 	rects.clear()
 	var fr: Array = frames.get_meta("frames")
