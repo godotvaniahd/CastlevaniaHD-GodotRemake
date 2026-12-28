@@ -48,4 +48,26 @@ func _init() -> void:
 					r.free()
 	th.check("same frame and progress as the full walk, every step", bad.is_empty(), str(bad.slice(0, 3)))
 	th.check("the short cut was used", short > 5000, str(short))
+	# a one-shot clip started again after its end runs from the first picture (0x8225cec0: an ended clip is no running one). The clock ends one tick before the last picture is over, so the
+	# engine's play() did not count it as finished and left it standing on the last picture (2026-12-28: the sparkle of the book pedestal, Iron Maiden's blood, Puppet Master, Zombie)
+	var again := StepSprite.new()
+	again.sprite_frames = OpdLoader.load_object("res://assets/enemies/frank")
+	again.sprite_frames.set_animation_loop("a001", false)
+	root.add_child(again)
+	again.set_physics_process(false)
+	for turn in 3:
+		again.play("a001")
+		var shown := []
+		for k in 300:
+			again._physics_process(1.0 / 60.0)
+			if shown.is_empty() or shown[-1] != again.frame: shown.append(again.frame)
+		th.check_eq("one-shot, start %d: all pictures" % (turn + 1), shown, range(again.sprite_frames.get_frame_count("a001")))
+	again.play("a001")
+	for k in 30: again._physics_process(1.0 / 60.0)
+	var held := again.frame
+	again.pause()
+	again.play("a001")
+	again._physics_process(1.0 / 60.0)
+	th.check("a paused clip goes on where it was", held > 0 and again.frame - held in [0, 1])
+	again.free()
 	th.finish()

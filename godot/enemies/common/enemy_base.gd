@@ -187,6 +187,8 @@ func play(anim: int, loop := true, speed := -1.0) -> void:
 		if speed >= 0.0:
 			spr.speed_scale = part_speed
 		return
+	if spr.ended and spr.animation == n:
+		spr.stop()   # ended: starts again from the first picture, also with restart 0
 	sf.set_animation_loop(n, loop)
 	spr.speed_scale = part_speed
 	_pass_now = false

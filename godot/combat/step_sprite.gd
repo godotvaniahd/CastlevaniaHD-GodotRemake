@@ -30,6 +30,12 @@ func play_from_end(n: StringName) -> void:
 	backwards = true
 	_walk.to_end(n)
 
+## The one-shot clip has run to its end. The clock ends one tick before the last picture is over (0x823d3330), so the engine's play() does not see a finished clip: the step starts it from
+## the first picture.
+var ended := false
+var _ended_anim := &""
+var _ended_frame := -1
+
 # The current frame's duration and the anim's rate, looked up once per frame shown. Duration 0 = no short cut: the last frame (the native clock ends one tick
 # before the total, inside it) or a last frame shorter than that tick.
 var _cs: SpriteFrames = null
@@ -54,6 +60,10 @@ func _physics_process(dt: float) -> void:
 		set_process_internal(false)   # a `play` since the last step switched the engine advance back on
 	if not is_playing() or sprite_frames == null:
 		return
+	if ended:   # playing again after its end
+		ended = false
+		if animation == _ended_anim and frame == _ended_frame and not backwards:
+			set_frame_and_progress(0, 0.0)
 	var f0 := frame
 	# The step stays inside the current frame (nearly always): the same arithmetic as the walk, without walking the frame list (M6/01: ~200 of these per stage).
 	if f0 != _cf or animation != _ca or sprite_frames != _cs:
@@ -69,6 +79,9 @@ func _physics_process(dt: float) -> void:
 	_walk.step(minf(dt, Player.DT_MAX))
 	if not _walk.playing:   # a non-looping anim reached its end: the engine stopped on the last frame
 		pause()
+		ended = true
+		_ended_anim = animation
+		_ended_frame = frame
 		animation_finished.emit()
 	elif (frame > f0 or (frame == f0 and frame_progress > p0)) if backwards else (frame < f0 or (frame == f0 and frame_progress < p0)):   # the clock jumped against its direction
 		animation_looped.emit()
