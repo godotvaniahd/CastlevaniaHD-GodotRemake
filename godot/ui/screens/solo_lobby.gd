@@ -791,7 +791,7 @@ func _draw_popup_glyphs() -> void:
 
 func _draw_difficulty_cells() -> void:
 	for c in difficulty_cells():   # draw_glyph takes the 48 px cell square (32 px) and centres the wider cell in it
-		ButtonPrompts.draw_glyph(left, c.action, Rect2((c.rect as Rect2).get_center() - Vector2(16, 16), Vector2(32, 32)))
+		ButtonPrompts.draw_glyph(left, c.action, Rect2((c.rect as Rect2).get_center() - Vector2(16, 16), Vector2(32, 32)), Color.WHITE, true)
 
 # the title lines as {text, at}: at = centre x, text bottom; the block's bottom line sits on the widget's y
 static func chapter_title_lines(title: String) -> Array:

@@ -50,6 +50,16 @@ func _init() -> void:
 	th.check_eq("MenuFrame legend glyphs default on", MenuFrame.new().legend_glyphs, true)
 	th.check_eq("no stand-in circle in menu_frame / shop", [FileAccess.get_file_as_string("res://ui/widgets/menu_frame.gd").contains("draw_circle"), FileAccess.get_file_as_string("res://ui/menus/shop.gd").contains("draw_circle")], [false, false])
 	await _phase2(bp)
+	# a keycap wider than its cell grows to the left: the legend text starts right behind the cell (ENTER lay over the O of "OK", 2026-12-28)
+	var was: int = ButtonPrompts.layout
+	var cell := Rect2(100, 50, 32, 32)
+	ButtonPrompts.layout = ButtonPrompts.Layout.KEYBOARD
+	th.check_eq("wide keycap ends with its cell", ButtonPrompts.glyph_corner(cell, Vector2(48, 32)), Vector2(84, 50))
+	th.check_eq("a narrow one is centred", ButtonPrompts.glyph_corner(cell, Vector2(20, 32)), Vector2(106, 50))
+	th.check_eq("centred on request (difficulty cells)", ButtonPrompts.glyph_corner(cell, Vector2(48, 32), true), Vector2(92, 50))
+	ButtonPrompts.layout = ButtonPrompts.Layout.XBOX
+	th.check_eq("the original's wide LB / RB cells stay centred", ButtonPrompts.glyph_corner(cell, Vector2(48, 32)), Vector2(92, 50))
+	ButtonPrompts.layout = was
 	th.finish()
 
 func _opaque(g: Dictionary) -> int:   # number of visible pixels of a generated glyph

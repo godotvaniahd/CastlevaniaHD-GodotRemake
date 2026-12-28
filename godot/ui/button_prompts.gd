@@ -252,15 +252,22 @@ static func code_char(code: int) -> String:
 	return String(_chars().get(BUTTON_CODES[code], " "))
 
 # draw the CELL glyph of `action` into `rect` on `canvas` (returns false when there is nothing to draw). The rect is the 48 px cell size: a wider cell
-# (LB / RB, labels, keycaps) keeps the rect's scale (rect.x / 48) and is centred in it.
-static func draw_glyph(canvas: CanvasItem, action: StringName, rect: Rect2, tint := Color.WHITE) -> bool:
+# (LB / RB, labels, keycaps) keeps the rect's scale (rect.x / 48) and is centred in it - but a keycap wider than the rect ends where the rect ends (ENTER lay over the O of "OK" that
+# follows it, 2026-12-28), unless `centred`.
+static func draw_glyph(canvas: CanvasItem, action: StringName, rect: Rect2, tint := Color.WHITE, centred := false) -> bool:
 	var g := glyph(action)
 	if g.texture == null:
 		return false
 	var k := rect.size.x / 48.0
 	var sz: Vector2 = g.region.size * k
-	canvas.draw_texture_rect_region(g.texture, Rect2(rect.position + (rect.size - sz) * 0.5, sz), g.region, tint)
+	canvas.draw_texture_rect_region(g.texture, Rect2(glyph_corner(rect, sz, centred), sz), g.region, tint)
 	return true
+
+static func glyph_corner(rect: Rect2, sz: Vector2, centred := false) -> Vector2:
+	var at := rect.position + (rect.size - sz) * 0.5
+	if layout == Layout.KEYBOARD and sz.x > rect.size.x and not centred:
+		at.x = rect.end.x - sz.x
+	return at
 
 # like MenuList.draw_text for a convsym string, with the private-use characters of code_char drawn as glyph textures
 static func draw_font_text(c: CanvasItem, f: Font, at: Vector2, txt: String, px: int, col: Color, scale := Vector2.ONE, track := 0.0) -> void:
