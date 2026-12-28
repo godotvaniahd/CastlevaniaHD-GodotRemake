@@ -1104,20 +1104,15 @@ func _floor_below(p: Vector2, length: float) -> bool:
 # Host callback +0x4474 = 0x8225aba0 (docs/DLC_ENEMIES.md "Enemy link"): the entities of the room at the point whose region meets the rect point +- 1
 # (0x823c5098, mask 0x40000008), at most three looked at, skipping `me`; the first live enemy (+0x1d2 == 0) whose class name equals `name`. Region = the
 # enemy's boxes, or its position when it has none (INFERRED: the entity region list is not read).
+const FIND_FAR := 800.0
 func _find_enemy(name: String, pt: Vector2, me: Node) -> Node2D:
 	var r := Rect2(pt - Vector2.ONE, Vector2(2, 2))
+	# nobody of that name there: no need to ask the others for their boxes (seven fish asked 90 enemies every frame, M6/01)
+	if not static_enemies.any(func(e: Variant) -> bool: return is_instance_valid(e) and e != me and not e.removed and e.get_meta("set_name", "") == name and _meets(e, r)):
+		return null
 	var seen := 0
 	for e in static_enemies:
-		if e == me or not is_instance_valid(e) or e.removed:
-			continue
-		var bs: Array = e.boxes() if e.has_method("boxes") else []
-		var meets := false
-		for b in bs:
-			if b.intersects(r):
-				meets = true
-		if bs.is_empty():
-			meets = r.has_point(e.position)
-		if not meets:
+		if e == me or not is_instance_valid(e) or e.removed or not _meets(e, r):
 			continue
 		seen += 1
 		if e.get_meta("set_name", "") == name:
@@ -1125,6 +1120,15 @@ func _find_enemy(name: String, pt: Vector2, me: Node) -> Node2D:
 		if seen >= 3:
 			break
 	return null
+
+func _meets(e: Node2D, r: Rect2) -> bool:   # one of its boxes touches the 2 x 2 px search rect (without boxes: its point lies in it)
+	var c := r.get_center()
+	if (absf(e.position.x - c.x) > FIND_FAR or absf(e.position.y - c.y) > FIND_FAR) and not e in bosses:   # no box reaches that far (the rule of PlayerDamage)
+		return false
+	var bs: Array = e.boxes() if e.has_method("boxes") else []
+	if bs.is_empty():
+		return r.has_point(e.position)
+	return bs.any(func(b: Variant) -> bool: return b.intersects(r))
 
 func _room_at(p: Vector2) -> int:
 	return hit.room_at(int(p.x) >> 4, int(p.y) >> 4)

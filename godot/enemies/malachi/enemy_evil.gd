@@ -178,6 +178,8 @@ func _think(dt: float) -> void:
 
 func _sees(p: Vector2) -> bool:   # 0x822de6d0: every px of the straight line to the player has tile byte 0 (0x823c31d8), and the player is nearer than 480 px
 	var d := position.distance_to(p)
+	if d >= SIGHT:   # the answer is no whatever the line says; the walk over it is one tile test per px of the way to a far player
+		return false
 	if hit != null and d > 0.0:
 		var u := (p - position) / d
 		var at := position
@@ -187,7 +189,7 @@ func _sees(p: Vector2) -> bool:   # 0x822de6d0: every px of the straight line to
 			if hit.tile_px(int(at.x), int(at.y)) != 0:
 				return false
 			n += 1.0
-	return d < SIGHT
+	return true
 
 # ---- 0 idle / pick 0x822dd9f0: refresh the target + seen, face the player, pick the next state by distance.
 func _idle(dt: float) -> void:
