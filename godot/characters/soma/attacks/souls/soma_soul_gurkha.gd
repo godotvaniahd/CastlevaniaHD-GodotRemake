@@ -96,12 +96,13 @@ func step(dt: float) -> void:
 			if vel != Vector2.ZERO and _blocked(position + vel.normalized() * PROBE):
 				_stop(position + vel.normalized() * PROBE)
 			elif state == 0:
-				clock += dt
-				if vel != Vector2.ZERO:
-					vel += vel.normalized() * -BRAKE * dt
-				if clock >= OUT_TIME:
+				if clock >= OUT_TIME:   # tested before the brake: the turning update leaves the speed alone (code run 2026-12-28)
 					state = 1
 					clock = 0.0
+				else:
+					clock += dt
+					if vel != Vector2.ZERO:
+						vel += vel.normalized() * -BRAKE * dt
 			else:
 				var speed := minf(vel.length() + BRAKE * dt, SPEED)
 				var c = owner_point.call() if owner_point.is_valid() else null

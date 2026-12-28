@@ -116,7 +116,7 @@ static func scaled(r: Dictionary, level: int) -> int:
 	return lo + (hi - lo) * (e - 1) / (cap - 1)
 
 # Soul drop roll (0x82243248, CONFIRMED): one RNG word, roll = ((b2 + b1) * b0) % 1000, b0 lowest byte.
-# Drops when roll < adj(rate + LCK); adj applied once per Soul Eater Ring: x = trunc((x + 5) * 1.5) (reading of "T times", INFERRED).
+# Drops when roll < adj(rate + LCK); adj applied once per Soul Eater Ring: x = trunc((x + 5) * 1.5).
 static func drop_roll(word: int, rate: int, lck: int, rings: int) -> bool:
 	var b0 := word & 0xff
 	var b1 := (word >> 8) & 0xff
