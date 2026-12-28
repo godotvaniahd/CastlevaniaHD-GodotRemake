@@ -994,7 +994,7 @@ class TipSparkle extends Sprite2D:
 		sp.centered = false
 		sp.offset = Vector2(-16.0, -18.0)   # frame 171 (32 x 36) about its origin
 		sp.position = at
-		sp.material = OpdLoader.make_material("res://assets/fx/common/com00", OpdLoader.BLEND_ADD)
+		sp.material = FxSprite.spark_material(1)   # additive, palette row 1 = purple (0x8250e168)
 		sp.z_index = DrawOrder.EFFECT_ORTHO   # layer 3, depth 65535 (0x8250e0a0): behind the beam
 		return sp
 

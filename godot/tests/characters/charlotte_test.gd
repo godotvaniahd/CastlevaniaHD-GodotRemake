@@ -364,6 +364,10 @@ func _init() -> void:
 	bound.active = true
 	th.check_eq("air: pose OPD 52 (learning jump)", bound.pose(), "a052")
 	bound.active = false
+	# the tip sparkle is drawn in palette row 1 (init 0x8250e168: effect +0x58 = 1, sprite +0x54 = 1): the purple bank 103 of p_com00, not the frame's own blue 102 (2026-12-28)
+	var tip := ShanoaGlyphShot.TipSparkle.make(Vector2.ZERO)
+	th.check_eq("tip sparkle: palette row 1", (tip.material as ShaderMaterial).get_shader_parameter("palette_offset"), 1)
+	tip.free()
 	th.finish()
 
 func _cast(id: int) -> void:
