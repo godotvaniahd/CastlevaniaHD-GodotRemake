@@ -36,6 +36,16 @@ func _init() -> void:
 			seen[c.spr.frame] = true
 		var walk: bool = s in [EnemyCreature.S_FWD, EnemyCreature.S_BACK]
 		th.check("Creature state %d: from frame 0 (%d), %s (%s)" % [s, first, "moves" if walk else "stands still", seen.keys()], first == 0 and (seen.size() > 1) == walk and c.spr.animation == &"a000")
+	# the cannon arm: anims 17 (out, 0x82318fe8) and 18 (shot, 0x823191b0) are started with loop 0: once through, then the last picture stays
+	for k in [17, 18]:
+		c._arm_play(k)
+		var steps: Array = c._opd.anims[k].steps
+		var shown := []
+		for i in 60:
+			c._arm_tick(DT)
+			var png: String = c.arm.texture.resource_path.get_file()
+			if shown.is_empty() or shown[-1] != png: shown.append(png)
+		th.check_eq("Creature: arm anim %d once" % k, shown, steps.map(func(st: Dictionary) -> String: return String(c._opd.frames[int(st.frame)].png).get_file()))
 	var h := EnemyHarpy.new()
 	_make(h, "harpy")
 	h.state = EnemyHarpy.S_KNIFE

@@ -196,15 +196,11 @@ func _arm_tick(dt: float) -> void:
 		return
 	_arm_t += dt * 60.0
 	var steps: Array = _opd.anims[_arm_anim].steps
-	var tot := 0.0
-	for st in steps:
-		tot += float(st.dur)
-	var tt := fmod(_arm_t, tot)
 	var acc := 0.0
-	var fr := int(steps[-1].frame)
+	var fr := int(steps[-1].frame)   # 16 / 17 / 18 are started with loop 0 (0x82319040.., 0x82319234): once, then the last picture stays
 	for st in steps:
 		acc += float(st.dur)
-		if tt < acc:
+		if _arm_t < acc:
 			fr = int(st.frame)
 			break
 	var f = _opd.frames[fr]
