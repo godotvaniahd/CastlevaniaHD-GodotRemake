@@ -121,7 +121,7 @@ static func even_up(n: int) -> int:
 static func size_for(t: String) -> Vector2i:
 	var f := MenuWidgetTable.font_of(0)
 	var px: int = MenuWidgetTable.NATIVE_PX[0]
-	var w := 0 if t == "" else ceili(f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x)
+	var w := 0 if t == "" else ceili(MenuList.mesh_width(f, t, px))
 	var h := 0 if t == "" else ceili(f.get_height(px))
 	return Vector2i(maxi(36, even_up(6 + w + 36)), maxi(18, even_up(maxi(h, 36))))
 
@@ -153,4 +153,4 @@ func _draw_words() -> void:
 	var f := MenuWidgetTable.font_of(0)
 	var px: int = MenuWidgetTable.NATIVE_PX[0]
 	var top := window.size.y / 2 - ceili(f.get_height(px)) / 2
-	words.draw_string(f, Vector2(36, top + f.get_ascent(px)), text, HORIZONTAL_ALIGNMENT_LEFT, -1, px, text_color(window.bg))
+	MenuList.draw_mesh_text(words, f, Vector2(36, top + f.get_ascent(px)), text, px, text_color(window.bg))

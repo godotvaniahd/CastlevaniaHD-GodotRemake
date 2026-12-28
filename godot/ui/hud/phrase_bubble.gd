@@ -72,7 +72,7 @@ static func text_size(t: String) -> Vector2i:
 	var rows := t.split("\n")
 	var w := 0
 	for r in rows:
-		w = maxi(w, ceili(f.get_string_size(r, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x))
+		w = maxi(w, ceili(MenuList.mesh_width(f, r, px)))
 	return Vector2i(w, LINE_METRIC * rows.size())
 
 static func line_height(line: Dictionary) -> int:
@@ -211,4 +211,4 @@ func _draw_line(l: Dictionary, origin: Vector2) -> void:
 	var rows: PackedStringArray = (l.text as String).split("\n")
 	var top := at.y - LINE_METRIC * rows.size() / 2.0
 	for i in rows.size():
-		words.draw_string(f, Vector2(at.x, floorf(top) + LINE_METRIC * i + f.get_ascent(px)), rows[i], HORIZONTAL_ALIGNMENT_LEFT, -1, px, ActionPrompt.text_color(window.bg))
+		MenuList.draw_mesh_text(words, f, Vector2(at.x, floorf(top) + LINE_METRIC * i + f.get_ascent(px)), rows[i], px, ActionPrompt.text_color(window.bg))

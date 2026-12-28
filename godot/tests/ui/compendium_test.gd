@@ -275,7 +275,7 @@ func _tables() -> void:
 	th.check_eq("item table: 45 widgets", il.count(), 45)
 	th.check_eq("item rows: arrab, tracking -100, x 1300", [int(il.at(31).style), int(il.at(31).tracking), float(il.at(31).x)], [1, -100, 1300.0])
 	th.check_near("720p: row 0 bottom 242.67", il.pos(31).y - 0.0, 242.67, 0.01)
-	th.check_near("tracking arrab -100 = -1 px at 1080p", il.tracking(31), -2.0 / 3.0, 0.001)
+	th.check_near("spacing arrab -100 = -1 font px x text scale 1.0", il.tracking(31), -1.0, 0.001)
 	th.check_near("tracking mlscv -100 = -1 px at 1080p", il.tracking(29), -2.0 / 3.0, 0.001)
 	th.check_eq("fixed texts come from the text table", [il.text(0), il.text(29), il.text(30)], ["Item Compendium", "Back", "Sort"])
 	var r := GuidFrame.rect(GuidFrame.GUID, 0, Vector2(1168, 144), GuidFrame.FLIP_H)

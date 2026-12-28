@@ -863,16 +863,16 @@ func _draw_popup() -> void:
 		return
 	var af: Font = arrab if arrab else (font if font else ThemeDB.fallback_font)
 	var o := POPUP_RECT.position
-	MenuList.draw_text(popup_text, af, o + Vector2(360, 35.33), "Choose a character color.", 32, INK, Vector2.ONE, 0.0, true)
-	MenuList.draw_text(popup_text, af, o + Vector2(234.67, 211.33), "OK", 32, INK)
-	MenuList.draw_text(popup_text, af, o + Vector2(460.67, 211.33), "Back", 32, INK)
+	MenuList.draw_mesh_text(popup_text, af, o + Vector2(360, 35.33), "Choose a character color.", 32, INK, Vector2.ONE, true)   # 0x824110f8 -> 0x82370bf0
+	MenuList.draw_mesh_text(popup_text, af, o + Vector2(234.67, 211.33), "OK", 32, INK)
+	MenuList.draw_mesh_text(popup_text, af, o + Vector2(460.67, 211.33), "Back", 32, INK)
 	_draw_popup_glyphs()
 
 # Biography page: name (arrab 38.4 px) and text (arrab 32 px, line pitch 30) are CENTRED vertically on their points (520, 146.67) and (353.33, 393.33):
 # 0x82413c68 sets +0x7c = 1 on both widgets.
 func _draw_bio(c: Control, f: Font) -> void:
 	var af: Font = arrab if arrab else f
-	MenuList.draw_text(c, af, Vector2(520, 146.67 + centre_to_base(af, 32) * 1.2), char_name(bio_char), 32, INK, Vector2(1.2, 1.2), BIO_TRACK, true)
+	MenuList.draw_text(c, af, Vector2(520, 146.67 + centre_to_base(af, 32) * 1.2), char_name(bio_char), 32, INK, Vector2(1.2, 1.2), BIO_TRACK * 1.2, true)
 	var lines := bio_text(bio_char).split("\n")
 	for k in lines.size():
 		MenuList.draw_text(c, af, Vector2(353.33, bio_line_y(af, lines.size(), k)), lines[k], 32, INK, Vector2.ONE, BIO_TRACK)

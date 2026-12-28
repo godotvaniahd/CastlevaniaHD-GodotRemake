@@ -62,13 +62,14 @@ func scale_of(i: int) -> Vector2:   # glyph scale on the native px size, 720p
 
 # Letter spacing of the exe's tracking value `t` (0x823dc5c0 + the page code, the same at all 44 call sites): in English a value below -50 is halved, then
 # t x 0.001 x unit (36 mlscv / 24 arrab) is cut to a whole pixel at 1080p. So -50 .. -100 = -1 px, the main menu's -120 = -2 px. Here in 720p px.
-static func track_px(t: int, unit: float) -> float:
+# spacing in screen px of a text drawn at glyph scale `sx`: the exe stores whole FONT pixels (+0x44), so it grows with the text (corrected 2026-12-28; before: x 2/3 at every size)
+static func track_px(t: int, unit: float, sx := 1.0) -> float:
 	var v := t / 2 if t < -50 else t
-	return float(int(v * 0.001 * unit)) * K
+	return float(int(v * 0.001 * unit)) * sx
 
 func tracking(i: int) -> float:   # px at 720p
 	var w := at(i)
-	return track_px(int(w.tracking), track_unit if track_unit > 0.0 else float(TRACK_UNIT[clampi(int(w.style), 0, 1)]))
+	return track_px(int(w.tracking), track_unit if track_unit > 0.0 else float(TRACK_UNIT[clampi(int(w.style), 0, 1)]), scale_of(i).x)
 
 func px(i: int) -> int:
 	return int(NATIVE_PX[clampi(int(at(i).style), 0, 1)])

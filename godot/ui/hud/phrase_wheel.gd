@@ -173,9 +173,9 @@ func _draw_wheel() -> void:
 		if _card != null:
 			canvas.draw_texture_rect(_card, Rect2(cp, CARD_SIZE), false)
 		var at := Vector2(cp.x + 109.33, cp.y + 32.0)   # centred on card x + 164 x 2/3, text bottom at card y + 48 x 2/3
-		MenuList.draw_text(canvas, f, at, TEXTS[i], 38, Color.BLACK, sc, 0.0, true)
+		MenuList.draw_mesh_text(canvas, f, at, TEXTS[i], 38, Color.BLACK, sc, true)
 		if i == index:
-			MenuList.draw_text(canvas, f, at + RED_OFFSET, TEXTS[i], 38, Color(1, 0, 0), sc, 0.0, true)
+			MenuList.draw_mesh_text(canvas, f, at + RED_OFFSET, TEXTS[i], 38, Color(1, 0, 0), sc, true)
 	if shows_ornament():
 		_draw_ornament()
 

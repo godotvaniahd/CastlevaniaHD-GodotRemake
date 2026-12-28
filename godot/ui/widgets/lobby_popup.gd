@@ -157,11 +157,11 @@ func _boxed(t: String, box: Rect2, sc: float, wrap := false) -> float:
 	var l := layout(t, box, sc, wrap)
 	var k_: float = l.k
 	var wmax := 0.0
+	for line: String in l.lines:
+		wmax = maxf(wmax, MenuList.mesh_width(font, line, BASE_PX, k_))
+	var x := box.position.x * S + (box.size.x * S - wmax) * 0.5   # one mesh: the block is centred, its lines start at the left (0x823dd720, capture menus_multi_01)
 	for k in l.lines.size():
-		var w := MenuList.text_width(font, l.lines[k], BASE_PX, k_)
-		wmax = maxf(wmax, w)
-		var x := box.position.x * S + (box.size.x * S - w) * 0.5
-		MenuList.draw_text(_target, font, Vector2(x, l.top + l.pitch * k + font.get_ascent(BASE_PX) * k_), l.lines[k], BASE_PX, INK, Vector2(k_, k_))
+		MenuList.draw_mesh_text(_target, font, Vector2(x, l.top + l.pitch * k + font.get_ascent(BASE_PX) * k_), l.lines[k], BASE_PX, INK, Vector2(k_, k_))
 	return wmax / S
 
 ## The message box: 992 x 224, 272 high for a text-only popup (type 0) (1080p).
@@ -188,7 +188,7 @@ func _wrap(t: String, k: float, w: float) -> PackedStringArray:
 		var cur := ""
 		for word in line.split(" "):
 			var nxt: String = word if cur == "" else cur + " " + word
-			if cur != "" and MenuList.text_width(font, nxt, BASE_PX, k) > w:
+			if cur != "" and MenuList.mesh_width(font, nxt, BASE_PX, k) > w:
 				out.append(cur)
 				cur = word
 			else:

@@ -9,7 +9,6 @@ const SHEET := "res://assets/ui/menu/mem_card.png"
 const K := 2.0 / 3.0
 const CARD_ANIM := {1: 1, 2: 9, 3: 1, 4: 33, 5: 30, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 2}   # record +0x296 (player_default.def / player_*.def +0x1a)
 const FEET := {2: -24.0, 5: -24.0, 9: -22.0}   # record +0x28c, 1 for the others
-const NAME_PX := 25
 const INK := Color(0.1, 0.07, 0.05)
 static var shown := false   # the exe's card kind: 1 = this card, 0 = the lion crest
 
@@ -70,4 +69,4 @@ func _draw() -> void:
 	var f: Font = font if font else ThemeDB.fallback_font
 	if _tags != null:
 		ResultsScreen.draw_tag(self, _tags, OnlineConfig.player_name(), Vector2(12, 8) * K)
-	MenuList.draw_text(self, f, Vector2(209, 76) * K, short_name(), NAME_PX, INK, Vector2.ONE, MenuWidgetTable.track_px(-100, 36.0), true)
+	MenuList.draw_mesh_text(self, f, Vector2(209, 76) * K, short_name(), 38, INK, Vector2(K, K), true)   # 0x823fed60 -> 0x82370bf0, size 1.0

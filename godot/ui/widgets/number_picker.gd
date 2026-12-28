@@ -121,7 +121,7 @@ func _unhandled_input(e: InputEvent) -> void:
 func _text(f: Font, at: Vector2, txt: String, px: int, col: Color, centre := false) -> void:
 	if f == null:
 		f = ThemeDB.fallback_font
-	MenuList.draw_text(self, f, at, txt, px, col, Vector2.ONE, 0.0, centre)
+	MenuList.draw_mesh_text(self, f, at, txt, px, col, Vector2.ONE, centre)
 
 func _draw() -> void:
 	if not open or _card == null:
@@ -139,7 +139,7 @@ func _draw() -> void:
 	for l in literals:
 		var x := o.x + float(l.x) * S
 		if int(l.get("align", 0)) == 1:
-			x -= MenuList.text_width(_arrab if _arrab else ThemeDB.fallback_font, str(l.text), 32)
+			x -= MenuList.mesh_width(_arrab if _arrab else ThemeDB.fallback_font, str(l.text), 32)
 		_text(_arrab, Vector2(x, base), str(l.text), 32, INK)
 	_text(_arrab, o + Vector2(140, 204) * S, "Qty.", 32, INK)
 	_text(_mlscv, o + Vector2(340, 211.5) * S, "%d" % value, 38, RED if value >= max_v else INK, true)

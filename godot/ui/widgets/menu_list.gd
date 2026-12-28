@@ -337,6 +337,38 @@ func _unhandled_input(e: InputEvent) -> void:
 	if handle(a, not MenuInput.is_repeat(e)) and vp != null and is_instance_valid(vp):
 		vp.set_input_as_handled()
 
+# ---- the exe's second text engine 0x82370bf0 (popup cards, notice boxes, prompts and speech bubbles, phrase wheel, colour picker, player card, controls page): the pen moves by the
+# letter's INK width (the advance field only for a blank) plus half its left bearing, and the ink starts at the pen. The fonts keep both: the .fnt rect is the ink with a 1 px border.
+static func ink_of(f: Font, px: int, code: int) -> Vector2:   # x = ink width, y = left bearing, in font pixels
+	var ff := f as FontFile
+	if ff == null:
+		return Vector2(-1, 0)
+	var sz := Vector2i(px, 0)
+	var g := ff.get_glyph_index(px, code, 0)
+	return Vector2(ff.get_glyph_size(0, sz, g).x - 2.0, ff.get_glyph_offset(0, sz, g).x + 1.0)
+
+static func mesh_advance(f: Font, px: int, ch: String) -> float:
+	var ink := ink_of(f, px, ch.unicode_at(0))
+	if ink.x < 0.0:
+		return f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x
+	return (ink.x if ink.x >= 1.0 else f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px).x) + float(int(ink.y * 0.5))
+
+static func mesh_width(f: Font, txt: String, px: int, scale_x := 1.0) -> float:
+	var w := 0.0
+	for ch in txt:
+		w += mesh_advance(f, px, ch)
+	return w * scale_x
+
+static func draw_mesh_text(c: CanvasItem, f: Font, at: Vector2, txt: String, px: int, col: Color, gscale := Vector2.ONE, centre := false) -> void:
+	c.draw_set_transform(Vector2(at.x - (mesh_width(f, txt, px, gscale.x) * 0.5 if centre else 0.0), at.y), 0.0, gscale)
+	var x := 0.0
+	for ch in txt:
+		c.draw_string(f, Vector2(x - maxf(ink_of(f, px, ch.unicode_at(0)).y, -4.0), 0), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px, col)
+		x += mesh_advance(f, px, ch)
+	c.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+# ---- the menu text engine (0x82637810 / 0x82635000): the pen moves by (advance field + spacing) x text scale; spacing +0x44 is a whole number of font pixels, 1 unless a page sets it
+const DEFAULT_SPACING := 1.0
 static func text_width(f: Font, txt: String, px: int, scale_x := 1.0, track := 0.0) -> float:
 	var w := 0.0
 	for k in txt.length():

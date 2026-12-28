@@ -56,7 +56,7 @@ func _init() -> void:
 	w = r.widget("Kill Score_label")
 	th.check("row 0 label (368, 284), scale 1.0 x 1.2, tracking -1 px at 1080p", _near(w.x, 368.0) and _near(w.y, 284.0) and _near(w.sx, k) and _near(w.sy, 1.2 * k) and _near(w.track, -2.0 / 3.0), str(w))
 	w = r.widget("Kill Score")
-	th.check("row 0 number right edge 713.33, bottom 317.33, garricob, 2.7 x 2.5", _near(w.x, 713.33) and _near(w.y, 317.33) and w.align == 2 and w.style == 2 and _near(w.sx, 2.7 * k) and _near(w.sy, 2.5 * k) and _near(w.track, -2.0 / 3.0), str(w))
+	th.check("row 0 number right edge 713.33, bottom 317.33, garricob, 2.7 x 2.5, spacing -1 font px x that scale", _near(w.x, 713.33) and _near(w.y, 317.33) and w.align == 2 and w.style == 2 and _near(w.sx, 2.7 * k) and _near(w.sy, 2.5 * k) and _near(w.track, -2.7 * k), str(w))
 	th.check("MN-results-9: garricob drawn at its native 26 px (26 x 2.5 x 2/3 = 43.33), mlscv at 38", _near(ResultsScreen.native_px(w.style) * w.sy, 26.0 * 2.5 * k) and ResultsScreen.native_px(0) == 38)
 	w = r.widget("Total Score_label")
 	th.check("row 5 label (368, 614.67)", _near(w.x, 368.0) and _near(w.y, 614.67))

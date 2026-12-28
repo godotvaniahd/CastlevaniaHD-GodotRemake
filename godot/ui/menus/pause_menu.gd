@@ -260,9 +260,9 @@ func _draw_rows() -> void:
 	var sc := Vector2(ROW_PX / 38.0, ROW_PX / 38.0)
 	for r in ROWS.size():
 		var at := Vector2(ROW_X, row_baseline(r, p))
-		MenuList.draw_text(rows_ctl, f, at, ROWS[r], 38, Color.WHITE, sc)
+		MenuList.draw_text(rows_ctl, f, at, ROWS[r], 38, Color.WHITE, sc, MenuList.DEFAULT_SPACING * sc.x)
 		if r == list.index:   # red copy at (-1, -1) x 2/3, only on the cursor row
-			MenuList.draw_text(rows_ctl, f, at + RED_OFFSET, ROWS[r], 38, Color(1, 0, 0), sc)
+			MenuList.draw_text(rows_ctl, f, at + RED_OFFSET, ROWS[r], 38, Color(1, 0, 0), sc, MenuList.DEFAULT_SPACING * sc.x)
 
 static func legend_scale() -> Vector2:
 	return Vector2(0.8, 0.8)
@@ -276,4 +276,4 @@ func _draw_legend() -> void:
 	var native := 26.0   # garricob native cell; drawn at scale 0.8 = 20.8 px (MN-pause-7, corrected 2026-12-28)
 	var sc := legend_scale()
 	for k in 2:
-		MenuList.draw_text(legend, f, Vector2(LEGEND_X[k], legend_baseline(p)), "OK" if k == 0 else "Back", int(native), Color.WHITE, sc)
+		MenuList.draw_text(legend, f, Vector2(LEGEND_X[k], legend_baseline(p)), "OK" if k == 0 else "Back", int(native), Color.WHITE, sc, MenuList.DEFAULT_SPACING * sc.x)

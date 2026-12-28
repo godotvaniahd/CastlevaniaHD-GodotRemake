@@ -48,7 +48,7 @@ func _add_bat() -> AnimatedSprite2D:
 
 func box_size() -> Vector2:
 	var f: Font = font if font else ThemeDB.fallback_font
-	var tw := MenuList.text_width(f, text, 38) * MEASURE_SCALE
+	var tw := MenuList.mesh_width(f, text, 38) * MEASURE_SCALE
 	var th := 38.0 * MEASURE_SCALE
 	return Vector2(maxf(tw + 64.0, 760.0), maxf(th + 160.0, 284.0)) * (2.0 / 3.0)
 
@@ -103,7 +103,7 @@ func _draw() -> void:
 	draw_rect(r, Color(0, 0, 0, 192.0 / 255.0))
 	var f: Font = font if font else ThemeDB.fallback_font
 	var sc := DRAW_PX / 38.0
-	MenuList.draw_text(self, f, Vector2(CENTER.x, text_baseline()), text, 38, Color.WHITE, Vector2(sc, sc * p), 0.0, true)
+	MenuList.draw_mesh_text(self, f, Vector2(CENTER.x, text_baseline()), text, 38, Color.WHITE, Vector2(sc, sc * p), true)
 
 ## Text baseline at the grow value p: the y scale runs about the text top (540 - th / 2 at 1080p, th measured at scale 1.5).
 func text_baseline() -> float:

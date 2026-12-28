@@ -85,6 +85,7 @@ func _prompt() -> void:
 	var f := MenuWidgetTable.font_of(0)
 	var tw := ceili(f.get_string_size("Open chest", HORIZONTAL_ALIGNMENT_LEFT, -1, 38).x)
 	var hh := ceili(f.get_height(38))
+	tw = ceili(MenuList.mesh_width(MenuWidgetTable.font_of(0), "Open chest", 38))   # measured by the exe's mesh engine (ink widths)
 	th.check_eq("prompt size from the text", ActionPrompt.size_for("Open chest"), Vector2i((tw + 42 + 1) & ~1, (maxi(hh, 36) + 1) & ~1))
 	th.check_eq("icon only: 42 x 36", ActionPrompt.size_for(""), Vector2i(42, 36))
 	th.check_eq("text white on a dark BG word, black on a light one", [ActionPrompt.text_color(Color8(0, 0x33, 0xff, 0x99)), ActionPrompt.text_color(Color.WHITE)], [Color.WHITE, Color.BLACK])

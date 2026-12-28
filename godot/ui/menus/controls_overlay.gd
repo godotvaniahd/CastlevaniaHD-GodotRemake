@@ -19,6 +19,7 @@ const NATIVE := 32.0                         # arrab native px
 const LABEL_SCALE := 1.5                     # 0x821c67c8
 const TITLE_SCALE := 2.25                    # 0x821da874
 const INK := Color(0.1, 0.07, 0.05)
+const TEXT_DROP := 16.0 * K                  # MEASURED (capture menus_help_controls_01, 15 labels, +-1 px): the texts sit this much below the label points of the code; origin not found in 0x825a8938
 # text slots +0x248.. (16/xxx): 0 Move, 1 Open menu, 2 Adjust camera, 3 Hunter Skills, 4 Attack 1, 5 Attack 2, 6 Phrases,
 # 7 Press to change screen size, 8 Use item, 9 Back-dash, 10 Jump, 11 Controls (title), 12 Personal Skill, 13 Confirm action, 14 Back
 const TEXTS := ["Move", "Open menu", "Adjust camera", "Hunter Skills", "Attack 1", "Attack 2", "Phrases", "Press to change screen size",
@@ -130,12 +131,12 @@ func _draw_view() -> void:
 	for i in LABELS.size():
 		var t := label_text(i)
 		var sc := (TITLE_SCALE if i == 11 else LABEL_SCALE) * K
-		var w := MenuList.text_width(font, t, int(NATIVE), sc)
-		var at := label_at(i)
+		var w := MenuList.mesh_width(font, t, int(NATIVE), sc)
+		var at := label_at(i) + Vector2(0, TEXT_DROP + sc)   # + 1 font px: the line top is y - 30 px (0x823717f8), the capitals end 31 px below it
 		match int(LABELS[i].align):
 			1: at.x -= w * 0.5
 			2: at.x -= w
-		MenuList.draw_text(view, font, at, t, int(NATIVE), Color(INK, alpha), Vector2(sc, sc))
+		MenuList.draw_mesh_text(view, font, at, t, int(NATIVE), Color(INK, alpha), Vector2(sc, sc))
 	if card != null and ButtonPrompts.layout == ButtonPrompts.Layout.XBOX and ButtonPrompts.button_of(&"menu_cancel") == "B":
 		view.draw_texture_rect_region(card, B_DEST, B_SOURCE, m)
 	else:

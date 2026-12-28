@@ -13,7 +13,7 @@ const ROLE_SCALE := 1.5 * K
 const NAMES_SCALE := 1.3 * K
 const PX := 38              # glyph cell
 const LINE_METRIC := 43.0   # mlscv line metric (kbf byte 0x0c, font vt+0x14; MN-ending-7): the pitch uses it, the glyph cell stays 38
-const TRACK := -2.0 / 3.0   # -50: int(-0.05 x 36) = -1 px at 1080p (0x8241cc48)
+const TRACK := -1.0   # -50: int(-0.05 x 36) = -1 px at 1080p (0x8241cc48)
 const LINE_GAP := 10.0      # +0x48 (1080p units, x scale)
 var entry: Dictionary = {}
 var index := 0
@@ -87,4 +87,4 @@ func _block(f: Font, txt: String, at: Vector2, sc: float) -> void:
 	var first := first_baseline(at.y, lines.size(), sc, f.get_ascent(PX))
 	for k: int in lines.size():
 		var y := first + k * pitch
-		MenuList.draw_text(sheet, f, Vector2(at.x, y), lines[k], PX, Color.BLACK, Vector2(sc, sc), TRACK, true)
+		MenuList.draw_text(sheet, f, Vector2(at.x, y), lines[k], PX, Color.BLACK, Vector2(sc, sc), TRACK * sc, true)
