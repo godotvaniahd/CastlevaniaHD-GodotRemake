@@ -223,6 +223,20 @@ func _screen_tests() -> void:
 	ids = g.list.rows.map(func(r): return r.value)
 	g.list.index = ids.find(ls)
 	g._on_moved(g.list.index)
+	var save_r := SaveData.new_game()
+	var cape_id: int = range(SaveData.ITEM_COUNT).filter(func(i: int) -> bool: return ItemDef.of(i) != null and ItemDef.of(i).item_name == "Cape")[0]
+	_eq("resistance totals stand beside their icons: Cape = fire and ice", GrimoireStats.resist_totals(save_r, 1, {5: cape_id, 4: 0, 3: 0}), [0, 5, 0, 0, 0, 5, 0, 0, 0, 0, 0])
+	var by_col := {}
+	for i in SaveData.ITEM_COUNT:   # every armour: the page total equals the resistance the damage formula uses, element by element
+		var gd := ItemDef.of(i)
+		if gd != null and gd.kind == ItemDef.KIND_GUARD:
+			var tot := GrimoireStats.resist_totals(save_r, 1, {2: i, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0})
+			var el := gd.guard_elem_resist()   # slash, strike, pierce, fire, ice, thunder, light, dark
+			if [tot[4], tot[0], tot[8], tot[1], tot[5], tot[9], tot[6], tot[10]] != el: by_col[i] = [tot, el]
+	_eq("page totals = the resistances the game fights with, for every armour", by_col, {})
+	_eq("Bare Knuckles never stand in the list (0x823eac40)", g._pick_ids().has(172), false)
+	var eqr: Array = g.list.rows.filter(func(r: Dictionary) -> bool: return r.has("color"))
+	_eq("the equipped row is pure green, also over the red cursor copy (0x823ea968)", eqr.size() <= 1 and eqr.all(func(r: Dictionary) -> bool: return r.color == Color(0, 1, 0) and r.over), true)
 	_eq("list quantity is ×available for every kind", g.list.rows[0].qty.begins_with("×"), true)
 	_eq("grid with no armour change keeps the current totals", g._resist_sum(g._words_for(0, ls)), g._resist_sum())
 	_eq("stats preview: ATK 9 -> 6 for the Long Sword", [GrimoireStats.compute(s, 1).ATK, GrimoireStats.compute(s, 1, g._words_for(0, ls)).ATK], [9, 6])
@@ -259,8 +273,8 @@ func _screen_tests() -> void:
 	var wv := tg.top_widget(cur, "sv0")
 	_eq("stat 0 label (1040, 177.33) left, value right edge 1151.33", [snappedf(w0.x, 0.01), snappedf(w0.y, 0.01), snappedf(wv.x, 0.01), wv.align], [1040.0, 177.33, 1151.33, 2])
 	var g0 := tg.top_widget(cur, "g0")
-	var g10 := tg.top_widget(cur, "g10")
-	_eq("grid total 0 right edge 914.67 bottom 369.33; cell 10 edge 1202.67 bottom 401.33", [snappedf(g0.x, 0.01), snappedf(g0.y, 0.01), snappedf(g10.x, 0.01), snappedf(g10.y, 0.01)], [914.67, 369.33, 1202.67, 401.33])
+	var g10 := tg.top_widget(cur, "g7")
+	_eq("grid total 0 right edge 914.67 bottom 369.33; cell 7 (row 2, column 4) edge 1202.67 bottom 401.33", [snappedf(g0.x, 0.01), snappedf(g0.y, 0.01), snappedf(g10.x, 0.01), snappedf(g10.y, 0.01)], [914.67, 369.33, 1202.67, 401.33])
 	var hv := tg.top_widget(cur, "hp_v")
 	_eq("HP value left at x 1096, bottom 568; Gold label bottom 205.33", [snappedf(hv.x, 0.01), snappedf(hv.y, 0.01), hv.align, snappedf(tg.top_widget(cur, "l0").y, 0.01)], [1096.0, 568.0, 0, 205.33])
 	_eq("list rows: x 362.67, first bottom 365.33, pitch 29.33, red copy (-0.67, -0.67)", [snappedf(tg.list.position.x + tg.list.text_x, 0.01), snappedf(tg.list.position.y + tg.list.row_h * 0.5 + tg.list.font_size * 0.35, 0.01), tg.list.row_h, tg.list.red_offset], [362.67, 365.33, 29.33, Vector2(-0.67, -0.67)])

@@ -78,7 +78,8 @@ func _ready() -> void:
 	root.add_child(pages)
 	ButtonPrompts.bind_redraw(pages)
 	_make_icons()
-	markers = [MenuMarker.make(MenuMarker.LEFT, MARKER_L * K, root, true), MenuMarker.make(MenuMarker.RIGHT, MARKER_R * K, root, true)]
+	# 0x823e79f8: a still pair (animated flag 0); draw-prep 0x823e75a8 draws it on every row (capture menus_controller_01: cursor on Done)
+	markers = [MenuMarker.make(MenuMarker.LEFT, MARKER_L * K, root, false), MenuMarker.make(MenuMarker.RIGHT, MARKER_R * K, root, false)]
 	set_buttons([])   # no legend cells on this page
 	var rows := build_rows()
 	list.draw_enabled = false
@@ -147,8 +148,6 @@ func _update_icons() -> void:
 func _on_moved(i: int) -> void:
 	super(i)
 	_update_hilite()
-	for k in markers.size():
-		markers[k].visible = i == ROW_VIBRATION
 	pages.queue_redraw()
 
 func _update_hilite() -> void:

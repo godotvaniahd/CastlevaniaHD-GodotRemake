@@ -13,6 +13,7 @@ func _init() -> void:
 	await process_frame
 	th.check_eq("rows", s.list.rows.map(func(r): return r.text), ["Music", "SFX", "Voices", "Play All SFX", "Music Settings", "Defaults", "Done"])
 	th.check_eq("Music Settings not usable without a cleared chapter: grey, skipped", s.list.is_enabled(4), false)
+	th.check_eq("no scroll bars while the jukebox is not usable (0x823f12d0, +0x123)", [s.slot_bar.visible, s.song_bar.visible], [false, false])
 	th.check_eq("defaults 100 / 100 / 100, Play All SFX off", [s.volume(0), s.volume(1), s.volume(2), s.play_all()], [100, 100, 100, false])
 	var y4 := s.list.position.y + s.list.row_y(4) + s.list.row_h * 0.5 + 0.35 * 32
 	var y6 := s.list.position.y + s.list.row_y(6) + s.list.row_h * 0.5 + 0.35 * 32
@@ -76,6 +77,7 @@ func _jukebox() -> void:
 	root.add_child(s)
 	await process_frame
 	th.check_eq("usable with a cleared chapter", [s.usable, s.list.is_enabled(4)], [true, true])
+	th.check_eq("the song list has its scroll bar then", s.song_bar.visible, true)
 	th.check_eq("slots: ch 1 stage / boss, ch 6 stage / boss 1 / boss 2 (third track)", s.slots, [[1, 0], [1, 1], [6, 0], [6, 1], [6, 2]])
 	th.check_eq("slot texts", [s.slot_text(0), s.slot_text(1), s.slot_text(3), s.slot_text(4)], ["Chapter 1 Stage Music", "Chapter 1 Boss Music", "Chapter 6 Boss Music 1", "Chapter 6 Boss Music 2"])
 	th.check_eq("validation keeps a valid word, resets the rest to the own cue", [MusicList.cue_of(sv.bgm_slot(1, 0)), MusicList.cue_of(sv.bgm_slot(1, 1)), MusicList.cue_of(sv.bgm_slot(6, 2)), sv.bgm_flag(1, 1)], ["BGM_2_1", "BGM_1_B1", "BGM_3_B3", true])

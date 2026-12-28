@@ -148,7 +148,8 @@ func _init() -> void:
 	th.check_eq("top row 1 / 2 bottoms", [snappedf(sh3.widget("row1").y, 0.01), snappedf(sh3.widget("row2").y, 0.01)], [302.0, 358.67])
 	th.check_eq("top cursor row has the red copy", [sh3.widget("row0").red, sh3.widget("row1").red], [true, false])
 	th.check_eq("Gold widget right edge 709.33", snappedf(sh3.widget("gold").x, 0.01), 709.33)
-	th.check_eq("catalog hidden while the cursor is on the rows", sh3.widget("catalog").is_empty(), true)
+	th.check_eq("catalog shown on the top page, black, 7 rows with icons (0x82437530, capture menus_shop_01)", [sh3.widget("catalog").is_empty(), range(7).any(func(k: int) -> bool: return sh3.widget("cat%d" % k).red),
+		sh3.widget("cat7").is_empty(), sh3.cat_icons.map(func(c) -> bool: return c.visible)], [false, false, true, [true, true, true, true, true, true, true, false]])
 	th.check_eq("hint Buy", sh3.hint_label.text, "Purchase weapons, armor, and items.")
 	_check_pen(sh3, "Buy", Vector2(580, 352))
 	sh3.list.move(1)
@@ -187,6 +188,32 @@ func _init() -> void:
 	th.check_eq("list mode, 14 weapons", [sh3.mode, sh3.list.rows.size()], [Shop.Mode.LIST, 14])
 	th.check_eq("name row 0 x 837.33 bottom 241.33", [snappedf(sh3.widget("name0").x, 0.01), snappedf(sh3.widget("name0").y, 0.01)], [837.33, 241.33])
 	th.check_eq("name row 11 bottom 593.33", snappedf(sh3.widget("name11").y, 0.01), 593.33)
+	# resistances: the totals after buying beside the right icons (capture menus_shop_buy_back_01: Cape = fire +5 and ice +5 in blue, everything else +0)
+	var shc := Shop.create(SaveData.new_game(), 1)
+	root.add_child(shc)
+	await process_frame
+	shc.selling = false
+	shc.tab_index = 5
+	shc._enter(Shop.Mode.LIST)
+	var cape: int = shc.list.rows.find_custom(func(r: Dictionary) -> bool: return r.text == "Cape")
+	shc.list.index = cape
+	shc._on_moved(cape)
+	th.check_eq("Cape: +5 at fire (row 1, column 2) and ice (row 2, column 2)", range(11).map(func(k: int) -> String: return shc.widget("res%d" % k).text), ["+0", "+5", "+0", "+0", "+0", "+5", "+0", "+0", "+0", "+0", "+0"])
+	th.check_eq("raised totals are blue, the others black", [shc.widget("res1").col, shc.widget("res5").col, shc.widget("res4").col], [Color8(0, 64, 255), Color8(0, 64, 255), Shop.BLACK])
+	shc.queue_free()
+	var shb := Shop.create(SaveData.new_game(), 1)
+	root.add_child(shb)
+	await process_frame
+	shb.selling = false
+	var seen := []
+	for tab in [1, 2]:   # Weapons is longer than 12 rows, Head is not
+		shb.tab_index = tab
+		shb._enter(Shop.Mode.LIST)
+		shb._draw_scroll_bar()
+		seen.append([shb.list.rows.size() > 12, shb.bar.visible])
+	th.check_eq("the long list has the bone scroll bar at (1799, 317), the short one none", [seen, shb.bar.position.is_equal_approx(Vector2(1799, 317) * 2.0 / 3.0)], [[[true, true], [false, false]], true])
+	shb.queue_free()
+	th.check_eq("prices stay black on the cursor row too (only the names change colour)", [sh3.widget("name0").red, sh3.widget("price0").red, sh3.widget("price0").col], [true, false, Shop.BLACK])
 	th.check_eq("price right edge 1177.33", snappedf(sh3.widget("price0").x, 0.01), 1177.33)
 	th.check_eq("category title white", sh3.widget("cat_title").col, Color(1, 1, 1))
 	th.check_eq("cursor row red with copy", [sh3.widget("name0").col, sh3.widget("name0").red], [Color(1, 0, 0), true])
@@ -236,9 +263,9 @@ func _init() -> void:
 	for id in Shop.tab_ids(0):
 		rich.acquire(id, 5)
 	var shr := Shop.create(rich, 1)
-	shr.selling = true
 	root.add_child(shr)
 	await process_frame
+	shr.selling = true   # as A on Sell; the top page itself follows its cursor
 	shr.tab_index = 0
 	shr._enter(Shop.Mode.LIST)
 	var nrows: int = shr.list.rows.size()
@@ -301,9 +328,9 @@ func _init() -> void:
 	var s5 := SaveData.new_game()
 	s5.acquire(potion, 3)
 	var sh5 := Shop.create(s5, 1)
-	sh5.selling = true
 	root.add_child(sh5)
 	await process_frame
+	sh5.selling = true   # as A on Sell; the top page itself follows its cursor
 	sh5.tab_index = 0
 	sh5._enter(Shop.Mode.LIST)
 	sh5._open_qty(potion)

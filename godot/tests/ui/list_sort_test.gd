@@ -21,9 +21,9 @@ func _init() -> void:
 	for id in range(51, 186):
 		if ItemDef.of(id) != null: s.set_count(id, 3)
 	var sh := Shop.create(s, 1)
-	sh.selling = true
 	root.add_child(sh)
 	await process_frame
+	sh.selling = true   # as A on Sell; the top page itself follows its cursor
 	sh.tab_index = 1
 	sh._enter(Shop.Mode.LIST)
 	var ids := sh.list.rows.map(func(r: Dictionary) -> int: return r.value)

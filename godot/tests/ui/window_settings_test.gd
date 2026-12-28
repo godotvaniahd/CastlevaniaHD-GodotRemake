@@ -10,6 +10,9 @@ func _init() -> void:
 	var sv := SaveData.new_game()
 	SaveData.set_current(sv)
 	th.check_eq("byte <-> value: 1 -> 3 -> 1, 60 -> 153 -> 60, 100 -> 255", [WindowSettings.to_byte(1), WindowSettings.to_value(3), WindowSettings.to_byte(60), WindowSettings.to_value(153), WindowSettings.to_byte(100)], [3, 1, 153, 60, 255])
+	th.check_eq("selection sample window: the bottom row has the small tail (BG 40, frame 30) in the middle (0x823f6788 bytes 0x4e..0x67)", WindowSettings.preview_rows(0)[3],
+		[[33, 23, 1], [38, 28, 5], [40, 30, 1], [38, 28, 5], [34, 24, 1]])
+	th.check_eq("every sample row is 13 tiles wide", [0, 1].map(func(c: int) -> Array: return WindowSettings.preview_rows(c).map(func(r: Array) -> int: return r.reduce(func(a: int, x: Array) -> int: return a + x[2], 0))), [[13, 13, 13, 13], [13, 13, 13, 13]])
 	var w := WindowSettings.create(sv)
 	root.add_child(w)
 	await process_frame

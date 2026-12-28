@@ -45,7 +45,6 @@ const ICON_SIZE := Vector2(44, 33)
 const GRID_FRAME := 60
 const GRID_CELL := 48
 const KEY_FRAMES := {"LB": 80, "RB": 96}
-const GUARD_RESIST_COLS := ["o14", "o16", "o18", "o1a", "o1c", "o1e", "o20", "o22", "o24", "o26", "o28"]
 const ROWS_SHOWN := 12
 const PICK := 11            # LT / RT page step
 const COUNT_UP := 0.2       # gold count-up after a trade
@@ -78,6 +77,9 @@ var mk_top := 0   # list.top at the last move: a scroll pulses the marker of tha
 var art_l := TextureRect.new()
 var art_r := TextureRect.new()
 var widgets: Array = []      # {key, text, style, x, y (720p baseline), sx, sy, align 0 left / 1 centre / 2 right, track, col, red (black base + coloured copy at (-1, -1))}
+const BAR_AT := Vector2(1799, 317)    # scroll bar +0x1b4 of the Buy / Sell list (0x821cb1c4): 12 rows, drawn when the list is longer (0x823dfa40)
+const BAR_LEN := 581.0
+var bar: BoneScroll = null
 var cat_icons: Array = []
 var tab_icons: Array = []
 var grid_icons: Array = []
@@ -234,14 +236,6 @@ static func sort_modes(t: int, ids: Array) -> Array:
 static func sort_ids(ids: Array, key: int) -> Array:
 	return ItemCompendiumData.sort_ids(ids, ItemCompendiumData.MODE_RECORD if key == KEY_DEFAULT else int(ItemCompendiumData.apply_key(key, 0).mode))
 
-# Bonus / resist values shown in the grid for item `id` (11 cells)
-static func resist_values(id: int) -> Array:
-	var out := []
-	var d := ItemDef.of(id) if id != 0 else null
-	for k in 11:
-		out.append(int(d.row.get(GUARD_RESIST_COLS[k], 0)) if d != null and d.kind == ItemDef.KIND_GUARD else 0)
-	return out
-
 # The item's info line (ItemInfoLine, 0x82434480): [[text, colour, 1080p x], ...]; a gear bonus is a label and its value in blue (> 0) or red.
 static func use_line(id: int) -> Array:
 	var out: Array = []
@@ -296,6 +290,11 @@ func _ready() -> void:
 	mk_down = MenuMarker.make(MenuMarker.DOWN, Vector2(1000, 613.33), canvas)
 	mk_up.enabled = false
 	mk_down.enabled = false
+	if BoneScroll.available():
+		bar = BoneScroll.new()
+		bar.position = BAR_AT * K
+		bar.visible = false
+		canvas.add_child(bar)
 	list.confirmed.connect(_on_confirm)
 	list.button.connect(_on_list_button)
 	list.tab.connect(_on_tab)
@@ -345,7 +344,7 @@ func _enter(m: Mode, row := 0) -> void:
 	choosing = false
 	var n_cat := cat_count()
 	for k in TABS.size():
-		cat_icons[k].visible = m == Mode.CATALOG and k < n_cat
+		cat_icons[k].visible = m != Mode.LIST and k < n_cat   # 0x82437530 / 0x82437730: catalog texts and icons show on the whole top page, only the second pen waits for A
 		tab_icons[k].visible = m == Mode.LIST and (k < TABS.size() - 1 or hunter_shown())
 	for gi in grid_icons:
 		gi.visible = m == Mode.LIST
@@ -470,6 +469,11 @@ func _on_moved(i: int) -> void:
 			mk_top = list.top
 		if not choosing:
 			tab_cursor[tab_index] = list.index
+	elif mode == Mode.MAIN and i < 2 and selling != (i == 1):   # 0x82437a28: Buy / Sell set the Hunter Skills row (7 or 8 rows), Exit Shop keeps it
+		selling = i == 1
+		for k in TABS.size():
+			cat_icons[k].visible = k < cat_count()
+		_refresh_icons()
 	_collect()
 	canvas.queue_redraw()
 
@@ -727,13 +731,12 @@ func _collect() -> void:
 				_t("row%d" % k, ["Buy", "Sell", "Exit Shop"][k], 2 + k, PURE_RED if cur else BLACK, cur)
 			_t("gold_label", "Gold", 5)
 			_t("gold", str(gold), 6)
-			if mode == Mode.CATALOG:
-				_t("catalog", "Catalog", 7)
-				var n: int = cat_count()
-				var pitch: float = _catalog_pitch(n)
-				for t in n:
-					var cur: bool = list.index == t
-					_t("cat%d" % t, TABS[t], 8 + t, PURE_RED if cur else BLACK, cur, CATALOG_ORIGIN.x, CATALOG_ORIGIN.y + pitch * t)
+			_t("catalog", "Catalog", 7)
+			var n: int = cat_count()
+			var pitch: float = _catalog_pitch(n)
+			for t in n:
+				var cur: bool = mode == Mode.CATALOG and list.index == t
+				_t("cat%d" % t, TABS[t], 8 + t, PURE_RED if cur else BLACK, cur, CATALOG_ORIGIN.x, CATALOG_ORIGIN.y + pitch * t)
 		Mode.LIST:
 			_collect_list(gold)
 	_t("ok", "OK", 17 if mode != Mode.LIST else 78)
@@ -746,7 +749,8 @@ func _collect_list(gold: int) -> void:
 	var id := current_id()
 	var d := ItemDef.of(id) if id != 0 else null
 	var cur := GrimoireStats.compute(save, char_id)
-	var aft: Dictionary = cur if (d == null or selling or tab_index == 0 or tab_index == HUNTER_TAB) else GrimoireStats.compute(save, char_id, words_for(id))
+	var words := {} if (d == null or selling or tab_index == 0 or tab_index == HUNTER_TAB) else words_for(id)
+	var aft: Dictionary = cur if words.is_empty() else GrimoireStats.compute(save, char_id, words)
 	for k in GrimoireStats.ORDER.size():
 		var n: String = GrimoireStats.ORDER[k]
 		_t("stat%d" % k, n, 3 + k)
@@ -756,9 +760,10 @@ func _collect_list(gold: int) -> void:
 			col = Color8(0, 64, 255) if aft[n] > cur[n] else PURE_RED
 		_t("new%d" % k, str(aft[n]), 17 + k, col)
 	stat_arrows(cur, aft)
-	var rv := resist_values(id)
+	var rv := GrimoireStats.resist_totals(save, char_id)   # 0x824334f8: the totals after buying, blue above and red below the current ones
+	var rn := rv if words.is_empty() else GrimoireStats.resist_totals(save, char_id, words)
 	for k in 11:
-		_t("res%d" % k, "%+d" % rv[k], 24 + k)
+		_t("res%d" % k, "%+d" % clampi(rn[k], -999, 999), 24 + k, Color8(0, 64, 255) if rn[k] > rv[k] else PURE_RED if rn[k] < rv[k] else BLACK)
 	if d != null:
 		_t("name", d.item_name, 36)
 		var lines := d.desc.split("\n")
@@ -785,7 +790,7 @@ func _collect_list(gold: int) -> void:
 		var col := PURE_RED if is_cur else (PURE_GREEN if r.equipped else BLACK)
 		var red := is_cur or bool(r.equipped)
 		_t("name%d" % k, r.text, 50 + k, col, red)
-		_t("price%d" % k, str(r.price), 62 + k, col, red)
+		_t("price%d" % k, str(r.price), 62 + k)   # 0x82436018 colours the 12 names only (capture menus_shop_buy_weapons_01)
 	_t("cat_title", TABS[tab_index], 74, WHITE)
 	_t("items", "Items", 75)
 	_t("cost", "Cost", 76)
@@ -812,6 +817,10 @@ func _draw_widget(w: Dictionary) -> void:
 	else:
 		MenuList.draw_text(canvas, f, at, w.text, px, w.col, sc, w.track, w.align == 1)
 
+func _draw_scroll_bar() -> void:
+	if bar != null:
+		bar.layout(BAR_LEN * K, list.rows.size() if mode == Mode.LIST else 0, ROWS_SHOWN, list.top)
+
 func _draw_page() -> void:
 	for w in widgets:
 		_draw_widget(w)
@@ -819,6 +828,7 @@ func _draw_page() -> void:
 	ButtonPrompts.draw_glyph(canvas, &"menu_cancel", Rect2(Vector2(561.33, 648.67), Vector2(GLYPH_PX, GLYPH_PX)))
 	mk_up.enabled = false
 	mk_down.enabled = false
+	_draw_scroll_bar()
 	if mode != Mode.LIST:
 		return
 	ButtonPrompts.draw_glyph(canvas, &"menu_x", Rect2(Vector2(844.0, 616.67), Vector2(GLYPH_PX, GLYPH_PX)))   # X cell of "Sort" (widget 1320, 962 -> 880, 641.33): text - (36, 24.67), INFERRED (the exe cell position is unread)

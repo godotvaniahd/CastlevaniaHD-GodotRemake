@@ -50,7 +50,8 @@ const ARTS_GREY := Color8(96, 96, 96)
 static var trial := false   # exe flag at 0x82223348()+0x4b50: rows 2..4 are refused with a popup (no trial build exists: default off, shared with the main menu trial rules)
 const SELECT_HINT := "Select the equipment to change."
 const SELECT_LIST := "Select from the list."
-const GREEN := Color(0.1, 0.6, 0.1)
+const GREEN := Color(0, 1, 0)   # widget 61 of the equipment list (0x823e9c50: 0, 0xff, 0, 0xff)
+const BARE_KNUCKLES := 172
 const MARTIAL_FIRST := 2221   # kind 12: items 2221..2320
 const MARTIAL_LAST := 2320
 var save: SaveData
@@ -398,6 +399,7 @@ func _enter(m: Mode, row := 0) -> void:
 		Mode.PICK:
 			_plain_list()
 			list.tracking = _table(m).tracking(49)
+			list.red_offset = Vector2(-1, -1)   # red and green copies: the row - 1 px (720p) each way, over the black name
 			set_buttons([])   # A / B / X / Y cells + labels are drawn by _draw_legend
 			list.wrap_fresh_only = true   # the wrap past either end only on a fresh press
 			list.middle_scroll = true     # 0x823e8500: top + 1 from row top + 7 on, top - 1 up to row top + 3 (the cursor before the step)
@@ -489,7 +491,7 @@ func _pick_ids() -> Array:
 	var cur := model.word(pick_slot)
 	if cur != 0 and cur not in ids:
 		ids.append(cur)
-	return ids
+	return ids.filter(func(id: int) -> bool: return id != BARE_KNUCKLES)   # the list build 0x823eac40 leaves item 0xac out (capture menus_offgear_02_list)
 
 # The list of the tab (0x823eb2e0): the cursor on the equipped item, five rows above it shown; `type_id`: on the first weapon of the chosen type, one row above it.
 func _pick_rows(type_id := -1) -> void:
@@ -508,7 +510,8 @@ func _pick_rows(type_id := -1) -> void:
 		var q := "×%2d" % maxi(avail, 0)   # 0x823eab10: "×" (0xf0001) + `% 2d` (format 0x821e83d8) of owned - in use elsewhere, every kind (souls too), left-aligned
 		var row := {"text": _name(id), "qty": q, "value": id, "refuse": not (avail > 0 or id == cur), "hint": SELECT_LIST}   # never greyed or skipped: A refuses with kind 3 (MN-equipment-pages-5)
 		if id == cur:
-			row["color"] = GREEN   # the item equipped in this slot (0x823ea968, widget 61 green)
+			row["color"] = GREEN   # the item equipped in this slot (0x823ea968): the green copy lies over the black name and over the red cursor copy
+			row["over"] = true
 		rows.append(row)
 		if id == (type_id if type_id >= 0 else cur):
 			sel = rows.size() - 1
@@ -700,7 +703,8 @@ func open_sort_chooser() -> void:
 	for m in modes:
 		var row := {"text": ItemCompendiumData.key_name(m), "sort": m, "hint": SELECT_LIST, "no_check": true}
 		if m == sort_mode:
-			row["color"] = GREEN
+			row["color"] = GREEN   # 0x823ebb80, as the list
+			row["over"] = true
 		rows.append(row)
 	choosing = true
 	list.cancel_page_se = false   # B plays kind 0 alone
@@ -845,8 +849,8 @@ func top_widgets(cur: Dictionary) -> Array:
 		w.append(_w("s%d" % k, n, 32 + k))
 		w.append(_w("sv%d" % k, "%d" % clampi(int(cur[n]), 0, 999), 39 + k))
 	var rv := _resist_sum()
-	for k in 11:   # widget 46 + 4 r + c: r = k % 3, c = k / 3
-		w.append(_w("g%d" % k, "%+d" % clampi(rv[k], -999, 999), 46 + 4 * (k % 3) + k / 3))
+	for k in 11:   # widgets 46..56, row by row
+		w.append(_w("g%d" % k, "%+d" % clampi(rv[k], -999, 999), 46 + k))
 	var ail: PlayerAilments = PlayerAilments.local if is_instance_valid(PlayerAilments.local) else null
 	var st := PlayerAilments.status_text(ail)
 	w.append(_w("status", "Status", 57))
@@ -894,18 +898,9 @@ func _on_refused(_i: int) -> void:
 	p.open_se = -1
 	MenuPopup.attach(p, self)
 
-# resist / bonus columns of the equipped armour (the shop's columns: guard o14..o28)
+# resistance totals, row by row (GrimoireStats.resist_totals)
 func _resist_sum(words := {}) -> Array:
-	var out := []
-	out.resize(11)
-	out.fill(0)
-	for s in range(2, 8):
-		var id: int = words.get(s, model.word(s))
-		if id != 0:
-			var rv := Shop.resist_values(id)
-			for k in 11:
-				out[k] += int(rv[k])
-	return out
+	return GrimoireStats.resist_totals(save, char_id, words)
 
 # ATK..LCK: current value and the value after equipping, both columns on every row, blue up / red down triangle where it differs (Xenia 2026-10-30)
 func _stat_table(f: Font, cur: Dictionary, aft: Dictionary) -> void:
@@ -947,9 +942,9 @@ func _pick_page(f: Font, id: int, cur: Dictionary, aft: Dictionary) -> void:
 	_stat_table(f, cur, aft)
 	var rv := _resist_sum()   # 0x823e8f50: totals with the candidate equipped (equip word swapped in and back), coloured against the current totals
 	var rn := _resist_sum(_words_for(pick_slot, id)) if id != 0 else rv
-	for k in 11:   # widgets 22..32 (table row-wise: x 620 / 764 / 908 / 1052 per row, y 538 / 586 / 634): "%+d" (-999..999) right-aligned, value k column-wise like the icons
+	for k in 11:   # widgets 22..32 (table row-wise: x 620 / 764 / 908 / 1052 per row, y 538 / 586 / 634): "%+d" (-999..999) right-aligned
 		var col := UP_BLUE if rn[k] > rv[k] else DOWN_RED if rn[k] < rv[k] else INK
-		_tw(22 + (k % 3) * 4 + k / 3, "%+d" % clampi(rn[k], -999, 999), col)
+		_tw(22 + k, "%+d" % clampi(rn[k], -999, 999), col)
 	_draw_quantities(f)
 	_draw_legend(true)
 	pk_up.enabled = list.top > 0   # list pair 0x823db980(1)
@@ -970,7 +965,7 @@ func _pick_page(f: Font, id: int, cur: Dictionary, aft: Dictionary) -> void:
 	_tw(48, _table().text(48))   # widget 48 right-aligned, 0x10019f
 	_tw(73, sort_label(), Color.WHITE)   # widget 73, left-aligned, white on the picture's lower black strip
 
-# quantity column (0x823eab10): "×" + `% 2d`, left-aligned at x 1136 (1704 x 2/3), in the row colour
+# quantity column (0x823eab10): "×" + `% 2d`, left-aligned at x 1136 (1704 x 2/3), always black (only the names have a red / green copy)
 func _draw_quantities(f: Font) -> void:
 	if choosing:
 		return
@@ -979,13 +974,8 @@ func _draw_quantities(f: Font) -> void:
 		if i >= list.rows.size():
 			break
 		var r: Dictionary = list.rows[i]
-		var col := INK
-		if i == list.index and list.active:
-			col = RED
-		elif r.has("color"):
-			col = r.color
 		var y := list.position.y + list.row_y(i) + list.row_h * 0.5 + list.font_size * 0.35
-		_tw(62, str(r.get("qty", "")), col, NAN, y)   # widgets 62..72: x 1704, y = the list row
+		_tw(62, str(r.get("qty", "")), INK, NAN, y)   # widgets 62..72: x 1704, y = the list row
 
 # Level / EXP fill of B-group row k (0x823f48e8): a green quad over the bar printed in frame 7, width 360 * fraction (1080p)
 func _exp_bar(k: int, frac: float) -> void:

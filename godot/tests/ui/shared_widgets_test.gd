@@ -55,6 +55,9 @@ func _hint() -> void:
 func _markers() -> void:
 	_eq("anim id per kind (static / bobbing)", [MenuMarker.anim_id(0, false), MenuMarker.anim_id(0, true), MenuMarker.anim_id(1, false), MenuMarker.anim_id(1, true), MenuMarker.anim_id(2, false), MenuMarker.anim_id(2, true), MenuMarker.anim_id(3, false), MenuMarker.anim_id(3, true)], [13, 14, 15, 16, 9, 10, 11, 12])
 	var m := MenuMarker.make(MenuMarker.UP, Vector2(100, 50), root)
+	var pen_s := MenuList.make_pen(root)
+	_eq("arrows and pens have their own size in 1080-line space = x 2/3 here (captures: arrow 16, nib 32 px of 720)", [m.sprite.scale.is_equal_approx(Vector2.ONE * 2.0 / 3.0), pen_s.scale.is_equal_approx(Vector2.ONE * 2.0 / 3.0)], [true, true])
+	pen_s.queue_free()
 	await process_frame
 	m.set_process(false)
 	_eq("sprite plays up_1 (a014)", String(m.sprite.animation), "a014")

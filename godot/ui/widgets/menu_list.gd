@@ -21,6 +21,7 @@ const SE_PAGE := 6
 const SE_POPUP := 7
 const SE_START := 5             # SE_SYS_OK1 only (solo lobby Start the Game, exe kind 5)
 const PEN_DIR := "res://assets/ui/opd_menu/p_pen2"
+const OPD_SCALE := Vector2(2.0 / 3.0, 2.0 / 3.0)   # menu OPD art has its own size in the exe's 1080-line menu space; the pages are laid out at 720 lines
 const FONT_PATH := "res://assets/ui/fonts/mlscv.fnt"
 var rows: Array = []
 var index := 0
@@ -81,6 +82,7 @@ func _ready() -> void:
 		pen.sprite_frames.set_animation_loop("a001", false)
 		pen.material = OpdLoader.make_material(PEN_DIR)
 		pen.centered = false
+		pen.scale = OPD_SCALE   # about the nib tip (OPD origin)
 		pen.frame_changed.connect(_pen_offset)
 		pen.animation_changed.connect(_pen_offset)
 		add_child(pen)
@@ -225,6 +227,7 @@ static func make_pen(parent: Node) -> AnimatedSprite2D:
 	p.sprite_frames.set_animation_loop("a001", false)
 	p.material = OpdLoader.make_material(PEN_DIR)
 	p.centered = false
+	p.scale = OPD_SCALE
 	var upd := func():
 		var offs: Array = p.sprite_frames.get_meta("offsets")[p.animation]
 		p.offset = offs[mini(p.frame, offs.size() - 1)]
@@ -367,6 +370,9 @@ func _draw() -> void:
 			on_cursor = true
 		elif rows[i].has("color"):
 			col = rows[i].color
+		if rows[i].get("over", false) and is_enabled(i):   # a copy drawn over the row and over the red cursor copy (equipment list, sort chooser: widget 61 after 60)
+			col = rows[i].color
+			on_cursor = true
 		var base := y + row_h * 0.5 + font_size * 0.35 + text_dy
 		var txt := str(rows[i].get("text", ""))
 		var tx := text_x + _row_dx(i)

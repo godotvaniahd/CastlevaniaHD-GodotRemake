@@ -529,6 +529,9 @@ func _refresh_jukebox() -> void:
 		slot_bar.layout(SLOT_BAR[1] * K, slots.size(), SLOT_VISIBLE, slot_top)
 	if song_bar != null:
 		song_bar.layout(SONG_BAR[1] * K, MusicList.count(), SONG_VISIBLE, song_top)
+	for b: BoneScroll in [slot_bar, song_bar]:
+		if b != null:
+			b.visible = b.visible and usable   # 0x823f12d0: both scroll bars only while +0x123 is set
 	_update_legend()
 	_redraw()
 

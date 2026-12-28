@@ -73,7 +73,7 @@ func _init() -> void:
 	th.check_eq("table: title x 816 (static init), rows x 544 y 336 + 56 k, Vibration y 840, Defaults 928 at x 640, Done 992, tracking unit 36", [tab.at(1).x, tab.at(2).x, tab.at(10).y, tab.at(11).y, tab.at(12).y, tab.at(12).x, tab.at(13).y, tab.track_unit], [816.0, 544.0, 784.0, 840.0, 928.0, 640.0, 992.0, 36.0])
 	cs.list.index = 0
 	cs._on_moved(0)
-	th.check_eq("markers only on the Vibration row", [cs.markers[0].visible], [false])
+	th.check_eq("the Vibration arrows show on every row and do not bob", [cs.markers[0].is_visible_in_tree(), cs.markers[0].sprite.visible, cs.markers[0].animated], [true, true, false])
 	th.check("highlight draws under the picture (key 1.0 < 1.1)", cs.hilite.get_index() < cs.pic.get_index())
 	th.check_eq("cursor on Attack 1, highlight = controller01_x", [cs.list.index, cs.hilite.texture != null and cs.hilite.texture.resource_path.ends_with("controller01_x.png")], [0, true])
 	cs.list.handle("menu_cancel")   # B on an action row assigns B (does not leave)
@@ -94,7 +94,7 @@ func _init() -> void:
 	th.check_eq("RT assigns on the press edge only", [m1[5], Controls.pad_map(s)[6]], [7, 4])
 	cs.list.index = 9
 	cs._on_moved(9)
-	th.check_eq("markers shown on the Vibration row", cs.markers[1].visible, true)
+	th.check_eq("the arrows on the Vibration row", cs.markers[1].visible, true)
 	cs.list.handle("menu_right")
 	th.check_eq("Vibration toggles on left / right, the pressed marker pulses 0.5 s", [Controls.vibration(s), cs.markers[1].pulse_t], [true, 0.5])
 	cs.list.handle("menu_ok")

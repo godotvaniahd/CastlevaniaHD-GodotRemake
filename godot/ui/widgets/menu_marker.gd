@@ -1,7 +1,7 @@
 # Menu arrow marker (exe 0x823db828 one / 0x823db980 pair, update 0x823db8e0, draw 0x823dbae8; docs/menus/shared-widgets.md section 3, CONFIRMED).
 # Art = ui_obj00 anims by byte table 0x821d47b8[kind x 2 + animated]: kind 0 up (anim 13 static / 14 bobbing), 1 down (15 / 16), 2 left (9 / 10), 3 right (11 / 12).
 # The bobbing anims move 3 px a step (4 ticks each, 24 ticks a cycle). Pulse (0x823db8e0): while the timer > 0 the palette row = 2 when floor(14 t) is even, else 0,
-# then t -= dt; pages set t = 0.5 on a move in that direction. The node's position is the marker's top-left (own size, white, unflipped); hidden when `enabled` is off.
+# then t -= dt; pages set t = 0.5 on a move in that direction. The node's position is the marker's top-left (own size in the 1080-line menu space = x 2/3 here, white, unflipped); hidden when `enabled` is off.
 class_name MenuMarker extends Node2D
 
 const DIR := "res://assets/ui/opd_menu/ui_obj00"
@@ -52,6 +52,7 @@ func _ready() -> void:
 	sprite.sprite_frames = _frames
 	sprite.material = _mat.duplicate()
 	sprite.centered = false
+	sprite.scale = MenuList.OPD_SCALE
 	sprite.frame_changed.connect(_offset)
 	add_child(sprite)
 	sprite.play("a%03d" % anim_id(kind, animated))

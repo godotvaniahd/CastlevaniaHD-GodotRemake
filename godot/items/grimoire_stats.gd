@@ -22,6 +22,27 @@ static func base_of(char_id: int) -> Dictionary:
 		return {"STR": 5, "CON": 5, "INT": 5, "MND": 5, "LCK": 5, "HP": 300, "MP": 100}
 	return {"STR": int(d.str_stat), "CON": int(d.con), "INT": int(d.int_stat), "MND": int(d.mnd), "LCK": int(d.lck), "HP": int(d.hp), "MP": int(d.mp)}
 
+## The 11 resistance totals as the pages print them, row by row beside their icons: strike, fire, stone, curse / slash, ice, light, poison / pierce, thunder, dark
+## (getters 0x823e45e0..0x823e4950 = status block +0x34 +0x3c +0x58 +0x50 +0x30 +0x40 +0x48 +0x54 +0x38 +0x44 +0x4c of 0x8245d9a0): worn armour plus the resist enchant soul.
+static func resist_totals(save: SaveData, char_id: int, words := {}) -> Array:
+	var out := range(11).map(func(_k: int) -> int: return 0)
+	for slot in range(2, 8):
+		var id: int = words.get(slot, save.equip(char_id, slot))
+		var d := ItemDef.of(id) if id != 0 else null
+		if d != null and d.kind == ItemDef.KIND_GUARD:
+			for k in 11:
+				out[k] += int(d.row.get(ItemCompendiumData.GRID_COLS[k], 0))
+	var ench: int = words.get(13, save.equip(char_id, 13))
+	if ench != 0:
+		var s := SomaSouls.new()
+		s.save = save
+		s.enchant = SomaSouls.key_of_item(ench)
+		var st := s.enchant_stats()
+		for i in SomaSouls.RESIST_OFFSET.size():
+			if st.has(SomaSouls.RESIST_OFFSET[i]):
+				out[int(ItemCompendiumData.SOUL_RESIST_GRID[i])] += int(st[SomaSouls.RESIST_OFFSET[i]])
+	return out
+
 # words: slot -> item id overrides on top of the save's equip words (hands 0/1, armour 2..7, enchant 13).
 static func compute(save: SaveData, char_id: int, words := {}) -> Dictionary:
 	var w := func(slot: int) -> int: return int(words.get(slot, save.equip(char_id, slot)))
