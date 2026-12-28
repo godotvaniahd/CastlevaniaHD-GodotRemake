@@ -4,7 +4,7 @@
 # - base ctor 0x82534a18(.., category 10, id 0x39): power = weapon ATK (like the other weapon casts), re-hit = rec+0x28 byte 0 / 59.94 s, key = request kind.
 # - dir +0x174 = +1 for facing flag 0 (right), else -1. Offset from the owner point 0x82448998 (body box centre x, feet y) starts at (0, 0) and moves with
 #   v0 = (600 dir, -550) px/s, a = (-6000 dir, +2750) px/s^2 (a = 2 (0 - v0 T) / T^2 in x, -v0 / T in y, T = 0.2 s): out 30 px at 0.1 s, back to x 0 and 55 px up at 0.2 s.
-#   Crouching (owner DLL vt+0x28c == 1): v0 = (300 dir, -600), ay = 3000 (CONFIRMED), ax = 2 (8 dir - 300 dir T) / T^2 = -2600 dir (target 8 dir: INFERRED, hand-read VMX lanes).
+#   Crouching (owner DLL vt+0x28c == 1): v0 = (300 dir, -600), ay = 3000 (CONFIRMED), ax = 2 (8 dir - 300 dir T) / T^2 = -2600 dir (CONFIRMED, routine run 2026-12-28).
 # - update 0x8257fbd8: while age < 0.2 s (0x82103d38) the hit region 0x825800f8 is a square of half size 8 (0x821f8980) at the position, and one trail disc is added per update
 #   (0x82580708 / 0x82580848); at 0.2 s the hit stops and only the trail fades. Trail 0x8257ffc8 / 0x82580330: each disc lives 0.3 s (0x821c1240), alpha x (1 - age / 0.3)
 #   (0x821df7c8 = 3.333), at most 3 removed per update; disc 0x825805f8 = triangle fan, radius 16 (0x821bdd38), 31 rim points, centre colour RGBA 0x555599dd, rim 0x00009900
