@@ -68,17 +68,17 @@ static func any_of(boxes: Array, rs: Array) -> bool:   # some box overlaps some 
 static func any(boxes: Array, r) -> bool:   # some box of the list overlaps r (Rect2 or HitQuad)
 	return first(boxes, r) != null
 
-static func overlap(a, b) -> bool:   # Rect2 / HitQuad / HitCircle pair (two quads: bounding rect of one, not needed by any caller yet)
+static func overlap(a, b) -> bool:   # Rect2 / HitQuad / HitCircle pair, all five as the exe's 0x823c5528 (2,000 random pairs run, hit_pair_test)
 	if a is HitCircle and b is HitCircle:
 		# Native pair dispatcher 0x823c5528: do not substitute one circle's bounds.
 		var radius: float = a.radius + b.radius
 		return a.center.distance_squared_to(b.center) <= radius * radius
 	if a is HitCircle:
-		return a.intersects(b if b is Rect2 else b.bounds())
+		return a.intersects(b) if b is Rect2 else a.intersects_quad(b)
 	if b is HitCircle:
-		return b.intersects(a if a is Rect2 else a.bounds())
+		return b.intersects(a) if a is Rect2 else b.intersects_quad(a)
 	if a is HitQuad:
-		return a.intersects(b if b is Rect2 else b.bounds())
+		return a.intersects(b) if b is Rect2 else a.intersects_quad(b)
 	if b is HitQuad:
 		return b.intersects(a)
 	if a.size.x <= 0.0 or a.size.y <= 0.0 or b.size.x <= 0.0 or b.size.y <= 0.0:
@@ -169,10 +169,10 @@ static func shape_center_radius(shape) -> Vector3:
 		centre = shape.get_center()
 		corner = shape.position
 	else:
+		# The exe means the crossing of the diagonals, but its numerator repeats the denominator (0x823c7374 / 0x823c737c multiply the same two registers), so
+		# the "centre" is always the third corner and the size the whole diagonal. Run in the emulator 2026-12-28: kept as it is (hit_pair_test).
 		var p: PackedVector2Array = shape.pts
-		var a := p[2] - p[0]
-		var b := p[3] - p[1]
-		centre = p[0] + a * ((p[1] - p[0]).cross(b) / a.cross(b))
+		centre = p[2]
 		corner = p[0]
 	return Vector3(centre.x, centre.y, centre.distance_to(corner))
 

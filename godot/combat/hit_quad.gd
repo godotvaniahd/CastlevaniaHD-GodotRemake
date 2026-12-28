@@ -1,7 +1,7 @@
 # Quad hit region: the exe's region class 0x821e1948 (type 3, four corners). The overlap test 0x823c4410 checks the quad as two triangles
 # (p0 p1 p2) and (p2 p3 p0) (0x825ffc58); for the convex quads enemies register (a frame box turned by the body angle, Spittle Bone vt+0x9c
-# 0x822f9c18) that is the convex polygon itself, tested here by separating axes against an axis-aligned Rect2. Like Rect2.intersects,
-# edges that only touch do not count. Enemies hand these out from hurt_shapes() / contact_shapes() (EnemyBase); HitCheck accepts them.
+# 0x822f9c18) that is the convex polygon itself, tested here by separating axes against an axis-aligned Rect2. Edges that
+# only touch do not count, but a corner of the quad on the edge of the box does (0x823c5aa8 run in the emulator, 2026-12-28, hit_pair_test). Enemies hand these out from hurt_shapes() / contact_shapes() (EnemyBase); HitCheck accepts them.
 class_name HitQuad extends RefCounted
 var pts := PackedVector2Array()
 
@@ -23,6 +23,9 @@ func get_center() -> Vector2:
 	return c / maxf(1.0, pts.size())
 
 func intersects(r: Rect2) -> bool:
+	for p in pts:
+		if p.x >= r.position.x and p.x <= r.end.x and p.y >= r.position.y and p.y <= r.end.y:
+			return true
 	var b := bounds()
 	if b.end.x <= r.position.x or r.end.x <= b.position.x or b.end.y <= r.position.y or r.end.y <= b.position.y:
 		return false   # the rect's own axes
@@ -47,3 +50,24 @@ func intersects(r: Rect2) -> bool:
 		if qb <= ra or rb <= qa:
 			return false
 	return true
+
+# 0x823c5d00: two quads (convex): apart when one side of either has the whole other quad beyond it or on it (quads that only touch do not hit).
+func intersects_quad(o: HitQuad) -> bool:
+	return not _apart(pts, o.pts) and not _apart(o.pts, pts)
+
+static func _apart(a: PackedVector2Array, b: PackedVector2Array) -> bool:
+	for i in a.size():   # a triangle is allowed (Ice Fang's spikes)
+		var n := (a[(i + 1) % a.size()] - a[i]).orthogonal()
+		var lo := INF
+		var hi := -INF
+		for p in a:
+			lo = minf(lo, n.dot(p))
+			hi = maxf(hi, n.dot(p))
+		var blo := INF
+		var bhi := -INF
+		for p in b:
+			blo = minf(blo, n.dot(p))
+			bhi = maxf(bhi, n.dot(p))
+		if blo >= hi or bhi <= lo:
+			return true
+	return false

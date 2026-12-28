@@ -21,3 +21,12 @@ func intersects(r: Rect2) -> bool:
 		return false
 	var q := Vector2(clampf(center.x, r.position.x, r.end.x), clampf(center.y, r.position.y, r.end.y))
 	return center.distance_squared_to(q) <= radius * radius   # centre inside gives q = centre: distance 0
+
+# 0x823c5b58: circle against quad: the centre inside, or a side within the radius.
+func intersects_quad(q: HitQuad) -> bool:
+	if Geometry2D.is_point_in_polygon(center, q.pts):
+		return true
+	for i in q.pts.size():
+		if Geometry2D.get_closest_point_to_segment(center, q.pts[i], q.pts[(i + 1) % q.pts.size()]).distance_squared_to(center) <= radius * radius:
+			return true
+	return false
