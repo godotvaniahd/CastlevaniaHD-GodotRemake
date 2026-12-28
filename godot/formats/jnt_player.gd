@@ -60,7 +60,7 @@ func load_dir(dir: String) -> void:
 	sk = JsonCache.read(dir + "/skeleton.json")
 	var obj = JsonCache.read(dir + "/object.json")
 	frames = obj.frames.map(func(f: Dictionary) -> Dictionary: return f.duplicate())   # its own list: every entry gets its texture below
-	var mat := OpdLoader.make_material(dir)
+	var mats := {}   # palette row -> material: joint table byte +3 (key "prio" in skeleton.json) goes into the sprite's row +0x54 (0x823d01a0); only the Gurkha Master has rows other than 0
 	var n: int = sk.joints.size()
 	for c in get_children():
 		c.queue_free()
@@ -68,7 +68,12 @@ func load_dir(dir: String) -> void:
 	for i in n:
 		var s := Sprite2D.new()
 		s.centered = false
-		s.material = mat
+		var row := int(sk.joints[i].get("prio", 0))
+		if not mats.has(row):
+			mats[row] = OpdLoader.make_material(dir)
+			if row != 0 and mats[row] != null:
+				(mats[row] as ShaderMaterial).set_shader_parameter("palette_offset", row)
+		s.material = mats[row]
 		add_child(s)
 		sprites.append(s)
 	for k in frames.size():
