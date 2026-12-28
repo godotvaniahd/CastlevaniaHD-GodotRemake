@@ -53,6 +53,18 @@ static func kunai_count(level: int) -> int:
 static func kunai_angles(level: int) -> Array:
 	return KUNAI_FAN[kunai_count(level)].map(func(k): return KUNAI_BASE + k * KUNAI_SPREAD)
 
+const KUNAI_AHEAD := 12.0   # 0x821bf80c
+
+## Start points of a kunai throw (ctor 0x8252bdf0, init 0x8252c1b8): the first 12 px along its own direction from the throw point, every extra 12 px along its own direction
+## from the first.
+static func kunai_points(cast: Vector2, facing: int, level: int) -> Array:
+	var s := -1.0 if facing < 0 else 1.0
+	var out := []
+	for a in kunai_angles(level):
+		var from: Vector2 = cast if out.is_empty() else out[0]
+		out.append(from + Vector2(cos(a) * s, sin(a)) * KUNAI_AHEAD)
+	return out
+
 ## Spawn positions of the knives of a throw: the first at the cast point + its offset, every extra at the first knife + its own offset.
 static func spawn_points(cast: Vector2, facing: int, level: int) -> Array:
 	var offs: Array = OFFSETS[count_for(level)]

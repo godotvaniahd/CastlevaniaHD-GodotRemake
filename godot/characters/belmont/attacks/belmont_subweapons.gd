@@ -240,9 +240,11 @@ func _push() -> Array:
 				k.setup_knife(facing, dmg, at, level)
 				made.append(k)
 		KUNAI:
-			for a in BelmontKnife.kunai_angles(level):
+			var fan := BelmontKnife.kunai_angles(level)
+			var starts := BelmontKnife.kunai_points(cast, facing, level)
+			for i in fan.size():
 				var k := BelmontKnife.new()
-				k.setup_kunai(facing, dmg, cast, level, a)
+				k.setup_kunai(facing, dmg, starts[i], level, fan[i])
 				made.append(k)
 		AXE:
 			var ax := SomaSoulAxe.new()

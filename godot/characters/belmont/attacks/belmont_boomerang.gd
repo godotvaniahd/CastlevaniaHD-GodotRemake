@@ -28,7 +28,7 @@ var fall_t := 0.0
 func _start() -> void:
 	set_frame("uy02", 1 if b == 8 else 0)
 	rotation = -PI / 4.0   # BO-S1: the blade starts turned 45 deg (sprite angle +0x184 = pi/4 - accumulator, counter-clockwise: Godot = -angle)
-	vel = Vector2(170.8 * dir, 99.0)   # BO-I1: the first velocity 400 cos(2.0118), 400 sin(2pi/3) x 2/7 (init, CONFIRMED)
+	vel = Vector2(-cos(START) * SPEED * dir, sin(START) * SPEED * 2.0 / 7.0)   # init 0x82516090: (200, 98.97); cos of the double 0x821dfdf0 = 2 pi / 3
 
 func _steer(k: float) -> void:
 	vel = Vector2(-cos(minf(a, TAU)) * speed * dir, sin(a) * k * speed * 0.2)

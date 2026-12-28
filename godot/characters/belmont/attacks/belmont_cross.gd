@@ -43,7 +43,7 @@ func _update(dt: float) -> void:
 	var slow := false
 	match state:
 		OUT:
-			if (position.x - start_x) * dir > REACH:
+			if (prev_pos.x - start_x) * dir > REACH:   # +0x190, the position before this move (stored by the pre-step 0x8251c370)
 				state = TURNING
 				state_t = 0.0
 		TURNING:
@@ -51,13 +51,12 @@ func _update(dt: float) -> void:
 			slow = turn > 3.0 * PI / 8.0 and turn < 5.0 * PI / 8.0
 			turn += TURN * (0.25 if slow else 1.0) * dt
 			if turn >= PI:
-				state = BACK
+				state = BACK   # vx stays at the turn's last value (298.357 at 60 fps)
 				state_t = 0.0
-				vel.x = -SPEED * dir
 			else:
 				vel.x = cos(turn) * SPEED * dir
 		BACK:
-			if (position.x - start_x) * dir < -REACH:
+			if (prev_pos.x - start_x) * dir < -REACH:
 				state = FADING
 				state_t = 0.0
 		FADING:
@@ -68,6 +67,9 @@ func _update(dt: float) -> void:
 			if state_t > FADE:
 				remove()
 				return
+		CAUGHT:   # set by the pre-step, removed by the update that follows
+			remove()
+			return
 	rotation += SPIN * (1.3 if slow else 1.0) * dt * float(dir) * spin_sign
 	if state < FADING:
 		sound_t += dt
@@ -81,15 +83,13 @@ func _update(dt: float) -> void:
 			BelmontCrossGhost.ghost(get_parent(), position, rotation, dir, b)
 	if state != OUT and _caught():
 		state = CAUGHT
-		remove()
+	prev_pos = position
 
 ## Pre-step 0x8251c370: after the outward leg the thrower's body catches it.
 func _caught() -> bool:
 	if thrower == null or not thrower.has_method("body_rect"):
-		prev_pos = position
 		return false
 	var hit := _segment_hits(prev_pos, position, thrower.body_rect())   # CR-C1: the swept segment, not just the box
-	prev_pos = position
 	return hit
 
 ## Slot +0x6c (0x8251c978) -> +0x90 (0x8251c9b0): bounce off, harmless, falling and fading.
