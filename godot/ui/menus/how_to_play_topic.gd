@@ -59,6 +59,8 @@ func _ready() -> void:
 	root.add_child(deco)
 	lb = _guid_icon(3, Vector2(309.33, 96))   # (464, 144), OPD origin 0
 	rb = _guid_icon(4, Vector2(1188.0, 96))   # (1872, 144), OPD origin -90
+	PromptTab.on(lb, &"menu_lb")
+	PromptTab.on(rb, &"menu_rb")
 	lb.visible = has_prev()
 	rb.visible = has_next()
 	hint_label.text = ""

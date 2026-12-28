@@ -169,6 +169,8 @@ func _ready() -> void:
 	pick_frame.size = (pick_frame.texture.get_size() if pick_frame.texture else Vector2.ZERO) * S
 	lb_rb.append(_guid_icon(3, Vector2(309.33, 96), Vector2(64, 32)))   # 0x823e9f50: ui_guid00 frames 3 / 4 at (464, 144) / (1872, 144) with their OPD origins (0 / -90)
 	lb_rb.append(_guid_icon(4, Vector2(1248.0 - 60.0, 96), Vector2(64, 32)))
+	PromptTab.on(lb_rb[-2], &"menu_lb")
+	PromptTab.on(lb_rb[-1], &"menu_rb")
 	for fr in [[0, Vector2(334, 330.67)], [1, Vector2(820, 473.33)]]:   # 0x823ee0e0: "waku_menu" / "waku1_soma" at their exe points (OPD origin applied), own size x 2/3
 		var tf := _icon(fr[0], fr[1], Vector2.ZERO)
 		tf.size = (tf.texture.get_size() if tf.texture else Vector2.ZERO) * S

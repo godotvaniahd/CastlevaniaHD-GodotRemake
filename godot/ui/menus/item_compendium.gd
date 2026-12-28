@@ -87,8 +87,8 @@ func _ready() -> void:
 		root.move_child(node, list.get_index())
 	GuidFrame.make(art, FRAME_ITEM_L, Vector2(464, 144))
 	GuidFrame.make(art, FRAME_ITEM_R, Vector2(1168, 144))
-	GuidFrame.make(art, FRAME_LB, Vector2(464, 144))
-	GuidFrame.make(art, FRAME_RB, Vector2(1872, 144))
+	PromptTab.on(GuidFrame.make(art, FRAME_LB, Vector2(464, 144)), &"menu_lb")
+	PromptTab.on(GuidFrame.make(art, FRAME_RB, Vector2(1872, 144)), &"menu_rb")
 	for k in ItemCompendiumData.TABS:
 		var at := Vector2(TAB_X0 + TAB_STEP * k, TAB_Y)
 		tab_lit.append(GuidFrame.make(art, TAB_FRAMES[k], at, 0, 0, GuidFrame.EQUIP))

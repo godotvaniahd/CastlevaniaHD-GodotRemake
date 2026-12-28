@@ -60,6 +60,18 @@ func _init() -> void:
 	ButtonPrompts.layout = ButtonPrompts.Layout.XBOX
 	th.check_eq("the original's wide LB / RB cells stay centred", ButtonPrompts.glyph_corner(cell, Vector2(48, 32)), Vector2(92, 50))
 	ButtonPrompts.layout = was
+	# the page-turn tabs of the book (PromptTab): the original's picture on an Xbox pad, the device's own button else; both leave with the page
+	var icon := TextureRect.new()
+	icon.size = Vector2(64, 32)
+	root.add_child(icon)
+	ButtonPrompts.set_layout(ButtonPrompts.Layout.XBOX)
+	var tab := PromptTab.on(icon, &"menu_lb")
+	th.check("tab, Xbox: the page art", icon.self_modulate.a == 1.0 and not tab.own())
+	ButtonPrompts.set_layout(ButtonPrompts.Layout.KEYBOARD)
+	th.check("tab, keyboard: the key instead", icon.self_modulate.a == 0.0 and tab.own())
+	icon.free()
+	ButtonPrompts.set_layout(ButtonPrompts.Layout.XBOX)   # a freed page must not answer the signal any more
+	ButtonPrompts.set_layout(was)
 	th.finish()
 
 func _opaque(g: Dictionary) -> int:   # number of visible pixels of a generated glyph

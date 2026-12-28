@@ -277,6 +277,8 @@ func _ready() -> void:
 		grid_icons.append(_guid_icon(GUID_GRID[k], Vector2(333.33 + 96.0 * (k & 3), 330.67 + 32.0 * (k >> 2))))
 	key_l = _guid_icon(3, Vector2(309.33, 96.0))
 	key_r = _guid_icon(4, Vector2(1188.0, 96.0))   # frame 4 sits at x 1872 with its OPD origin -90
+	PromptTab.on(key_l, &"menu_lb")
+	PromptTab.on(key_r, &"menu_rb")
 	for k in TABS.size():
 		cat_icons.append(_icon(Vector2.ZERO, 0))
 		tab_icons.append(_icon(Vector2(842.67 + 42.67 * k, 106.67), 1))
