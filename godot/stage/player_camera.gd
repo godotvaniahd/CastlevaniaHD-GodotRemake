@@ -330,7 +330,9 @@ func _physics_process(dt: float) -> void:   # 0x82597678
 		off = no
 	_apply()
 
-func _follow() -> void:   # 0x82597138: push box, no smoothing
+# 0x82597138: push box. The way the target sticks out is measured in world px and added to the view offset (screen px) as it is: exact at 1x, but at 2x / 3x the
+# view closes only a half / a third of the rest per frame, a soft follow (run in the emulator 2026-12-28, CAMERA.md).
+func _follow() -> void:
 	var s := _scr() / z                 # view size in world px
 	var m := (s * MARGIN_FRAC).max(Vector2.ONE * (MARGIN_MIN / z))
 	var tl := off / z
@@ -340,7 +342,7 @@ func _follow() -> void:   # 0x82597138: push box, no smoothing
 	elif p.x > tl.x + s.x - m.x: d.x = p.x - (tl.x + s.x - m.x)
 	if p.y < tl.y + m.y: d.y = p.y - (tl.y + m.y)
 	elif p.y > tl.y + s.y - m.y: d.y = p.y - (tl.y + s.y - m.y)
-	off = _clamp_off((tl + d) * z, z)
+	off = _clamp_off(off + d, z)
 
 func _raw_stick() -> Vector2:
 	return Vector2(Input.get_joy_axis(0, JOY_AXIS_RIGHT_X), Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y))
