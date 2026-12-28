@@ -58,8 +58,9 @@ func _physics_process(dt: float) -> void:
 			if _part.anim == 3 and _part.done:
 				_part.set_anim(1, true)
 			_part.rotation -= (-TURN if vel.x >= 0.0 else TURN) * f   # exe angle, counter-clockwise
-			_move(dt)   # base 0x824823a0 moves first, the update adds the gravity after it
+			position += vel * dt   # base 0x824823a0: the move, then the update (gravity), then the tile contact
 			vel.y += GRAVITY * f
+			_contact()
 		3:
 			_part.tick()
 			if _part.done:
@@ -67,7 +68,7 @@ func _physics_process(dt: float) -> void:
 	if t >= GUARD:
 		_remove()
 
-func _move(dt: float) -> void:
+func _contact() -> void:
 	var u := vel.normalized()
 	if is_solid.is_valid() and is_solid.call(position + u * PROBE):
 		var p := position
@@ -78,8 +79,6 @@ func _move(dt: float) -> void:
 		position = p
 		_part.rotation = -_splat_rotation(vel.x)   # exe angle, counter-clockwise: the foot of the splat lies on the wall
 		_splat()
-		return
-	position += vel * dt
 
 func _splat_rotation(vx: float) -> float:
 	if is_solid.call(position + Vector2(0.0, 2.0)):
