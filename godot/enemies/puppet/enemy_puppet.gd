@@ -584,8 +584,8 @@ func receive_hit(power: float, flags := 0, dragon_helm: Array = [], berserker: A
 		hit_part = -1
 		if weak_n > 0:
 			weak_n -= 1
-			var r := _weak_rect()
-			HitSpark.spawn(get_parent(), r.get_center(), flags)
+			HitSpark.on_object(self, hit_at if hit_at.is_finite() else _weak_rect().get_center(), flags)
+			hit_at = Vector2.INF
 			if weak_n <= 0:
 				weak_broken = true
 		return 0.0

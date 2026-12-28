@@ -45,12 +45,12 @@ func _turn() -> void:
 	vel = Vector2(TURN_V.x * dir, TURN_V.y)
 	acc = TURN_A
 
-## Wall (+0x6c 0x82582ff8) and guard (+0x90 0x825831a8) contact, state 0 only: the slash spark (HitSpark 0x20) at the sword + (4 f, 0) (`+0x34` x, `+0x38` 0), then the turn.
+## Wall (+0x6c 0x82582ff8) and guard (+0x90 0x825831a8) contact, state 0 only: the stop spark (AttackFx.stop_spark) at the sword + (4 f, 0) (`+0x34` x, `+0x38` 0), then the turn.
 func _contact_turn() -> void:
 	if dead or state != 0:
 		return
 	if get_parent() != null:
-		AttackFx.hit_spark(get_parent(), position + Vector2(4.0 * dir, 0.0), 0x20)
+		AttackFx.stop_spark(self, get_parent(), position + Vector2(4.0 * dir, 0.0))
 	_turn()
 
 ## +0x90 / +0x94 (WeaponCasts.hits): a guard region on the way out turns the sword; ordinary body contact (+0x94) does nothing.

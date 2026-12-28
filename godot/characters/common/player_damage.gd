@@ -478,7 +478,7 @@ func take_hit(d: float, src_x: float = 0.0, strong: bool = false, flags: int = 0
 	hit_point = Vector2.INF
 	player.se_cue(SePlayer.hit_cue(feedback), centre)
 	if not slash_box or BloodEffect.spawn(player.get_parent(), centre, Vector2(1.0 if player.position.x >= src_x else -1.0, 0.0) * BloodEffect.HIT_SPEED, feedback, 0) == null:
-		AttackFx.hit_spark(player.get_parent(), centre, feedback)
+		AttackFx.tag(HitSpark.spawn_hit(player.get_parent(), centre, feedback))   # no element = the neutral row 0xd5, as on enemies
 	DamageNumber.spawn_player(player, int(d), DamageNumber.ROW_PLAYER)   # red (V-OBSERVED); position INFERRED
 	if player.hp <= 0.0:   # 0x830ab1b0 tests P+0x134 (dead) before the hit type: state 0x1f, no flinch / knockback / hurt voice
 		player.die(hit_type)

@@ -63,7 +63,7 @@ func _stop(at: Vector2) -> void:
 	vel = Vector2.ZERO
 	state = 2
 	clock = 0.0
-	AttackFx.hit_spark(get_parent(), at, 0x20)
+	AttackFx.stop_spark(self, get_parent(), at)
 
 # Called by the host walk when the hit enemy region was a guard region (flag 0x10): the victim already took the hit.
 func _on_solid() -> void:

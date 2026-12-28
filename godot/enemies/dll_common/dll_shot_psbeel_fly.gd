@@ -156,11 +156,18 @@ func hurt_rect() -> Rect2:   # rule 9: the player's attacks hit the same box (em
 	var b := box_local()
 	return Rect2(position + b.position * scale_f, b.size * scale_f)
 
+var hit_at := Vector2.INF   # contact point of the coming hit (HitCheck.mark_object_contact)
 func take_player_hit(power: float, hit_flags: int, _from: Vector2, _kick := false) -> float:
 	if dead or not box_on or state == S_POP:
 		return 0.0
 	var d := CvDamage.player_hits_enemy(power, hit_flags, 0.0, max_hp, [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
 	hp -= d
+	var at := hit_at if hit_at.is_finite() else position
+	hit_at = Vector2.INF
+	if get_parent() != null:   # shot base 0x82484918: HP > 0 -> number, hit effect and sound at the contact point
+		if int(d) != 0:
+			DamageNumber.spawn_hit(get_parent(), at, int(d))
+		HitSpark.on_object(self, at, hit_flags)
 	if hp <= 0.0:
 		_kill()
 	return d

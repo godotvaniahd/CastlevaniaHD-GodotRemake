@@ -142,6 +142,7 @@ func hurt_rect() -> Rect2:   # the same +-3 box is registered as a target (flag 
 	return Rect2(position - Vector2(HALF, HALF), Vector2(HALF, HALF) * 2.0)
 
 # A player's attack box touched the skull (0x824f9ae0 -> 0x824f97a8). `from` = attacker position; kick = DLL state 0x16.
+var hit_at := Vector2.INF   # contact point of the coming hit (HitCheck.mark_object_contact)
 func take_player_hit(power: float, flags: int, from: Vector2, kick := false) -> float:
 	if dead:
 		return 0.0
@@ -156,9 +157,12 @@ func take_player_hit(power: float, flags: int, from: Vector2, kick := false) -> 
 	_apply_knock(from)
 	var dmg := float(int(CvDamage.player_hits_enemy(power, flags, 0.0, HP_MAX, [])))
 	hp = minf(hp - dmg, HP_MAX)
-	if dmg > 0.0 and get_parent() != null:
-		DamageNumber.spawn_hit(get_parent(), position, int(dmg))
-		HitSpark.spawn(get_parent(), position, flags)
+	var at := hit_at if hit_at.is_finite() else position
+	hit_at = Vector2.INF
+	if get_parent() != null:
+		if dmg != 0.0:
+			DamageNumber.spawn_hit(get_parent(), at, int(dmg))
+		HitSpark.on_object(self, at, flags)
 	if hp <= 0.0:
 		destroy()
 	return dmg

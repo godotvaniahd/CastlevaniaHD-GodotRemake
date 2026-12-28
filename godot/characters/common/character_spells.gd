@@ -403,6 +403,7 @@ func hit_bones(s: Node2D, rects: Array, key: int) -> void:
 static func mark_shot_contact(target: Object, shot: Node2D, rects: Array, caster: Node2D) -> void:
 	var center: Vector2 = rects[0].get_center() if rects[0] is Rect2 else shot.global_position
 	HitCheck.mark_attack(target, center, float(shot.get_meta("knock_speed", 0.0)), _shot_vel(shot), caster)
+	if not target is EnemyBase: HitCheck.mark_object_contact(target, rects)
 
 static func _shot_vel(s: Node2D) -> Vector2:
 	return s.vel if "vel" in s and s.vel is Vector2 else Vector2.ZERO
@@ -412,6 +413,8 @@ func break_candles(s: Node2D, rects: Array, candles: Array) -> void:
 	for c in candles:
 		if is_instance_valid(c) and not ("broken" in c and c.broken) and _overlaps(rects, HitCheck.rects_of(c)):
 			GimmickCell.note_attack(c, rects, _shot_vel(s), float(s.get_meta("knock_speed", 0.0)))
+			if "next_flags" in c: c.next_flags = int(s.get_meta("hit_flags", 0))
+			HitCheck.mark_object_contact(c, rects)
 			if stage != null and stage.has_method("hit_candle"):
 				stage.hit_candle(c, s.power, player)
 			else:

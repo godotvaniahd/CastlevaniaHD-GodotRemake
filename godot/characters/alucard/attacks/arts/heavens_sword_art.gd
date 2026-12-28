@@ -176,7 +176,7 @@ func _step(b: Dictionary, dt: float) -> void:
 			if b.wall and _tile(b.pos + probe) == 0:
 				b.wall = false
 			if b.passed and b.vel != Vector2.ZERO and _room(b.pos) != _room(b.pos + b.vel.normalized() * ROOM_AHEAD):
-				AttackFx.hit_spark(get_parent() if get_parent() != null else self, b.pos, 0x20)
+				AttackFx.stop_spark(self, get_parent() if get_parent() != null else self, b.pos)
 				_stop(b)
 			elif b.t >= STRIKE_T:
 				b.pos = aim

@@ -21,6 +21,11 @@ static func tag(n: Node) -> Node:
 static func hit_spark(parent: Node, pos: Vector2, flags := 0) -> HitSpark:
 	return tag(HitSpark.spawn(parent, pos, flags)) as HitSpark
 
+## 0x82228d38(at, 0x20, 0, mode 1): a flying weapon stopped by a wall or a guard. The generic spark in palette row 0xd5 and SE 0x2a, both at `at`. `n` = the attack object (whose sound it is).
+static func stop_spark(n: Node, parent: Node, at: Vector2) -> HitSpark:
+	Player.attack_se(n, 0x2a, at)
+	return tag(HitSpark.spawn_hit(parent, at, 0)) as HitSpark
+
 static func fx_sprite(parent: Node, anim: int, at: Vector2, loop := false) -> FxSprite:
 	return tag(FxSprite.spawn(parent, anim, at, loop)) as FxSprite
 

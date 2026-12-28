@@ -109,6 +109,7 @@ func hurt_rect() -> Rect2:
 
 # Hit callback 0x824aa358 (the re-hit list +0x164 is the caller's): knock = the attacking region's vector when non-zero, else the hit direction; v = unit x 300, state 3;
 # damage 0x82227b70(power, DEF, flags, resist) off HP with the damage number and the hit spark; HP <= 0 the first time -> broken (vt+0x88).
+var hit_at := Vector2.INF   # contact point of the coming hit (HitCheck.mark_object_contact)
 func take_player_hit(power: float, p_flags: int, from: Vector2, _kick := false) -> float:
 	if dead or not boxes_on:
 		return 0.0
@@ -118,10 +119,12 @@ func take_player_hit(power: float, p_flags: int, from: Vector2, _kick := false) 
 	hit_vec = Vector2.ZERO
 	var dmg := float(int(CvDamage.player_hits_enemy(power, p_flags, def, HP_MAX, resist)))
 	hp -= dmg
+	var at := hit_at if hit_at.is_finite() else position
+	hit_at = Vector2.INF
 	if get_parent() != null:
 		if dmg > 0.0:
-			DamageNumber.spawn_hit(get_parent(), position, int(dmg))
-		HitSpark.spawn(get_parent(), position, p_flags)
+			DamageNumber.spawn_hit(get_parent(), at, int(dmg))
+		HitSpark.on_object(self, at, p_flags)
 	if hp <= 0.0 and not broken:
 		broken = true
 		_break()

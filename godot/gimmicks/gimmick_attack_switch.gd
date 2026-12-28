@@ -9,6 +9,8 @@ signal triggered       # message 0x209 to the parent
 const COOLDOWN := 0.5     # state 1: re-hit time <= 0 -> 0.5 s
 var size := 48.0
 var cool := 0.0
+var next_flags := 0     # the hitting region's element flags and the contact point, for the hit effect
+var hit_at := Vector2.INF
 var next_rehit := 0.0   # the hitting region's re-hit time (record +0x1c), set by the attack right before take_hit; 0 = none
 var broken := false    # never: the candle list interface expects it
 
@@ -31,6 +33,9 @@ func take_hit(_damage: float, _by: Node2D = null) -> bool:   # state 1 (0x823b8e
 		return false
 	cool = next_rehit if next_rehit > 0.0 else COOLDOWN
 	next_rehit = 0.0
+	HitSpark.on_object(self, hit_at if hit_at.is_finite() else position, next_flags)   # 0x82228d38 before the message
+	hit_at = Vector2.INF
+	next_flags = 0
 	triggered.emit()
 	return true
 

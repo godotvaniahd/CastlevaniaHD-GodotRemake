@@ -14,7 +14,6 @@ const SPAWN_DX := 18.0
 const SPAWN_DY := -17.0
 const SPAWN_DY_LOW := -10.0
 const SE_SHOT := 109             # 0x6d
-const SPARK_AT := 0x20           # guard / shield contact spark type (same as the Tomahawk's)
 
 var dir := 1
 var age := 0.0
@@ -78,7 +77,7 @@ func struck(guard := false) -> void:
 	_end()
 	if guard and not spark_made and get_parent() != null:
 		spark_made = true
-		AttackFx.hit_spark(get_parent(), probe(), 0)
+		AttackFx.stop_spark(self, get_parent(), probe())
 
 func hit_rects() -> Array:
 	if dead or state != 0:

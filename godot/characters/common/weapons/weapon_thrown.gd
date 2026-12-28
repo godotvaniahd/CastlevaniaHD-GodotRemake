@@ -9,7 +9,6 @@ const SPIN := 25.132741928100586
 const SPAWN_DX := 5.0
 const SPAWN_DY := -8.0
 const SPAWN_DY_LOW := -3.0
-const HIT_SE := 0x2a
 const CAST_SE := 411      # weaponset rec+0x2e of rows 0x43 and 0x45 (SE_SW_KNIFE)
 
 var row := 0x43
@@ -86,8 +85,7 @@ func stop(spark := true) -> void:
 	if pivot != null:
 		pivot.visible = false
 	if spark:
-		AttackFx.hit_spark(get_parent(), global_position + Vector2(probe_dx, 0.0), 0)
-		SePlayer.play(HIT_SE, global_position)
+		AttackFx.stop_spark(self, get_parent(), global_position + Vector2(probe_dx, 0.0))
 
 func _physics_process(dt: float) -> void:
 	step(minf(dt, Player.DT_MAX))

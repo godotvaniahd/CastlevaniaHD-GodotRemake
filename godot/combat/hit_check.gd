@@ -110,6 +110,17 @@ static func mark_contact(e: Object, attacks: Array, index: int) -> void:   # ind
 	if a != null:
 		en.hit_at = contact_point(a, hurt[index])
 
+# The same point for what is no enemy but shows the hit effect (HitSpark.on_object): it has `hit_at`, read once by its hit routine.
+static func mark_object_contact(o: Object, attacks: Array) -> void:
+	if not "hit_at" in o:
+		return
+	o.hit_at = Vector2.INF
+	for r in o.shapes() if o.has_method("shapes") else rects_of(o):
+		var a: Variant = first(attacks, r)
+		if a != null:
+			o.hit_at = contact_point(a, r)
+			return
+
 static func mark_part(e: Object, index: int) -> void:   # tells the enemy which box the coming hit landed on (EnemyGergoth.hit_part)
 	if index >= 0 and "hit_part" in e:
 		e.hit_part = index

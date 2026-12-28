@@ -58,5 +58,12 @@ static func spawn_hit(parent: Node, pos: Vector2, look: int) -> HitSpark:
 		s.material = Dust.shift_material(NEUTRAL_ROW)
 	return s
 
+## 0x82228d38(at, flags, 0, mode 0, blood -1): a player's hit on something without blood that is no enemy: a shot with HP (shot base 0x82484918, Brauner's stone 0x824aa358, Yorick's skull
+## 0x824f97a8), an attack switch (0x823b8e88), a weak doll of Puppet (0x822aeea8). Spark and hit sound at the contact point; slash, spear or no element = row 0xd5 + SE 0x2a.
+static func on_object(n: Node, at: Vector2, flags: int) -> HitSpark:
+	var look := CvDamage.hit_look(flags, [], -1)
+	SePlayer.enemy_play_cue(n, SePlayer.hit_cue(look), at)
+	return spawn_hit(n.get_parent(), at, look)
+
 func _place() -> void:
 	offset = sprite_frames.get_meta("offsets")[animation][frame]

@@ -787,6 +787,8 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 				if _fresh(c, done, lst, timed):
 					_mark(c, done, lst, rehit_t, timed)
 					if "next_rehit" in c:
+						if "next_flags" in c: c.next_flags = fl
+						HitCheck.mark_object_contact(c, bs)
 						c.next_rehit = rehit_t   # the break wall's cool-down = the hitting region's re-hit time (0x8237bc68 state 2)
 					GimmickCell.note_attack(c, bs, direction, speed)   # cell, break wall and candle take their hit direction from the attack (0x82227f00)
 					if stage.has_method("hit_candle"):
@@ -807,6 +809,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 				if _fresh(b, done, lst, timed):
 					_mark(b, done, lst, rehit_t, timed)   # Yorick's skull: 10 HP target (enemy_yorick_skull.gd, 0x824f97a8)
 					HitCheck.mark_attack(b, qpt, speed, direction)
+					HitCheck.mark_object_contact(b, bs)
 					b.take_player_hit(pw, fl, player.position, _kicking())   # the kick / slide sends the skull away first
 			elif "harmful" in b and b.harmful and not b.dead and (int(b.get("flags")) & 0x8) != 0 and b.has_method("hit_rects") and HitCheck.first(b.hit_rects(), bs[0]) != null:
 				touched = true   # a hit box with flag 8 and no HP of its own (the Axe Knight's axe): a contact target only
