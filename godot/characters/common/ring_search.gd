@@ -13,8 +13,10 @@ static func pick(at: Vector2, regions: Array, hit: StageHit, launch_room := -1, 
 	var rooms: Array = hit.hit_rooms(hit.room_px(Vector2(int(at.x), int(at.y)))) if scoped else [-1]
 	var near: Array = []   # [ring, room, entry] of every region the largest circle meets, list order
 	for g: Array in regions:
-		var hb: Rect2 = g[0]
+		var hb: Rect2 = g[0] if g[0] is Rect2 else g[0].bounds()
 		var d := Vector2(clampf(at.x, hb.position.x, hb.end.x), clampf(at.y, hb.position.y, hb.end.y)).distance_to(at)
+		if g[0] is HitQuad:
+			d = g[0].distance_to(at)
 		if d <= radius:
 			near.append([maxi(ceili(d / STEP), 1), hit.room_px(Vector2(int(hb.get_center().x), int(hb.get_center().y))) if scoped else -1, g])
 	for k in range(1, ceili(radius / STEP) + 1):
@@ -40,6 +42,6 @@ static func pick_enemy(at: Vector2, list: Array, hit: StageHit, radius := STEP *
 		if not is_instance_valid(e) or ("hp" in e and e.hp <= 0.0) or ("removed" in e and e.removed) or not (e as Node2D).visible:
 			continue
 		for hb in (e.hurt_shapes() if e.has_method("hurt_shapes") else (e.hurt_boxes() if e.has_method("hurt_boxes") else [])):
-			regions.append([hb.bounds() if hb is HitQuad else hb, e])
+			regions.append([hb, e])
 	var c := pick(at, regions, hit, -1, radius)
 	return null if c.is_empty() else c[1]

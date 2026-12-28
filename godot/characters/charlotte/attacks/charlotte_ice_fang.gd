@@ -106,7 +106,7 @@ func overlaps(rs: Array) -> bool:
 	for sp in spikes:
 		var q := _tri(sp, sp.shown)
 		for r in rs:
-			if q.intersects(r):
+			if HitCheck.overlap(q, r):
 				vel = sp.d
 				return true
 	return false

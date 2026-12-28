@@ -71,3 +71,11 @@ static func _apart(a: PackedVector2Array, b: PackedVector2Array) -> bool:
 		if blo >= hi or bhi <= lo:
 			return true
 	return false
+
+func distance_to(p: Vector2) -> float:   # 0 inside
+	if Geometry2D.is_point_in_polygon(p, pts):
+		return 0.0
+	var d := INF
+	for i in pts.size():
+		d = minf(d, Geometry2D.get_closest_point_to_segment(p, pts[i], pts[(i + 1) % pts.size()]).distance_to(p))
+	return d

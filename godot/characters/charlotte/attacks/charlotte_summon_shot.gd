@@ -90,7 +90,7 @@ func overlaps(rs: Array) -> bool:
 	if bone:
 		var q := bone_quad()
 		for r in rs:
-			if q.intersects(r):
+			if HitCheck.overlap(q, r):
 				return true
 		return false
 	for r in rs:

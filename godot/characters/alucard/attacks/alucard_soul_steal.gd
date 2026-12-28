@@ -101,9 +101,7 @@ func hit_rects() -> Array:
 
 func overlaps(boxes: Array) -> bool:
 	for b in boxes:
-		var r: Rect2 = b
-		var q := Vector2(clampf(position.x, r.position.x, r.end.x), clampf(position.y, r.position.y, r.end.y))
-		if q.distance_squared_to(position) <= RADIUS * RADIUS:
+		if HitCheck.overlap(HitCircle.new(position, RADIUS), b):
 			return true
 	return false
 

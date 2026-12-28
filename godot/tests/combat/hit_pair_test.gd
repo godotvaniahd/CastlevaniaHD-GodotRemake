@@ -384,4 +384,11 @@ func _init() -> void:
 		if q.distance_to(Vector2(c[2][0], c[2][1])) > 0.05:
 			off.append([c, q])
 	th.check_eq("%d effect points as the exe" % POINTS.size(), off, [])
+	# the callers hand the turned shape itself over, not its bounding box: a quad on its tip, searched and hit beside its flank
+	var tip := HitQuad.new(PackedVector2Array([Vector2(100, 60), Vector2(140, 100), Vector2(100, 140), Vector2(60, 100)]))
+	th.check_eq("target search: the flank is 14.1 px away, not 0", [roundi(tip.distance_to(Vector2(130, 130)) * 10.0), RingSearch.pick(Vector2(130, 130), [[tip, 1]], null, -1, 10.0), RingSearch.pick(Vector2(130, 130), [[tip, 1]], null, -1, 16.0).size()], [141, [], 2])
+	var ss := AlucardSoulSteal.new()
+	ss.position = Vector2(100.0 + AlucardSoulSteal.RADIUS * 0.7071 + 20.0 + 3.0, 100.0 + AlucardSoulSteal.RADIUS * 0.7071 + 20.0 + 3.0)
+	th.check("Soul Steal's circle beside the flank: no hit", not ss.overlaps([tip]) and ss.overlaps([tip.bounds()]))
+	ss.free()
 	th.finish()

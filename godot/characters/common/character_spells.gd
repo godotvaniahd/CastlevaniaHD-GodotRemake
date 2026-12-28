@@ -374,7 +374,7 @@ func _physics_process(_dt: float) -> void:
 			if lst.get(key, 0.0) > 0.0:
 				continue
 			var shapes: Array = foe[1] if not stale else (e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes())   # this shot has struck already
-			var bi := HitCheck.first_hurt_by(shapes, func(hb) -> bool: return s.overlaps([hb.bounds() if hb is HitQuad else hb]) if own_shape else HitCheck.any(rects, hb))   # a shot with its own shape (Soul Steal circle)
+			var bi := HitCheck.first_hurt_by(shapes, func(hb) -> bool: return s.overlaps([hb]) if own_shape else HitCheck.any(rects, hb))   # a shot with its own shape (Soul Steal circle)
 			if bi >= 0:
 				if e.has_method("hittable_by") and not e.hittable_by(player):   # room lock: the exe resolves a shot to its owner player (0x82248c48) before the room test (asyu 0x822619c8, Death 0x822c63e8, DLL host 0x8225afa0)
 					continue

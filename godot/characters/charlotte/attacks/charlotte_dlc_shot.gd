@@ -183,7 +183,7 @@ static func _touches(e: Object, r: Rect2) -> bool:
 	else:
 		return true
 	for hb in boxes:
-		if HitCheck.any([r], hb.bounds() if hb is HitQuad else hb):
+		if HitCheck.any([r], hb):
 			return true
 	return false
 
@@ -211,7 +211,7 @@ func _on_solid() -> void:
 
 func _on_solid_group(group: int, shape: Variant) -> void:
 	for p in _child_rects(group):
-		if shape == null or HitCheck.any([p[0]], shape.bounds() if shape is HitQuad else shape):
+		if shape == null or HitCheck.any([p[0]], shape):
 			_end_child(p[1])
 
 func _step_scythe(dt: float) -> void:
