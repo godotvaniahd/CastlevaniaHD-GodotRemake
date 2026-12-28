@@ -328,7 +328,7 @@ func _al_i_8(world: Node2D) -> void:
 	th.check_eq("AL-I-8 a copy is spawned as a Masamune slash", w.copies.size() > 0 and w.copies[0] is MasamuneArt.Slash, true)
 	var s: MasamuneArt.Slash = w.copies[0]
 	var at := s.position
-	th.check_eq("AL-I-8 copy: palette row of the katana (row 10 -> 0x98), count 1 sums (1.11, 2.34, 4.32)", [int((s.spr.material as ShaderMaterial).get_shader_parameter("palette_offset")), snappedf(s.yaw, 0.001), snappedf(s.pitch, 0.001)], [0x98, 1.11, 2.34])
+	th.check_eq("AL-I-8 copy: palette row of the katana (row 10 -> 0x98), count 1 sums (1.11, 2.34, 4.32)", [int((s.spr.material as ShaderMaterial).get_shader_parameter("palette_offset")), snappedf(s.pitch, 0.001), snappedf(s.yaw, 0.001)], [0x98, 1.11, 2.34])
 	for i in 6:   # 0.1 s; the owner walks
 		owner_node.position.x += 3.0
 		s.step(DT)

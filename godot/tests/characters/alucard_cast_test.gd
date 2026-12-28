@@ -29,7 +29,7 @@ func _init() -> void:
 	th.check_eq("KW-F1 copies = frame 501 in palette row 0x94 (row 6)", kw_tex, true)
 	# on-load slot 0x82571ef0 of the slash class: additive, scale 0.95, SE 0x1d per copy
 	th.check("slash copy additive", kw_spr != null and (kw_spr.material as ShaderMaterial).shader == OpdLoader.SHADERS[OpdLoader.BLEND_ADD])
-	th.check_near("slash copy scale 0.95", absf((w.copies[0] as Node2D).transform.determinant()), absf(MasamuneArt.euler_basis(1.11 * w.copies[0].n, w.copies[0].pitch, w.copies[0].roll).determinant()) * 0.95 * 0.95, 0.001)
+	th.check_near("slash copy scale 0.95", absf((w.copies[0] as Node2D).transform.determinant()), absf(MasamuneArt.euler_basis(1.11 * w.copies[0].n, w.copies[0].yaw, w.copies[0].roll).determinant()) * 0.95 * 0.95, 0.001)
 	th.check("slash copy sounds (SE 0x1d)", SePlayer.cue(0x1d) in SePlayer.played)
 	for i in 4:
 		w.step(1.0 / 60.0)

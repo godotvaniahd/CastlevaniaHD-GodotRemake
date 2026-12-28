@@ -196,8 +196,8 @@ func _masa() -> void:
 		rows.append(int((s.spr.material as ShaderMaterial).get_shader_parameter("palette_offset")))
 	th.check_eq("AL-P3-5 rows cycle 148..155", [rows[0], rows[1], rows[7], rows[8], rows[24]], [148, 149, 155, 148, 148])
 	var s0: MasamuneArt.Slash = slashes[0]
-	_near("AL-P3-5 yaw 1.11 n", s0.yaw, 1.11)
-	_near("AL-P3-5 pitch 2.34 n f", s0.pitch, 2.34)
+	_near("AL-P3-5 pitch 1.11 n (sprite +0x30, about the horizontal axis)", s0.pitch, 1.11)
+	_near("AL-P3-5 yaw 2.34 n f (sprite +0x34, about the vertical axis)", s0.yaw, 2.34)
 	_near("AL-P3-5 roll 4.32 n f", s0.roll, 4.32)
 	var p0 := s0.position
 	var r0 := s0.roll
@@ -213,8 +213,12 @@ func _masa() -> void:
 	_near("AL-P3-5 mirrored roll += 5 pi dt", mm.roll, -4.32 + 15.708 * 0.05, 0.001)
 	var bs := MasamuneArt.euler_basis(0.0, 0.0, 1.0)
 	_near("AL-P3-5 pure roll = Godot rotation -roll", bs.x.angle(), -1.0, 0.001)
-	var bf := MasamuneArt.euler_basis(PI * 0.5, 0.0, 0.0)
-	th.check_eq("AL-P3-5 yaw 90 degrees folds an axis", minf(bf.x.length(), bf.y.length()) < 0.8, true)
+	# 2D part of the matrix 0x823d6bc8 builds, from running the exe's own code (rows m11 m12 / m21 m22, y up): slash 1 to the right, 1 to the left, 2 to the right
+	for c in [[1, 1, -0.3286, -0.4109, -0.8888, -0.17], [1, -1, -0.3286, 0.4109, 0.8888, -0.17], [2, 1, -0.5397, -0.4272, 0.5862, 0.4277]]:
+		var sl := MasamuneArt.Slash.make(c[0], c[1], Vector2.ZERO)
+		var tr := sl.transform
+		th.check_eq("AL-P3-5 slash %d facing %d: the exe's matrix" % [c[0], c[1]], [snappedf(tr.x.x / 0.95, 0.001), snappedf(-tr.x.y / 0.95, 0.001), snappedf(-tr.y.x / 0.95, 0.001), snappedf(tr.y.y / 0.95, 0.001)], [snappedf(c[2], 0.001), snappedf(c[3], 0.001), snappedf(c[4], 0.001), snappedf(c[5], 0.001)])
+		sl.free()
 	world.queue_free()
 
 func _init() -> void:

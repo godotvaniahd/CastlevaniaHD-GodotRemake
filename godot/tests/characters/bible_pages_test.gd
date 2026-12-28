@@ -45,7 +45,7 @@ func _init() -> void:
 	pg.big = false
 	var q1 := pg.corners(1.0)
 	th.check_eq("BI-P2 tumbling quad is not the flat one", q1 != pg.corners(0.0), true)
-	th.check_eq("AT-P2-3 corners(1.0)[0] = (-3.2749, 0.4509) (yaw a, pitch a / 2, roll a)", [snappedf(q1[0].x, 0.001), snappedf(q1[0].y, 0.001)], [-3.275, 0.451])
+	th.check_eq("corners(1.0) as the exe's 0x8228e288(a, a / 2, a) gives them (its code run: pitch a, yaw a / 2, roll a)", [roundi(q1[0].x * 1000), roundi(q1[0].y * 1000), roundi(q1[1].x * 1000), roundi(q1[1].y * 1000)], [-5190, 278, 505, -2905])
 	var ax := SomaSoulAxe.new()   # A-G1: the player's axe has no guard (+0x90) and no enemy (+0x94) reaction: the shared walk neither bounces nor ends it
 	th.check_eq("A-G1: axe has no _on_solid / on_hit", [ax.has_method("_on_solid"), ax.has_method("on_hit")], [false, false])
 	ax.free()

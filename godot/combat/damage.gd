@@ -2,7 +2,7 @@
 #   CvDamage.damage(atk, def, m, flags, resist) -> float
 class_name CvDamage
 const ELEM_BITS := [0x20, 0x40, 0x80, 0x100, 0x200, 0x400, 0x800, 0x1000]   # elements 0..7
-const MAGIC_MASK := 0x1f00        # elements 3..7 (INFERRED magic): reduced by M
+const MAGIC_MASK := 0x1f00        # elements 3..7 (Fire .. Dark), reduced by M (0x82227b70)
 const STAT_CAP := 255.0           # 0x821ddf30
 const FLAG_PERCENT := 0x10000     # percent-of-max-HP attack
 

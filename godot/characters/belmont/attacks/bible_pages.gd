@@ -2,7 +2,7 @@
 ## Every Bible update feeds one page: speed s = frand(40, 80), v = s (f cos(h + pi/2), sin(h + pi/2)) (f = -1 facing left), start = P - v x frand(0.1, 0.3) (separate randoms
 ## for x and y), life frand(0.5, 1.0) s. A live page drifts pos -= v dt and turns angle -= W dt; it draws as a textured quad (`uy00_bp`) with alpha 255 x life. After the Bible's end
 ## flag the node frees itself when every page is dead. BI-P2 (read 2026-11-17): W = pi rad/s, a page starts at angle a = the Bible heading, and the quad has corners
-## (+-3.5, +-4.5) px (x 2 at level 9) rotated by the 3D matrix Basis.from_euler(Vector3(a / 2, a, a)) (x = pitch a / 2, y = yaw a, z = roll a = XNA CreateFromYawPitchRoll, AT-P2-3); the exe works y-up, so the screen point is (x, -y).
+## (+-3.5, +-4.5) px (x 2 at level 9) rotated by the 3D matrix Basis.from_euler(Vector3(a, a / 2, a)) (x = pitch a, y = yaw a / 2, z = roll a: 0x8228e288, its code run 2026-12-28); the exe works y-up, so the screen point is (x, -y).
 class_name BiblePages extends Node2D
 
 const TEXTURE := "res://assets/fx/common/uy00_bp.png"
@@ -52,7 +52,7 @@ func _physics_process(dt: float) -> void:
 ## The four screen-space corners of a page quad (relative to the page position), unit order TL, TR, BR, BL of the unrotated quad.
 func corners(angle: float) -> PackedVector2Array:
 	var sc := 2.0 if big else 1.0
-	var bs := Basis.from_euler(Vector3(0.5 * angle, angle, angle))
+	var bs := Basis.from_euler(Vector3(angle, 0.5 * angle, angle))
 	var out := PackedVector2Array()
 	for c in [Vector2(-1, 1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1)]:   # y-up corners
 		var r: Vector3 = bs * Vector3(c.x * HALF.x * sc, c.y * HALF.y * sc, 0.0)
