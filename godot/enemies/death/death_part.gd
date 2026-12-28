@@ -34,7 +34,13 @@ func play_anim(n: int, loop := false, force := true, reverse := false) -> void:
 		return
 	sprite_frames.set_animation_loop(an, loop)
 	busy = true
-	play(an, -1.0 if reverse else 1.0, reverse)
+	if reverse:
+		play_from_end(an)   # the engine's own backwards play does nothing on a StepSprite
+	else:
+		if force:
+			stop()   # restart, although the same clip is running
+		backwards = false
+		play(an)
 	place()
 
 func show_frame(fid: int) -> void:

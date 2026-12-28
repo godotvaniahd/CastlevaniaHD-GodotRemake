@@ -23,6 +23,8 @@ func _init() -> void:
 	s.set_physics_process(false)
 	var ends := [0]
 	s.animation_finished.connect(func() -> void: ends[0] += 1)
+	var loops := [0]
+	s.animation_looped.connect(func() -> void: loops[0] += 1)
 	s.play_from_end("a002")
 	var seen := [s.frame]
 	var ticks := 0
@@ -32,6 +34,7 @@ func _init() -> void:
 		if s.frame != seen[-1]: seen.append(s.frame)
 	th.check_eq("frames from the last to the first", seen, range(s.sprite_frames.get_frame_count("a002") - 1, -1, -1))
 	th.check_eq("lasts the clip minus one tick, one end signal", [ticks, ends[0]], [int(OpdLoader.clock_end_ticks(s.sprite_frames, "a002")), 1])
+	th.check_eq("no loop signal while it runs down", loops[0], 0)
 	# Malachi
 	var e := EnemyMalachi.new()
 	w.add_child(e)

@@ -188,8 +188,7 @@ func _init() -> void:
 	var pz := DrawOrder.layer_depth(3, 10000.0 if ca < 0.0 else 25000.0)
 	th.check("petal ring: scale / brightness / depth from cos a, rising", absf(pt.scale.x - (1.0 + 0.2 * ca)) < 0.01 and absi(pt.bright - (155 + int(100.0 * ca))) <= 1 and pt.z_index == pz and pt.accel.y <= -80.0 and pt.accel.y >= -140.0, "a %.2f s %.3f c %d z %d acc %.0f" % [pt.theta, pt.scale.x, pt.bright, pt.z_index, pt.accel.y])
 	s.queue_free()
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < 6500:
+	for i in 390:   # 6.5 s of game time
 		await physics_frame
 	var left := stage.get_children().filter(func(c): return c is SuccubusPetal or c is Sprite2D or c is AnimatedSprite2D or c is BloodEffect or c is SuccubusDissolve)
 	th.check("effects free themselves after the owner is removed", left.is_empty(), str(left.size()))

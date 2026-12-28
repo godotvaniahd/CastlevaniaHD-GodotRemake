@@ -70,5 +70,5 @@ func _physics_process(dt: float) -> void:
 	if not _walk.playing:   # a non-looping anim reached its end: the engine stopped on the last frame
 		pause()
 		animation_finished.emit()
-	elif frame < f0 or (frame == f0 and frame_progress < p0):
+	elif (frame > f0 or (frame == f0 and frame_progress > p0)) if backwards else (frame < f0 or (frame == f0 and frame_progress < p0)):   # the clock jumped against its direction
 		animation_looped.emit()
