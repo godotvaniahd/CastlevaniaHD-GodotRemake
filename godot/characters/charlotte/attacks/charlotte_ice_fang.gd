@@ -140,7 +140,7 @@ func _make_spikes() -> void:
 		var spr: Sprite2D = p.spr
 		p.steps = []   # static frame
 		var f = p.frames[fr]
-		spr.texture = load(SPR + "/" + f.png)
+		spr.texture = OpdLoader.held(SPR + "/" + f.png)
 		spr.offset = Vector2(-(float(f.ox) + float(f.w)), f.oy)   # flipped about the pivot
 		spr.flip_h = true
 		spr.rotation = -th
@@ -239,7 +239,7 @@ func _shatter() -> void:
 		sp.glint.spr.visible = false
 		var fr: int = sp.frame + 1
 		var f = sp.glint.frames[fr]   # frames json is shared by the part dicts
-		var tex: Texture2D = load(SPR + "/" + f.png)
+		var tex: Texture2D = OpdLoader.held(SPR + "/" + f.png)
 		for part in f.parts:
 			var rx: float = part[0]
 			var ry: float = part[1]

@@ -33,7 +33,7 @@ static func _load() -> void:
 static func tex(i: int) -> Texture2D:
 	_load()
 	if not _tex.has(i):
-		_tex[i] = load(DIR + "/" + _frames[i].png) if i < _frames.size() and _frames[i].png != null else null
+		_tex[i] = OpdLoader.held(DIR + "/" + _frames[i].png) if i < _frames.size() and _frames[i].png != null else null
 	return _tex[i]
 
 ## Spawns the field for a Bound Spells start; the skill stays the owner (it reads phase / absorbs).

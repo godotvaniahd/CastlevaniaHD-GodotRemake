@@ -60,7 +60,7 @@ func _show() -> void:
 	if spr == null:
 		return
 	var fr = frames[frame_index()]
-	spr.texture = load(SPR_DIR + "/" + fr.png)
+	spr.texture = OpdLoader.held(SPR_DIR + "/" + fr.png)
 	spr.flip_h = dir < 0
 	spr.position = Vector2(SpriteFlip.mirror_x(float(fr.ox), float(fr.w), dir < 0), float(fr.oy))
 

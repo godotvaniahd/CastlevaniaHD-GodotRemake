@@ -107,7 +107,7 @@ func _set_anim(dir: String, id: int, loop: bool) -> void:
 
 func _show(frame: int) -> void:
 	var f = _data.frames[frame]
-	_spr.texture = load(_dir + "/" + f.png)
+	_spr.texture = OpdLoader.held(_dir + "/" + f.png)
 	_spr.offset = Vector2(f.ox, f.oy)
 	_cur_box = Rect2(-8, -8, 16, 16)
 	if f.boxes.size() > 0:
@@ -227,7 +227,7 @@ class Part extends Sprite2D:   # one drawn part: an OPD anim of `dir` (60 Hz tic
 	func _show(i: int) -> void:
 		cur = i
 		var f = data.frames[i]
-		texture = load(dir + "/" + f.png)
+		texture = OpdLoader.held(dir + "/" + f.png)
 		flip_h = flip
 		offset = Vector2(float(f.ox), float(f.oy))
 		if flip:
@@ -634,7 +634,7 @@ func _spawn_stone() -> void:   # vt+0x64 0x824a85e0: while +0x1b4 < 6, a child a
 func _puff() -> void:   # 0x824a8e28 -> class 0x8222d478 (ctor 0x824a8ee8): a visual-only puff (brau00 frame 0x91) at the stone, layer 5
 	var p := Sprite2D.new()
 	var f = _data_of(BRAU).frames[0x91]
-	p.texture = load(BRAU + "/" + f.png)
+	p.texture = OpdLoader.held(BRAU + "/" + f.png)
 	p.material = OpdLoader.make_material(BRAU)
 	p.centered = false
 	p.offset = Vector2(f.ox, f.oy)

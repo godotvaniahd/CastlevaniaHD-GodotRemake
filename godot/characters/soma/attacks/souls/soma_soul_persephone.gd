@@ -113,7 +113,7 @@ func _show() -> void:
 	if f.png == null:
 		spr.texture = null
 		return
-	spr.texture = load(DIR + "/" + f.png)
+	spr.texture = OpdLoader.held(DIR + "/" + f.png)
 	var w := float(f.w)
 	spr.flip_h = _flip()
 	spr.offset = Vector2(-(float(f.ox) + w) if _flip() else float(f.ox), float(f.oy))

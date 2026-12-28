@@ -47,7 +47,7 @@ static func make(at: Vector2, angle: float, p_a: float) -> SeaDemonDebris:
 		for i in parts.size():
 			var pr = parts[i]
 			var s := Sprite2D.new()
-			s.texture = load("%s/frames/%03d_p%d.png" % [DIR, FRAME, i]) as Texture2D
+			s.texture = OpdLoader.held("%s/frames/%03d_p%d.png" % [DIR, FRAME, i]) as Texture2D
 			s.centered = true
 			s.material = d.mat
 			var c := o + Vector2(float(pr[0]) + float(pr[2]) * 0.5, float(pr[1]) + float(pr[3]) * 0.5)

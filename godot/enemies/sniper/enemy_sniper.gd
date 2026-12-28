@@ -141,7 +141,7 @@ func _build_parts() -> void:
 		return
 	ribbon = Ribbon.new()
 	ribbon.s = self
-	ribbon.tex = load("res://assets/enemies/amala/frames/064.png")
+	ribbon.tex = OpdLoader.held("res://assets/enemies/amala/frames/064.png")
 	ribbon.material = spr.material
 	ribbon.z_index = -1
 	add_child(ribbon)

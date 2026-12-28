@@ -124,7 +124,7 @@ func _init_state() -> void:   # Init 0x823684b0 (+ the wall snap 0x82368278)
 		add_child(pivot)
 		spr.reparent(pivot, false)
 		pivot.z_index = 1
-		var tex := load("%s/%s" % [asset_dir, f5.png]) as Texture2D
+		var tex := OpdLoader.held("%s/%s" % [asset_dir, f5.png]) as Texture2D
 		for i in NODES:
 			var h := Node2D.new()
 			var s := Sprite2D.new()

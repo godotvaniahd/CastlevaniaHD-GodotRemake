@@ -475,7 +475,7 @@ func _axe_drop(dt: float) -> void:
 			var f = sf.get_meta("frames")[AXE_FRAME]
 			axe = Sprite2D.new()
 			if f.png != null:
-				axe.texture = load(asset_dir + "/" + f.png)
+				axe.texture = OpdLoader.held(asset_dir + "/" + f.png)
 			axe.material = spr.material
 			axe.centered = false
 			axe.z_index = spr.z_index

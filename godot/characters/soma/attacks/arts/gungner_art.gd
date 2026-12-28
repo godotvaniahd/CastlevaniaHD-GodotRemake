@@ -229,4 +229,4 @@ func _cache_tex() -> void:
 	if f.is_empty() or f.get("png") == null or _tex_png == str(f.png):
 		return
 	_tex_png = str(f.png)
-	_tex = load(WeaponArtPart.WP + "wp68/" + _tex_png)
+	_tex = OpdLoader.held(WeaponArtPart.WP + "wp68/" + _tex_png)

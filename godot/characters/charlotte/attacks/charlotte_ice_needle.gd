@@ -120,7 +120,7 @@ class FrostCrystal extends Sprite2D:
 		var c := FrostCrystal.new()
 		var data = JsonCache.read(SPR + "/object.json")
 		var f: Dictionary = data.frames[frame]
-		c.texture = load(SPR + "/" + f.png)
+		c.texture = OpdLoader.held(SPR + "/" + f.png)
 		c.centered = false
 		c.offset = Vector2(float(f.ox), float(f.oy))
 		c.material = OpdLoader.make_material(SPR, OpdLoader.BLEND_ADD)

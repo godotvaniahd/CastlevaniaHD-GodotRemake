@@ -168,7 +168,7 @@ static func _set_frame(s: Sprite2D, dir_path: String, f: int, fx: bool, fy: bool
 		s.texture = null
 		return
 	var fr: Dictionary = d.frames[f]
-	s.texture = load(dir_path + "/" + fr.png)
+	s.texture = OpdLoader.held(dir_path + "/" + fr.png)
 	s.flip_h = fx
 	s.flip_v = fy
 	var ox := float(fr.ox) - float(fr.get("px", 0))

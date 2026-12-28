@@ -103,7 +103,7 @@ func _ready() -> void:
 	spr = Sprite2D.new()
 	spr.material = OpdLoader.make_material(SPR)
 	spr.centered = false
-	spr.texture = load(SPR + "/" + f.png)
+	spr.texture = OpdLoader.held(SPR + "/" + f.png)
 	spr.offset = Vector2(f.ox, f.oy) - PIVOT
 	add_child(spr)
 	z_index = DrawOrder.WEAPON

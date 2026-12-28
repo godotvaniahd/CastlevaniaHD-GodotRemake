@@ -31,7 +31,7 @@ func _ready() -> void:
 	var fr = data.frames[1]
 	var spr := Sprite2D.new()
 	spr.material = OpdLoader.make_material(SPR_DIR)
-	spr.texture = load(SPR_DIR + "/" + fr.png)
+	spr.texture = OpdLoader.held(SPR_DIR + "/" + fr.png)
 	spr.centered = true
 	spr.flip_h = dir < 0
 	spr.position = Vector2((float(fr.ox) + float(fr.w) * 0.5) * float(dir), float(fr.oy) + float(fr.h) * 0.5)

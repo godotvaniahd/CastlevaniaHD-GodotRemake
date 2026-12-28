@@ -62,7 +62,7 @@ static var _tex := {}
 
 static func tex(name: String) -> Texture2D:   # cached: a load() inside _draw of a texture not seen before drew white rectangles
 	if not _tex.has(name):
-		_tex[name] = load("res://assets/fx/dracula/%s.png" % name) as Texture2D
+		_tex[name] = OpdLoader.held("res://assets/fx/dracula/%s.png" % name) as Texture2D
 	return _tex[name]
 
 static func add_material() -> CanvasItemMaterial:

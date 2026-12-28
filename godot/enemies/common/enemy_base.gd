@@ -617,7 +617,7 @@ var _scatter: Node2D = null
 var _scatter_v: Array = []
 func scatter(frame: int, parts: Array) -> void:
 	var f = sf.get_meta("frames")[frame]
-	var tex := load("%s/frames/%03d.png" % [asset_dir, frame]) as Texture2D
+	var tex := OpdLoader.held("%s/frames/%03d.png" % [asset_dir, frame]) as Texture2D
 	if tex == null:
 		return
 	spr.visible = false
@@ -813,7 +813,7 @@ func ensure_frame_anim(frame: int) -> String:
 	if not sf.has_animation(n):
 		var f = sf.get_meta("frames")[frame]
 		sf.add_animation(n)
-		sf.add_frame(n, load(asset_dir + "/" + f.png) if f.png != null else null)
+		sf.add_frame(n, OpdLoader.held(asset_dir + "/" + f.png) if f.png != null else null)
 		sf.get_meta("offsets")[n] = [Vector2(f.ox, f.oy)]
 		sf.get_meta("steps")[n] = [frame]
 	return n

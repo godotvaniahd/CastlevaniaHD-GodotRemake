@@ -139,7 +139,7 @@ func _s_death(dt: float) -> void:
 				own.f_die2.visible = false
 				own.f_die.visible = false
 				var fr = own.sf.get_meta("frames")[own.DIE_FRAME]
-				var tex := load(own.asset_dir + "/" + fr.png) as Texture2D
+				var tex := OpdLoader.held(own.asset_dir + "/" + fr.png) as Texture2D
 				var off := Vector2(float(fr.ox), float(fr.oy))
 				var mir := own.facing != own.art_dir   # frame part +0xf8[1] carries flip mode 2 when f = 1: positions and UVs mirrored, the row shift is added after (0x823d46c8)
 				if mir:

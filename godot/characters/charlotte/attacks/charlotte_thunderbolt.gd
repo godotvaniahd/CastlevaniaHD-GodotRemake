@@ -104,7 +104,7 @@ func _start_echo(e: Dictionary) -> void:
 	e.n = 0
 	var fr = parts[0].frames[e.fr]
 	var spr: Sprite2D = e.spr
-	spr.texture = load(SPR + "/" + fr.png) if fr.png != null else null
+	spr.texture = OpdLoader.held(SPR + "/" + fr.png) if fr.png != null else null
 	spr.flip_h = dir < 0
 	spr.offset = Vector2.ZERO
 	var cx := float(fr.ox) + float(fr.w) * 0.5

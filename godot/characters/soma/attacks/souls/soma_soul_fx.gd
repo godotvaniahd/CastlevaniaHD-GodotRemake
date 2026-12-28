@@ -31,7 +31,7 @@ static func set_frame(s: Sprite2D, dir: String, frame: int, flip: bool) -> void:
 	if f.png == null:
 		s.texture = null
 		return
-	s.texture = load(dir + "/" + f.png)
+	s.texture = OpdLoader.held(dir + "/" + f.png)
 	s.flip_h = flip
 	var ox := float(f.ox) - float(f.get("px", 0))
 	var oy := float(f.oy) - float(f.get("py", 0))

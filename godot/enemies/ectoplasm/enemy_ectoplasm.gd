@@ -129,7 +129,7 @@ func _make_wisps() -> void:   # load 0x822cf9a8: 5 parts, frame rand(0, 5) + 0x1
 		var w := Wisp.new()
 		w.spr = Sprite2D.new()
 		var fr := WISP_FRAME0 + rng.randi_range(0, 4)
-		w.spr.texture = load("%s/frames/%03d.png" % [asset_dir, fr]) if asset_dir != "" else null
+		w.spr.texture = OpdLoader.held("%s/frames/%03d.png" % [asset_dir, fr]) if asset_dir != "" else null
 		w.spr.material = spr.material
 		w.spr.centered = false
 		w.spr.offset = -WISP_PIVOT

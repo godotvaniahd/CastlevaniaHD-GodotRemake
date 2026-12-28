@@ -13,6 +13,12 @@ var backwards := false:
 		backwards = v
 		_walk.backwards = v
 
+## 1 = loops, 0 = plays once, whatever the frame table says: for sprites that share a table (FxSprite). -1 = the table's flag.
+var own_loop := -1:
+	set(v):
+		own_loop = v
+		_walk.own_loop = v
+
 func _init() -> void:
 	process_physics_priority = 1000
 	_walk = PlayerBodyAnim.new(self)

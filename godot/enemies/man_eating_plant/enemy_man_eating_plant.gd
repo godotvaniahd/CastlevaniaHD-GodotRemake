@@ -93,7 +93,7 @@ func _make_part(frame: int) -> PlantPart:
 	p.material = spr.material
 	if frame >= 0:
 		var f = frames_data[frame]
-		p.tex = load(asset_dir + "/" + f.png)
+		p.tex = OpdLoader.held(asset_dir + "/" + f.png)
 		p.origin = Vector2(float(f.ox) - float(f.get("px", 0)), float(f.oy) - float(f.get("py", 0)))
 	add_child(p)
 	return p

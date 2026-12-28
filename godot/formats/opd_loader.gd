@@ -29,7 +29,17 @@ static var _kept_for := ""
 static func keep_for(stage_id: String) -> void:   # a retry of the same stage finds everything ready
 	if stage_id != _kept_for:
 		_masters.clear()
+		_held.clear()
 		_kept_for = stage_id
+
+## A picture that stays in memory until another stage is built. A plain load() of a picture nobody holds any more reads the file again (about 0.5 ms each): every cast of Poison Spores took
+## 25 ms that way, and every new shot, spark or enemy read its palette again (measured 2026-12-28).
+static var _held := {}
+
+static func held(path: String) -> Texture2D:
+	if not _held.has(path):
+		_held[path] = load(path)
+	return _held[path]
 
 static func load_object(dir: String, use_pivot := false, origin := Vector2.ZERO, only: Array = []) -> SpriteFrames:
 	if not only.is_empty():
@@ -106,7 +116,7 @@ static func make_material(dir: String, blend: int = BLEND_NORMAL) -> ShaderMater
 		return null
 	var m := ShaderMaterial.new()
 	m.shader = SHADERS.get(blend, SHADER)
-	m.set_shader_parameter("palette", load(dir + "/" + data.palette))
+	m.set_shader_parameter("palette", held(dir + "/" + String(data.palette)))
 	m.set_shader_parameter("shift_all", not is_player_body(dir))
 	m.set_shader_parameter("smooth_taps", dir.begins_with("res://assets/ui/opd_menu/"))   # menu art of the 1080-line pages, drawn at 2/3
 	return m

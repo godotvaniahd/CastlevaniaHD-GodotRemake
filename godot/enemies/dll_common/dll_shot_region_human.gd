@@ -99,7 +99,7 @@ func _build() -> void:
 func _show_pose(f: int) -> void:
 	pose_f = f
 	var fr: Dictionary = _sf.get_meta("frames")[f]
-	pose.texture = load(DIR + "/" + fr.png)
+	pose.texture = OpdLoader.held(DIR + "/" + fr.png)
 	pose.flip_h = dir > 0.0
 	pose.position = Vector2(-float(fr.ox) - float(fr.w) if dir > 0.0 else float(fr.ox), float(fr.oy))
 	pose.visible = true

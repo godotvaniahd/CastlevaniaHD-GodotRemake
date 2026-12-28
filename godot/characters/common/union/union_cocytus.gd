@@ -92,7 +92,7 @@ func _ready() -> void:
 	_set_frame(0)
 
 func _tex(fi: int) -> Texture2D:
-	return load("%s/%s" % [DIR, _frames[fi].png])
+	return OpdLoader.held("%s/%s" % [DIR, _frames[fi].png])
 
 func _sprite(fi: int, at: Vector2) -> Sprite2D:   # a static frame, additive
 	var s := Sprite2D.new()

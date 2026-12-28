@@ -233,7 +233,7 @@ func _fling() -> void:
 	if sf == null or not sf.has_meta("frames"):
 		return
 	var f = sf.get_meta("frames")[DIE_FRAME]
-	var tex := load("%s/frames/%03d.png" % [asset_dir, DIE_FRAME]) as Texture2D
+	var tex := OpdLoader.held("%s/frames/%03d.png" % [asset_dir, DIE_FRAME]) as Texture2D
 	if tex == null:
 		return
 	var mirror := facing != art_dir
@@ -247,7 +247,7 @@ func _fling() -> void:
 		s.centered = false
 		s.flip_h = mirror
 		s.top_level = true
-		var ptex := load("%s/frames/%03d_p%d.png" % [asset_dir, DIE_FRAME, parts.size()]) as Texture2D   # the part's own cell (opd2godot --part-pngs 21)
+		var ptex := OpdLoader.held("%s/frames/%03d_p%d.png" % [asset_dir, DIE_FRAME, parts.size()]) as Texture2D   # the part's own cell (opd2godot --part-pngs 21)
 		if ptex != null:
 			s.texture = ptex
 		s.z_index = z_index

@@ -25,7 +25,7 @@ static func spawn(p: Node2D) -> CharlotteCastCircle:
 func _ready() -> void:
 	z_index = StoneDust.Z_CHIPS   # her depth + 65.536
 	var f: Dictionary = (OpdLoader.load_object(DIR, true).get_meta("frames") as Array)[FRAME]
-	spr.texture = load(DIR + "/" + str(f.png))
+	spr.texture = OpdLoader.held(DIR + "/" + str(f.png))
 	spr.material = FxSprite.spark_material(0)
 	spr.centered = false
 	spr.flip_h = side < 0.0

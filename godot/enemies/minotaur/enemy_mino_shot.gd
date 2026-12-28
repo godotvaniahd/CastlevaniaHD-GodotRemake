@@ -56,7 +56,7 @@ func _ready() -> void:
 	if data != null:
 		var f = data.frames[frame]
 		_spr = Sprite2D.new()
-		_spr.texture = load(SPR + "/" + f.png)
+		_spr.texture = OpdLoader.held(SPR + "/" + f.png)
 		_spr.material = OpdLoader.make_material(SPR)
 		_spr.centered = false
 		_spr.offset = Vector2(f.ox, f.oy)

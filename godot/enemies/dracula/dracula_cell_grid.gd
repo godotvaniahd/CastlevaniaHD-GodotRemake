@@ -18,7 +18,7 @@ var drift := PackedFloat32Array()
 
 func setup(frames: SpriteFrames, fid: int, p_mirror: bool, rng: RandomNumberGenerator) -> void:
 	var f = frames.get_meta("frames")[fid]
-	tex = load(frames.get_meta("asset_dir") + "/" + f.png) as Texture2D
+	tex = OpdLoader.held(frames.get_meta("asset_dir") + "/" + f.png) as Texture2D
 	org = Vector2(f.ox, f.oy)
 	mirror = p_mirror
 	scale.x = -1.0 if p_mirror else 1.0   # mirrored about the frame origin

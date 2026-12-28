@@ -204,7 +204,7 @@ func _arm_tick(dt: float) -> void:
 			fr = int(st.frame)
 			break
 	var f = _opd.frames[fr]
-	arm.texture = load(asset_dir + "/" + f.png)
+	arm.texture = OpdLoader.held(asset_dir + "/" + f.png)
 	var right := facing > 0
 	arm.flip_h = right
 	arm.offset = Vector2(-f.ox - f.w if right else f.ox, f.oy)
@@ -497,7 +497,7 @@ func _spawn_pieces() -> void:
 	for i in mini(parts.size(), PIECES.size()):
 		var p: Array = parts[i]
 		var s := Sprite2D.new()
-		s.texture = load("%s/frames/%03d_p%d.png" % [asset_dir, CHUNK_FRAME, i]) as Texture2D
+		s.texture = OpdLoader.held("%s/frames/%03d_p%d.png" % [asset_dir, CHUNK_FRAME, i]) as Texture2D
 		s.material = spr.material
 		s.centered = true
 		s.flip_h = right
@@ -582,7 +582,7 @@ func _clear_pieces() -> void:
 
 func _show_chunk() -> void:
 	var f = _opd.frames[CHUNK_FRAME]
-	chunk.texture = load(asset_dir + "/" + f.png)
+	chunk.texture = OpdLoader.held(asset_dir + "/" + f.png)
 	var right := facing != art_dir
 	chunk.flip_h = right
 	var o := Vector2(f.ox, f.oy) + origin_shift

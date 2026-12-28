@@ -45,7 +45,7 @@ static func make(enemy: EnemyBase, mirrored: bool, at: Vector2, dir: Vector2, po
 	d.is_solid = enemy.is_solid
 	d.position = at
 	for i in N:
-		var tex := load("%s/frames/020_p%d.png" % [enemy.asset_dir, i]) as Texture2D
+		var tex := OpdLoader.held("%s/frames/020_p%d.png" % [enemy.asset_dir, i]) as Texture2D
 		var s := Sprite2D.new()
 		s.texture = tex
 		s.material = enemy.spr.material

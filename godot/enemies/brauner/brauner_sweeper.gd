@@ -51,7 +51,7 @@ func _ready() -> void:
 func _frame_sprite(frame: int) -> Sprite2D:
 	var fr = _data.frames[frame]
 	var sp := Sprite2D.new()
-	sp.texture = load(BRAU + "/" + fr.png)
+	sp.texture = OpdLoader.held(BRAU + "/" + fr.png)
 	sp.material = _mat
 	sp.centered = false
 	sp.offset = Vector2(float(fr.ox), float(fr.oy))

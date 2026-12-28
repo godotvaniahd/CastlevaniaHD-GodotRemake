@@ -140,7 +140,7 @@ func _apply_param() -> void:
 func _piece(frame: int, z: int) -> Sprite2D:
 	var fr: Dictionary = _json.frames[frame]
 	var s := Sprite2D.new()
-	s.texture = load(DIR + "/" + fr.png)
+	s.texture = OpdLoader.held(DIR + "/" + fr.png)
 	s.centered = false
 	s.offset = Vector2(float(fr.ox), float(fr.oy)) - Vector2(float(fr.px), float(fr.py))
 	s.material = OpdLoader.make_material(DIR)

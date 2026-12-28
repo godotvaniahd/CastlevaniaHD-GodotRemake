@@ -42,7 +42,7 @@ func show_frame(fid: int) -> void:
 	if not sprite_frames.has_animation(an):
 		var f = sprite_frames.get_meta("frames")[fid]
 		sprite_frames.add_animation(an)
-		sprite_frames.add_frame(an, load(sprite_frames.get_meta("asset_dir") + "/" + f.png) if f.png != null else null)
+		sprite_frames.add_frame(an, OpdLoader.held(sprite_frames.get_meta("asset_dir") + "/" + f.png) if f.png != null else null)
 		sprite_frames.get_meta("offsets")[an] = [Vector2(f.ox, f.oy)]
 		sprite_frames.get_meta("steps")[an] = [fid]
 	animation = an

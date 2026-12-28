@@ -31,7 +31,7 @@ func _ready() -> void:
 		var n: int = int(get_meta("frame", 5))
 		if o != null and n < o.frames.size() and o.frames[n].get("png") != null:
 			var f: Dictionary = o.frames[n]
-			spr.texture = load(DIR + "/" + f.png)
+			spr.texture = OpdLoader.held(DIR + "/" + f.png)
 			spr.material = OpdLoader.make_material(DIR, OpdLoader.BLEND_ADD)   # part vt+0xb8(1) (0x8252aedc)
 			spr.centered = false
 			spr.position = Vector2(f.ox, f.oy)

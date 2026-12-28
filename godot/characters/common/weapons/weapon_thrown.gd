@@ -41,13 +41,13 @@ func _ready() -> void:
 	pivot = Node2D.new()
 	spr = Sprite2D.new()
 	spr.material = OpdLoader.make_material(SPR_DIR)
-	spr.texture = load(SPR_DIR + "/" + fr.png)
+	spr.texture = OpdLoader.held(SPR_DIR + "/" + fr.png)
 	spr.centered = true
 	spr.flip_h = dir < 0
 	spr.position = Vector2((float(fr.ox) + float(fr.w) * 0.5) * dir, float(fr.oy) + float(fr.h) * 0.5)
 	if row == 0x45:
 		for i in [3, 4, 5]:
-			chakram_tex.append(load(SPR_DIR + "/" + data.frames[i].png))
+			chakram_tex.append(OpdLoader.held(SPR_DIR + "/" + data.frames[i].png))
 	pivot.add_child(spr)
 	add_child(pivot)
 	z_index = DrawOrder.WEAPON

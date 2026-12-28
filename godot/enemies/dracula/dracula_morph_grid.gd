@@ -27,7 +27,7 @@ var snap_draw: Array = []       # draw alpha (0..255) per snapshot this update
 # ---- grid of a frame: cells[r * COLS + c] = PackedVector2Array(v0, v1, v2, v3), y-up (x from the pivot, y up)
 static func build_grid(frames: SpriteFrames, fid: int, p_mirror: bool) -> Array:
 	var f = frames.get_meta("frames")[fid]
-	var t := load(frames.get_meta("asset_dir") + "/" + f.png) as Texture2D
+	var t := OpdLoader.held(frames.get_meta("asset_dir") + "/" + f.png) as Texture2D
 	var left := float(f.ox)
 	var top := -float(f.oy)
 	var w := float(t.get_width())
@@ -201,7 +201,7 @@ var target: Array = []
 
 func setup(a_frames: SpriteFrames, a_fid: int, b_frames: SpriteFrames, b_fid: int, p_mirror: bool, p_form2: bool, a_material: Material) -> void:
 	var f = a_frames.get_meta("frames")[a_fid]
-	tex = load(a_frames.get_meta("asset_dir") + "/" + f.png) as Texture2D
+	tex = OpdLoader.held(a_frames.get_meta("asset_dir") + "/" + f.png) as Texture2D
 	mirror = p_mirror
 	form2 = p_form2
 	floor_a = 32.0 if p_form2 else 16.0

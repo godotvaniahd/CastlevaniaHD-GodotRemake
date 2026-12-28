@@ -220,7 +220,7 @@ func _chip_at(c: Vector2) -> void:
 	var fid := 3 + own.rng.randi_range(0, 3)
 	var f = own.sf.get_meta("frames")[fid]
 	var s := Sprite2D.new()
-	s.texture = load("%s/%s" % [own.asset_dir, f.png])
+	s.texture = OpdLoader.held("%s/%s" % [own.asset_dir, f.png])
 	s.material = own.spr.material
 	s.centered = false
 	s.offset = Vector2(f.ox, f.oy)

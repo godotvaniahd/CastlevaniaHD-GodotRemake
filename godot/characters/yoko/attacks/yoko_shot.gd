@@ -183,7 +183,7 @@ func _ready() -> void:
 		1:
 			mat_ice = OpdLoader.make_material(SPR_ICE, OpdLoader.BLEND_ADD)   # start 0x82540760
 			blade = Sprite2D.new()
-			blade.texture = load(SPR_ICE + "/frames/000.png")
+			blade.texture = OpdLoader.held(SPR_ICE + "/frames/000.png")
 			blade.material = mat_ice
 			blade.centered = false
 			# TR-1 (0x82540a90 state 0, 0x823d69e0): the blade turns / grows about the object point - (10, 0); image (-8, -12) + the sprite draw offset (10, 0)
@@ -553,7 +553,7 @@ func _spark_update(dt: float) -> void:
 				var blue := randi_range(0, 2) == 0
 				var fr := 214 + randi_range(0, 2)
 				var f: Dictionary = o2.frames[fr]
-				sp.texture = load("res://assets/fx/common/com00/" + f.png)
+				sp.texture = OpdLoader.held("res://assets/fx/common/com00/" + f.png)
 				sp.offset = Vector2(f.ox, f.oy)
 				sp.rotation = -float(randi_range(0, 5))
 				var a2 := float(randi_range(0, 5))

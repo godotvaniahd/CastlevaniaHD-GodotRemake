@@ -35,7 +35,7 @@ static func _load() -> bool:
 		return false
 	for i in 11:
 		var f = data.frames[(FIRST_DIGIT + i) if i < 10 else SIGN_FRAME]
-		_frames.append(null if f.png == null else {"tex": load(DIR + "/" + f.png), "ox": f.ox, "oy": f.oy})
+		_frames.append(null if f.png == null else {"tex": OpdLoader.held(DIR + "/" + f.png), "ox": f.ox, "oy": f.oy})
 	return true
 
 static func spawn(parent: Node, pos: Vector2, value: int, shift := ROW_ENEMY, rise_mul := RISE_ENEMY) -> DamageNumber:

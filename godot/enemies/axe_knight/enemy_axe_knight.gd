@@ -115,7 +115,7 @@ func _make_shield() -> void:
 		return
 	var f = sf.get_meta("frames")[SHIELD_FRAME]
 	shield = Sprite2D.new()
-	shield.texture = load(asset_dir + "/" + f.png)
+	shield.texture = OpdLoader.held(asset_dir + "/" + f.png)
 	shield.material = spr.material
 	shield.centered = false
 	shield.offset = Vector2(float(f.ox) - 8.0, float(f.oy) - 16.0)   # frame 30 pivot (8, 16): the part point is the oval's centre

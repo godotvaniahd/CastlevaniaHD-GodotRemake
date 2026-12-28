@@ -43,7 +43,7 @@ func _ready() -> void:
 	var data = JsonCache.read(DIR + "/object.json") if FileAccess.file_exists(DIR + "/object.json") else null
 	if data != null and FRAME < data.frames.size():
 		var f = data.frames[FRAME]
-		spr.texture = load(DIR + "/" + f.png)
+		spr.texture = OpdLoader.held(DIR + "/" + f.png)
 		spr.material = OpdLoader.make_material(DIR)
 		spr.centered = false
 		spr.offset = Vector2(f.ox, f.oy)   # frame 25 is centered on its (0, 0) pivot

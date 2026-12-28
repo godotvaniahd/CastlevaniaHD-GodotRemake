@@ -144,7 +144,7 @@ func _piece(frame: int, z: int) -> Sprite2D:
 		_json = JsonCache.read(DIR + "/object.json")
 	var fr: Dictionary = _json.frames[frame]
 	var s := Sprite2D.new()
-	s.texture = load(DIR + "/" + fr.png)
+	s.texture = OpdLoader.held(DIR + "/" + fr.png)
 	s.centered = false
 	s.offset = Vector2(fr.ox - fr.px, fr.oy - fr.py)   # frame pivot on the piece point
 	s.material = OpdLoader.make_material(DIR)
@@ -238,7 +238,7 @@ func _place_sats() -> void:
 
 func _set_frame(s: Sprite2D, frame: int) -> void:
 	var fr: Dictionary = _json.frames[frame]
-	s.texture = load(DIR + "/" + fr.png)
+	s.texture = OpdLoader.held(DIR + "/" + fr.png)
 	s.offset = Vector2(fr.ox - fr.px, fr.oy - fr.py)   # frame pivot on the piece point
 
 func _apply_pal() -> void:   # every visible piece's palette shift (+0x5c) = the cycle index

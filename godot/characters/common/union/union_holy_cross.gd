@@ -191,7 +191,7 @@ func _spark() -> void:   # 0x82525d88 / 0x82525f88: p_com00 frame 0xaa, additive
 	var f: Dictionary = FxSprite._sf.get_meta("frames")[SPARK_FRAME]
 	var s := Sprite2D.new()
 	s.centered = false
-	s.texture = load(FxSprite.DIR + "/" + f.png)
+	s.texture = OpdLoader.held(FxSprite.DIR + "/" + f.png)
 	s.offset = Vector2(f.ox, f.oy)
 	s.material = mat
 	var k := randi_range(4, 7) * 0.1

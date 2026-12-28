@@ -152,7 +152,7 @@ func _hold_walls() -> void:
 
 func _wall_sprite(s: Sprite2D, frame: int) -> void:
 	var f = sf.get_meta("frames")[frame]
-	s.texture = load("%s/%s" % [asset_dir, f.png])
+	s.texture = OpdLoader.held("%s/%s" % [asset_dir, f.png])
 	s.offset = Vector2.ZERO
 	s.position = Vector2(f.ox, f.oy)
 
@@ -209,13 +209,13 @@ func _cape_tex(a: AnimatedSprite2D) -> Array:
 	if f.png != null:
 		var l0 := "%s/frames/%03d_l0.png" % [asset_dir, fid]
 		if ResourceLoader.exists(l0):
-			out = [load(l0), load("%s/frames/%03d_l1.png" % [asset_dir, fid])]
+			out = [OpdLoader.held(l0), OpdLoader.held("%s/frames/%03d_l1.png" % [asset_dir, fid])]
 		else:   # one layer only: the whole frame goes to that pass (layer 1 -> front, anything else -> back)
 			var front := true
 			for pt in f.get("parts", []):
 				if pt.size() < 5 or int(pt[4]) != 1:
 					front = false
-			var tex := load("%s/%s" % [asset_dir, f.png])
+			var tex := OpdLoader.held("%s/%s" % [asset_dir, f.png])
 			out = [null, tex] if front and not f.get("parts", []).is_empty() else [tex, null]
 	_cape_cache[fid] = out
 	return out

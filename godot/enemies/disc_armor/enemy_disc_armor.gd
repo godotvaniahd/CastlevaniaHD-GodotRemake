@@ -397,7 +397,7 @@ func _make_pieces() -> void:
 		if mir:
 			c.x = -c.x
 		var node := Sprite2D.new()
-		node.texture = load("%s/frames/%03d_p%d.png" % [asset_dir, fid, k]) as Texture2D
+		node.texture = OpdLoader.held("%s/frames/%03d_p%d.png" % [asset_dir, fid, k]) as Texture2D
 		node.material = spr.material
 		node.centered = true
 		node.flip_h = mir

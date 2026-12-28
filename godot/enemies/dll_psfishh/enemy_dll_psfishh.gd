@@ -75,7 +75,7 @@ func setup(dir_path: String, enemy_json: Dictionary, p_target: Node2D = null, is
 
 func _frame_sprite(frame: int) -> Sprite2D:
 	var s := Sprite2D.new()
-	s.texture = load(asset_dir + "/" + sf.get_meta("frames")[frame].png)
+	s.texture = OpdLoader.held(asset_dir + "/" + sf.get_meta("frames")[frame].png)
 	s.material = spr.material
 	s.centered = false
 	s.visible = false

@@ -124,7 +124,7 @@ func _se(cue: String) -> void:
 func _frame_sprite(frame: int, z: int) -> Sprite2D:
 	var f = sf.get_meta("frames")[frame]
 	var s := Sprite2D.new()
-	s.texture = load("%s/%s" % [asset_dir, f.png])
+	s.texture = OpdLoader.held("%s/%s" % [asset_dir, f.png])
 	s.material = spr.material
 	s.centered = false
 	s.offset = Vector2(f.ox, f.oy)

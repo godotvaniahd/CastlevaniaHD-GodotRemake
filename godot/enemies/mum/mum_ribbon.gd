@@ -54,7 +54,7 @@ static func make_soul(facing: int, type: int, dmg: float, cast_point: Vector2) -
 	var mt: Material = null
 	var data = JsonCache.read(SOUL_DIR + "/object.json")
 	if data != null:
-		ptex = load(SOUL_DIR + "/" + data.frames[SOUL_FRAME].png) as Texture2D
+		ptex = OpdLoader.held(SOUL_DIR + "/" + data.frames[SOUL_FRAME].png) as Texture2D
 		mt = OpdLoader.make_material(SOUL_DIR)
 	var r := make(cast_point + off, 1, facing < 0, dmg, ptex, mt)
 	r.power = dmg

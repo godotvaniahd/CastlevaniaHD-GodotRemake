@@ -309,6 +309,36 @@ func _targets() -> Array:
 		out.append_array(stage.all_enemies())
 	return out
 
+## The enemies of this frame, each with its hurt shapes and their bounds. A stage has over a hundred enemies and Spittle Bone's soul up to 75 flames: asking every enemy again for every
+## flame took 15 ms a frame (2026-12-28).
+func _live_targets() -> Array:
+	var out := []
+	for e in _targets():
+		if not is_instance_valid(e):
+			continue
+		var shapes := []   # none while it cannot be hit; the walk asks again after a strike
+		if not e.removed and e.visible and e.hp > 0.0 and not (e.has_method("hittable") and not e.hittable()):
+			shapes = e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes()
+		out.append([e, shapes, bounds_of(shapes)])
+	return out
+
+static func _with_bounds(list: Array, shapes: Callable) -> Array:
+	var out := []
+	for c in list:
+		if is_instance_valid(c) and not ("broken" in c and c.broken):
+			out.append([c, bounds_of(shapes.call(c))])
+	return out
+
+## The rectangle around all shapes, 1 px wider on every side: only a quick "far away" test, HitCheck decides. No shapes = far away from everything.
+static func bounds_of(shapes: Array) -> Rect2:
+	var out := Rect2(INF, INF, 0, 0)
+	var first := true
+	for x in shapes:
+		var b: Rect2 = x if x is Rect2 else x.bounds()
+		out = b.abs() if first else out.merge(b.abs())
+		first = false
+	return out if first else out.grow(1.0)
+
 func _physics_process(_dt: float) -> void:
 	var dt := minf(_dt, Player.DT_MAX)
 	if casting:
@@ -317,6 +347,12 @@ func _physics_process(_dt: float) -> void:
 		request(direction())
 	tick_rehit(dt)
 	shots = shots.filter(func(s): return is_instance_valid(s) and not s.dead)
+	var foes: Array = []       # [enemy, hurt shapes, bounds]: read once for all shots of this frame and again after every strike (a strike may change any enemy)
+	var stale := true
+	var near_candles: Array = []
+	var breakables: Array = []   # enemy shots that a player shot can break
+	var bones_n := -1
+	var candles_read := false
 	for s in shots:
 		var rects: Array = s.hit_rects()
 		if rects.is_empty():
@@ -324,10 +360,22 @@ func _physics_process(_dt: float) -> void:
 		if stage != null:
 			if stage.player_attacks != null:
 				stage.player_attacks.register(s, rects)
-			break_candles(s, rects, stage.candles)
+			if not candles_read:
+				candles_read = true
+				near_candles = _with_bounds(stage.candles, func(c: Object) -> Array: return HitCheck.rects_of(c))
+			var reach := bounds_of(rects)
+			break_candles(s, rects, near_candles.filter(func(c: Array) -> bool: return reach.intersects(c[1], true)).map(func(c: Array) -> Object: return c[0]))
 		var key: int = s.get_meta("rehit_key", 2)
 		var replayed: bool = s.has_meta(AttackReplay.OWNED)   # recorded for the other consoles: judged on the victim's console, no attacker-side PvP hit (RP-2)
-		for e in _targets():
+		if stale:
+			stale = false
+			foes = _live_targets()
+		var own_shape: bool = s.has_method("overlaps")   # a shot with its own shape (Soul Steal circle)
+		var span := bounds_of(rects)
+		for foe: Array in foes:
+			if not stale and not own_shape and not span.intersects(foe[2], true):   # after a strike of this shot everything is read live
+				continue
+			var e: Variant = foe[0]
 			if not is_instance_valid(e) or e.removed or not e.visible or e.hp <= 0.0 or (e.has_method("hittable") and not e.hittable()):
 				continue
 			if replayed and e is PvpTarget:
@@ -335,10 +383,12 @@ func _physics_process(_dt: float) -> void:
 			var lst: Dictionary = rehit.get(e, {})
 			if lst.get(key, 0.0) > 0.0:
 				continue
-			var bi := HitCheck.first_hurt_by(e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes(), func(hb) -> bool: return s.overlaps([hb.bounds() if hb is HitQuad else hb]) if s.has_method("overlaps") else HitCheck.any(rects, hb))   # a shot with its own shape (Soul Steal circle)
+			var shapes: Array = foe[1] if not stale else (e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes())   # this shot has struck already
+			var bi := HitCheck.first_hurt_by(shapes, func(hb) -> bool: return s.overlaps([hb.bounds() if hb is HitQuad else hb]) if own_shape else HitCheck.any(rects, hb))   # a shot with its own shape (Soul Steal circle)
 			if bi >= 0:
 				if e.has_method("hittable_by") and not e.hittable_by(player):   # room lock: the exe resolves a shot to its owner player (0x82248c48) before the room test (asyu 0x822619c8, Death 0x822c63e8, DLL host 0x8225afa0)
 					continue
+				stale = true
 				HitCheck.mark_part(e, bi)
 				mark_shot_contact(e, s, rects, player)
 				var dealt := HitCheck.strike(e, s.power, int(s.get_meta("hit_flags", 0)), [player])
@@ -364,7 +414,11 @@ func _physics_process(_dt: float) -> void:
 			_axe_struck_by_shots(s)
 			rects = s.hit_rects()
 		if stage != null and not rects.is_empty():
-			hit_bones(s, rects, key)
+			if stale or bones_n != stage.bones.size():
+				bones_n = stage.bones.size()
+				breakables = stage.bones.filter(func(b: Variant) -> bool: return is_instance_valid(b) and b.has_method("take_player_hit"))
+			if not breakables.is_empty():
+				hit_bones(s, rects, key, breakables)
 
 ## AT-P2-4: the player axe queries with mask 0xc; an enemy shot / enemy weapon object attack box (owner entity bit 3 / 5) touching it reverses it once
 ## (0x8249a140 -> vt+0x84: n += 1, harmless, gravity on). Enemy bodies and the player's own / a partner's shots do nothing to it.
@@ -380,8 +434,8 @@ func _axe_struck_by_shots(ax: SomaSoulAxe) -> void:
 
 ## Breakable enemy shots (rule 9): a player shot region (bit 0) meets a shot region with bit 3, whose hit callback runs (Brauner's ink 0x824a36d8 / stone
 ## 0x824aa358, Yorick's skull): the same re-hit list per target as enemies; the attacker data (+0x18 = |o08|, region vector = velocity) goes through mark_attack.
-func hit_bones(s: Node2D, rects: Array, key: int) -> void:
-	for b in stage.bones:
+func hit_bones(s: Node2D, rects: Array, key: int, list: Array = stage.bones) -> void:
+	for b in list:
 		if not is_instance_valid(b) or b == s or not b.has_method("take_player_hit") or ("dead" in b and b.dead):
 			continue
 		var lst: Dictionary = rehit.get(b, {})

@@ -248,7 +248,7 @@ func _anim_sprite(an: String) -> AnimatedSprite2D:
 func _frame_sprite(frame: int) -> Sprite2D:
 	var f: Dictionary = (sf.get_meta("frames") as Array)[frame]
 	var s := Sprite2D.new()
-	s.texture = load("%s/frames/%03d.png" % [_dir(), frame])
+	s.texture = OpdLoader.held("%s/frames/%03d.png" % [_dir(), frame])
 	s.material = mat
 	s.centered = false
 	s.position = Vector2(float(f.ox), float(f.oy))
@@ -695,7 +695,7 @@ func _build_bolt() -> void:
 			var fr := 14 + randi_range(0, 3)
 			var fd: Dictionary = frames[fr]
 			var sg := Sprite2D.new()
-			sg.texture = load("%s/frames/%03d.png" % [_dir(), fr])
+			sg.texture = OpdLoader.held("%s/frames/%03d.png" % [_dir(), fr])
 			sg.centered = false
 			sg.offset = Vector2(float(fd.ox), float(fd.oy))
 			sg.material = seg_mat
@@ -990,7 +990,7 @@ class TipSparkle extends Sprite2D:
 	var age := 0.0
 	static func make(at: Vector2) -> TipSparkle:
 		var sp := TipSparkle.new()
-		sp.texture = load("res://assets/fx/common/com00/frames/171.png") if FileAccess.file_exists("res://assets/fx/common/com00/frames/171.png") else null
+		sp.texture = OpdLoader.held("res://assets/fx/common/com00/frames/171.png") if FileAccess.file_exists("res://assets/fx/common/com00/frames/171.png") else null
 		sp.centered = false
 		sp.offset = Vector2(-16.0, -18.0)   # frame 171 (32 x 36) about its origin
 		sp.position = at

@@ -147,8 +147,8 @@ class TrailSpark extends Sprite2D:
 		sp.position = at
 		sp.material = OpdLoader.make_material(SPR, OpdLoader.BLEND_ADD)
 		sp.z_index = DrawOrder.FRONT - 1   # layer 5, under the orb
-		sp.tex_a = load(SPR + "/frames/001.png")
-		sp.tex_b = load(SPR + "/frames/002.png")
+		sp.tex_a = OpdLoader.held(SPR + "/frames/001.png")
+		sp.tex_b = OpdLoader.held(SPR + "/frames/002.png")
 		sp.texture = sp.tex_a if sp.fr == 1 else sp.tex_b
 		return sp
 

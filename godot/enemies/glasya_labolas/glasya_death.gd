@@ -65,7 +65,7 @@ static func make(enemy: EnemyBase, mirrored: bool, pivot: float) -> GlasyaDeath:
 	for i in N:
 		var cell: Array = CELLS[i]
 		var s := Sprite2D.new()
-		s.texture = load(enemy.asset_dir + "/" + data.frames[cell[4]].png)
+		s.texture = OpdLoader.held(enemy.asset_dir + "/" + data.frames[cell[4]].png)
 		s.material = enemy.spr.material
 		s.centered = true   # the cell quad is centred on its centre (offset -C)
 		s.flip_h = mirrored

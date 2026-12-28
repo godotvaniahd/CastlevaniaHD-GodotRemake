@@ -57,7 +57,7 @@ func attach() -> void:
 	_boxes0 = f.boxes
 	spr0 = Sprite2D.new()
 	spr0.centered = false
-	spr0.texture = load(SPR_DIR + "/" + f.png) if f.png != null else null
+	spr0.texture = OpdLoader.held(SPR_DIR + "/" + f.png) if f.png != null else null
 	spr0.material = OpdLoader.make_material(SPR_DIR)
 	spr0.position = Vector2(float(f.ox), float(f.oy))   # object position (0, 0) = the canvas pivot
 	spr0.z_index = 4

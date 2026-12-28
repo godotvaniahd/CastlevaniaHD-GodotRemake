@@ -44,7 +44,7 @@ func _ready() -> void:
 	var data = JsonCache.read(DIR + "/object.json") if FileAccess.file_exists(DIR + "/object.json") else null
 	if data != null and FRAME < data.frames.size():
 		var f = data.frames[FRAME]
-		spr.texture = load(DIR + "/" + f.png)
+		spr.texture = OpdLoader.held(DIR + "/" + f.png)
 		spr.material = OpdLoader.make_material(DIR)
 		spr.centered = false
 		spr.offset = Vector2(f.ox, f.oy) - Vector2(8, 8)   # drawn about its box centre (3 + 5, 3 + 5)

@@ -424,7 +424,7 @@ func _ensure_rope() -> void:
 		var f: Dictionary = data.frames[BelmontHeldWhip.FRAME_LINK]   # JS-R3: every link, the last included, is wpa9 frame 0 (exe draw 0x8246b790, static-frame part)
 		var s := Sprite2D.new()
 		s.centered = false
-		s.texture = load(dir + "/" + str(f.png))
+		s.texture = OpdLoader.held(dir + "/" + str(f.png))
 		s.offset = Vector2(float(f.ox), float(f.oy))
 		s.material = mat
 		_rope.add_child(s)

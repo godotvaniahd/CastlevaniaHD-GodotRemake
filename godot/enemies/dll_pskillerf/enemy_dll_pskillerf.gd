@@ -58,7 +58,7 @@ func _add_dead_frame() -> void:   # part B0 shows OPD frame 14 (static)
 	sf.add_animation(DEAD_ANIM)
 	sf.set_animation_speed(DEAD_ANIM, OpdLoader.TICK_RATE)
 	sf.set_animation_loop(DEAD_ANIM, false)
-	sf.add_frame(DEAD_ANIM, load(asset_dir + "/" + f.png), 1.0)
+	sf.add_frame(DEAD_ANIM, OpdLoader.held(asset_dir + "/" + f.png), 1.0)
 	var offs: Dictionary = sf.get_meta("offsets")
 	offs[DEAD_ANIM] = [Vector2(f.ox - f.px, f.oy - f.py)]
 

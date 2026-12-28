@@ -111,7 +111,7 @@ func _ready() -> void:
 	var fr: int = LAPISTE_FRAME[0 if _lapiste_same() else 1]
 	var f: Dictionary = (sf.get_meta("frames") as Array)[fr]
 	spr = Sprite2D.new()
-	spr.texture = load("%s/frames/%03d.png" % [path, fr])
+	spr.texture = OpdLoader.held("%s/frames/%03d.png" % [path, fr])
 	spr.material = mat
 	spr.centered = false
 	spr.position = Vector2(float(f.ox), float(f.oy))
@@ -368,7 +368,7 @@ func _show_record(r: Dictionary) -> void:
 	var c: Sprite2D = r.c
 	for sp: Sprite2D in [w, c]:
 		if sp.texture == null or r.frame != sp.get_meta("frame", -1):
-			sp.texture = load("%s/frames/%03d.png" % [RAM01, r.frame])
+			sp.texture = OpdLoader.held("%s/frames/%03d.png" % [RAM01, r.frame])
 			sp.set_meta("frame", r.frame)
 		sp.offset = Vector2(float(fd.ox), float(fd.oy))
 		sp.flip_h = r.flip

@@ -528,7 +528,7 @@ class MagnesLink extends Node2D:
 
 	func _set_frame(sp: Sprite2D, frame: int) -> void:
 		var fd: Dictionary = _frames[frame]
-		sp.texture = load("%s/frames/%03d.png" % [DIR, frame])
+		sp.texture = OpdLoader.held("%s/frames/%03d.png" % [DIR, frame])
 		sp.offset = Vector2(float(fd.ox), float(fd.oy))
 
 	func release() -> void:

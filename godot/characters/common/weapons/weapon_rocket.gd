@@ -50,7 +50,7 @@ func _ready() -> void:
 		var f: Dictionary = data.frames[0]
 		var s := Sprite2D.new()
 		s.material = OpdLoader.make_material(SPR_DIR)
-		s.texture = load(SPR_DIR + "/" + f.png)
+		s.texture = OpdLoader.held(SPR_DIR + "/" + f.png)
 		s.centered = false
 		s.flip_h = dir < 0
 		s.offset = Vector2(f.ox, f.oy) if dir > 0 else Vector2(-(f.ox + f.w), f.oy)

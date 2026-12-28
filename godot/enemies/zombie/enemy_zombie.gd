@@ -142,7 +142,7 @@ func _on_death() -> void:   # OnDeath 0x8236f458
 	if sf == null or not sf.has_meta("frames"):
 		return
 	var f = sf.get_meta("frames")[DIE_FRAME]
-	var tex := load("%s/frames/%03d.png" % [asset_dir, DIE_FRAME]) as Texture2D
+	var tex := OpdLoader.held("%s/frames/%03d.png" % [asset_dir, DIE_FRAME]) as Texture2D
 	if tex == null:
 		return
 	var mirror := facing != art_dir

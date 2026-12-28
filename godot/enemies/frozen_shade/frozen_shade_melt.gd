@@ -17,7 +17,7 @@ var k := 0.0
 
 func setup(frame: Dictionary, dir: String, mat: Material) -> void:
 	if frame.png != null:
-		tex = load(dir + "/" + frame.png)
+		tex = OpdLoader.held(dir + "/" + frame.png)
 	rect = Rect2(float(frame.ox) - float(frame.get("px", 0)), float(frame.oy) - float(frame.get("py", 0)), float(frame.w), float(frame.h))
 	material = mat
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

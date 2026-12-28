@@ -252,7 +252,7 @@ func _dissolve(tt: float) -> void:   # 0x82270fc8(t): blood emitter 0x822287d8 (
 
 func _show_pic() -> void:   # 0x8226e130 sub 2: part +0xf8[0] colour 0xffffffff, flip = body, frame 0x92 + variant
 	var f = sf.get_meta("frames")[0x92 + variant]
-	pic.texture = load("%s/%s" % [asset_dir, f.png])
+	pic.texture = OpdLoader.held("%s/%s" % [asset_dir, f.png])
 	pic.flip_h = facing != art_dir
 	pic.offset = Vector2(float(f.ox), float(f.oy))
 	if pic.flip_h:

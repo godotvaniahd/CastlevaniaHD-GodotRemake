@@ -50,7 +50,7 @@ func _ready() -> void:
 
 func _use(s: Sprite2D, frame: int) -> void:
 	var f = _data.frames[frame]
-	s.texture = load(DIR + "/" + f.png)
+	s.texture = OpdLoader.held(DIR + "/" + f.png)
 	s.offset = Vector2(f.ox, f.oy)
 	s.region_enabled = false
 

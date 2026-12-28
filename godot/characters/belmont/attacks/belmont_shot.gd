@@ -103,7 +103,7 @@ func set_frame(name: String, n: int) -> void:
 	if f.get("png") == null:
 		spr.texture = null
 		return
-	spr.texture = load(base_dir + name + "/" + f.png)
+	spr.texture = OpdLoader.held(base_dir + name + "/" + f.png)
 	spr.material = OpdLoader.make_material(base_dir + name)
 	spr.centered = false
 	spr.flip_h = dir < 0

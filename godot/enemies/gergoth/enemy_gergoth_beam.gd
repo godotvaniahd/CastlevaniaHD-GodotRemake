@@ -89,7 +89,7 @@ func _init() -> void:   # (not _ready: tests and owners call start_charge() befo
 	z_index = 0
 	z_as_relative = false
 	for n in ["es10_00", "es10_01", "es10_02", "es10_03", "es10_04", "es10_mask"]:
-		_tex[n] = load(TEX + n + ".png") if ResourceLoader.exists(TEX + n + ".png") else null
+		_tex[n] = OpdLoader.held(TEX + n + ".png") if ResourceLoader.exists(TEX + n + ".png") else null
 	var add := CanvasItemMaterial.new()
 	add.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_front = _layer(DrawOrder.FRONT, add, _draw_front)

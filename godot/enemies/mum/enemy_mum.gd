@@ -153,7 +153,7 @@ func _spawn(dt: float) -> void:
 # edge's u = f (u is a whole-frame coordinate, so the partial column shows the frame squeezed between its builder u and f); columns > k are whole.
 func _wipe(time: float) -> void:
 	var f = sf.get_meta("frames")[0]
-	var tex := load("%s/frames/000.png" % asset_dir) as Texture2D
+	var tex := OpdLoader.held("%s/frames/000.png" % asset_dir) as Texture2D
 	if tex == null:
 		return
 	var w := float(f.w)
@@ -257,7 +257,7 @@ func _aux_shot() -> void:
 	var left := facing < 0
 	var at := position + Vector2(10.0 * float(facing), -32.0)
 	var fr = sf.get_meta("frames")[25]
-	var ptex := load(asset_dir + "/" + fr.png) as Texture2D
+	var ptex := OpdLoader.held(asset_dir + "/" + fr.png) as Texture2D
 	var r := MumRibbon.make(at, MumRibbon.aim_mode_for(_tp() - position), left, atk, ptex, spr.material)
 	r.on_se = func(id: int, p: Vector2) -> void: SePlayer.play(id, p)
 	ribbon = r
@@ -368,7 +368,7 @@ func _death(dt: float) -> void:
 
 func _start_sand() -> void:
 	var f = sf.get_meta("frames")[SAND_FRAME]
-	var tex := load("%s/frames/%03d.png" % [asset_dir, SAND_FRAME]) as Texture2D
+	var tex := OpdLoader.held("%s/frames/%03d.png" % [asset_dir, SAND_FRAME]) as Texture2D
 	if tex == null:
 		return
 	sand.texture = tex
@@ -399,7 +399,7 @@ func _collapse(d: float) -> void:
 func _spawn_piece() -> void:
 	var fi := 26 + rng.randi() % 4
 	var f = sf.get_meta("frames")[fi]
-	var tex := load("%s/frames/%03d.png" % [asset_dir, fi]) as Texture2D
+	var tex := OpdLoader.held("%s/frames/%03d.png" % [asset_dir, fi]) as Texture2D
 	if tex == null or f.png == null:
 		return
 	var n := Node2D.new()

@@ -174,7 +174,7 @@ class MazeOrbSpark extends Node2D:
 
 	func _show(fr: int) -> void:
 		var f = _sf.get_meta("frames")[fr]
-		spr.texture = load("res://assets/enemies/maze/" + f.png) as Texture2D
+		spr.texture = OpdLoader.held("res://assets/enemies/maze/" + f.png) as Texture2D
 		spr.offset = Vector2(f.ox - f.px, f.oy - f.py)
 
 	func _physics_process(dt: float) -> void:

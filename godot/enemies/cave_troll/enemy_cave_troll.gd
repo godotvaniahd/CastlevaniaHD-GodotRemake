@@ -518,7 +518,7 @@ func _puff(death: bool) -> void:
 	if f.png == null or get_parent() == null:
 		return
 	var s := Sprite2D.new()
-	s.texture = load(asset_dir + "/" + f.png)
+	s.texture = OpdLoader.held(asset_dir + "/" + f.png)
 	s.material = fx1.material   # both modes additive (0x82300800)
 	if death:   # mode 1 (0x82300800): +0x58 = 0x3e -> sprite +0x54 = palette shift 0x3e on every pixel (maze.md / frdm.md, shift_all)
 		if _death_puff_mat == null and fx1.material is ShaderMaterial:

@@ -75,7 +75,7 @@ static func com00_sprite(frame: int, facing: int, palette := -1, additive := fal
 		return null
 	var f: Dictionary = o.frames[frame]
 	var s := Sprite2D.new()
-	s.texture = load("res://assets/fx/common/com00/" + f.png)
+	s.texture = OpdLoader.held("res://assets/fx/common/com00/" + f.png)
 	s.material = OpdLoader.make_material("res://assets/fx/common/com00", OpdLoader.BLEND_ADD if additive else OpdLoader.BLEND_NORMAL)
 	if palette >= 0 and s.material != null:
 		(s.material as ShaderMaterial).set_shader_parameter("palette_offset", palette)

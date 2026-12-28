@@ -75,7 +75,7 @@ static func _load() -> bool:
 
 static func frame_texture(n: int) -> Texture2D:
 	if not _tex.has(n):
-		_tex[n] = load("%s/%s" % [DIR, _frames[n].png]) if _load() and _frames[n].get("png") != null else null
+		_tex[n] = OpdLoader.held("%s/%s" % [DIR, _frames[n].png]) if _load() and _frames[n].get("png") != null else null
 	return _tex[n]
 
 func _disc_point() -> Vector2:

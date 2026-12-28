@@ -39,7 +39,7 @@ static func spawn_from(parent: Node, frames: SpriteFrames, mat: Material, anim: 
 	s.position = at
 	s.z_index = DrawOrder.EFFECT_ORTHO   # the class starts on layer 3 (0x822334d0) and nearly every maker passes depth 25000 or 65535; layer-5 makers call front()
 	var n := "a%03d" % anim
-	frames.set_animation_loop(n, loop)
+	s.own_loop = 1 if loop else 0   # its own, not the table's: all effects share the table
 	parent.add_child(s)
 	s.animation = n
 	if start_s > 0.0:   # anim start time (the heart's end sparkles start at frand(0, 0.13) s)

@@ -32,7 +32,7 @@ func _start() -> void:
 		var f: Dictionary = o.frames[20]
 		for i in LINKS:
 			var l := Sprite2D.new()
-			l.texture = load(UY + "uy02/" + f.png)
+			l.texture = OpdLoader.held(UY + "uy02/" + f.png)
 			l.material = OpdLoader.make_material(UY + "uy02")
 			l.top_level = true
 			l.z_index = z_index

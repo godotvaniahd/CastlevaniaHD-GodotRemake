@@ -382,7 +382,7 @@ func _build_sprites() -> void:
 		var f: Dictionary = data.frames[FRAME_TIP if i == links - 1 else FRAME_LINK]
 		var s := Sprite2D.new()
 		s.centered = false
-		s.texture = load(dir + "/" + str(f.png))
+		s.texture = OpdLoader.held(dir + "/" + str(f.png))
 		s.offset = Vector2(float(f.ox), float(f.oy))
 		s.set_meta("ox", float(f.ox))
 		s.material = mat

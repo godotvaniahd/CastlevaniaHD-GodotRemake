@@ -32,7 +32,7 @@ var _stepped := -1                # physics frame of the last step (spawn + own 
 static func _tex(dir: String, frame: int) -> Array:   # [texture, Vector2 ox/oy, width]
 	var data = JsonCache.read(dir + "/object.json")
 	var f = data.frames[frame]
-	return [load(dir + "/" + f.png), Vector2(f.ox, f.oy), float(f.w)]
+	return [OpdLoader.held(dir + "/" + f.png), Vector2(f.ox, f.oy), float(f.w)]
 
 static func _make(owner: Node2D, i: int, frame: int, flipped: bool) -> MoldPart:
 	var p := MoldPart.new()

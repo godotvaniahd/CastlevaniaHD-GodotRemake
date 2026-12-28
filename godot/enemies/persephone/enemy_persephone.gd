@@ -509,7 +509,7 @@ func _spawn_pieces() -> void:
 	var frames: Array = sf.get_meta("frames")
 	for i in PIECE_FRAMES:
 		if i < frames.size() and frames[i].png != null:
-			fx.textures.append({"tex": load(asset_dir + "/" + frames[i].png), "offset": Vector2(frames[i].ox, frames[i].oy)})
+			fx.textures.append({"tex": OpdLoader.held(asset_dir + "/" + frames[i].png), "offset": Vector2(frames[i].ox, frames[i].oy)})
 	get_parent().add_child(fx)
 	pieces = fx
 

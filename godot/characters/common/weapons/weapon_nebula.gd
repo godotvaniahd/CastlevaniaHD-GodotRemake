@@ -274,7 +274,7 @@ func _draw() -> void:
 		var f: Dictionary = frames[int(part.frame)]
 		var tex: Texture2D = _cache.get(f.png)
 		if tex == null:
-			tex = load(SPR_DIR + "/" + f.png)
+			tex = OpdLoader.held(SPR_DIR + "/" + f.png)
 			_cache[f.png] = tex
 		draw_set_transform(to_local(part.pos), part.rot, Vector2(-1.0 if part.flip_x else 1.0, 1.0))
 		draw_texture(tex, Vector2(f.ox, f.oy))

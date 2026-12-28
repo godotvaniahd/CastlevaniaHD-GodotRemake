@@ -150,7 +150,7 @@ func _ensure_frame_anim(frame: int) -> String:
 	if not sf.has_animation(n):
 		var f = sf.get_meta("frames")[frame]
 		sf.add_animation(n)
-		sf.add_frame(n, load(asset_dir + "/" + f.png) if f.png != null else null)
+		sf.add_frame(n, OpdLoader.held(asset_dir + "/" + f.png) if f.png != null else null)
 		sf.get_meta("offsets")[n] = [Vector2(f.ox, f.oy)]
 		sf.get_meta("steps")[n] = [frame]
 	return n

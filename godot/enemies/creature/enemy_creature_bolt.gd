@@ -59,7 +59,7 @@ func _ready() -> void:
 	material = OpdLoader.make_material(SPR, OpdLoader.BLEND_ADD)
 	if _tex.is_empty():
 		for f in PIECES:
-			_tex[f] = load(SPR + "/frames/%03d.png" % f)
+			_tex[f] = OpdLoader.held(SPR + "/frames/%03d.png" % f)
 	spark = make_part(SPR, 4)
 	spark.spr.material = OpdLoader.make_material(SPR, OpdLoader.BLEND_ADD)
 	spark.spr.scale = Vector2.ONE * HEAD_SCALE

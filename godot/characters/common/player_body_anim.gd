@@ -14,6 +14,7 @@ var _pending_frame := 0
 var _pending_progress := 0.0
 var playing := false   # the walk is running (the engine's own play flag stays false: the sprite is paused)
 var completed := false # 823d3330 returns0 at both a nonloop endpoint and a loop wrap.
+var own_loop := -1     # the sprite's own loop byte +0x1c: 1 loops, 0 plays once; -1 = as the frame table says (a table of its own)
 var backwards := false # the part play mode +0x4c = 2 (0x823d3330): the clock runs down instead of up
 
 func _init(s: AnimatedSprite2D) -> void:
@@ -57,7 +58,7 @@ func _advance(dt: float, publish: bool) -> void:
 	clock += step_t
 	if clock >= end - EPS:
 		completed = true
-		if sf.get_animation_loop(anim):
+		if (own_loop == 1) if own_loop >= 0 else sf.get_animation_loop(anim):
 			# Native clock subtracts its period once per update, rather than replaying
 			# frame transitions. dt is clamped by the host before this call.
 			clock = maxf(clock - end, 0.0) if end > 0.0 else 0.0
@@ -70,7 +71,7 @@ func _advance(dt: float, publish: bool) -> void:
 func _advance_back(sf: SpriteFrames, anim: StringName, clock: float, end: float, publish: bool) -> void:
 	if clock <= 0.0:
 		completed = true
-		if sf.get_animation_loop(anim):
+		if (own_loop == 1) if own_loop >= 0 else sf.get_animation_loop(anim):
 			clock = clock + end if end > 0.0 else 0.0
 		else:
 			clock = 0.0

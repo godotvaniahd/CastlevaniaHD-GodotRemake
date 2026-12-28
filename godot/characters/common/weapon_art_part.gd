@@ -90,7 +90,7 @@ func _show(n: int) -> void:
 	if f.get("png") == null:
 		sprite.texture = null
 		return
-	sprite.texture = load(base + part + "/" + f.png)
+	sprite.texture = OpdLoader.held(base + part + "/" + f.png)
 	sprite.flip_h = dir < 0
 	sprite.position = Vector2((f.ox - pv.x) if dir > 0 else -((f.ox - pv.x) + f.w), f.oy - pv.y)
 

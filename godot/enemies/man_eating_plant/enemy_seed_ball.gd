@@ -48,7 +48,7 @@ func _ready() -> void:
 	if data != null:
 		var f = data.frames[FRAME]
 		var sp := Sprite2D.new()
-		sp.texture = load(SPR + "/" + f.png)
+		sp.texture = OpdLoader.held(SPR + "/" + f.png)
 		sp.material = OpdLoader.make_material(SPR)
 		sp.centered = false
 		sp.position = Vector2(float(f.ox) - float(f.get("px", 0)), float(f.oy) - float(f.get("py", 0)))   # about the OPD pivot (7, 7)

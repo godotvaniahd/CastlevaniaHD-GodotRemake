@@ -44,7 +44,7 @@ func _ready() -> void:
 	var fr = data.frames[0]
 	spr = Sprite2D.new()
 	spr.material = OpdLoader.make_material(SPR_DIR, OpdLoader.BLEND_ADD)   # vt+0xb8(1)
-	spr.texture = load(SPR_DIR + "/" + fr.png)
+	spr.texture = OpdLoader.held(SPR_DIR + "/" + fr.png)
 	spr.centered = false
 	spr.offset = Vector2(float(fr.ox) - float(fr.px), float(fr.oy) - float(fr.py))   # the frame's own pivot, no draw offset (vt+0xa0(0, 0))
 	pivot = Node2D.new()

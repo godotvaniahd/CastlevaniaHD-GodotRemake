@@ -135,7 +135,7 @@ func _st_transform(dt: float) -> void:   # 0x8bf135b8
 					var side := 1.0 if i % 2 == 1 else -1.0   # three pairs: (+-0.707 r, -0.707 r), (+-r, 0), (+-0.707 r, +0.707 r), the right-hand ones mirrored
 					var dir := Vector2(side, 0.0) if i / 2 == 1 else Vector2(side, -1.0 if i / 2 == 0 else 1.0) * sqrt(0.5)
 					var s := Sprite2D.new()
-					s.texture = load("res://assets/enemies_dlc/02/dll_fcdracula/fcdracula/frames/013.png")
+					s.texture = OpdLoader.held("res://assets/enemies_dlc/02/dll_fcdracula/fcdracula/frames/013.png")
 					s.centered = false
 					s.offset = Vector2(-8, -8)
 					s.z_as_relative = false

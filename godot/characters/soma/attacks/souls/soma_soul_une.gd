@@ -62,7 +62,7 @@ func _show(anim: int, at: float) -> void:
 			f = int(st.frame)
 			break
 	var fr = _data.frames[f]
-	spr.texture = load(SPR_DIR + "/" + fr.png)
+	spr.texture = OpdLoader.held(SPR_DIR + "/" + fr.png)
 	spr.position = Vector2(float(fr.ox) + float(fr.w) * 0.5, float(fr.oy) + float(fr.h) * 0.5) - ORIGIN
 
 static func sprout_ticks() -> float:

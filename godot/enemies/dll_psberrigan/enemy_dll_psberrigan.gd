@@ -98,7 +98,7 @@ func _make_parts() -> void:
 	hand.play("a015")
 	piece = Sprite2D.new()          # Load: vt+0x38c(0x22, 0): OPD frame 34
 	var f = sf.get_meta("frames")[PIECE_FRAME]
-	piece.texture = load(asset_dir + "/" + f.png)
+	piece.texture = OpdLoader.held(asset_dir + "/" + f.png)
 	piece.material = spr.material
 	piece.centered = false
 	piece.visible = false

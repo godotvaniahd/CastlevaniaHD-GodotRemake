@@ -52,7 +52,7 @@ func _init() -> void:
 func _frame_sprite(dir: String, frame: int) -> Sprite2D:
 	var f = sf.get_meta("frames")[frame]
 	var s := Sprite2D.new()
-	s.texture = load("%s/frames/%03d.png" % [dir, frame]) as Texture2D
+	s.texture = OpdLoader.held("%s/frames/%03d.png" % [dir, frame]) as Texture2D
 	s.material = spr.material
 	s.centered = false
 	s.offset = Vector2(f.ox, f.oy)   # the frame part's own offset about its anchor (pivot 0)

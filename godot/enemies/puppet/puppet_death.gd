@@ -68,13 +68,13 @@ func _cancel_dolls() -> void:
 
 func _set_frame(s: Sprite2D, frame: int) -> void:
 	var f = own.sf.get_meta("frames")[frame]
-	s.texture = load("%s/%s" % [own.asset_dir, f.png])
+	s.texture = OpdLoader.held("%s/%s" % [own.asset_dir, f.png])
 	s.offset = Vector2(f.ox, f.oy)
 
 # Pieces of a frame part (OPD frame parts, <= 16 per part as in 0x822b48a0): each is the part's sub-rect of the baked frame, flung by 0x82247d00(spin, bounce, ...).
 func _pieces(frame: int, holder: Node2D, spin_lo: float, spin_hi: float, bounce: float, v_len: float, grav: float, delay_max: float, sgn: float) -> void:
 	var f = own.sf.get_meta("frames")[frame]
-	var tex := load("%s/%s" % [own.asset_dir, f.png]) as Texture2D
+	var tex := OpdLoader.held("%s/%s" % [own.asset_dir, f.png]) as Texture2D
 	var parts: Array = f.get("parts", [])
 	for k in mini(parts.size(), 16):
 		var p: Array = parts[k]

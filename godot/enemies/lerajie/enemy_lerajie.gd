@@ -412,7 +412,7 @@ func _make_cells() -> void:   # the current body frame (28, anim 17) cut into 10
 	_cells = Node2D.new()
 	add_child(_cells)
 	var f = sf.get_meta("frames")[28]
-	var tex := load("%s/frames/%03d.png" % [asset_dir, 28]) as Texture2D
+	var tex := OpdLoader.held("%s/frames/%03d.png" % [asset_dir, 28]) as Texture2D
 	var w := int(f.w)
 	var h := int(f.h)
 	var mirror := facing != art_dir

@@ -73,7 +73,7 @@ func _make_parts() -> void:
 	add_child(glow)
 	glow.frame_changed.connect(_place_parts)
 	body_b = Sprite2D.new()
-	body_b.texture = load(asset_dir + "/" + sf.get_meta("frames")[BODY_FRAME].png)
+	body_b.texture = OpdLoader.held(asset_dir + "/" + sf.get_meta("frames")[BODY_FRAME].png)
 	body_b.material = spr.material
 	body_b.centered = false
 	body_b.visible = false

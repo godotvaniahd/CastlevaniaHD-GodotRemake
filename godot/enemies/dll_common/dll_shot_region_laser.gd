@@ -116,7 +116,7 @@ func _part(frame: int) -> Sprite2D:
 func _set_frame(s: Sprite2D, frame: int, part_off: Vector2) -> void:
 	var fr: Dictionary = _json.frames[frame]
 	if s.get_meta("frame", -1) != frame:
-		s.texture = load(DIR + "/" + fr.png)
+		s.texture = OpdLoader.held(DIR + "/" + fr.png)
 		s.set_meta("frame", frame)
 	s.offset = Vector2(fr.ox, fr.oy) + part_off   # the part offset is applied before the scale
 

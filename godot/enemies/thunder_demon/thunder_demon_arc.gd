@@ -59,7 +59,7 @@ static func _load() -> void:
 			_offs.append(Vector2.ZERO)
 			continue
 		var d: Dictionary = obj.frames[fr]
-		_tex.append(load(DIR + "/" + d.png))
+		_tex.append(OpdLoader.held(DIR + "/" + d.png))
 		_offs.append(Vector2(float(d.ox) - float(d.get("px", 0)), float(d.oy) - float(d.get("py", 0))))
 	_mat = OpdLoader.make_material(DIR, OpdLoader.BLEND_ADD)   # sprite +0x8c = 1 (spawner) = additive (0x823d1938, CONFIRMED 2026-11-08)
 	if _mat == null:

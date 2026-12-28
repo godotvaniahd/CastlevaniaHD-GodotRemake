@@ -275,7 +275,7 @@ func _mist_step(dt: float) -> void:
 						m.st = 0
 		s.position = m.pos
 		if asset_dir != "" and int(s.get_meta("fr", -1)) != fr:
-			s.texture = load("%s/frames/%03d.png" % [asset_dir, fr])
+			s.texture = OpdLoader.held("%s/frames/%03d.png" % [asset_dir, fr])
 			s.material = spr.material
 			s.set_meta("fr", fr)
 

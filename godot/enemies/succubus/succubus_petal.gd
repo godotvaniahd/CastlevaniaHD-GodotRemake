@@ -46,7 +46,7 @@ static func spawn(parent: Node, sf: SpriteFrames, mat: Material, asset_dir: Stri
 	var fr: Array = sf.get_meta("frames")
 	for i in 4:
 		var f = fr[FRAME0 + i]
-		p.frames.append([load(asset_dir + "/" + f.png), Vector2(f.ox, f.oy)])
+		p.frames.append([OpdLoader.held(asset_dir + "/" + f.png), Vector2(f.ox, f.oy)])
 	p.material = mat
 	p.centered = false
 	p.is_solid = solid

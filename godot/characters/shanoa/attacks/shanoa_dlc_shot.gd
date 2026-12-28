@@ -97,7 +97,7 @@ func _place(s: AnimatedSprite2D) -> void:
 func new_frame(n: int, mirror: bool, parent: Node = null) -> Sprite2D:
 	var f: Dictionary = (sf.get_meta("frames") as Array)[n]
 	var s := Sprite2D.new()
-	s.texture = load("%s/frames/%03d.png" % [DIRS[id], n])
+	s.texture = OpdLoader.held("%s/frames/%03d.png" % [DIRS[id], n])
 	s.material = mat
 	s.centered = false
 	s.flip_h = mirror

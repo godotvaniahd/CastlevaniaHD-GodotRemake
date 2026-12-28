@@ -59,7 +59,7 @@ func overlaps(rects: Array) -> bool:
 
 func setup(dir_png: String, frame: Dictionary, material: Material) -> void:
 	if frame.get("png") != null:
-		spr.texture = load(dir_png + "/" + frame.png)
+		spr.texture = OpdLoader.held(dir_png + "/" + frame.png)
 	spr.material = material
 	self.material = material     # the ribbon is drawn by this node itself
 	spr.centered = false

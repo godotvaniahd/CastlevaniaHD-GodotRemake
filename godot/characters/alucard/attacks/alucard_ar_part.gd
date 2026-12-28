@@ -44,7 +44,7 @@ func _show(n: int) -> void:
 	if f.get("png") == null:
 		sprite.texture = null
 		return
-	sprite.texture = load(AR + part + "/" + f.png)
+	sprite.texture = OpdLoader.held(AR + part + "/" + f.png)
 	sprite.flip_h = dir < 0
 	sprite.flip_v = flip_v
 	var o0 := Vector2(f.ox, f.oy) - pv

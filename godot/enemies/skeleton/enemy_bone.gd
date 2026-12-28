@@ -38,7 +38,7 @@ func _ready() -> void:
 	var data = JsonCache.read(SPR_DIR + "/object.json")
 	var f = data.frames[0x11 + type]
 	spr = Sprite2D.new()
-	spr.texture = load(SPR_DIR + "/" + f.png)
+	spr.texture = OpdLoader.held(SPR_DIR + "/" + f.png)
 	spr.material = OpdLoader.make_material(SPR_DIR)
 	spr.flip_h = facing > 0   # flip 2 thrown right; the bigger bones lie beside their pivot
 	var c := Vector2(float(f.ox) - float(f.get("px", 0)) + float(f.w) * 0.5, float(f.oy) - float(f.get("py", 0)) + float(f.h) * 0.5)

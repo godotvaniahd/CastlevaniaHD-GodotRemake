@@ -44,7 +44,7 @@ func _show(p: Dictionary, t: float) -> void:
 	p.cur = fr
 	var f = p.frames[fr]
 	var s: Sprite2D = p.spr
-	s.texture = load(p.dir + "/" + f.png) if f.png != null else null   # an empty OPD frame draws nothing
+	s.texture = OpdLoader.held(p.dir + "/" + f.png) if f.png != null else null   # an empty OPD frame draws nothing
 	s.offset = Vector2(SpriteFlip.mirror_x(float(f.ox), float(f.w), s.flip_h), f.oy)   # flip 2 mirrors about the part point
 
 ## The part flip vt+0x70(0 / 2): the picture shown is mirrored about the part point at once.

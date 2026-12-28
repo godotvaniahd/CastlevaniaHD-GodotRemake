@@ -13,7 +13,7 @@ static func make(frame: int, at: Vector2, heading: float, spd: float, fade_rate:
 		return null
 	var f: Dictionary = o.frames[frame]
 	var s := ShanoaSpark.new()
-	s.texture = load("res://assets/fx/common/com00/" + f.png)
+	s.texture = OpdLoader.held("res://assets/fx/common/com00/" + f.png)
 	s.material = OpdLoader.make_material("res://assets/fx/common/com00")
 	s.centered = false
 	s.offset = Vector2(f.ox, f.oy)
