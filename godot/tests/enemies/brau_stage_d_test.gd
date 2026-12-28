@@ -88,6 +88,7 @@ func _run() -> void:
 	await _frames(3)
 	var sws := _sweepers()
 	th.check("fire spawns sweeper 0 only at first", sws.size() == 1 and pic.sw0 == sws[0] and pic.sw1 == null)
+	th.check("sweeper lines at 35 and 160 degrees (doubles 0x821dff90 / 0x821dff98)", absf(BraunerPicture.A0 - deg_to_rad(35.0)) < 1e-5 and absf(BraunerPicture.A1 - deg_to_rad(160.0)) < 1e-5, "%f %f" % [BraunerPicture.A0, BraunerPicture.A1])
 	th.check("variant 0 sweeper 0: start (P.x - 130 s, P.y - 170), run 300, power ATK", sws[0].start == Vector2(3270, 424) and sws[0].run == 300.0 and sws[0].atk == 200.0 and absf(sws[0].dir.x - cos(BraunerPicture.A0)) < 1e-6, str(sws[0].start))
 	var ok := await _until(func(): return pic.sw1 != null, 600)
 	th.check("sweeper 1 spawns once sweeper 0 has finished its run", ok and pic.sw0.done)

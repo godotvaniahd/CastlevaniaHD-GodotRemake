@@ -332,7 +332,7 @@ func _aim() -> void:
 #   r >= 2: e[r] = e[r - 1] + (sin a, cos a) x amp x L[r] / 16, each lane truncated to an integer (fctiwz), L = 16, 12, 12, 10, 9, 4 for r = 2..7
 #   part 7 - r at centre + e[r] (r = 1: the ball at the centre, r = 7: the tip, part 0)
 #   r < 7: phi += 0.872665 - 0.434783 x cos(a)   (0x821dfa00 / 0x821df9fc)
-#   r = 7: part 0 angle (vt+0x64) = 1.9625 a + 2.29452 (0x821dfa08 / 0x821dfa10, doubles), when the eye is awake, not petrified and has parts
+#   r = 7: part 0 angle (vt+0x64) = 1.7 a + 3 pi / 2 (0x821dfa08 / 0x821dfa10, doubles), when the eye is awake, not petrified and has parts
 # Then +0xf43c = (phi0 + rate deg x pi / 180) wrapped to [0, 2 pi) (no dt: per update). y is down (exe screen), so a = 0 hangs the tail straight down.
 const TAIL_LEN := [0, 0, 16.0, 12.0, 12.0, 10.0, 9.0, 4.0]
 var _entries: Array = []   # +0xf3ac table e[0..7] (integers, relative to the centre)
@@ -365,7 +365,7 @@ func _tail(_dt: float) -> void:
 		var s: Sprite2D = tail[k]
 		s.position = _entry(7 - k)
 	if tail.size() > 0:
-		tail[0].rotation = -(1.9625 * a + 2.29452)   # exe angle counter-clockwise positive with y up (INFERRED handedness, as buer.md): Godot = -angle
+		tail[0].rotation = -(1.7 * a + 1.5 * PI)   # exe angle counter-clockwise positive with y up (INFERRED handedness, as buer.md): Godot = -angle
 	phase = fposmod(phase + deg_to_rad(phase_rate), TAU)
 
 func hurt_boxes() -> Array:   # custom box list, not an OPD frame: keep every box for both (rule not applied)

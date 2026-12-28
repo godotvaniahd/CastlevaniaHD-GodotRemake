@@ -70,7 +70,7 @@ func _init() -> void:
 			touch_tick = ticks
 	th.check("fades in to 192/255 (states 0-1)", absf(max_alpha - 192.0 / 255.0) < 0.01, "%.3f" % max_alpha)
 	th.check("reaches the player", touch_tick > 0 and touch_tick < 240, "touch at tick %d" % touch_tick)
-	th.check("pick-up 1.5625 s after the touch", not got.is_empty() and absi((ticks - touch_tick) - 94) <= 2, "%d ticks" % (ticks - touch_tick))
+	th.check("pick-up sqrt(0.24) x 0.6 + 0.3 + 0.5 = 1.094 s after the touch (0x821e0148 is a double)", not got.is_empty() and absi((ticks - touch_tick) - 66) <= 2, "%d ticks" % (ticks - touch_tick))
 	th.check("callback gets the soul and the player", not got.is_empty() and got[0][0] == 38 and got[0][1] == p)
 	await physics_frame
 	th.check("drop removed", not is_instance_valid(d))

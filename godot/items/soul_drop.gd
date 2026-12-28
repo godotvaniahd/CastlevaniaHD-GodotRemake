@@ -23,7 +23,7 @@ const HOME_AT := 0.1                              # state 0: homing (+0x8c) and 
 const APPEAR := 0.3                               # state 0 -> 1 at t >= 0.3 (0x821c1240)
 const SPARK_EVERY := 0.05                         # state 1: a sparkle every 0.05 s (0x821bfa40)
 const FADE_OUT := 5.0                             # state 2: alpha = (1 - t x 5) x 255 (0x821d8700, 0x821ddf30)
-const ABSORB_WAIT := 1.0625                       # state 2 -> 3 at t >= sqrt(1.615) x 0.6 + 0.3 (0x821e0148, 0x821c5144)
+const ABSORB_WAIT := 0.593939                     # state 2 -> 3 at t >= sqrt(0.24) x 0.6 + 0.3 (0x821e0148 is a double, 0x821c5144)
 const POST_WAIT := 0.5                            # state 3: pick-up event after 0.5 s (0x82103838)
 const SPREAD := 45.0                              # homing state 0: first direction = away from the player, turned by a random -45..45 deg (0x821da1ec, 0x821d8028)
 const SPEED_0 := 450.0                            # start speed (0x82103c28)
@@ -41,7 +41,7 @@ const BURST_ROT := PI / 6.0                       # pi/2 (0x828f5c64) x 1/3 (0x8
 const BURST_GROW := 2.1                           # 0x821c0aac
 const ABSORB_SCALE := 4.2                         # 0x821e0200; second ring 4.2 - 2.1
 const ABSORB_LIFE := 0.6                          # 0x821c5144
-const SPRAY_LIFE := 1.2708                        # sqrt(1.615) (0x821e0148)
+const SPRAY_LIFE := 0.489898                      # sqrt(0.24) (0x821e0148, a double)
 const SPRAY_N := 8
 const SPRAY_T := 0.3
 const SPRAY_R := 60.0

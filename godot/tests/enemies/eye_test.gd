@@ -49,6 +49,15 @@ func _init() -> void:
 	var a2 := PI / 3.0 * sin(-PI * 0.5 + 0.872665 - 0.434783 + PI * 0.5)
 	var e2 := Vector2(float(int(sin(a2) * 16.0)), float(int(cos(a2) * 16.0)))
 	th.check("tail: ball at the centre, first segment = (sin a, cos a) x 16 truncated", w.ball.position == Vector2.ZERO and w._entry(2) == e2 and e2 == Vector2(6, 14), "%s %s %s" % [w.ball.position, w._entry(2), e2])
+	# tip angle: seven joints, a = pi / 3 sin(phi + pi / 2), phi += 0.872665 - 0.434783 cos(a); then 1.7 a + 3 pi / 2 (doubles 0x821dfa08 / 0x821dfa10), counter-clockwise
+	w.phase = 0.4
+	w._tail(1.0 / 60.0)
+	var phi7 := 0.4
+	var a7 := 0.0
+	for r in 7:
+		a7 = PI / 3.0 * cos(phi7)
+		phi7 += 0.872665 - 0.434783 * cos(a7)
+	th.check("tail tip angle 1.7 a + 3 pi / 2", absf(angle_difference(w.tail[0].rotation, -(1.7 * a7 + 1.5 * PI))) < 1e-4, "%f a %f" % [w.tail[0].rotation, a7])
 	var ints := true
 	for i in 8:
 		var en: Vector2 = w._entry(i)

@@ -9,8 +9,8 @@
 # Rule 9 (D11): the picture has bit 3 in its ctor flags but no boxes and no parts: nothing to hit.
 class_name BraunerPicture extends Node2D
 
-const A0 := 1.77772     # 0x821dff90: cos -0.2055, sin 0.9787 (down, drifting outward)
-const A1 := 2.09907     # 0x821dff98: cos -0.5041, sin 0.8636 (down, inward)
+const A0 := 0.6108652551968893   # 0x821dff90, a double (lfd): 35 degrees down, across the picture
+const A1 := 2.7925268809000654   # 0x821dff98, a double: 160 degrees, 20 below the horizontal the other way
 const HOLD := 30.0      # 0x821bfa84
 
 var variant := 0        # +0x17c
