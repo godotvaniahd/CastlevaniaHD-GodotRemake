@@ -80,9 +80,8 @@ func _init() -> void:
 		t += 1.0 / 60.0
 		if world.get_child_count() == 0:
 			break
-	# IN-T2: Ice Needle frost crystals have no life in the exe (they stay until the stage is freed), so they are not leftovers
 	# Disc Armor (V 2026-11-23: match the exe): an orphaned disc has no removal path (it stays until the stage is freed), so it is not a leftover; the orphan rule is in soma_souls_b2c_test
-	var left := world.get_children().filter(func(n): return is_instance_valid(n) and not n.is_queued_for_deletion() and not (n is CharlotteIceNeedle.FrostCrystal) and not (n is SomaSoulDisc))
+	var left := world.get_children().filter(func(n): return is_instance_valid(n) and not n.is_queued_for_deletion() and not (n is SomaSoulDisc))
 	for n in left:
 		th.fail("left in the world after", str(snappedf(t, 0.1)) + str(" s: ") + str(n) + str(" ") + str(n.get_script().resource_path if n.get_script() != null else ""))
 	th.finish()

@@ -719,8 +719,27 @@ func _spells_3b() -> void:
 		await physics_frame
 	th.check_eq("Ice Needle: the first one shot forward at 800 px/s", [n0.state, n0.vx], [2, 800.0])
 	var cry: Array = n0.get_parent().get_children().filter(func(x): return x is CharlotteIceNeedle.FrostCrystal)
-	th.check_eq("IN-T1: the needle left frost crystals (p_mg06 frames 11..17, static) in ring and flight", [n0.trail_made >= 6, cry.size() >= 6], [true, true])
-	th.check_eq("IN-T2: frost crystals have no life timer (stay until the stage is freed)", cry.all(func(c): return not c.is_physics_processing()), true)
+	th.check_eq("IN-T1: the needle left frost crystals (p_mg06 frames 11..17) in ring and flight", [n0.trail_made >= 6, cry.size() >= 1], [true, true])
+	# IN-T3 (on-load 0x824d10a8, update 0x824d1430): fade 400..900 / s, spin +-8 rad/s, gone within 0.64 s
+	th.check_eq("IN-T3: every live crystal is younger than 255 / 400 s", cry.all(func(c): return c.age < 255.0 / 400.0), true)
+	th.check_eq("IN-T3: fade 400..900 per second, spin within 8 rad/s", cry.all(func(c): return c.fade >= 400.0 and c.fade < 900.0 and absf(c.spin) <= 8.0), true)
+	var rc := CharlotteIceNeedle.FrostCrystal.make(11, Vector2(100, 100))
+	rc.speed = 40.0; rc.fade = 500.0; rc.spin = 2.0
+	rc.launch_ring(Vector2(130, 60))   # 50 px away: 40 x 50 x 0.06 = 120 px/s towards the centre
+	th.check_eq("IN-T3: ring crystal heads for the ring's centre at speed x distance x 0.06", [rc.heading.is_equal_approx(Vector2(0.6, -0.8)), is_equal_approx(rc.speed, 120.0)], [true, true])
+	var rr := rc.rotation
+	rc._physics_process(0.1)           # braked by 8 first: 112 px/s x 0.1 s
+	th.check_eq("IN-T3: braked by 80 px/s2, alpha 255 - 500 t, turned by the spin", [rc.position.is_equal_approx(Vector2(106.72, 91.04)), is_equal_approx(rc.modulate.a, 205.0 / 255.0), is_equal_approx(rr - rc.rotation, 0.2)], [true, true, true])
+	rc._physics_process(0.5)
+	th.check_eq("IN-T3: gone once the alpha is used up", rc.is_queued_for_deletion(), true)
+	var fc := CharlotteIceNeedle.FrostCrystal.make(12, Vector2(100, 100))
+	fc.speed = 60.0; fc.fade = 500.0
+	fc.launch_flight(Vector2(800, 0))
+	th.check_eq("IN-T3: flight crystal drifts against the needle, up to 3 px beside its line", [fc.heading.is_equal_approx(Vector2(-1, 0)), fc.position.x == 100.0, absf(fc.position.y - 100.0) <= 3.0], [true, true, true])
+	var fy := fc.position.y
+	fc._physics_process(0.1)           # heading y 0.5: 60 x 0.1 back, 60 x 0.5 x 0.1 down, no brake
+	th.check_eq("IN-T3: no brake in flight, sinks by 5 / s of its heading", [is_equal_approx(fc.position.x, 94.0), is_equal_approx(fc.position.y, fy + 3.0)], [true, true])
+	fc.free()
 	n0.on_hit(null)
 	th.check_eq("Ice Needle: a hit shatters it (hit off, bounces back at 150 px/s)", [n0.state, n0.hit_rects().is_empty(), n0.vx], [3, true, -150.0])
 	await _clear_shots()

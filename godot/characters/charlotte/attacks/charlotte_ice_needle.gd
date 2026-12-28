@@ -9,8 +9,9 @@
 ##   a tile contact in flight (vt+0x6c 0x824d0c68, kinds 1 / 8 excluded) or an enemy hit (vt+0x84 0x824d0ce0): cue 0x17c, state 3: hit off, alpha -= 300 / s
 ##   (0x821d9470), vx = -150 s (0x821c4468), spinning 20 deg per frame (0x821cb31c), removed at alpha 0.
 ## IN-T1 frost trail (0x824d0d50, CONFIRMED 2026-11-19): in the ring (t > 0.1 s) and the flight every update with int(t x 60) mod randi_range(3, 6) == 0 one p_mg06 frame
-## 11..17 crystal at the needle point + (-20 s + rand(-100, 100) x 0.1, 0): static (k = 0.1 x the ring needle's 0 velocity), no fade, no timer in the exe.
-## INFERRED: y during the 0.17 s back-off keeps following the ring; the box = the frame box 44 x 8 centred; (the crystal life is settled 2026-11-21: none, IN-T2).
+## 11..17 crystal at the needle point + (-20 s + rand(-100, 100) x 0.1, 0). Its on-load routine 0x824d10a8 (vtable 0x821ec0c0 slot +0x40, read 2026-12-28) gives it speed,
+## spin and a fade of 400..900 per second: it is gone after 0.28 to 0.64 s (IN-T3; the older "no fade, no timer" missed that routine).
+## INFERRED: y during the 0.17 s back-off keeps following the ring; the box = the frame box 44 x 8 centred; (the crystal life: IN-T3).
 class_name CharlotteIceNeedle extends CharlotteSpellObj
 
 const SPR := "res://assets/fx/skill/mg/mg06"
@@ -91,11 +92,30 @@ func _trail() -> void:
 	if int(t * 60.0) % randi_range(3, 6) != 0 or get_parent() == null:
 		return
 	trail_made += 1
-	var c := FrostCrystal.make(11 + randi() % 7, position + Vector2(-20.0 * dir + randf_range(-100.0, 100.0) * 0.1, 0.0))
+	var back20 := Vector2(-20.0 * dir, 0.0)
+	var c := FrostCrystal.make(11 + randi() % 7, position + back20 + Vector2(randf_range(-100.0, 100.0) * 0.1, 0.0))
+	if state == 1:
+		c.launch_ring(_centre() + back20)
+	else:
+		c.launch_flight(Vector2(vx, 0.0))
 	get_parent().add_child(c)
 
-## The frost crystal particle (class 0x824d0f98): static p_mg06 frame, additive (0x824d10a8), stays until the stage / scene is freed (IN-T2: no fade, no timer, no cull in the exe).
+## The frost crystal particle (class 0x824d0f98, on-load 0x824d10a8, update 0x824d1430): one p_mg06 frame, additive, layer 5. On load: speed frand(100, 600) x 0.1,
+## fade rand(4000, 9000) x 0.1 per second, turn frand(0, 2 pi), spin rand(-80, 80) x 0.1 rad/s. From the ring it flies to the ring's centre with speed x distance x 0.06,
+## braked by 80 px/s2 down to 0.1; from the flying needle it drifts against the needle's way, its heading's y growing by 5 / s, up to 3 px beside the line. Gone at alpha 0.
 class FrostCrystal extends Sprite2D:
+	const BRAKE := 80.0          # 0x821d64d0
+	const SLOWEST := 0.1         # 0x821037d8
+	const DIST_K := 0.06         # 0x821c4cc8
+	const SINK := 5.0            # 0x821d8700
+	const SIDE := 3.0            # 0x821bd5b0 / 0x821be748
+	var heading := Vector2.ZERO
+	var speed := randf_range(100.0, 600.0) * 0.1
+	var fade := float(randi_range(4000, 8999)) * 0.1
+	var spin := float(randi_range(-80, 79)) * 0.1
+	var ring := true
+	var age := 0.0
+
 	static func make(frame: int, at: Vector2) -> FrostCrystal:
 		var c := FrostCrystal.new()
 		var data = JSON.parse_string(FileAccess.get_file_as_string(SPR + "/object.json"))
@@ -105,8 +125,33 @@ class FrostCrystal extends Sprite2D:
 		c.offset = Vector2(float(f.ox), float(f.oy))
 		c.material = OpdLoader.make_material(SPR, OpdLoader.BLEND_ADD)
 		c.position = at
+		c.rotation = randf_range(0.0, TAU)
 		c.z_index = DrawOrder.FRONT   # layer 5 (0x82485f88)
 		return c
+
+	func launch_ring(centre: Vector2) -> void:
+		var d := centre - position
+		heading = d.normalized()
+		speed *= d.length() * DIST_K
+
+	func launch_flight(needle_vel: Vector2) -> void:
+		ring = false
+		heading = (-needle_vel).normalized()
+		position += Vector2(-heading.y, heading.x) * randf_range(-SIDE, SIDE)
+
+	func _physics_process(dt: float) -> void:
+		age += dt
+		var a := 255.0 - fade * age
+		if a <= 0.0:
+			queue_free()
+			return
+		modulate.a = a / 255.0
+		rotation -= spin * dt   # the exe's rotation runs the other way round
+		if ring:
+			speed = maxf(speed - BRAKE * dt, SLOWEST)
+		else:
+			heading.y += SINK * dt
+		position += heading * speed * dt
 
 func hit_rects() -> Array:
 	if spawner or dead or not harmful or state == 3:

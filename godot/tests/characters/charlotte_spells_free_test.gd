@@ -6,9 +6,8 @@ extends SceneTree
 var th := TestHarness.new(self)
 const FLOOR := 480
 
-## IN-T2: Ice Needle frost crystals have no life (the exe never culls them: they stay until the stage is freed), so they are not leftovers.
 func _left(world: Node) -> Array:
-	return world.get_children().filter(func(c): return not (c is CharlotteIceNeedle.FrostCrystal))
+	return world.get_children()
 
 func _init() -> void:
 	GameInput.setup()
