@@ -58,8 +58,8 @@ func _physics_process(dt: float) -> void:
 			if _part.anim == 3 and _part.done:
 				_part.set_anim(1, true)
 			_part.rotation -= (-TURN if vel.x >= 0.0 else TURN) * f   # exe angle, counter-clockwise
+			_move(dt)   # base 0x824823a0 moves first, the update adds the gravity after it
 			vel.y += GRAVITY * f
-			_move(dt)
 		3:
 			_part.tick()
 			if _part.done:

@@ -76,11 +76,11 @@ func _burst() -> void:
 
 func step(dt: float) -> void:
 	tick_part(part, dt)
-	position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
-	vel.x += accel * dir * dt
+	vel.x += accel * dir * dt   # the launching update accelerates and brakes already; the next base move uses that speed (code run 2026-12-28)
 	if absf(vel.x) > VX_MAX:
 		vel.x = dir * VX_MAX
 	vel.y -= DRAG * vel.y * dt
+	position += vel * dt
 	age += dt
 	var tip := position + vel.normalized() * PROBE
 	if ShotTileHit.touch(is_solid, tip) != 0:

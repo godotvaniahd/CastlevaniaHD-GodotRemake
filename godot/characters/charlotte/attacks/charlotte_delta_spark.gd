@@ -127,8 +127,8 @@ func step(dt: float) -> void:
 				Player.attack_se(self, SE_STOP, position)
 			else:
 				t += dt
-				position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
-				vel += heading * -DECEL * dt
+				vel += heading * -DECEL * dt   # the launching update brakes already, the next base move uses that speed (code run 2026-12-28)
+				position += vel * dt
 				scale_v = SCALE * minf(t / FLY, 1.0)
 				var tip := position + heading * PROBE * scale_v * scale_v
 				if ShotTileHit.touch(is_solid, tip) != 0:
