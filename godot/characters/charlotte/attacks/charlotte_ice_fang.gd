@@ -3,7 +3,7 @@
 ## flight down-forward at 200 px/s from cast + (30 d, -5); a floor / wall probe at pos + (10 n.x - 10, 10 n.y) stops it (tile types 1 and 8 do not); the frame after,
 ## pos.y += 5 and spikes grow for 37 frames (count by level, directions d_i = (-cos th_i, sin th_i), th_i = 160 i / (count - 1) - 170 deg, growth ratio 1.2 / 1.4),
 ## then the spikes break into 4 pieces each and fall / fade for 3.0 s. Box: 10 x 10 in flight; per spike a triangle (base +-10 s_i, tip 60 s_i) in the growth frames only.
-## Everything is drawn additive. Cull: only the shared 60 s shot age. INFERRED: the flight smoke's life / scales (same as the spike puffs), puff palette row 5 not applied.
+## Everything is drawn additive. Cull: only the shared 60 s shot age. Flight smoke = the spike puffs without speed (0x825055e8), palette row 5.
 class_name CharlotteIceFang extends CharlotteSpellObj
 
 const SPR := "res://assets/fx/skill/ram/ram03"
@@ -161,7 +161,7 @@ func _make_spikes() -> void:
 func _dust(at: Vector2, vel_: Vector2) -> void:
 	if get_parent() == null:
 		return
-	var sm := FxSprite.front(FxSprite.smoke(get_parent(), at, randf_range(0.5, 1.0), randf_range(0.1, 0.3), randf_range(0.7, 1.0), 0.0, 38))   # layer 5 (0x82497800)
+	var sm := FxSprite.front(FxSprite.smoke(get_parent(), at, randf_range(0.5, 1.0), randf_range(0.1, 0.3), randf_range(0.7, 1.0), 0.0, 38, Color.WHITE, 5))   # layer 5, palette row 5 (0x82497800)
 	if sm != null:
 		sm.vel = vel_
 

@@ -59,7 +59,17 @@ func _init() -> void:
 	th.check("a hit wakes it (player behind)", q.seen and q.state == EnemyManEatingPlant.S_BALLS, str(q.state))
 	p.receive_hit(9999.0)
 	th.check("death state", p.state == EnemyManEatingPlant.S_DEAD)
-	for i in 200: await physics_frame
+	var scraps := 0
+	var green := 0
+	for i in 200:
+		await physics_frame
+		for c in root.get_children():
+			if c is FxSprite and c.animation in ["a053", "a054"] and not c.has_meta("counted"):
+				c.set_meta("counted", true)
+				scraps += 1
+				if c.material is ShaderMaterial and (c.material as ShaderMaterial).get_shader_parameter("palette_offset") == 3:
+					green += 1
+	th.check("death scraps in palette row 3, green (0x8235e7b0..7c0)", scraps > 50 and green == scraps, "%d of %d" % [green, scraps])
 	th.check("removed after 3.1 s", p.removed)
 	th.check("all ten part effects (head, 8 stem parts, bulb) were spawned", p.fx_done == 10, str(p.fx_done))
 	p.queue_free()

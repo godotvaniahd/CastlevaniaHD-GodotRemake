@@ -1019,6 +1019,15 @@ func _spells_log() -> void:
 	for i in 4:
 		d4.append(CharlotteIceFang.spike_dir(i, 4).distance_to([Vector2(0.985, -0.174), Vector2(0.446, -0.895), Vector2(-0.446, -0.895), Vector2(-0.985, -0.174)][i]) < 0.02)
 	th.check_eq("Ice Fang: four directions of count 4", d4, [true, true, true, true])
+	# smoke puffs 0x82497800: effect +0x58 and sprite +0x54 = palette row 5, colour alpha 0x26
+	var puff_host := Node2D.new()
+	root.add_child(puff_host)
+	var puff_fang := CharlotteIceFang.make(1, 19.5, Vector2(400, 300))
+	puff_host.add_child(puff_fang)
+	puff_fang._dust(Vector2(400, 300), Vector2.ZERO)
+	var puffs: Array = puff_host.get_children().filter(func(x): return x is FxSprite)
+	th.check_eq("Ice Fang: a smoke puff in palette row 5", puffs.map(func(x): return (x.material as ShaderMaterial).get_shader_parameter("palette_offset")), [5])
+	puff_host.queue_free()
 	var fl := CharlotteIceFang.make(-1, 19.5, Vector2(400, 300))
 	fl.is_solid = func(q: Vector2) -> bool: return q.y >= 340.0
 	root.add_child(fl)

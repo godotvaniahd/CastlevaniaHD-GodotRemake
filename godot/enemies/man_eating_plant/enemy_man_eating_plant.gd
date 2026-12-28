@@ -465,6 +465,7 @@ func _puff(at: Vector2) -> void:
 	var f := FxSprite.front(FxSprite.spawn(par, 0x35 + rng.randi_range(0, 1), at))   # emitter 0x8235e3b8: layer 5
 	if f == null:
 		return
+	f.material = FxSprite._shifted_material(3)   # +0x58 / sprite +0x54 = 3 (0x8235e7b0): green
 	var dir := -1.0 if rng.randi_range(0, 1) == 1 else 1.0
 	var a := rng.randf_range(-PI * 0.25, PI * 0.25)
 	var sp := rng.randf_range(30.0, 200.0)

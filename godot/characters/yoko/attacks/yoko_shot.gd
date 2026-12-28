@@ -649,8 +649,8 @@ func _ice_puff(at: Vector2) -> void:
 	if puff != null:
 		get_parent().add_child(puff)
 
-## A static p_com00 frame 5..10 (brock05..10), additive, palette row 0xf9: drifts left, droops, spins and fades. Row 249 of c_com00.col is black, so by the
-## exe's data it draws nothing visible (blue-splash.md "Ice puff"; V question open).
+## A static p_com00 frame 5..10 (brock05..10), additive, palette row 0xf9: drifts left, droops, spins and fades. The frames sit on row
+## 109 and the shift is added modulo 256: row 102, blue (blue-splash.md "Ice puff").
 class IcePuff extends Node2D:
 	const ROW := 0xf9
 	var speed := 0.0          # +0x74

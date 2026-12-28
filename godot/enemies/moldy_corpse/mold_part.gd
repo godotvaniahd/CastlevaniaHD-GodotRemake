@@ -159,4 +159,5 @@ static func smoke_puff(parent: Node, at: Vector2) -> FxSprite:
 	s.modulate.a = s.alpha
 	s.vel = Vector2(0.0, -r.randf_range(10.0, 50.0))
 	s.z_index = DrawOrder.EFFECT_ORTHO
+	s.material = FxSprite._shifted_material(0xfe)   # +0x58 / sprite +0x54 (0x82330810): the smoke's row 105 two rows back = violet
 	return s

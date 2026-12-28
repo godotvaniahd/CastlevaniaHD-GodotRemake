@@ -134,6 +134,8 @@ func _init() -> void:
 	var puffs := _of(FxSprite)
 	th.check("smoke puffs live (3 x 20 per cap, short lives already spent)", puffs.size() > 30 and puffs.size() <= 120, str(puffs.size()))
 	var ok_puff := puffs.all(func(s): return s.animation == "a033" and s.vel.y <= -10.0 and s.vel.y >= -50.0 and s.life >= 0.2 and s.life <= 1.08 and s.z_index == DrawOrder.EFFECT_ORTHO and s.scale == Vector2.ONE)
+	# 0x82330810..820: effect +0x58 and sprite +0x54 = 0xfe, two palette rows back
+	th.check_eq("smoke puffs in palette row 0xfe", puffs.filter(func(x): return x.material is ShaderMaterial and x.material.get_shader_parameter("palette_offset") == 0xfe).size(), puffs.size())
 	th.check("smoke puffs: ani_smoke02, rising 10..50 px/s, life 0.2..1.08 s, scale 1, depth 25000", ok_puff)
 	for i in 120: await physics_frame
 	th.check("smoke gone 2 s after the burst", _of(FxSprite).is_empty() and _of(FxBurst).is_empty(), str(_of(FxSprite).size()))
