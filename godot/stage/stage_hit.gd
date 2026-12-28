@@ -216,6 +216,33 @@ static func _box_depth(m: Object, x: int, y: int, dir: Vector2i) -> int:
 		k += 1
 	return k
 
+# 0x823c5e20 (run in the emulator, 2026-12-28): where the segment enters the box. A line that only grazes an edge or a corner goes past it, unless one of its
+# ends lies on the box (edges inclusive).
+static func rect_entry(a: Vector2, b: Vector2, r: Rect2) -> Vector2:
+	var lo := r.position
+	var hi := r.end
+	if a.x >= lo.x and a.x <= hi.x and a.y >= lo.y and a.y <= hi.y:
+		return a
+	var d := b - a
+	var t0 := 0.0
+	var t1 := 1.0
+	for i in 2:
+		if d[i] == 0.0:
+			if a[i] < lo[i] or a[i] > hi[i]:
+				return Vector2.INF
+			continue
+		var u := (lo[i] - a[i]) / d[i]
+		var v := (hi[i] - a[i]) / d[i]
+		t0 = maxf(t0, minf(u, v))
+		t1 = minf(t1, maxf(u, v))
+	if t0 > t1:
+		return Vector2.INF
+	if not (b.x >= lo.x and b.x <= hi.x and b.y >= lo.y and b.y <= hi.y):
+		var mid := a + d * ((t0 + t1) * 0.5)
+		if t0 == t1 or mid.x <= lo.x or mid.x >= hi.x or mid.y <= lo.y or mid.y >= hi.y:
+			return Vector2.INF
+	return a + d * t0
+
 # Entry of the segment into the nearest object (0x823c3d40 / 0x823c5e20): the start point itself when it lies inside one, else the nearest crossing; INF = none.
 func _box_ray(a: Vector2, b: Vector2, bits: int) -> Vector2:
 	if movers.is_empty():
@@ -241,12 +268,7 @@ func _box_ray(a: Vector2, b: Vector2, bits: int) -> Vector2:
 					h = q
 					break
 		else:
-			var r: Rect2 = m.rect()
-			var c := [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]
-			for e in 4:
-				var q = Geometry2D.segment_intersects_segment(a, b, c[e], c[(e + 1) & 3])
-				if q != null and a.distance_squared_to(q) < a.distance_squared_to(h):
-					h = q
+			h = rect_entry(a, b, m.rect())
 		if h != Vector2.INF and a.distance_squared_to(h) < best_d:
 			best_d = a.distance_squared_to(h)
 			best = h
@@ -505,10 +527,7 @@ func _movers_cross(a: Vector2, b: Vector2, bits: int) -> bool:
 		if (kind & bits) == 0:
 			continue
 		var r: Rect2 = m.rect()
-		if r.has_point(a) or r.has_point(b) or Geometry2D.segment_intersects_segment(a, b, r.position, r.position + Vector2(r.size.x, 0)) != null \
-				or Geometry2D.segment_intersects_segment(a, b, r.position, r.position + Vector2(0, r.size.y)) != null \
-				or Geometry2D.segment_intersects_segment(a, b, r.end, r.end - Vector2(r.size.x, 0)) != null \
-				or Geometry2D.segment_intersects_segment(a, b, r.end, r.end - Vector2(0, r.size.y)) != null:
+		if rect_entry(a, b, r) != Vector2.INF:
 			return true
 	return false
 

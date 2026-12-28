@@ -14,9 +14,7 @@ func _cross(h: StageHit, a: Vector2, b: Vector2, bits: int) -> bool:
 		if not m.active() or ((3 if m.solid_kind() else 1) & bits) == 0:
 			continue
 		var r: Rect2 = m.rect()
-		if r.has_point(a) or r.has_point(b): return true
-		for e in [[r.position, Vector2(r.size.x, 0)], [r.position, Vector2(0, r.size.y)], [r.end, Vector2(-r.size.x, 0)], [r.end, Vector2(0, -r.size.y)]]:   # the edges as _movers_cross walks them
-			if Geometry2D.segment_intersects_segment(a, b, e[0], e[0] + e[1]) != null: return true
+		if StageHit.rect_entry(a, b, r) != Vector2.INF: return true   # the box rule itself: box_line_test
 	return false
 
 func _init() -> void:
