@@ -105,9 +105,9 @@ func _tile_knock() -> bool:
 	return false
 
 func _knock_step(dt: float) -> void:   # update 0x82497f68 state 4
+	position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
 	if vel.y < 300.0:
 		vel.y += 588.011 * dt
-	position += vel * dt
 	var turn := (1.0 if vel.x < 0.0 else -1.0) * dt * 15.708
 	if _spr: _spr.rotation -= turn
 	age += dt
@@ -138,9 +138,9 @@ func owner_gone() -> void:
 	spin = -0.5 if dir.x < 0.0 else 0.5
 
 func _fade_step(dt: float) -> void:
+	position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
 	if spun:
 		vel.y += 600.0 * dt
-	position += vel * dt
 	if _spr: _spr.rotation -= spin * dt * 60.0   # sprite angle = -(+0x184), +0x184 += +0x188 per frame
 	fade += 480.0 * dt
 	modulate.a = clampf(1.0 - fade / 255.0, 0.0, 1.0)

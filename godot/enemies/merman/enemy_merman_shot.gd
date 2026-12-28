@@ -54,8 +54,8 @@ func step(dt: float) -> void:
 	if scale_f < SCALE_MAX:
 		scale_f = minf(scale_f + GROW * dt, SCALE_MAX)
 		queue_redraw()
+	position.x += vx * dt   # base 0x824823a0 moves first, the update accelerates after it
 	vx = minf(vx + ACCEL * dt, VMAX) if vx > 0.0 else maxf(vx - ACCEL * dt, -VMAX)
-	position.x += vx * dt
 	var tip := position + Vector2(signf(vx) * scale_f, 0.0)
 	if ShotTileHit.touch(is_solid, tip) != 0:
 		ShotTileHit.once(self, tip)

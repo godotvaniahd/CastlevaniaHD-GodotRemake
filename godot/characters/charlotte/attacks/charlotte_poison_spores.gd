@@ -92,6 +92,7 @@ func on_hit(_e: Node2D) -> void:
 	harmful = false   # 0x824dc360
 
 func step(dt: float) -> void:
+	position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
 	if not smoke and flick % 5 == 0:
 		var k := randi() % 4
 		for i in frames.size():
@@ -122,7 +123,6 @@ func step(dt: float) -> void:
 		return
 	for p in (frames if not smoke else [anim_part]):
 		p.spr.modulate.a = a / 255.0   # colour (ff ff ff, 255 - fade) every frame; the 0x99 of the start state lasts one frame
-	position += vel * dt
 	t += dt
 
 ## PS-P1: the overlap is the stage probe return (0x823c2720 / 0x823c2d80), clamped to 5, not a fixed 5 px. Without a stage probe: 5 when the probe point is solid.

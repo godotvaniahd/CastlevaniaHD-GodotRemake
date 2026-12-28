@@ -38,8 +38,8 @@ func step(dt: float) -> void:
 	if age > MAX_LIFE and not fading:
 		_free()
 		return
+	position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
 	vel.y += GRAVITY * dt
-	position += vel * dt
 	rotation -= SPIN_RAD * float(dir) * dt * 60.0   # exe sprite angle += dir x 15 rad per update; Godot rotation = -angle
 	if not fading and vel.y > 0.0 and is_solid.is_valid() and is_solid.call(position):
 		vel.y *= BOUNCE

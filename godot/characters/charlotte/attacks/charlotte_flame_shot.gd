@@ -194,10 +194,10 @@ func step(dt: float) -> void:
 	age += dt
 	t += dt
 	scale_v = minf(t / GROW_T, 1.0)
+	position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
 	vel += heading * ACC * dt
 	if vel.length() > VMAX:
 		vel = vel.normalized() * VMAX
-	position += vel * dt
 	for p in parts:
 		p.spr.scale = Vector2(scale_v, scale_v)
 		tick_part(p, dt)
