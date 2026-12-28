@@ -26,6 +26,8 @@ const ENERGY_MIN := 0.06
 const KICK_INNER := 40.0
 const KICK_BORDER := 130.0
 const PIECES := 16
+const VIEW_MARGIN := 256.0
+const EMPTY := [-1, Rect2(), [], Rect2()]
 const GRAVITY := 500.0
 const PIECE_LIFE := 1.2          # x size / 8 (pass 2c: burst setup life = 1.2 x h x 0.25 x 0.5)
 const SE_BURST_SMALL := 0x119    # type table word +4, types 0..2 (burst setup 0x82385748)
@@ -85,6 +87,7 @@ var mat: ShaderMaterial = null
 var kicks := 0
 var burst_done := false
 var redraw_pending := false
+var seen := true                 # on screen in the last update (_in_view)
 
 static func add_to(p_so: Node, centre: Vector2, p_type: int, p_ctrl: Node = null) -> GimmickCell:
 	var c := GimmickCell.new()
@@ -186,17 +189,17 @@ static func _neighbours(w := NODES) -> PackedInt32Array:   # w x w grid, 4 entri
 	return out
 
 # kick 0x823852f8: inner node velocity += (frand(-40, 40), frand(-40, 40)); border nodes += normalize(rest) x 130 under the parity rules (INFERRED reading)
-func _kick(n: int) -> void:
+func _kick(n: int) -> Vector2:   # the velocity it adds
 	kicks += 1
 	if border[n] == 0:
-		vel[n] += Vector2(randf_range(-KICK_INNER, KICK_INNER), randf_range(-KICK_INNER, KICK_INNER))
-		return
+		return Vector2(randf_range(-KICK_INNER, KICK_INNER), randf_range(-KICK_INNER, KICK_INNER))
 	var col := n % NODES
 	var row := n / NODES
 	var on_tb := row == 0 or row == NODES - 1
 	var on_side := col == 0 or col == NODES - 1
 	if (on_tb and n % 2 == 0) or (on_side and row % 2 == 0):
-		vel[n] += rest[n].normalized() * KICK_BORDER
+		return rest[n].normalized() * KICK_BORDER
+	return Vector2.ZERO
 
 # physics 0x82384a80 (types 0..2, state 3, every frame)
 func _dents(players: Array) -> void:   # 0x82386ef8 (pass 2c): the 0x204 contacts = the standing players' feet; the five top-row pin flags are cleared every frame first
@@ -234,21 +237,26 @@ func _jelly(dt: float) -> void:
 	jclock += dt
 	energy *= d
 	var damp := energy >= ENERGY_MIN
+	var ds := disp   # local names: a member access per node and frame was half of the cost (227 cells on 00_02, M6/01)
+	var vs := vel
+	var tb := table
 	for n in node_count:
 		if pinned[n] != 0 or dent[n] != 0:   # a pinned node is neither spring- nor velocity-integrated (0x82384a80 skips +0x28 != 0)
 			continue
+		var v := vs[n]
 		if damp:
-			vel[n] *= d
+			v *= d
 		if kicked[n] == 0 and jclock > kick[n]:
 			kicked[n] = 1
-			_kick(n)
-		var dn := disp[n]
+			v += _kick(n)
+		var dn := ds[n]
 		var k4 := n * 4
-		var sum := (disp[table[k4]] - dn) + (disp[table[k4 + 1]] - dn) + (disp[table[k4 + 2]] - dn) + (disp[table[k4 + 3]] - dn)
-		vel[n] += sum * K * dt
+		vs[n] = v + ((ds[tb[k4]] - dn) + (ds[tb[k4 + 1]] - dn) + (ds[tb[k4 + 2]] - dn) + (ds[tb[k4 + 3]] - dn)) * K * dt
 	for n in node_count:   # second loop of 0x82384a80: positions move only after every velocity is updated (one combined loop diverged: ch3 cells grew to the screen)
 		if pinned[n] == 0 and dent[n] == 0:
-			disp[n] += vel[n] * dt
+			ds[n] += vs[n] * dt
+	disp = ds
+	vel = vs
 	if energy < ENERGY_MIN:   # settled: after 1 s the cell quivers again (new delays frand(0, 0.3), kicks re-armed)
 		quiver_t += dt
 		if quiver_t >= 1.0:
@@ -260,14 +268,45 @@ func _jelly(dt: float) -> void:
 				kicked[n] = 0
 
 func _refresh_drawn() -> bool:   # true when a drawn (whole-pixel) vertex changed since the last draw
+	var ds := disp
+	var rs := rest
+	var dr := drawn
 	var changed := false
 	for n in node_count:   # node_pos(n) inlined (the hot path)
-		var dp := disp[n] * (0.5 if border[n] != 0 else 1.0)
-		var p := Vector2(rest[n].x + int(dp.x), -(rest[n].y + int(dp.y)))
-		if p != drawn[n]:
-			drawn[n] = p
+		var dp := ds[n] * (0.5 if border[n] != 0 else 1.0)
+		var p := Vector2(rs[n].x + int(dp.x), -(rs[n].y + int(dp.y)))
+		if p != dr[n]:
+			dr[n] = p
 			changed = true
+	if changed:
+		drawn = dr
 	return changed
+
+## Does the camera show the block (with a margin for the wobble and one frame of camera travel)? Without a camera: yes. The view is worked out once per physics frame and kept on the stage.
+func _in_view() -> bool:
+	if so == null or not is_inside_tree():
+		return true
+	var view: Rect2 = _shared()[1]
+	return not view.has_area() or view.has_point(global_position)
+
+## What every cell of the stage needs once per physics frame, kept on the stage: [frame, camera view (no area = no camera), flagged boxes, their outer bound].
+func _shared() -> Array:
+	var frame := Engine.get_physics_frames()
+	var cache: Array = so.get_meta("cell_shared", EMPTY)
+	if cache[0] == frame:
+		return cache
+	var view := Rect2()
+	var cam := get_viewport().get_camera_2d() if is_inside_tree() else null
+	if cam != null:
+		var area := get_viewport_rect().size / cam.zoom
+		view = Rect2(cam.get_screen_center_position() - area * 0.5, area).grow(VIEW_MARGIN)
+	var boxes := _scan_flagged_boxes()
+	var bound := Rect2()
+	for i in boxes.size():
+		bound = boxes[i] if i == 0 else bound.merge(boxes[i])
+	cache = [frame, view, boxes, bound]
+	so.set_meta("cell_shared", cache)
+	return cache
 
 func is_breakable_by_player() -> bool:
 	return type < 3
@@ -413,7 +452,8 @@ func step(dt: float) -> void:
 				state = 3
 		3:
 			if not broken:
-				if type < 3:
+				seen = _in_view()
+				if type < 3 and seen:   # nobody sees it: the wobble (picture only, each console its own) rests
 					_dents(so.players if so != null and "players" in so else [])
 					_jelly(dt)
 				if not broken:
@@ -432,18 +472,13 @@ func step(dt: float) -> void:
 					so.candles.erase(self)
 				queue_free()
 	# a redraw only when the picture changes: the mesh just built, a drawn (whole-pixel) vertex moved, or a burst frame (types 3..5 are one static quad)
-	if state == 4 or (state == 3 and type < 3 and not broken and _refresh_drawn()) or (redraw_pending and state >= 2):
+	if state == 4 or (state == 3 and type < 3 and not broken and seen and _refresh_drawn()) or (redraw_pending and state >= 2):
 		redraw_pending = false
 		queue_redraw()
 
 # every type: a region of an enemy whose owner carries object flag 0x40 (Menace, Brauner: the only owners in the exe; 0x823873c0 mask bit 6: 0x40000041 for types 0..2, 0x40000040 for 3..5)
-func _flagged_boxes() -> Array:   # the contact boxes (Rect2) of the living Menace / Brauner enemies (object flag 0x40) of the stage; one scan of all enemies per physics frame (kept on the stage), not one per cell
-	var frame := Engine.get_physics_frames()
-	var cache: Array = so.get_meta("cell_flagged_boxes", [-1, []])
-	if cache[0] != frame:
-		cache = [frame, _scan_flagged_boxes()]
-		so.set_meta("cell_flagged_boxes", cache)
-	return cache[1]
+func _flagged_boxes() -> Array:   # the contact boxes (Rect2) of the living Menace / Brauner enemies (object flag 0x40) of the stage; one scan of all enemies per physics frame (_shared), not one per cell
+	return _shared()[2]
 
 func _scan_flagged_boxes() -> Array:
 	var out := []
@@ -458,13 +493,16 @@ func _scan_flagged_boxes() -> Array:
 func _enemy_check() -> void:
 	if so == null:
 		return
-	var boxes := _flagged_boxes()
+	var sh := _shared()
+	var boxes: Array = sh[2]
 	if boxes.is_empty():
+		return
+	var r := hurt_rect()
+	if not r.intersects(sh[3]):
 		return
 	var net := _net()
 	if net != null and not net.is_host():
 		return   # a remote copy never runs its own hit check
-	var r := hurt_rect()
 	for b in boxes:
 		if r.intersects(b):
 			take_enemy_region(b.get_center())
@@ -480,6 +518,9 @@ func node_pos(n: int) -> Vector2:   # node n drawn position (y down), local to t
 	var v: Vector2 = rest[n] + dp
 	return Vector2(v.x, -v.y)
 
+var _grid_uv := PackedVector2Array()             # the 5 x 5 nodes' texture points (variant and texture of this cell)
+static var _grid_index := PackedInt32Array()
+
 func _draw() -> void:
 	if tex == null or size == 0:
 		return
@@ -493,11 +534,21 @@ func _draw() -> void:
 		var cp := PackedVector2Array([Vector2(-hs, -hs), Vector2(hs, -hs), Vector2(hs, hs), Vector2(-hs, hs)])
 		_quad(cp, _uvs(0, 0, 1, 1), Color.WHITE, corners)
 		return
-	for row in NODES - 1:
-		for col in NODES - 1:
-			var n := row * NODES + col
-			var pts := PackedVector2Array([node_pos(n), node_pos(n + 1), node_pos(n + NODES + 1), node_pos(n + NODES)])
-			_quad(pts, _uvs(col, row, 4, 4), Color.WHITE)
+	var pts := PackedVector2Array()
+	pts.resize(node_count)
+	for n in node_count:
+		pts[n] = node_pos(n)
+	if _grid_uv.is_empty():
+		for n in node_count:   # corner of a quad of _uvs: neighbouring quads agree on it
+			var col := mini(n % NODES, NODES - 2)
+			var row := mini(n / NODES, NODES - 2)
+			_grid_uv.append(_uvs(col, row, 4, 4)[[0, 1, 3, 2][n % NODES - col + 2 * (n / NODES - row)]])
+	if _grid_index.is_empty():
+		for row in NODES - 1:
+			for col in NODES - 1:
+				var n := row * NODES + col
+				_grid_index.append_array([n, n + 1, n + NODES + 1, n, n + NODES + 1, n + NODES])   # two triangles per quad, as _quad
+	RenderingServer.canvas_item_add_triangle_array(get_canvas_item(), _grid_index, pts, PackedColorArray([Color.WHITE]), _grid_uv, PackedInt32Array(), PackedFloat32Array(), tex.get_rid())
 
 # UV of quad (c, r) of a cols x rows grid = (c / cols, r / rows) .. ((c + 1) / cols, (r + 1) / rows); the outer edge is pulled in by half a texel (0x823876b8)
 func _uvs(col: int, row: int, cols: int, rows: int) -> PackedVector2Array:
