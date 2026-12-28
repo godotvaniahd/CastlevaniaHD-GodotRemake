@@ -424,6 +424,11 @@ func player_busy(p: Node2D) -> bool:   # player vt+0x9c dead, vt+0xa8 skeleton, 
 func player_room_point(p: Node2D) -> Vector2:   # whole pixels, 16 up: the point every co-op routine asks the room for
 	return Vector2(int(p.position.x), int(p.position.y) - 16)
 
+# 0x822ec0d0 (Nova Skeleton, Persephone): with 2+ players the target counts only within 500 px of `at`; farther away there is none this update.
+func drop_far_target(at: Vector2) -> void:
+	if in_coop() and is_instance_valid(target) and _pt_of(target).distance_to(at) > 500.0:
+		target = null
+
 # 0x82334a50 (Aliorumnas) / 0x822ec240 (Nova Skeleton): who draws the glyph in (Shanoa holding Up, player vt+0x254). Alone: within `reach` of `at`. With 2+
 # players: the one who has it already while he holds on, else the nearest one at any distance.
 func glyph_absorber(at: Vector2, current: Node2D, reach: float) -> Node2D:

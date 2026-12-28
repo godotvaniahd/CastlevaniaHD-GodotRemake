@@ -446,7 +446,8 @@ func _chooser(dt: float) -> void:
 			atk_t = 0.0
 			armed = false
 			atk_iv = 0.5 if hard else rng.randf_range(1.0, 2.0)
-			atk_iv += 1.0   # offline
+			if not in_coop():   # 0x822af728: the extra second is for a single player only
+				atk_iv += 1.0
 	if pick == S_DOLLS:
 		pick = -1
 		_release_crawl()

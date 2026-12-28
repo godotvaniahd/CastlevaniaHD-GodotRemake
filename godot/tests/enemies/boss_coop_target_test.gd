@@ -15,6 +15,7 @@ func _go() -> void:
 	await _boss("00_08", func(e): return e is EnemyDracula, _dracula)
 	await _boss("00_07", func(e): return e is EnemyDeath, _death)
 	_absorbers()
+	_reach()
 	th.finish()
 
 func _boss(stage: String, is_it: Callable, body: Callable) -> void:
@@ -96,6 +97,33 @@ func _puppet(objs: StageObjects, e: EnemyPuppet) -> void:
 		e._pick_coop()
 		n[ps.find(e.target)] += 1
 	th.check_eq("never a dead one", n[1], 0)
+	ps[1].dead = false
+	th.check_eq("pause between attacks: 1 to 2 s with several players, 2 to 3 s alone", [_pause(e), _alone_pause(e)], [[true, true], [true, true]])
+
+func _pause(e: EnemyPuppet, add := 0.0) -> Array:   # [never below, never above]
+	var lo := 99.0
+	var hi := 0.0
+	e.dying = false
+	e.awake_fight = true
+	for i in 200:
+		e.state = EnemyPuppet.S_WAIT
+		e.rdy = true
+		e.pick = -1
+		e.low_hp = false
+		e.armed = true
+		e.atk_iv = 0.0
+		e.atk_t = 0.0
+		e._chooser(0.01)
+		lo = minf(lo, e.atk_iv)
+		hi = maxf(hi, e.atk_iv)
+	return [lo >= 1.0 + add and lo < 1.1 + add, hi <= 2.0 + add and hi > 1.9 + add]
+
+func _alone_pause(e: EnemyPuppet) -> Array:
+	var keep: Array = e.touch_players
+	e.touch_players = [keep[0]]
+	var r := _pause(e, 1.0)
+	e.touch_players = keep
+	return r
 
 func _brauner(objs: StageObjects, e: EnemyBrauner) -> void:
 	e.state = EnemyBrauner.S_WAIT
@@ -202,3 +230,34 @@ func _absorbers() -> void:
 	a.free()
 	b.free()
 	e.free()
+
+## Nova Skeleton / Persephone see a player only within 500 px, Aliorumnas notices within 250 x 200 and keeps within 500 x 200 (only with 2+ players).
+func _reach() -> void:
+	var a := A.new()
+	var b := A.new()
+	var e := EnemyBase.new()
+	e.touch_players = [a, b]
+	var got := []
+	for x in [499.0, 501.0]:
+		a.position = Vector2(x, 0)
+		e.target = a
+		e.drop_far_target(Vector2.ZERO)
+		got.append(e.target == a)
+	e.touch_players = [a]
+	e.target = a
+	e.drop_far_target(Vector2.ZERO)
+	got.append(e.target == a)
+	th.check_eq("target at 499 / 501 px with two players, 501 px alone", got, [true, false, true])
+	e.free()
+	var m := EnemyAliorumnas.new()
+	m.touch_players = [a, b]
+	got = []
+	for q: Vector2 in [Vector2(260, 0), Vector2(240, 0), Vector2(490, 0), Vector2(490, 210), Vector2(490, 0)]:
+		a.position = q
+		m.target = a   # what the nearest-player pick writes before every update
+		m._notice()
+		got.append(m.target == a)
+	th.check_eq("Aliorumnas: not at 260, at 240, still at 490, lost 210 px below, not again at 490", got, [false, true, true, false, false])
+	m.free()
+	a.free()
+	b.free()

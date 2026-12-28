@@ -25,7 +25,7 @@ func _switch_step(dt: float) -> void:
 			l.to = own.doll_pt + Vector2.DOWN.rotated(deg_to_rad(own.rng.randf_range(-50.0, 50.0))) * 30.0   # CONFIRMED 2026-11-05: to = doll - body + rot(a) x (0, 1) x 30, a = rand(-50, +50 deg) (listing 0x822b3218 sub 0, constants 0x821f8b50 = 30, 0x828f62d8 = 0.8727)
 			l.et = 0.0
 			l.edur = 2.5   # DAT_821d4ac4
-			own.weak_n = (5 if own.hard else 3)
+			own.weak_n = (5 if own.hard else 3) * maxi(own.session_players().size(), 1)   # 0x822b3218: so many hits per player
 			own.weak_broken = false
 			own.decision = -1
 			own.reply = 0

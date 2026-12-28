@@ -256,6 +256,7 @@ func streams_late_parts() -> bool:   # parts are made on demand in the think
 	return true
 
 func _think(dt: float) -> void:
+	drop_far_target(position)   # driver 0x82343490
 	# vt+0x6c 0x823435e8 (solo): a player suction point at (x, y - 32) sets +0x12810
 	if not sucked and SuctionPoints.hit(true, position + Vector2(0, -SUCK_HEAD)):
 		sucked = true

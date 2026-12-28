@@ -214,7 +214,22 @@ func _start(anim: int, loop := false) -> void:
 	spr.stop()
 	spr.play(n)
 
+# Driver 0x82331a98 with 2+ players (0x82334d38): he notices the nearest player within +-250 x +-200 px and keeps him within +-500 x +-200.
+var noticed: Node2D = null   # +0xf504
+func _notice() -> void:
+	if not in_coop():
+		return
+	var p: Node2D = noticed if is_instance_valid(noticed) else target
+	var reach := 500.0 if p == noticed else 250.0
+	if is_instance_valid(p):
+		var d := _pt_of(p) - position
+		if absf(d.x) > reach or absf(d.y) > 200.0:
+			p = null
+	noticed = p
+	target = p
+
 func _think(dt: float) -> void:
+	_notice()
 	var f := dt * 60.0
 	match state:
 		S_INIT:

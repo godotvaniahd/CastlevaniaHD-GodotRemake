@@ -212,6 +212,7 @@ func _absorber() -> Node2D:
 
 # ---- Think 0x822ea9c0
 func _think(dt: float) -> void:
+	drop_far_target(_pt())   # driver 0x822ea628
 	match state:
 		S_INIT:
 			_play(ANIM_IDLE, true)
