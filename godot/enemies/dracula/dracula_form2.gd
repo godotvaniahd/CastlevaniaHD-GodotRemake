@@ -540,7 +540,9 @@ func _dust3(at: Vector2) -> void:   # 0x8227e518: three puffs of the Gergoth dus
 		elif i == 2:
 			x -= 16.0
 			vx = -vx
-		GergothDust.spawn(get_parent(), Vector2(x, at.y), Vector2(vx, vy), b, e, sp)
+		var d := GergothDust.spawn(get_parent(), Vector2(x, at.y), Vector2(vx, vy), b, e, sp)
+		if d != null:
+			d.z_index = DrawOrder.EFFECT_ORTHO + 1   # no vt+0x38(5) here: the effect base's layer 3, behind Gergoth's layer 5
 
 # ---- S7 death / transformation
 func _s_death(dt: float) -> void:

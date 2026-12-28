@@ -121,6 +121,10 @@ func _run() -> void:
 	th.check("S1: vx capped at 192, vy -300", vy0 <= -270.0 and vy0 >= -300.0 and absf(vmax) <= 192.0 and vmax >= 96.0 - 1.0, str(vmax, " ", vy0))
 	await _frames(240)
 	th.check("S1 lands on the floor (landed flag, feet on the floor)", f.landed_flag, str(f.state, " ", f.position.y))
+	# 0x8227e518 makes no layer call (Gergoth's 0x8229a038 does, layer 5): the dust stays on the effect base's layer 3
+	f._dust3(f.position)
+	var dust: Array = f.get_parent().get_children().filter(func(c): return c is GergothDust and not c.is_queued_for_deletion())
+	th.check("landing dust on layer 3, brown (0xcc660099)", dust.size() >= 3 and dust.all(func(c): return c.z_index == DrawOrder.EFFECT_ORTHO + 1 and c.self_modulate.to_rgba32() == 0xcc660099), str(dust.map(func(c): return c.z_index)))
 	# S4 big leap + RAY
 	_clear()
 	f.vel = Vector2.ZERO

@@ -1,7 +1,7 @@
 # One puff of Gergoth's dust call 0x8229a038 (class 0x8222df60 on the effect base 0x82233840; decoded 2026-11-03, docs/enemies/gergoth.md "Dust"):
 # p_com00 anim 0x21 (ani_smoke02, the ctor default), life = that anim's length (0x822338e0 with -1), mode 0xd (+0x88, set by the ctor): alpha fades 1 -> 0 over
 # the life (bit 1), the scale goes from `base` to `end` (bit 4), spin rate `spin` (bit 8: +0x78 = +0x7c x age, added to the angle on every draw, so it grows
-# quadratically, docs/gimmicks/sluice.md "Reads 2026-12-05"; y-up world, so the screen turn is negative); tint +0x54 = 0xCC660099 (RGBA); layer 5 (vt+0x38(5)); motion FUN_822285a8: pos += v dt, v += (0, 128) dt.
+# quadratically, docs/gimmicks/sluice.md "Reads 2026-12-05"; y-up world, so the screen turn is negative); tint +0x54 = 0xCC660099 (RGBA); layer 5 (vt+0x38(5), Gergoth only; Dracula form 2 keeps layer 3); motion FUN_822285a8: pos += v dt, v += (0, 128) dt.
 class_name GergothDust extends StepSprite
 const GRAVITY := 128.0        # 0x821c0708 -> +0x24
 const TINT := Color8(0xcc, 0x66, 0x00, 0x99)
