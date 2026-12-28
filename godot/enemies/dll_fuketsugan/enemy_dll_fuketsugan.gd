@@ -108,6 +108,22 @@ func _go(s: int) -> void:
 	prev_state = state
 	_enter(s)
 
+# The player he locked on (+0x44d8, -1 = none, then the host's nearest player): locked at the sighting, replaced by the host target when he left the session.
+var lock_id := -1
+
+func _tp() -> Vector2:
+	return _rec_pos(lock_id, super())
+
+func _think(dt: float) -> void:
+	_fill_players()
+	if lock_id != -1 and _rec(lock_id).is_empty():
+		lock_id = _target_id()
+	super(dt)
+
+func _lock() -> void:
+	lock_id = _target_id()
+	want_players = true
+
 func _run(dt: float) -> void:
 	match state:
 		S_INIT: _init_run()
@@ -129,6 +145,7 @@ func _idle(dt: float) -> void:   # 0x89091890
 	_weave_step(dt)
 	if _in_range():
 		chase_t = 0.0
+		_lock()
 		_go(S_CHASE)
 
 func _chase(dt: float) -> void:   # 0x89091b00
@@ -178,6 +195,7 @@ func _attack() -> void:   # 0x89091fe8: anim 1 (tail out), then anim 3 (tail bac
 
 func _return(dt: float) -> void:   # 0x890922d8
 	if not entered:
+		lock_id = -1
 		_anim(0, 1.0)
 		weave_clock = 0.0
 		w_cur = weave
@@ -191,6 +209,7 @@ func _return(dt: float) -> void:   # 0x890922d8
 	if vel.x * (home.x - nx) > 0.0 or vel.y * (home.y - ny) > 0.0:   # still approaching on an axis
 		if _in_range():
 			chase_t = 0.0
+			_lock()
 			_go(S_CHASE)
 	else:
 		vel = Vector2.ZERO

@@ -29,6 +29,22 @@ func _init_state() -> void:   # Init 0x88191650: dir / flip from the facing vect
 func contact_flags() -> int:
 	return flags
 
+# The player he locked on (+0x44d8, -1 = none, then the host's nearest player): locked at the sighting, replaced by the host target when he left the session.
+var lock_id := -1
+
+func _tp() -> Vector2:
+	return _rec_pos(lock_id, super())
+
+func _think(dt: float) -> void:
+	_fill_players()
+	if lock_id != -1 and _rec(lock_id).is_empty():
+		lock_id = _target_id()
+	super(dt)
+
+func _lock() -> void:
+	lock_id = _target_id()
+	want_players = true
+
 func _run(dt: float) -> void:   # Update 0x88191798 -> the state function
 	match state:
 		S_WAIT: _wait()
@@ -47,6 +63,7 @@ func _wait() -> void:   # state 0
 		entered = true
 		vel = Vector2.ZERO
 	if _wake_test():
+		_lock()
 		_enter(S_BLINK)
 
 func _blink(dt: float) -> void:   # 0x88191930: faces the target, the part toggles every update for 1.0 s, then shown

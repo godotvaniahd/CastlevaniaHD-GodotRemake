@@ -79,4 +79,28 @@ func _init() -> void:
 	await process_frame
 	await process_frame
 	th.check("no node left behind", root.get_children().size() == 1)
+	# several players: locked at the wake-up (+0x44d8); gone from the session: the host target instead
+	var a := Node2D.new()
+	var b := Node2D.new()
+	root.add_child(a)
+	root.add_child(b)
+	var gg := EnemyDllFcGhost.new()
+	gg.position = Vector2(1000, 500)
+	gg.room_at = func(_p: Vector2) -> int: return 1
+	root.add_child(gg)
+	gg.setup(DIR, {"stats": StageObjects._dlc_stats("DLL_FCghost")}, a, false)
+	gg.players = [a, b]
+	a.position = Vector2(1100, 500)
+	b.position = Vector2(1900, 500)
+	for i in 4: gg._physics_process(1.0 / 60.0)
+	gg.target = b
+	b.position = Vector2(1010, 500)
+	for i in 3: gg._physics_process(1.0 / 60.0)
+	th.check("lock: keeps the player who woke it", gg.state != EnemyDllFcGhost.S_WAIT and gg._tp() == a.position, str(gg.state, " ", gg._tp()))
+	gg.players = [b]
+	for i in 2: gg._physics_process(1.0 / 60.0)
+	th.check("he left: the host's target", gg._tp() == b.position)
+	gg.free()
+	a.free()
+	b.free()
 	th.finish()

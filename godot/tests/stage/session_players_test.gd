@@ -28,6 +28,11 @@ func _mk(n: int) -> Array:
 	s.setup(ps, so, hud)
 	return [ps, so, s]
 
+func _common(so: StageObjects) -> EnemyBase:   # an enemy that takes the nearest player (some bosses choose themselves: boss_coop_target_test)
+	for e: EnemyBase in so.static_enemies:
+		if not e.boss: return e
+	return null
+
 func _init() -> void:
 	await th.setup()
 	# ---- solo
@@ -49,7 +54,7 @@ func _init() -> void:
 	var s: StageSession = b[2]
 	th.check("coop: flag and scaling 2", s.coop and s.scaling_players() == 2)
 	th.check("coop: mode 1 allowed, mode 2 not", s.mode_allows(1) and not s.mode_allows(2))
-	var e: EnemyBase = so.static_enemies[0]
+	var e: EnemyBase = _common(so)
 	ps[0].position = e.position + Vector2(300, 0)
 	ps[1].position = e.position + Vector2(-100, 0)
 	so._physics_process(0.016)
@@ -88,7 +93,7 @@ func _init() -> void:
 	var c3 := _mk(3)
 	var ps3: Array = c3[0]
 	var so3: StageObjects = c3[1]
-	var e3: EnemyBase = so3.static_enemies[0]
+	var e3: EnemyBase = _common(so3)
 	th.check("3 players: scaling 3", c3[2].scaling_players() == 3 and e3.n_players == 3)
 	ps3[0].position = e3.position + Vector2(200, 0)
 	ps3[1].position = e3.position + Vector2(0, 150)

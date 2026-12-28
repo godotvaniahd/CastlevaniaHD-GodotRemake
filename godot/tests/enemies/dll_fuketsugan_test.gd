@@ -105,4 +105,29 @@ func _init() -> void:
 	for i in 90:
 		await physics_frame
 	th.check("effect frees itself", not is_instance_valid(fx) or fx.is_queued_for_deletion())
+	# several players: he locks the one he sighted (+0x44d8) through chase and attack, whoever is nearer; free again on the way home
+	var pa := Node2D.new()
+	var pb := Node2D.new()
+	root.add_child(pa)
+	root.add_child(pb)
+	pa.position = Vector2(1100, 500)
+	pb.position = Vector2(2000, 500)
+	var kk := _k(Vector2(1000, 500), pa)
+	kk.players = [pa, pb]
+	_step(kk, 4)
+	kk.target = pb   # what the nearest-player pick does when b comes closer
+	pb.position = kk.position + Vector2(10, 0)
+	_step(kk, 2)
+	th.check("lock: still after the first player", kk.state == EnemyDllFuKetsugan.S_CHASE and kk._tp() == pa.position, str(kk.state, " ", kk._tp()))
+	pa.position = Vector2(1100, 9000)   # leaves the room: 5 s later home, and b may be next
+	var n := 0
+	while kk.state == EnemyDllFuKetsugan.S_CHASE and n < 600:
+		pb.position = Vector2(3000, 500)
+		_step(kk, 1)
+		n += 1
+	_step(kk, 1)
+	th.check("on the way home the lock is gone", kk.lock_id == -1 and kk._tp() == pb.position, str(kk.state, " ", n))
+	kk.free()
+	pa.free()
+	pb.free()
 	th.finish()
