@@ -216,6 +216,7 @@ func _init() -> void:
 	th.check("the copy has no attack of its own (no kit, no shots)", cl.players[0].attack == null and cl.players[0].soul == null)
 	var zhp := cz.hp
 	for i in 20: await physics_frame
+	await _wait(func(): return cz.hp == hz.hp, 1.0)   # a hit of the host just now is still on its way
 	th.check("mirror deals no damage on the client (puppet HP only from the host)", cz.hp == hz.hp, "%s / %s (was %s)" % [cz.hp, hz.hp, zhp])
 	# --- disconnect: the client's stage is over with no result (the network notice follows, host_loss_test)
 	hn.net.close()
