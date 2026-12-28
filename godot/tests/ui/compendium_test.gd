@@ -352,6 +352,17 @@ func _item_pages() -> void:
 	var ssb := ItemCompendiumData.stat_block(ItemDef.of(_id(6, "Skeleton")))
 	th.check_eq("soul: ATK + DEF block", [ssb.has("ATK"), ssb.has("DEF")], [true, true])
 	th.check_eq("resist grid has 11 cells, zero for a weapon", ItemCompendiumData.resist_grid(axe), [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
+	# left page as in the capture docs/ref/menus/menus_items_01.jpg: title fixed "Item Compendium" (id 0x100007), all 18 numbers always there
+	var lp := ItemCompendium.create(SaveData.new_game())
+	root.add_child(lp)
+	var zeros := range(11).map(func(_k: int) -> String: return "+0")
+	var la := lp.left_texts(axe)
+	th.check_eq("left page title is the fixed text, not the item's name", la[1], "Item Compendium")
+	th.check_eq("a weapon shows its ATK and +0 in all 11 resistances", [la[9], range(16, 27).map(func(w: int) -> String: return la[w])], ["%d" % int(ItemCompendiumData.stat_block(axe).ATK), zeros])
+	th.check_eq("a use item without ATK shows 0", lp.left_texts(ItemDef.of(potion))[9], "0")
+	var le := lp.left_texts(null)
+	th.check_eq("an empty list shows 0 and +0 everywhere", [range(9, 16).map(func(w: int) -> String: return le[w]), range(16, 27).map(func(w: int) -> String: return le[w])], [["0", "0", "0", "0", "0", "0", "0"], zeros])
+	lp.queue_free()
 	var rr := [1, 5, 9].map(func(v): return v)
 	th.check_eq("rarity clamps 1..5 (0 -> 1)", [ItemCompendiumData.rarity(ItemDef.of(potion)) >= 1, ItemCompendiumData.rarity(axe) <= 5, rr.size()], [true, true, 3])
 	# LB / RB wrap 0..7

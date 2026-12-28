@@ -259,6 +259,9 @@ func _draw_pages() -> void:
 	var ink := MenuWidgetTable.INK
 	var id := current_id()
 	var d := ItemDef.of(id) if id != 0 else null
+	var fixed := left_texts(d)
+	for w: int in fixed:
+		table.draw(pages, w, fixed[w], ink, TITLE_X if w == W_TITLE else NAN)
 	if d != null:
 		_draw_item(d, ink)
 	for k in 7:   # ATK .. LCK labels
@@ -269,19 +272,19 @@ func _draw_pages() -> void:
 	ButtonPrompts.draw_glyph(pages, &"menu_cancel", Rect2(GLYPH_B, Vector2(32, 32)))
 	ButtonPrompts.draw_glyph(pages, &"menu_x", Rect2(GLYPH_X, Vector2(32, 32)))
 
-func _draw_stats(sb: Dictionary, ink: Color) -> void:
+## Title and numbers of the left page: the title is the fixed text 0x100007 "Item Compendium" (widget 1 of `0x821d1a60`; `0x823fc4d8` writes the item's name into widget 27
+## only), and draw-prep `0x823fbaa0` always prints all 7 stats and 11 resistances, 0 where the item (or an empty list) has none (capture docs/ref/menus/menus_items_01.jpg).
+func left_texts(d: ItemDef) -> Dictionary:
+	var out := {W_TITLE: table.text(W_TITLE)}
+	var sb := ItemCompendiumData.stat_block(d) if d != null else {}
 	for k in 7:
-		var s: String = ItemCompendiumData.STAT_ORDER[k]
-		if sb.has(s):
-			table.draw(pages, W_STAT_VALUE + k, "%d" % ItemCompendiumData.clamp_stat(int(sb[s])), ink)
+		out[W_STAT_VALUE + k] = "%d" % ItemCompendiumData.clamp_stat(int(sb.get(ItemCompendiumData.STAT_ORDER[k], 0)))
+	var g: Array = ItemCompendiumData.resist_grid(d) if d != null else []
+	for k in 11:
+		out[W_GRID + k] = "%+d" % ItemCompendiumData.clamp_stat(int(g[k]) if d != null else 0)
+	return out
 
 func _draw_item(d: ItemDef, ink: Color) -> void:
-	table.draw(pages, W_TITLE, d.item_name, ink, TITLE_X)
-	_draw_stats(ItemCompendiumData.stat_block(d), ink)
-	if d.kind == ItemDef.KIND_GUARD or d.kind == ItemDef.KIND_SOUL:
-		var g := ItemCompendiumData.resist_grid(d)
-		for k in 11:
-			table.draw(pages, W_GRID + k, "%+d" % ItemCompendiumData.clamp_stat(int(g[k])), ink)
 	table.draw(pages, W_NAME, d.item_name, ink)
 	var lines: PackedStringArray = d.desc.split("\n")
 	for k in lines.size():
