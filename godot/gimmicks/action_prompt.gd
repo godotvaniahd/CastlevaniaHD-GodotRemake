@@ -8,6 +8,8 @@ const BTN_DIR := "res://assets/fx/surface/ui_btn0"
 const MODE := 3
 const OFFSET := Vector2(20, -48)
 const GLYPH_SCALE := 1.5
+const SLOT := 36.0                  # the button's place in the window: 24 px art x 1.5
+const ACTION := &"interact"         # "Confirm action"
 # per "Confirm action" save byte B+7 (0 A, 1 B, 2 X, 3 Y, 4 LB, 5 RB, 6 LT, 7 RT, 8 Back): ui_btn0 frame (0x825a0970)
 const GLYPH_FRAMES := [0, 1, 2, 3, 7, 8, 5, 6, 11]
 const GLYPH_TINTS := [0x68a838ff, 0xc81830ff, 0x3828f8ff, 0xf8c018ff]   # A B X Y; the other buttons are white
@@ -18,6 +20,7 @@ var text := "":
 var target: Node2D = null
 var window := GameWindow.new(GameWindow.TYPE_SELECTION)
 var glyph := Sprite2D.new()
+var pad_mat: ShaderMaterial = null
 var words := Node2D.new()
 
 func _init(t := "") -> void:
@@ -29,10 +32,12 @@ func _init(t := "") -> void:
 	layer.add_child(window)
 	glyph.scale = Vector2(GLYPH_SCALE, GLYPH_SCALE)
 	if FileAccess.file_exists(BTN_DIR + "/object.json"):
-		glyph.material = OpdLoader.make_material(BTN_DIR)
+		pad_mat = OpdLoader.make_material(BTN_DIR)
+		glyph.material = pad_mat
 	window.content.add_child(glyph)
 	words.draw.connect(_draw_words)
 	window.content.add_child(words)
+	ButtonPrompts.bus.layout_changed.connect(_apply_content)   # the other device was touched while the prompt is open
 	text = t
 
 ## Show the prompt to the player `p` (opens on the next physics tick).
@@ -140,10 +145,25 @@ func _apply_size() -> void:
 
 # glyph at (x0 + 18, ym), text left at x0 + 36 and v-centred on ym (0x825a0d68); relative to the window's top-left
 func _apply_content() -> void:
-	var code := button_code(SaveData.current())
-	var path := "%s/frames/%03d.png" % [BTN_DIR, GLYPH_FRAMES[code]]
-	glyph.texture = load(path) if ResourceLoader.exists(path) else null
-	glyph.modulate = WindowSettings.word_color(GLYPH_TINTS[code]) if code < GLYPH_TINTS.size() else Color.WHITE
+	var other: Dictionary = ButtonPrompts.glyph(ACTION) if ButtonPrompts.layout != ButtonPrompts.Layout.XBOX else {}
+	if other.get("texture") != null:   # keyboard, PlayStation, Nintendo: the same pictures as in the menus (ours; the exe knows the Xbox pad only), fitted into the 36 px slot
+		var cell: Rect2 = other.region
+		glyph.texture = other.texture
+		glyph.region_enabled = true
+		glyph.region_rect = cell
+		glyph.material = null
+		glyph.modulate = Color.WHITE
+		glyph.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		glyph.scale = Vector2.ONE * minf(SLOT / cell.size.x, SLOT / cell.size.y)
+	else:
+		var code := button_code(SaveData.current())
+		var path := "%s/frames/%03d.png" % [BTN_DIR, GLYPH_FRAMES[code]]
+		glyph.texture = load(path) if ResourceLoader.exists(path) else null
+		glyph.region_enabled = false
+		glyph.material = pad_mat
+		glyph.modulate = WindowSettings.word_color(GLYPH_TINTS[code]) if code < GLYPH_TINTS.size() else Color.WHITE
+		glyph.texture_filter = CanvasItem.TEXTURE_FILTER_PARENT_NODE
+		glyph.scale = Vector2(GLYPH_SCALE, GLYPH_SCALE)
 	glyph.position = Vector2(18, window.size.y / 2)
 	words.queue_redraw()
 

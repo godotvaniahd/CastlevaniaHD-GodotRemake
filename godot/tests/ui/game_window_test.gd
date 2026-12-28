@@ -13,6 +13,7 @@ func _init() -> void:
 	_head_point()
 	await _bubble()
 	await _pickups()
+	_other_devices()
 	th.finish()
 
 func _layout() -> void:
@@ -221,3 +222,21 @@ func _bubble() -> void:
 	th.check_eq("freed when its player is gone", is_instance_valid(c), false)
 	host.queue_free()
 	await process_frame
+
+## The prompt's button follows the player's device, as in the menus (ours, 2026-12-28; before: the Xbox button for everybody).
+func _other_devices() -> void:
+	var was: int = ButtonPrompts.layout
+	var q := ActionPrompt.new("Open chest")
+	root.add_child(q)
+	ButtonPrompts.set_layout(ButtonPrompts.Layout.XBOX)
+	var pad: Texture2D = q.glyph.texture
+	th.check("Xbox: the original's art with its palette, 1.5 x", pad != null and pad.resource_path.contains("ui_btn0") and q.glyph.material != null and q.glyph.scale == Vector2(1.5, 1.5) and not q.glyph.region_enabled)
+	for l in [ButtonPrompts.Layout.KEYBOARD, ButtonPrompts.Layout.PLAYSTATION, ButtonPrompts.Layout.NINTENDO]:
+		ButtonPrompts.set_layout(l)
+		var g := ButtonPrompts.glyph(&"interact")
+		var sz: Vector2 = q.glyph.region_rect.size * q.glyph.scale
+		th.check("layout %d: its own picture, inside the 36 px slot %s" % [l, sz], q.glyph.texture == g.texture and q.glyph.texture != pad and q.glyph.region_rect == g.region and q.glyph.material == null and sz.x <= 36.01 and sz.y <= 36.01)
+	ButtonPrompts.set_layout(ButtonPrompts.Layout.XBOX)
+	th.check("and back", q.glyph.texture == pad and not q.glyph.region_enabled and q.glyph.material != null)
+	q.free()
+	ButtonPrompts.set_layout(was)
