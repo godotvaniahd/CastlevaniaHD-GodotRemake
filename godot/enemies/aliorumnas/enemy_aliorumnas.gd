@@ -394,10 +394,7 @@ func _physics_process(dt: float) -> void:
 
 # 0x82334a50 (solo): the player when its DLL vt+0x254 (read into +0xf4c4 every frame) is set and its body centre is within 400 px.
 func _absorber() -> Node2D:
-	if target == null or not is_instance_valid(target) or not target.has_method("absorbs_glyphs") or not target.absorbs_glyphs():
-		return null
-	var tp: Vector2 = target.target_point() if target.has_method("target_point") else target.position
-	return target if tp.distance_to(position) < ABSORB_R else null
+	return glyph_absorber(position, sigil.target if is_instance_valid(sigil) else null, ABSORB_R)
 
 func _glyph() -> void:   # vt+0x6c requests 2 / 3 / 4
 	var id: int = SPELL_IDS[clampi(spell, 0, 2)]

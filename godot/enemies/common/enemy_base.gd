@@ -424,6 +424,23 @@ func player_busy(p: Node2D) -> bool:   # player vt+0x9c dead, vt+0xa8 skeleton, 
 func player_room_point(p: Node2D) -> Vector2:   # whole pixels, 16 up: the point every co-op routine asks the room for
 	return Vector2(int(p.position.x), int(p.position.y) - 16)
 
+# 0x82334a50 (Aliorumnas) / 0x822ec240 (Nova Skeleton): who draws the glyph in (Shanoa holding Up, player vt+0x254). Alone: within `reach` of `at`. With 2+
+# players: the one who has it already while he holds on, else the nearest one at any distance.
+func glyph_absorber(at: Vector2, current: Node2D, reach: float) -> Node2D:
+	var ps := session_players() if in_coop() else [target]
+	var best: Node2D = null
+	var bd := INF if in_coop() else reach
+	for p: Variant in ps:
+		if not is_instance_valid(p) or not p.has_method("absorbs_glyphs") or not p.absorbs_glyphs():
+			continue
+		if p == current and in_coop():
+			return p
+		var d: float = (p.target_point() if p.has_method("target_point") else p.position).distance_to(at)
+		if d < bd:
+			bd = d
+			best = p
+	return best
+
 # 0x8229cb18 (Gergoth) / 0x822ab0c0 (Menace): of the given players the only one; of several one at random, the busy ones only when all are; of none anybody.
 func pick_player(from: Array, r: RandomNumberGenerator) -> Node2D:
 	if from.size() == 1:

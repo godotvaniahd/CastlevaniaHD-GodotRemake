@@ -36,7 +36,7 @@ var voice_t := 0.0
 var anim_t := 0.0
 var busy := false
 var pillar_type := 0
-var stored_pt := Vector2.ZERO
+var stored_pts: Array = []     # +0xf434 .., count +0xf464
 var warp_pts: Array = []
 var latch_hell := false
 var latch_dark := false
@@ -396,13 +396,17 @@ func _s_pillar(dt: float) -> void:
 		0:
 			_anim(2, false, true)
 			pillar_type = 1 if rng.randi() % 10 < 5 else 0
-			stored_pt = _tpt()
+			stored_pts = [_tpt()]
+			t = 0.0
+			if _plist().size() >= 2:   # with 2+ players: where every player of his room stands
+				stored_pts = _plist().filter(func(p): return _room(player_room_point(p)) == _room(position)).map(func(p): return p.position)
 			sub = 1
 		1:
-			if not busy:
+			t += dt
+			if not busy and (t >= 1.0 or _plist().size() < 2):   # +0xf3dc: with 2+ players at least 1 s after the start
 				latch_pillar = true
 				pillar_type_next = pillar_type
-				pillar_stored = [stored_pt]
+				pillar_stored = stored_pts
 				pt = 0.0
 				_voice("VX_DRA_ATK4")
 				sub = 2

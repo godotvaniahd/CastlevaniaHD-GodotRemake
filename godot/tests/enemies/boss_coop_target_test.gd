@@ -13,6 +13,8 @@ func _go() -> void:
 	await _boss("00_01", func(e): return e is EnemyPuppet, _puppet)
 	await _boss("00_05", func(e): return e is EnemyBrauner, _brauner)
 	await _boss("00_08", func(e): return e is EnemyDracula, _dracula)
+	await _boss("00_07", func(e): return e is EnemyDeath, _death)
+	_absorbers()
 	th.finish()
 
 func _boss(stage: String, is_it: Callable, body: Callable) -> void:
@@ -136,3 +138,67 @@ func _dracula(objs: StageObjects, e: EnemyDracula) -> void:
 	f.row_t = 5.0
 	for i in 700: f._row_clock(1.0 / 60.0)
 	th.check("alone: never", not f.latch_row)
+	_dracula1(objs, e.forms[0], ps)
+
+## Form 1's pillars: the points of all players of his room, and at least 1 s of wind-up.
+func _dracula1(objs: StageObjects, f: DraculaForm1, ps: Array) -> void:
+	f.players = ps
+	ps[0].position = f.position + Vector2(40, 0)
+	ps[1].position = f.position + Vector2(-60, 0)
+	ps[2].position = Vector2(700, 460)
+	f.state = DraculaForm1.S_PILLAR
+	f.sub = 0
+	f.busy = false
+	f._s_pillar(1.0 / 60.0)
+	f.busy = false
+	var n := 0
+	while not f.latch_pillar and n < 200:
+		f._s_pillar(1.0 / 60.0)
+		n += 1
+	th.check("form 1 with three players: the pillars wait 1 s", n >= 59 and n <= 61, str(n))
+	th.check_eq("and aim at both players of his room", f.pillar_stored, [ps[0].position, ps[1].position])
+	f.latch_pillar = false
+	f.players = [ps[0]]
+	f.target = ps[0]
+	f.sub = 0
+	f._s_pillar(1.0 / 60.0)
+	f.busy = false
+	f._s_pillar(1.0 / 60.0)
+	th.check("alone: at once, at the body middle", f.latch_pillar and f.pillar_stored == [ps[0].target_point()], str(f.pillar_stored))
+
+func _death(objs: StageObjects, e: EnemyDeath) -> void:
+	var ps: Array = objs.session.players
+	e.home_room = objs._room_at(e.position)
+	var away := Vector2(-1, -1)
+	for x in range(100, 5000, 64):
+		if objs._room_at(Vector2(x, e.position.y)) != e.home_room: away = Vector2(x, e.position.y); break
+	for p: Node2D in ps: p.position = away
+	e.tgt = ps[0]
+	th.check("Death: nobody in his area", not e._target_in_room())
+	ps[2].position = e.position
+	th.check("any player there keeps him going, not only his target", e._target_in_room())
+	e.players = [ps[0]]
+	th.check("alone: his target decides", not e._target_in_room())
+	e.players = ps
+
+class A extends Node2D:
+	var on := true
+	func absorbs_glyphs() -> bool: return on
+
+func _absorbers() -> void:
+	var e := EnemyBase.new()
+	var a := A.new()
+	var b := A.new()
+	a.position = Vector2(900, 0)
+	b.position = Vector2(500, 0)
+	e.target = a
+	e.touch_players = [a]
+	th.check("glyph alone: only within 400 px", e.glyph_absorber(Vector2.ZERO, null, 400.0) == null and e.glyph_absorber(Vector2(600, 0), null, 400.0) == a)
+	e.touch_players = [a, b]
+	th.check("with two: the nearest at any distance", e.glyph_absorber(Vector2.ZERO, null, 400.0) == b)
+	th.check("who has it already keeps it", e.glyph_absorber(Vector2.ZERO, a, 400.0) == a)
+	a.on = false
+	th.check("until he lets go", e.glyph_absorber(Vector2.ZERO, a, 400.0) == b)
+	a.free()
+	b.free()
+	e.free()

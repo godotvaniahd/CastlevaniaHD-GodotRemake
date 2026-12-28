@@ -208,9 +208,7 @@ func _walk_vel() -> void:   # vel = (+0xf448, +0xf44c) x +0xf450
 
 # 0x822ea728 absorber (0x822ec240 offline): the player whose DLL vt+0x254 is set (Shanoa holding Up) within 400 px.
 func _absorber() -> Node2D:
-	if target == null or not is_instance_valid(target) or not target.has_method("absorbs_glyphs") or not target.absorbs_glyphs():
-		return null
-	return target if _tp().distance_to(_pt()) < ABSORB_R else null
+	return glyph_absorber(_pt(), glyph.target if is_instance_valid(glyph) else null, ABSORB_R)
 
 # ---- Think 0x822ea9c0
 func _think(dt: float) -> void:
