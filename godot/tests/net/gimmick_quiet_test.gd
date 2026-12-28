@@ -7,7 +7,7 @@ var th := TestHarness.new(self)
 func _init() -> void:
 	await th.setup()
 	var port := 25630
-	for stage: String in ["00_00", "00_02", "00_03"]:
+	for stage: String in ["00_00", "00_02", "00_03", "00_08"]:
 		port += 1
 		var t := [th.net_node("H%d" % port), th.net_node("C%d" % port)]
 		t[0].char_id = CharacterRegistry.SOMA
