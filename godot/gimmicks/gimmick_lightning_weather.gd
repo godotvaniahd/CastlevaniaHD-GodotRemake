@@ -12,7 +12,6 @@
 # here the viewport camera's intro_state != 6); the rain loop (AudioStreamPlayer2D) follows the view centre (non-positional in the exe).
 class_name GimmickLightningWeather extends Node2D
 
-const NET_VARS := ["active"]   # online: every console runs its own random strikes (+0x74 = the empty base slot); only "switched off" is shared
 const DIR := "res://assets/gimmicks/thunder/"
 const TEX := ["thunder_white", "thunder_black", "lightning00", "lightning01", "clowd00", "clowd01", "clowd02"]   # 0x821d669c
 const SE_RAIN := 0x170         # SE_BG_THUNDER1
