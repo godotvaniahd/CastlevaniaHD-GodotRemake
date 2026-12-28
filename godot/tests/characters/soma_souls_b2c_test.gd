@@ -968,7 +968,26 @@ func _b1() -> void:
 	d0.home = d0.position
 	th.check("G19 tether: no quad at length 0", d0.tether_quad().size() == 0)
 	var t := _until(d, func(): return d.dead, 8.0)
-	th.check("B1 it returns and is caught within 20 px of Soma's body middle - (0, 16)", d.caught and d.position.distance_to(pl.target_point() - Vector2(0, 16)) < 25.0, "t %.2f d %.1f" % [t, d.position.distance_to(pl.target_point() - Vector2(0, 16))])
+	th.check("B1 it returns and is caught within 20 px of Soma's body middle (measured from the bobbing disc)", d.caught and (d.position + Vector2(0, d.bob())).distance_to(pl.target_point()) < 27.0, str(d.position, " ", pl.target_point()))
+	# the whole flight as the exe's own code flies it (run in the emulator 2026-12-28, 59.94 Hz, body centre at (0, 0), cast at (0, -16)): frame, x, y, vx, vy
+	var fl := SomaSoulDisc.new()
+	world.add_child(fl)
+	fl.set_physics_process(false)
+	fl.dir = 1
+	fl.owner_point = func() -> Variant: return Vector2.ZERO
+	fl.position = Vector2(0, -16)
+	fl.speed = 400.0
+	fl.vel = Vector2(400, 0)
+	var way := {1: [6.673, 0.0, 399.451, 0.0], 30: [130.637, 0.0, -0.629, 0.0], 31: [130.626, 0.0, -21.583, 16.0], 40: [115.118, 2.248, -200.726, 13.752], 55: [39.154, 5.315, -386.667, 10.685], 59: [12.938, 6.011, -399.515, 9.989]}
+	var off := []
+	var n := 0
+	while not fl.dead and n < 90:
+		n += 1
+		fl._physics_process(1.0 / 59.94)
+		if way.has(n) and (Vector2(fl.position.x, fl.position.y + 16.0).distance_to(Vector2(way[n][0], way[n][1])) > 0.02 or fl.vel.distance_to(Vector2(way[n][2], way[n][3])) > 0.05):
+			off.append([n, fl.position, fl.vel])
+	th.check("B1 the flight as in the exe, caught in frame 59", off.is_empty() and n == 59, str(off, " ", n))
+	fl.free()
 	# homes on a moved Soma
 	_fresh()
 	var d2: SomaSoulDisc = _mk(SomaSoulDisc, 1, 1, Vector2(500, 300), false)

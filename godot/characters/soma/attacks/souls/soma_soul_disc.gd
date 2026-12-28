@@ -28,6 +28,7 @@ var phase := 0.0
 var spin := 0.0
 var se_timer := 0.2
 var home := Vector2.ZERO
+var centre := Vector2.ZERO   # the owner's body centre: where it returns to
 var caught := false
 var orphan := false   # owner lookup failed (caster gone): see the header
 var tether: Node2D = null
@@ -46,6 +47,7 @@ func _init_soul() -> void:
 
 func _placed() -> void:
 	home = position
+	centre = position + Vector2(0, 16)
 
 func bob() -> float:
 	return 10.0 * sin(phase * 2.0)
@@ -97,7 +99,9 @@ func _update(dt: float) -> void:
 		if c == null:
 			orphan = true
 		else:
-			home = (c as Vector2) - Vector2(0, 16)
+			centre = c
+			home = centre - Vector2(0, 16)   # the tether's end
+	var turned := phase >= CATCH_ARM   # asked before the phase goes on
 	spin += SPIN * dt
 	se_timer -= dt
 	if se_timer <= 0.0:
@@ -106,17 +110,19 @@ func _update(dt: float) -> void:
 	if phase <= OUT_END:
 		phase += OUT_RATE * dt
 		vel.x = speed * cos(phase) * float(dir)
+		if turned and not orphan:   # from the turning point on it already sinks to the height of the body centre (run in the emulator 2026-12-28)
+			vel.y = centre.y - position.y
 	elif orphan:
 		vel = Vector2.ZERO
 	else:
-		var v := home - position
+		var v := centre - position   # the body centre itself, not the tether's end
 		if v.length() > speed:
 			speed += ACCEL * dt
 			v = v.normalized() * speed
 		vel = v
 	if tether != null:
 		tether.queue_redraw()
-	if not orphan and phase >= CATCH_ARM and position.distance_to(home) < CATCH_DIST:
+	if not orphan and turned and (position + Vector2(0, bob())).distance_to(centre) < CATCH_DIST:
 		caught = true
 		remove()
 
