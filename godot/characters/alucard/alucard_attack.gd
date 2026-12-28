@@ -378,6 +378,7 @@ func _arm_busy() -> void:
 	_bt_end = 1
 	_b_cur_steps = 0
 	fidget_t = 0.0
+	spr.z_index = WEAPON_Z   # weapon start 0x8246fc70: depth = body + 0.1
 	_w_steps = 0
 	if sf != null and sf.has_animation(anim):
 		var prev: Texture2D = null
@@ -419,6 +420,8 @@ func _track_body() -> void:
 	elif s.frame != _b_frame:
 		_b_frame = s.frame
 		_b_step += 1
+		if PlayerSystems.weapon_behind(overrides(), item_type):   # item update 0x8246feb0: the body sprite's step (+0x58) above 1 -> depth = body - 0.1; nothing brings it back before the next swing
+			spr.z_index = s.z_index - 1
 
 ## 0x8246c098 progress: the weapon part's step while it plays, then (weapon step count - body progress at its end) + the body progress now.
 func _busy_progress() -> int:
