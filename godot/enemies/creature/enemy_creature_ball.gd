@@ -48,8 +48,8 @@ func step(dt: float) -> void:
 		if t > BLAST_T:
 			dead = true
 		return
+	position += heading * speed * dt   # base 0x824823a0 moves first, the update accelerates after it
 	speed += ACC * dt
-	position += heading * speed * dt
 	var tip := position + heading * PROBE
 	if ShotTileHit.touch(is_solid, tip) != 0:
 		ShotTileHit.once(self, tip)

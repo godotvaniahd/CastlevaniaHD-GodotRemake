@@ -56,8 +56,8 @@ func _physics_process(delta: float) -> void:
 	if dead:
 		return
 	if state < 3:
+		position.y += speed * dt   # base 0x824823a0 moves first, the update accelerates after it
 		speed += 200.0 * dt
-		position.y += speed * dt
 		_puffs(dt)
 		if is_solid.is_valid() and bool(is_solid.call(position + Vector2(0, 14))):
 			state = 3

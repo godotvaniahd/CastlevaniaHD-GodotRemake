@@ -67,6 +67,8 @@ func contacts(atk: Object) -> void:
 		_contact_end()
 
 func _update(dt: float) -> void:
+	if phase != 2:
+		position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
 	if phase <= 1:
 		if age >= 60.0:
 			_drop()
@@ -79,12 +81,11 @@ func _update(dt: float) -> void:
 		part.pivot.rotation += spin * dt
 	match phase:
 		0:
-			var sp := maxf(vel.length() - DECEL * dt, 0.0)
-			vel = vel.normalized() * sp if sp > 0.0 else Vector2.ZERO
-			position += vel * dt
-			phase_t += dt
-			if phase_t >= 0.5:
+			if phase_t >= 0.5:   # tested before the brake: the turning update leaves the speed alone
 				phase = 1
+			else:
+				vel = vel.normalized() * (vel.length() - DECEL * dt)   # may end just below 0
+				phase_t += dt
 		1:
 			if owner_point.is_valid():
 				var target: Vector2 = owner_point.call()
@@ -98,13 +99,9 @@ func _update(dt: float) -> void:
 					part.trail_stop()
 				else:
 					vel = to.normalized() * sp
-					position += vel * dt
-			else:
-				position += vel * dt
 		3:
 			phase_t += dt
 			vel.y += FALL * dt
-			position += vel * dt
 			if part.pivot != null:
 				part.pivot.modulate.a = clampf(1.0 - 3.3333 * phase_t, 0.0, 1.0)
 			if phase_t >= 0.3:

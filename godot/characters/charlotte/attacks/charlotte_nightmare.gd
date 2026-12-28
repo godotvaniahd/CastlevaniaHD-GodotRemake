@@ -108,9 +108,9 @@ func step(dt: float) -> void:
 				harmful = true
 				cue_t = 0.0
 		1:
+			position.x += dir * speed * dt   # base 0x824823a0 moves first, the update accelerates after it
 			if speed < VMAX:
 				speed += ACC * dt
-			position.x += dir * speed * dt
 			fly -= dt
 			if fly < 0.0:
 				state = 3
@@ -127,8 +127,8 @@ func step(dt: float) -> void:
 			alpha -= dt
 			scale_v += GROW_OUT * dt
 		3:
-			speed = maxf(speed - BRAKE * dt, 0.0)
 			position.x += dir * speed * dt
+			speed = maxf(speed - BRAKE * dt, 0.0)
 			alpha -= FADE3 * dt
 			scale_v += GROW_OUT * dt
 	if state < 2 and age > LIFE:

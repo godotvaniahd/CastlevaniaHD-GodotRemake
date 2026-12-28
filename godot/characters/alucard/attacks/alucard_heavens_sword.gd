@@ -89,13 +89,15 @@ func _update(dt: float) -> void:
 				_contact_turn()   # +0x6c: a wall turns it at once, with the slash spark
 		1:
 			position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
-			vel += acc * dt
 			_spin(dt)
-			if t >= TURN_TIME:
+			if t >= TURN_TIME:   # this update leaves the speed alone
 				speed = vel.length()
 				state = 3
 				t = 0.0
+			else:
+				vel += acc * dt
 		3:
+			position += vel * dt
 			speed = minf(speed + HOME_ACCEL * dt, HOME_MAX)
 			_spin(dt)
 			if not owner_point.is_valid():
@@ -109,7 +111,7 @@ func _update(dt: float) -> void:
 				state = 4
 				t = 0.0
 			else:
-				position += d.normalized() * speed * dt
+				vel = d.normalized() * speed
 		4:
 			if owner_point.is_valid():
 				position = owner_point.call()

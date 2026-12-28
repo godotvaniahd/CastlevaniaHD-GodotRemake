@@ -90,12 +90,12 @@ func _physics_process(dt: float) -> void:
 		if ShotTileHit.touch(is_solid, position + heading * PROBE) != 0 and room_at.is_valid() and room_at.call(position + vel.normalized() * AHEAD) != room:   # the slot runs on a tile contact only
 			_bounce(-1.0 if heading.x < 0.0 else 1.0)
 	elif state == 3:
+		position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
 		if vel.y < BOUNCE_VY:
 			vel.y += BOUNCE_G * dt
 		rotation -= (1.0 if vel.x < 0.0 else -1.0) * BOUNCE_SPIN * dt
 		t += dt
 		modulate.a = clampf(255.0 - t * 425.0, 0.0, 255.0) / 255.0   # colour word -0x100 - int(425 t - 255): alpha 255 - 425 t
-		position += vel * dt
 		if t > BOUNCE_T:
 			dead = true
 	if dead:

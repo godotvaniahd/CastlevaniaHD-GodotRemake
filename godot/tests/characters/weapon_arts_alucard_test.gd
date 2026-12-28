@@ -151,8 +151,8 @@ func _init() -> void:
 	c = await _cast(106)
 	th.check("Shotel: row 15, boomerang object", arts.art_row == 15 and c.size() == 1 and c[0] is ShotelArt)
 	var st: ShotelArt = c[0]
-	await _frames(30)
-	th.check("phase 0 ends at 0.5 s, then homes back", st.phase >= 1)
+	await _frames(32)
+	th.check("phase 0 ends at 0.5 s (plus the turning update), then homes back", st.phase >= 1)
 	await _frames(120)
 	th.check("caught and gone", not is_instance_valid(st) or st.dead)
 	# --- rows 16 / 21 mode-2 swings, no push

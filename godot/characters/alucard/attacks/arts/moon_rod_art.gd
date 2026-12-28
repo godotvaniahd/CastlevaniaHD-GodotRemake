@@ -69,6 +69,7 @@ func _sparkle(at: Vector2, frame: int, v := Vector2.ZERO) -> void:
 func _step_moon(m: Dictionary, dt: float) -> void:
 	var pt: WeaponArtPart = m.part
 	var f := float(dir)
+	m.pos += m.vel * dt   # base 0x824823a0 moves first, the update accelerates after it
 	m.t += dt
 	match m.state:
 		0:
@@ -85,7 +86,6 @@ func _step_moon(m: Dictionary, dt: float) -> void:
 				m.first = false
 				Player.attack_se(self, 0x1e, m.pos)
 			m.vel += m.acc * dt
-			m.pos += m.vel * dt
 			m.scale = m.t
 			m.ang += f * TAU * dt
 			if m.t >= 0.5:
@@ -106,7 +106,6 @@ func _step_moon(m: Dictionary, dt: float) -> void:
 			m.vel += m.acc * dt
 			if m.vel.length() > MAX_SPEED:
 				m.vel = m.vel.normalized() * MAX_SPEED
-			m.pos += m.vel * dt
 			m.scale = lerpf(0.5, 1.0, clampf(m.t, 0.0, 1.0))
 			m.ang += f * SPIN_HI * dt
 			if (cast.x - m.pos.x) * f < 0.0:
