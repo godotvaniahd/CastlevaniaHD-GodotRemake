@@ -11,12 +11,14 @@ uniform bool shift_all = false;
 // palette roll (sprite +0x8e..+0x98, resolver P0.z / P0.w): the 16 entries of one bank turned by roll_n; -1 = off
 uniform int roll_bank = -1;
 uniform int roll_n = 0;
+// The exe's resolver (P0.x, docs/re/rsx_fragment_programs.md): one tap, or - for art not drawn 1:1 - the bilinear mix of four RESOLVED taps (a transparent tap counts as
+// (0, 0, 0, 0)). The index itself is never blended: each tap is a texelFetch, whatever texture filter the node inherits (the one-tap path needs the nearest filter). On for menu art and the HUD digits (OpdLoader).
+uniform bool smooth_taps = false;
 varying vec4 tint;   // modulate / self_modulate (vertex COLOR), lost when fragment() overwrites COLOR
 void vertex() {
 	tint = COLOR;
 }
-void fragment() {
-	vec4 t = texture(TEXTURE, UV);
+vec4 resolve(vec4 t) {
 	ivec2 b = ivec2(round(t.rg * 255.0));
 	int e = b.x + b.y * 256;
 	// colour variants only shift the body banks 0-7; other banks (Alucard's wolf, bank 22) keep their own palette (V 2026-10-25: the wolf went black, INFERRED)
@@ -34,6 +36,27 @@ void fragment() {
 	vec4 p = t.a > 0.0 ? texelFetch(palette, ivec2(e, 0), 0) : vec4(0.0);
 	if (p.a <= 0.0) {
 		p = vec4(0.0);
+	}
+	return p;
+}
+vec4 resolve_tap(sampler2D tex, ivec2 at, ivec2 size) {
+	if (any(lessThan(at, ivec2(0))) || any(greaterThanEqual(at, size))) {
+		return vec4(0.0);
+	}
+	return resolve(texelFetch(tex, at, 0));
+}
+void fragment() {
+	ivec2 size = textureSize(TEXTURE, 0);
+	vec2 at = UV * vec2(size);
+	vec4 p;
+	if (smooth_taps) {
+		at -= 0.5;
+		ivec2 i = ivec2(floor(at));
+		vec2 f = fract(at);
+		p = mix(mix(resolve_tap(TEXTURE, i, size), resolve_tap(TEXTURE, i + ivec2(1, 0), size), f.x),
+				mix(resolve_tap(TEXTURE, i + ivec2(0, 1), size), resolve_tap(TEXTURE, i + ivec2(1, 1), size), f.x), f.y);
+	} else {
+		p = resolve(texture(TEXTURE, UV));   // the node needs the nearest filter
 	}
 #ifdef OPD_CONSTCOLOR
 	// OPD selector 3 uses resolved alpha only to decide whether to draw the vertex colour.

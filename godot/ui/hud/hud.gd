@@ -215,6 +215,8 @@ func _load_font() -> void:
 	for f in data.frames:
 		_font_frames.append(null if f.png == null else {"tex": load(dir + "/" + f.png), "ox": f.ox, "oy": f.oy})
 	_font_mat = OpdLoader.make_material(dir)
+	if _font_mat != null:
+		_font_mat.set_shader_parameter("smooth_taps", true)   # drawn at 1.5
 
 func _load_marker_frames() -> void:
 	var dir := "res://assets/fx/surface/ui000"
@@ -436,6 +438,7 @@ func _update_busts() -> void:
 			var data = JSON.parse_string(FileAccess.get_file_as_string(b.dir + "/object.json"))
 			var s := Sprite2D.new()
 			s.centered = false
+			s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # index picture at exactly x 2: one tap
 			s.set_meta("o", Vector2.ZERO)
 			if data != null and b.frame >= 0 and b.frame < data.frames.size():   # no bust frame (Fuma): an empty portrait box
 				var f = data.frames[b.frame]

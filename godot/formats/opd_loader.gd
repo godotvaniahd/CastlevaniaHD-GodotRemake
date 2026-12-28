@@ -77,6 +77,7 @@ static func make_material(dir: String, blend: int = BLEND_NORMAL) -> ShaderMater
 	m.shader = SHADERS.get(blend, SHADER)
 	m.set_shader_parameter("palette", load(dir + "/" + data.palette))
 	m.set_shader_parameter("shift_all", not is_player_body(dir))
+	m.set_shader_parameter("smooth_taps", dir.begins_with("res://assets/ui/opd_menu/"))   # menu art of the 1080-line pages, drawn at 2/3
 	return m
 
 ## The palette shift +0x54 moves every pixel's row (0x823d2648 / 0x823d31c8). The player bodies are the exception: their variants are rows 0..7, the other rows stay (V 2026-10-25: Alucard's wolf went black).
