@@ -55,6 +55,7 @@ func _ready() -> void:
 	sprite.scale = MenuList.OPD_SCALE
 	sprite.frame_changed.connect(_offset)
 	add_child(sprite)
+	OpdLoader.exact_loop(_frames, "a%03d" % anim_id(kind, animated))
 	sprite.play("a%03d" % anim_id(kind, animated))
 	sprite.visible = enabled
 

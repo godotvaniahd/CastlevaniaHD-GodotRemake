@@ -344,7 +344,7 @@ func _blood_len() -> float:
 	var l := 0.0
 	for k in blood.sprite_frames.get_frame_count("a015"):
 		l += blood.sprite_frames.get_frame_duration("a015", k)
-	return l / 60.0
+	return (l - 1.0) / 59.94   # as _anim_len
 
 func _show_blood() -> void:
 	if blood != null:

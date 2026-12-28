@@ -24,17 +24,17 @@ func _init() -> void:
 	th.check("EnemyParam HP 30 ATK 12 DEF 1", e.max_hp == 30.0 and e.atk == 12.0 and e.def == 1.0, "%s %s %s" % [e.max_hp, e.atk, e.def])
 	await _wait(0.5)
 	th.check("falls to the floor, dormant, anim 1", e.state == EnemyMinotaur.S_DORMANT and absf(e.position.y - FLOOR) < 2.5 and e.spr.animation == "a001", "state=%d y=%.1f %s" % [e.state, e.position.y, e.spr.animation])
-	# Init 0x82336fb8: anim 1 starts at (int((x + y) x 0.1) % 12 + 1) x 0.1 s; (200 + 250) -> 1.0 s = 60 ticks, wrapped by the 52-tick loop -> frame 0 at 8/10
+	# Init 0x82336fb8: anim 1 starts at (int((x + y) x 0.1) % 12 + 1) x 0.1 s; (200 + 250) -> 1.0 s = 60 ticks, wrapped by the 52 - 1 tick loop (0x823d3330) -> frame 0 at 9/10
 	var a1 := EnemyMinotaur.new()
 	a1.init_pos = Vector2(200, 250)
 	root.add_child(a1)
 	a1.setup(DIR, JSON.parse_string(FileAccess.get_file_as_string(DIR + "/enemy.json")), target)
 	a1._init_state()
-	th.check("anim 1 start time from the set.dat point", a1.spr.animation == "a001" and a1.spr.frame == 0 and absf(a1.spr.frame_progress - 0.8) < 0.01, "f=%d p=%.2f" % [a1.spr.frame, a1.spr.frame_progress])
-	a1.init_pos = Vector2(207, 250)   # int(45.7) % 12 = 9 -> same 1.0 s; (215, 250) -> int(46.5) = 46 % 12 = 10 -> 1.1 s = 66 ticks -> 14 -> frame 1 at 4/9
+	th.check("anim 1 start time from the set.dat point", a1.spr.animation == "a001" and a1.spr.frame == 0 and absf(a1.spr.frame_progress - 0.9) < 0.01, "f=%d p=%.2f" % [a1.spr.frame, a1.spr.frame_progress])
+	a1.init_pos = Vector2(207, 250)   # int(45.7) % 12 = 9 -> same 1.0 s; (215, 250) -> int(46.5) = 46 % 12 = 10 -> 1.1 s = 66 ticks -> 15 -> frame 1 at 5/9
 	a1.init_pos = Vector2(215, 250)
 	a1._init_state()
-	th.check("anim 1 start time 1.1 s -> frame 1", a1.spr.frame == 1 and absf(a1.spr.frame_progress - 4.0 / 9.0) < 0.01, "f=%d p=%.2f" % [a1.spr.frame, a1.spr.frame_progress])
+	th.check("anim 1 start time 1.1 s -> frame 1", a1.spr.frame == 1 and absf(a1.spr.frame_progress - 5.0 / 9.0) < 0.01, "f=%d p=%.2f" % [a1.spr.frame, a1.spr.frame_progress])
 	a1.queue_free()
 	th.check("param has no effect (+0xf406 = 1)", e.param_flag == 1)
 	e.receive_hit(1.0)

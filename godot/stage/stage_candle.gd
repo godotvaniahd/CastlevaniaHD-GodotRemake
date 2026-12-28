@@ -71,6 +71,7 @@ func build() -> void:
 		var n := frames.get_animation_names().size()
 		var a := "a%03d" % (b2 if b2 < n else 0)
 		frames.set_animation_loop(a, true)
+		OpdLoader.exact_loop(frames, a)   # many flames are 4 ticks long: they repeat every 3
 		var st: Array = frames.get_meta("steps")[a]
 		start_frame = int(st[0]) if st.size() > 0 else 0
 		spr = AnimatedSprite2D.new()

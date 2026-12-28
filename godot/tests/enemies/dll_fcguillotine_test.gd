@@ -24,19 +24,19 @@ func _init() -> void:
 	th.check("param 0: variant 0, speed 1.0, down anim 4 first", g.variant == 0 and g.speed == 1.0 and g.anim_name == "a004" and g.state == EnemyDllFcGuillotine.S_DOWN, g.anim_name)
 	th.check("flags 0x300a1, percent attack 25, no gravity, no flip", g.flags == 0x300a1 and g.contact_flags() == 0x300a1 and g.atk == 25.0 and not g.terrain.gravity_on and g.facing == g.art_dir)
 	th.check("depth rule not replicated, part shown", g.spr.visible)
-	# variant 0: down 5 x 3 = 15 ticks, up (13 + 14 + 15 + 15) = 57 ticks
+	# variant 0: down 5 x 3 = 15 ticks, up (13 + 14 + 15 + 15) = 57 ticks; the clock 0x823d3330 reports the end one tick earlier: 14 and 56
 	var n := 0
 	while g.anim_name == "a004" and n < 100:
 		_step(g, 1)
 		n += 1
-	th.check("down anim 4 lasts 15 ticks (one already stepped) then the up anim 5", n >= 14 and n <= 16 and g.anim_name == "a005" and g.state == EnemyDllFcGuillotine.S_UP, "%d %s" % [n, g.anim_name])
+	th.check("down anim 4 lasts 14 ticks (one already stepped) then the up anim 5", n >= 13 and n <= 14 and g.anim_name == "a005" and g.state == EnemyDllFcGuillotine.S_UP, "%d %s" % [n, g.anim_name])
 	n = 0
 	while g.anim_name == "a005" and n < 200:
 		_step(g, 1)
 		n += 1
-	th.check("up anim 5 lasts 57 ticks then the down anim 4 again", n >= 57 and n <= 59 and g.anim_name == "a004" and g.state == EnemyDllFcGuillotine.S_DOWN, "%d %s" % [n, g.anim_name])
+	th.check("up anim 5 lasts 56 ticks then the down anim 4 again", n >= 56 and n <= 57 and g.anim_name == "a004" and g.state == EnemyDllFcGuillotine.S_DOWN, "%d %s" % [n, g.anim_name])
 	# box: the 8 px blade edge at the bottom of the current frame
-	_step(g, 14)
+	_step(g, 13)
 	var bs := g.boxes()
 	th.check("box = the blade edge (frame 4: y 40..48 below the point)", bs.size() == 1 and absf(bs[0].position.y - 140.0) < 0.6 and absf(bs[0].size.y - 8.0) < 0.1, str(bs))
 	# variant 1 (medium) and 2 (long, param 130 = speed 0.8)
@@ -50,7 +50,7 @@ func _init() -> void:
 	while l.anim_name == "a000" and n < 200:
 		_step(l, 1)
 		n += 1
-	th.check("variant 2 down: 24 ticks / 0.8 = 30 updates, then up anim 1", n >= 29 and n <= 31 and l.anim_name == "a001", "%d" % n)
+	th.check("variant 2 down: (24 - 1) ticks / 0.8 = 29 updates (one already stepped), then up anim 1", n >= 28 and n <= 29 and l.anim_name == "a001", "%d" % n)
 	var o := _gil(2)
 	th.check("param 3 / 7: variant 0 (others 0)", _gil(3).variant == 0 and _gil(7).variant == 0 and o.variant == 2)
 	var h := _gil(0, true)

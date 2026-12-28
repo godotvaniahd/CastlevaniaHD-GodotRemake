@@ -111,7 +111,10 @@ func _load_state() -> void:
 func step_at(t: float) -> int:   # the looped anim's step at clock t
 	if total <= 0.0 or steps_s.is_empty():
 		return 0
-	var m := fposmod(t, total)
+	var period := total - 1.0 / OpdLoader.TICK_RATE   # the clock 0x823d3330 wraps one tick before the last step is over
+	if period <= 0.0:
+		return 0
+	var m := fposmod(t, period)
 	var acc := 0.0
 	for i in steps_s.size():
 		acc += steps_s[i]

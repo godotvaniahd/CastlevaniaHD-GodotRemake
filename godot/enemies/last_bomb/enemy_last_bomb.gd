@@ -100,7 +100,7 @@ func _anim_ticks(n: String) -> float:   # length of the anim in 60 Hz ticks
 	var spd_a := maxf(sf.get_animation_speed(n), 0.001)
 	for k in sf.get_frame_count(n):
 		total += roundf(sf.get_frame_duration(n, k) * 60.0 / spd_a)
-	return maxf(total, 1.0)
+	return maxf(total - 1.0, 1.0)   # 0x823d3330
 
 func _play(anim: int) -> void:   # 0x8225cec0(0, part0, anim, loop 1, force 0, speed 1): restarts unless the same anim is running
 	var n := "a%03d" % anim

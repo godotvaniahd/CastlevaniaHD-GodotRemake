@@ -31,8 +31,8 @@ func _init() -> void:
 	for i in 12: await physics_frame
 	th.check("0.18 s later: collider off, SE 0xe6, water drains with the loop 0x19c", not hit.solid(1360, 1576) and water.state == 2 and SePlayer.played.has("SE_GM_SWITCH_KIRIKAE") and SePlayer.played.has("SE_GM_WATER_NAGARE"), "w=%d" % water.state)
 	for i in 150: await physics_frame
-	th.check("level falls linearly over 5 s + start anim", absf(water.level - (1.0 - water.t / (5.0 + water.start_len))) < 0.001 and absf(water.start_len - 0.5) < 0.001, "%.3f start=%.3f" % [water.level, water.start_len])
-	th.check("pool B fills from the end of the start anim", absf(water.fill - (water.t - 0.5) * 0.2) < 0.001, str(water.fill))
+	th.check("level falls linearly over 5 s + start anim", absf(water.level - (1.0 - water.t / (5.0 + water.start_len))) < 0.001 and absf(water.start_len - 29.0 / 60.0) < 0.001, "%.3f start=%.3f" % [water.level, water.start_len])
+	th.check("pool B fills from the end of the start anim", absf(water.fill - (water.t - 29.0 / 60.0) * 0.2) < 0.001, str(water.fill))
 	th.check("fix 10 depths: strips / waterfall layer 3 / depth 0 (ENEMY_BACK), body quad layer 3 / 20262.152 (in front of the players)", DrawOrder.effective_z(water) == DrawOrder.ENEMY_BACK and water.body_node != null and water.body_node.z_index == DrawOrder.layer_depth(3, 20262.152) and water.body_node.z_index > DrawOrder.PLAYER)
 	th.check_eq("ducks (p_drift anim 3, pivot (0, 8)): drawn from 16 px above the point to the point (0x823b71b0)", water.drift[0][0].get_child(0).position, Vector2(-8, -16))
 	th.check("fix 13: body quad drawn after every duck holder (same z, later in the tree)", water.drift.all(func(d): return d[0].get_parent() == water and water.body_node.get_index() > d[0].get_index() and d[0].z_index == water.body_node.z_index))

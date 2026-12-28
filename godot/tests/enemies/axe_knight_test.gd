@@ -109,7 +109,7 @@ func _init() -> void:
 	while k1.sub != 2 and frames < 200:
 		_step(k1)
 		frames += 1
-	th.check("crouch anim 8: three passes (> 2), then anim 4", k1.sub == 2 and k1.spr.animation == "a004" and absi(frames - 49) <= 1, "frames %d" % frames)
+	th.check("crouch anim 8: three passes of 16 - 1 ticks (> 2), then anim 4", k1.sub == 2 and k1.spr.animation == "a004" and absi(frames - 46) <= 1, "frames %d" % frames)
 	var vs := []
 	while k1.state == EnemyAxeKnight.S_CHARGE and vs.size() < 100:
 		_step(k1)

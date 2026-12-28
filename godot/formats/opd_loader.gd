@@ -122,3 +122,19 @@ static func clock_end_ticks(sf: SpriteFrames, anim: StringName) -> float:
 	for i in sf.get_frame_count(anim):
 		total += sf.get_frame_duration(anim, i)
 	return maxf(total - 1.0, 0.0)
+
+## For a plain AnimatedSprite2D (candles, menu art): the engine plays a loop for its full length, the exe's clock wraps one tick earlier. Takes that tick from the last step of this
+## copy; once per animation. Not for StepSprite, whose own clock already ends there.
+static func exact_loop(sf: SpriteFrames, anim: StringName) -> void:
+	var done: Dictionary = sf.get_meta("exact_loops", {})
+	var n := sf.get_frame_count(anim) if sf.has_animation(anim) else 0
+	if n < 2 or done.has(anim):
+		return
+	done = done.duplicate()
+	done[anim] = true
+	sf.set_meta("exact_loops", done)
+	var d := sf.get_frame_duration(anim, n - 1)
+	if d > 1.0:
+		sf.set_frame(anim, n - 1, sf.get_frame_texture(anim, n - 1), d - 1.0)
+	else:
+		sf.remove_frame(anim, n - 1)   # a last step of one tick is never shown

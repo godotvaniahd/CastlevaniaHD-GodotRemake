@@ -69,9 +69,7 @@ func _ready() -> void:
 	var a := rng.randf_range(30.0, 50.0)
 	var h := deg_to_rad(rng.randf_range(30.0, 150.0))
 	dir = Vector2(cos(h), -sin(h))
-	var l := 0.0
-	for i in sf.get_frame_count(n):
-		l += sf.get_frame_duration(n, i)
+	var l := OpdLoader.clock_end_ticks(sf, n)
 	l = maxf(l / 60.0, 0.05)
 	accel = a * 2.0 / (l * l)
 	if rng.randf_range(0.0, 100.0) > 50.0:

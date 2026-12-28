@@ -136,9 +136,7 @@ func _init_state() -> void:   # Init 0x823684b0 (+ the wall snap 0x82368278)
 			add_child(h)
 			neck.append(h)
 	head.v = base[HEAD]
-	m_len = 0.0
-	for i in sf.get_frame_count("a001"):
-		m_len += sf.get_frame_duration("a001", i) / 60.0
+	m_len = OpdLoader.clock_end_ticks(sf, "a001") / 60.0
 	_mouth(0.0, 0)
 	state = S_START
 	sub = 0

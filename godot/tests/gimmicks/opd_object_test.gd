@@ -76,9 +76,10 @@ func _run() -> void:
 	th.check("negative start offset -> clock starts at 0 (max(p5, 0))", g3.clock == 0.0)
 	var g4 := GimmickOpdObject.add_to(holder, {"x": 0, "y": 0, "params": [9, 9, 0, 1, 1184645120, 0, 0, 1065353216, 0]})
 	th.check("a missing OPD spawns an inert node (no crash)", g4.sprite == null)
-	# looped anim: wraps at its total length
+	# looped anim: wraps one tick before its total length (0x823d3330)
 	g = GimmickOpdObject.add_to(holder, {"x": 0, "y": 0, "params": [2, 0, 3, 2, 1184645120, 0, 0, 1065353216, 0]})
-	th.check("anim 3 of p_opdobj02_00 loops: 12 steps, 1.2 s, step at t and t + total match", g.steps_s.size() == 12 and absf(g.total - 1.2) < 0.001 and g.step_at(0.31) == g.step_at(0.31 + g.total) and g.step_at(0.0) == 0 and g.step_at(g.total - 0.001) == 11, "%d %.3f" % [g.steps_s.size(), g.total])
+	var loop_s: float = g.total - 1.0 / OpdLoader.TICK_RATE
+	th.check("anim 3 of p_opdobj02_00 loops: 12 steps, 1.2 s, step at t and t + (total - 1 tick) match", g.steps_s.size() == 12 and absf(g.total - 1.2) < 0.001 and g.step_at(0.31) == g.step_at(0.31 + loop_s) and g.step_at(0.0) == 0 and g.step_at(loop_s - 0.001) == 11 and g.step_at(loop_s + 0.001) == 0, "%d %.3f" % [g.steps_s.size(), g.total])
 	var seen_steps := {}
 	for i in 30:
 		g.step(0.05)

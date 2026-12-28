@@ -71,10 +71,7 @@ static func spawn_at(parent: Node, p_point: Vector2, p_kind: int, p_dir_x: float
 
 func _anim_seconds() -> float:
 	var n := "a%03d" % ANIM
-	var t := 0.0
-	for i in Dust._sf.get_frame_count(n):
-		t += Dust._sf.get_frame_duration(n, i)
-	return t / 60.0
+	return OpdLoader.clock_end_ticks(Dust._sf, n) / 60.0
 
 ## The owner's state changed: no more puffs, the live ones fade at once (fade flag).
 func stop() -> void:

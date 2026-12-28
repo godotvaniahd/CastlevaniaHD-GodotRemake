@@ -132,6 +132,7 @@ func _play_from(anim: int, t: float) -> void:
 	var total := 0.0
 	for i in sf.get_frame_count(n):
 		total += sf.get_frame_duration(n, i)
+	total -= 1.0   # 0x823d3330
 	var ticks := fmod(t * 60.0, total) if total > 0.0 else 0.0   # a looping anim wraps
 	for i in sf.get_frame_count(n):
 		var d := sf.get_frame_duration(n, i)

@@ -481,10 +481,7 @@ func _landing(from: Vector2) -> Vector2:   # steps of 10 px down from the target
 
 # 0x823510f8: the wings phase drives the bob and one swim stroke sound per cycle
 func _tail() -> void:
-	var total := 0.0
-	var a := spr.animation
-	for i in sf.get_frame_count(a):
-		total += sf.get_frame_duration(a, i)
+	var total := OpdLoader.clock_end_ticks(sf, spr.animation)   # the cycle the wings really take, so the bob closes without a jump
 	var ph := 0.0
 	var secs := float(_tick()) / 60.0
 	if total > 0.0:

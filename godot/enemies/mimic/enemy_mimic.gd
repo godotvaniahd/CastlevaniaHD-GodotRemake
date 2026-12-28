@@ -209,7 +209,7 @@ func _anim_len(a: int) -> float:
 	for i in sf.get_frame_count(n):
 		total += sf.get_frame_duration(n, i)
 	var fps := sf.get_animation_speed(n)
-	return total / fps if fps > 0.0 else 1.0
+	return maxf(total - 1.0, 0.0) / fps if fps > 0.0 else 1.0   # 0x823d3330 / 0x823d3460
 
 func hurt_boxes() -> Array:
 	return [] if state >= S_DEATH or not spr.visible else super.hurt_boxes()

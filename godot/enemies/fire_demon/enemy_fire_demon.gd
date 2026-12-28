@@ -166,13 +166,10 @@ func _wings(anim: int, at: float) -> void:
 		ticks -= d
 	_place_sprite()
 
-func _anim_ticks(n: String) -> float:
-	var total := 0.0
-	for i in sf.get_frame_count(n):
-		total += sf.get_frame_duration(n, i)
-	return maxf(total, 1.0)
+func _anim_ticks(n: String) -> float:   # 0x823d3460: total - 1
+	return OpdLoader.clock_end_ticks(sf, n)
 
-func _wing_len() -> float:   # 0x823d3460(anim 0): 12 frames x 5 ticks = 1 s
+func _wing_len() -> float:   # 0x823d3460(anim 0): 12 frames x 5 ticks - 1
 	return _anim_ticks("a000") / 60.0
 
 func _wing_time() -> float:   # the wing anim's time in seconds (anim +0x68)

@@ -45,7 +45,7 @@ func _on_rise_start() -> void:   # +0x88 (same function as +0x78)
 func step(dt: float) -> void:
 	super.step(dt)
 	if anim_play:
-		anim_t = fmod(anim_t + dt * 60.0, TICKS * FRAMES)
+		anim_t = fmod(anim_t + dt * 60.0, TICKS * FRAMES - 1.0)   # the clock 0x823d3330 wraps one tick early
 
 func frame_index() -> int:
 	return int(anim_t / TICKS) % FRAMES

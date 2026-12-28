@@ -89,6 +89,7 @@ static func menu_sprite(anim: String, dir := MENU_DIR) -> AnimatedSprite2D:
 		s.offset = offs[mini(s.frame, offs.size() - 1)]
 	s.frame_changed.connect(upd)
 	s.animation_changed.connect(upd)
+	OpdLoader.exact_loop(s.sprite_frames, anim)
 	s.play(anim)
 	upd.call()
 	return s

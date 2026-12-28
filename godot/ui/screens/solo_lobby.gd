@@ -588,6 +588,7 @@ func _opd_sprite(anim: String, pos: Vector2, scl: float) -> AnimatedSprite2D:
 		sp.offset = o[mini(sp.frame, o.size() - 1)]
 	sp.frame_changed.connect(upd)
 	sp.animation_changed.connect(upd)
+	OpdLoader.exact_loop(sp.sprite_frames, anim)
 	sp.play(anim)
 	upd.call()
 	popup_layer.add_child(sp)

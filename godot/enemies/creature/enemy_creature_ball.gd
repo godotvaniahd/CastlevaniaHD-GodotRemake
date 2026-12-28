@@ -91,8 +91,7 @@ func _contact_bursts() -> void:
 			s.scale = Vector2.ONE * randf_range(0.4, 0.7)
 			s.material = FxSprite.spark_material(0x73)
 			s.fade_out = true
-			for i in s.sprite_frames.get_frame_count(s.animation):   # the fade takes the anim's length (0x822338e0 with time 0)
-				s.life += s.sprite_frames.get_frame_duration(s.animation, i) / maxf(s.sprite_frames.get_animation_speed(s.animation), 0.001)
+			s.life += OpdLoader.clock_end_ticks(s.sprite_frames, s.animation) / maxf(s.sprite_frames.get_animation_speed(s.animation), 0.001)
 			_fly(s, 70.0, 170.0))
 
 static func _fly(s: FxSprite, lo: float, hi: float) -> void:

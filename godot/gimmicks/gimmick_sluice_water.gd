@@ -174,14 +174,14 @@ func _anim_ticks(a: int) -> int:
 	return n
 
 func _fall_done() -> bool:
-	return fall_tick >= float(_anim_ticks(fall_anim))
+	return fall_tick >= float(_anim_ticks(fall_anim) - 1)
 
 # OPD frame index of anim a at tick tk (looping).
 func _frame_at(a: int, tk: float) -> int:
-	var total := _anim_ticks(a)
-	if total <= 0:
+	var total := _anim_ticks(a) - 1   # the clock 0x823d3330 wraps one tick early
+	if total < 0:
 		return -1
-	var k := fmod(tk, float(total))
+	var k := fmod(tk, float(total)) if total > 0 else 0.0
 	for st in _anims[a]:
 		k -= float(st[1])
 		if k < 0.0:
@@ -209,7 +209,7 @@ func _ready() -> void:
 		_offs.append(Vector2(f.ox, f.oy))
 	for a in data.anims:
 		_anims.append(a.steps.map(func(st): return [int(st.frame), int(st.dur)]))
-	start_len = _anim_ticks(A_START) / 60.0
+	start_len = (_anim_ticks(A_START) - 1) / 60.0
 	_fall_a = Sprite2D.new()
 	_fall_b = Sprite2D.new()
 	_splash_spr = Sprite2D.new()
@@ -371,7 +371,7 @@ func _step_drift(dt: float) -> void:
 func _drift_ticks() -> int:   # length of the duck anim
 	var total := 0
 	for a in _drift_anim: total += a[1]
-	return total
+	return maxi(total - 1, 1)   # 0x823d3330 / 0x823d3460
 
 func _update_drift() -> void:
 	if _drift_anim.is_empty():

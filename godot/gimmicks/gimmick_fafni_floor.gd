@@ -191,9 +191,7 @@ func _dust(at: Vector2, n: int, _spread := 0.0) -> void:
 		var s1 := rng.randf_range(2.0, 3.0)
 		var rot := rng.randf_range(-PI / 10.0, PI / 10.0)
 		var sf := sp.sprite_frames
-		var ln := 0.0   # one play of the anim = the tween length
-		for fi in sf.get_frame_count(sp.animation):
-			ln += sf.get_frame_duration(sp.animation, fi)
+		var ln := OpdLoader.clock_end_ticks(sf, sp.animation)   # one play of the anim = the tween length
 		ln /= maxf(sf.get_animation_speed(sp.animation), 0.001)
 		sp.vel = vel
 		sp.accel = Vector2(0.0, 128.0)

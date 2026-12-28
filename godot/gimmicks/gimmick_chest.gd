@@ -374,7 +374,7 @@ func _anim_len(a: int) -> float:
 	var ticks := 0.0
 	for i in sf.get_frame_count(n):
 		ticks += sf.get_frame_duration(n, i)
-	return ticks / sf.get_animation_speed(n)
+	return maxf(ticks - 1.0, 0.0) / sf.get_animation_speed(n)   # 0x823d3330 / 0x823d3460
 
 # One prompt slot per player (+0xb98, treasureBox.md "Chest choice", fix 12): the chest whose 0x10e created the player's prompt keeps it while the player still reaches
 # its area (the closing state 5 / 6 is INFERRED = the player left the area); otherwise the first chest in object order (the group order) that the player reaches takes it.

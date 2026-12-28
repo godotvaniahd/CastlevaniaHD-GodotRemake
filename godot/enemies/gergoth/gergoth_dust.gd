@@ -31,9 +31,7 @@ static func spawn(parent: Node, at: Vector2, v: Vector2, p_base: float, p_end: f
 	d.base = p_base
 	d.end_scale = p_end
 	d.spin = p_spin
-	var len := 0.0
-	for i in Dust._sf.get_frame_count(n):
-		len += Dust._sf.get_frame_duration(n, i)
+	var len := OpdLoader.clock_end_ticks(Dust._sf, n)
 	d.life = maxf(len / maxf(Dust._sf.get_animation_speed(n), 0.001), 0.05)
 	d.scale = Vector2.ONE * p_base
 	parent.add_child(d)

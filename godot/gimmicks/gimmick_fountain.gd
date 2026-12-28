@@ -335,7 +335,7 @@ func _spark_draw(sp: Spark, shown: bool, k: float) -> void:
 		return
 	var anim := "a027" if sp.wide else "a028"
 	var steps: Array = spr.sprite_frames.get_meta("steps")[anim]
-	var length := float(steps.size() * 3)                      # 3 ticks per step
+	var length := float(steps.size() * 3 - 1)                  # 3 ticks per step; the clock 0x823d3330 wraps one tick early
 	sp.t += k
 	var wrapped := sp.t >= length
 	if wrapped:

@@ -115,6 +115,7 @@ func anim_frame(data: Dictionary, anim: int, clock: float) -> int:
 	var total := 0.0
 	for s in steps:
 		total += float(s.dur) / 60.0
+	total -= 1.0 / 60.0   # 0x823d3330
 	if total <= 0.0:
 		return -1
 	var c := fposmod(clock, total)

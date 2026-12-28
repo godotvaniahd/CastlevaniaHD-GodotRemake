@@ -209,7 +209,7 @@ func _idle(dt: float) -> void:   # 0x88611fe0
 
 func _head_frame() -> int:   # the OPD frame id of the head's current step
 	if spr.animation == "a001":
-		return 1 if fmod(anim_t, 65.0 / 60.0) < 39.0 / 60.0 else 0
+		return 1 if fmod(anim_t, 64.0 / 60.0) < 39.0 / 60.0 else 0
 	return 0
 
 func _breath() -> void:   # 0x886127a0: the player in front -> spec {pos (x + head x + 4 dir, y + head y + 4), v = target - pos, type 8 id 0x17, flags 0x4000010a}; Hard + two at +-30 deg

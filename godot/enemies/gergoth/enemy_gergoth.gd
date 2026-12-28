@@ -281,10 +281,7 @@ func _turn_step(dt: float) -> void:
 			sf.set_animation_loop(an, false)
 			spr.speed_scale = 1.0
 			spr.play(an)
-			_opd_len = 0.0
-			for i in sf.get_frame_count(an):
-				_opd_len += sf.get_frame_duration(an, i)
-			_opd_len /= maxf(sf.get_animation_speed(an), 0.001)
+			_opd_len = OpdLoader.clock_end_ticks(sf, an) / maxf(sf.get_animation_speed(an), 0.001)
 			spr.visible = true
 			_place_turn()
 			_turn_foot()

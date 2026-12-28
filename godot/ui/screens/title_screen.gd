@@ -65,6 +65,7 @@ func _ready() -> void:
 		press_sprite.frame_changed.connect(upd)
 		press_sprite.animation_changed.connect(upd)
 		add_child(press_sprite)
+		OpdLoader.exact_loop(press_sprite.sprite_frames, "a000")
 		press_sprite.play("a000")
 		upd.call()
 	box.corner_bats = true

@@ -51,9 +51,7 @@ func _play(a: int) -> void:   # part record: anim id, time 0, ended flag cleared
 	spr.play(anim_name)
 	spr.speed_scale = speed
 	anim_t = 0.0
-	anim_len = 0.0
-	for i in sf.get_frame_count(anim_name):
-		anim_len += sf.get_frame_duration(anim_name, i)
+	anim_len = OpdLoader.clock_end_ticks(sf, anim_name)
 	ended = false
 	_show_frame()
 

@@ -61,6 +61,7 @@ func _make_marker() -> void:
 	marker.scale = Vector2(MenuWidgetTable.K, MenuWidgetTable.K)
 	marker.position = map.position + bm * MenuWidgetTable.K
 	root.add_child(marker)
+	OpdLoader.exact_loop(marker.sprite_frames, "a000")
 	marker.play("a000")
 
 # a member left during the page (the lobby's `member_left`): "%s has left the team." 1.5 s each, one after the other

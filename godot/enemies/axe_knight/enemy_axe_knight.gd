@@ -162,6 +162,7 @@ func _len(anim: int) -> float:   # ticks
 	var t := 0.0
 	for i in sf.get_frame_count(n):
 		t += sf.get_frame_duration(n, i)
+	t = maxf(t - 1.0, 0.0)   # the clock 0x823d3330 ends / wraps one tick before the last step is over
 	_len_cache[anim] = t
 	return t
 

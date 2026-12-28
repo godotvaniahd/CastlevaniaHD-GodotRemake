@@ -127,9 +127,7 @@ static func contact_puff(parent: Node, at: Vector2, anim := 8, palette_row := 5)
 		m.set_shader_parameter("shift_all", palette_row != 0)
 		s.material = m
 	s.z_index = DrawOrder.layer_depth(5, 0.0)
-	var len_s := 0.0
-	for i in _sf.get_frame_count(s.animation):
-		len_s += _sf.get_frame_duration(s.animation, i) / maxf(_sf.get_animation_speed(s.animation), 0.001)
+	var len_s := OpdLoader.clock_end_ticks(_sf, s.animation) / maxf(_sf.get_animation_speed(s.animation), 0.001)
 	s.life = len_s
 	s.fade_hold = maxf(len_s - 0.1, 0.0)
 	s.fade_out = true

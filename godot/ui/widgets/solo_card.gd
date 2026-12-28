@@ -51,6 +51,7 @@ func refresh() -> void:
 		sprite.position = Vector2(53.0 * K, float(FEET.get(char_id, 1.0)) + 80.0)
 		sprite.frame_changed.connect(_offset)
 		add_child(sprite)
+		OpdLoader.exact_loop(sf, anim if sf.has_animation(anim) else "a000")
 		sprite.play(anim if sf.has_animation(anim) else "a000")
 		_offset()
 	queue_redraw()

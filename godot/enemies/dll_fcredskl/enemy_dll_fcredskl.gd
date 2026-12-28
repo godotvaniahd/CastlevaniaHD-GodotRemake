@@ -72,6 +72,7 @@ func _step_anim(dt: float) -> void:   # host part animation: time += dt x speed,
 	var total := 0.0
 	for i in sf.get_frame_count(anim_n):
 		total += sf.get_frame_duration(anim_n, i) / rate
+	total = maxf(total - 1.0 / rate, 0.0)   # 0x823d3330
 	anim_t += dt * anim_speed
 	if anim_t >= total and total > 0.0:
 		if anim_loop:

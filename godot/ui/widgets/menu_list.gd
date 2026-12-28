@@ -80,6 +80,7 @@ func _ready() -> void:
 		pen = AnimatedSprite2D.new()
 		pen.sprite_frames = OpdLoader.load_object(PEN_DIR)
 		pen.sprite_frames.set_animation_loop("a001", false)
+		OpdLoader.exact_loop(pen.sprite_frames, "a000")
 		pen.material = OpdLoader.make_material(PEN_DIR)
 		pen.centered = false
 		pen.scale = OPD_SCALE   # about the nib tip (OPD origin)
@@ -225,6 +226,7 @@ static func make_pen(parent: Node) -> AnimatedSprite2D:
 	var p := AnimatedSprite2D.new()
 	p.sprite_frames = OpdLoader.load_object(PEN_DIR)
 	p.sprite_frames.set_animation_loop("a001", false)
+	OpdLoader.exact_loop(p.sprite_frames, "a000")
 	p.material = OpdLoader.make_material(PEN_DIR)
 	p.centered = false
 	p.scale = OPD_SCALE
