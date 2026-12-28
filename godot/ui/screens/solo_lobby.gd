@@ -537,8 +537,8 @@ func _make_swatches() -> void:
 		return
 	# The picker record already positions the pivot. Gameplay adds a separate
 	# feet-relative origin which would lift these previews a second time.
-	var sf: SpriteFrames = OpdLoader.load_object(dir, d != null and d.use_pivot)
 	var data: Dictionary = SEL_DATA.get(color_char, SEL_DATA[1])
+	var sf: SpriteFrames = OpdLoader.load_object(dir, d != null and d.use_pivot, Vector2.ZERO, ["a%03d" % int(data.idle)])
 	var idle := _anim_of(sf, int(data.idle))
 	var offs: Array = sf.get_meta("offsets")[idle]
 	for k in COLOR_COUNT:
@@ -578,7 +578,7 @@ static func swatch_feet_y(char_id: int) -> float:
 
 func _opd_sprite(anim: String, pos: Vector2, scl: float) -> AnimatedSprite2D:
 	var sp := AnimatedSprite2D.new()
-	sp.sprite_frames = OpdLoader.load_object(SELECT_UI)
+	sp.sprite_frames = OpdLoader.load_object(SELECT_UI, false, Vector2.ZERO, [anim])
 	sp.material = OpdLoader.make_material(SELECT_UI)
 	sp.centered = false
 	sp.scale = Vector2(scl, scl)

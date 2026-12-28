@@ -17,7 +17,8 @@ const TICK_RATE := 60.0   # port clock: one OPD tick per 60 Hz physics step (exe
 
 # use_pivot: subtract each frame's pivot (object.json px / py, SPRITES.md "Frame pivot") from offsets and boxes, then add `origin`
 # (canvas-origin OPDs such as Alucard's P_ARU_00 / ar weapons; CharacterDef.sprite_origin). Off by default: older users keep their own offsets.
-static func load_object(dir: String, use_pivot := false, origin := Vector2.ZERO) -> SpriteFrames:
+# only: build just these animations ("a000"; a000 always) - for a menu figure, whose character has hundreds of pictures (the player card cost 200 ms per page, 2026-12-28).
+static func load_object(dir: String, use_pivot := false, origin := Vector2.ZERO, only: Array = []) -> SpriteFrames:
 	var data: Dictionary = JsonCache.read(dir + "/object.json")   # shared and read-only
 	if use_pivot:
 		data = data.duplicate(true)
@@ -39,6 +40,8 @@ static func load_object(dir: String, use_pivot := false, origin := Vector2.ZERO)
 		var name: String = "a%03d" % idx   # always index-named (OPD names are often empty or duplicated)
 		names[name] = a.name
 		idx += 1
+		if not only.is_empty() and name != "a000" and not name in only:
+			continue
 		sf.add_animation(name)
 		sf.set_animation_speed(name, TICK_RATE)  # 1 tick = 1 frame-unit; per-frame duration below
 		var offs := []

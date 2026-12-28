@@ -40,8 +40,8 @@ func refresh() -> void:
 	var d := SoloLobby.char_def(char_id)
 	var dir := d.sprite_dir if d != null else "res://assets/soma"
 	if FileAccess.file_exists(dir + "/object.json"):
-		var sf: SpriteFrames = OpdLoader.load_object(dir, d != null and d.use_pivot)
 		var anim := "a%03d" % int(CARD_ANIM.get(char_id, 0))
+		var sf: SpriteFrames = OpdLoader.load_object(dir, d != null and d.use_pivot, Vector2.ZERO, [anim])
 		sprite = AnimatedSprite2D.new()
 		sprite.sprite_frames = sf
 		sprite.material = OpdLoader.make_material(dir)
