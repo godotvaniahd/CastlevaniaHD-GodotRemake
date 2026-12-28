@@ -270,7 +270,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	add_child(jp)
 	jp.ground_anchor = true
 	jp.load_dir(dir)
-	_opd_anims = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json")).anims
+	_opd_anims = JsonCache.read(dir + "/object.json").anims
 	head = _make_part(10)
 	turn_spr = _make_part(0)
 	turn_spr.spr.visible = false

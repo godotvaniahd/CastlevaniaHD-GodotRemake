@@ -71,7 +71,7 @@ func _init_state() -> void:
 		sf = OpdLoader.load_object(asset_dir, true)   # frames about their OPD pivot (object.json px / py; vt+0xc draw 0x823d2648, as the Fire Demon)
 		spr.sprite_frames = sf
 		spr.visible = false   # spr only plays the head anim (frame boxes, anim end); the head part draws the frame
-		var data = JSON.parse_string(FileAccess.get_file_as_string(asset_dir + "/object.json"))
+		var data = JsonCache.read(asset_dir + "/object.json")
 		frames_data = data.frames
 		for i in 9:   # list +0xf8 (load 0x8235a078): the bulb (frame 0) then 8 stem parts (frame 8), drawn back to front (depth rises by 0.001 per part)
 			parts.append(_make_part(0 if i == 0 else 8))

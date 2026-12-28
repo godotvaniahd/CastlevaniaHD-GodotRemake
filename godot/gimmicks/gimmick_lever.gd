@@ -65,7 +65,7 @@ func build() -> void:
 	add_child(prompt)
 	if not FileAccess.file_exists(DIR + "/object.json"):
 		return
-	_sf = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	_sf = JsonCache.read(DIR + "/object.json")
 	var mat := OpdLoader.make_material(DIR)
 	z_index = DrawOrder.layer_depth(3, 5000.0)   # base depth [0x82923664] = 5000, lever 5032.768: layer 3, the enemy-low band (children draw in order: lever over the base)
 	base_spr = _frame_sprite(0, mat, self)

@@ -29,7 +29,7 @@ func build() -> void:
 	z_index = DrawOrder.FRONT   # layer 5
 	if not FileAccess.file_exists(DIR + "/object.json"):
 		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	var d = JsonCache.read(DIR + "/object.json")
 	var mat := OpdLoader.make_material(DIR)
 	base_spr = _frame_sprite(d.frames[4], mat)
 	plate_spr = _frame_sprite(d.frames[5], mat)   # added after the base: one depth step in front

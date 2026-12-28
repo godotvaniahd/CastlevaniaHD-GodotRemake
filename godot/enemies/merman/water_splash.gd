@@ -36,7 +36,7 @@ static func _frame(n: int) -> Dictionary:
 	if _data == null:
 		if not FileAccess.file_exists(DIR + "/object.json"):
 			return {}
-		_data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+		_data = JsonCache.read(DIR + "/object.json")
 	var f = _data.frames[n]
 	var path := "%s/frames/%03d.png" % [DIR, n]
 	if not ResourceLoader.exists(path):

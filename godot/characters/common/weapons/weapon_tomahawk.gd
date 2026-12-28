@@ -27,7 +27,7 @@ func setup(p_dir: int) -> void:
 	dir = -1 if p_dir < 0 else 1
 
 func _ready() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+	var data = JsonCache.read(SPR_DIR + "/object.json")
 	var fr = data.frames[1]
 	var spr := Sprite2D.new()
 	spr.material = OpdLoader.make_material(SPR_DIR)

@@ -45,7 +45,7 @@ class ComSpark extends Sprite2D:
 		var path := "%s/frames/%03d.png" % [COM, n]
 		if not ResourceLoader.exists(path):
 			return null
-		var data = JSON.parse_string(FileAccess.get_file_as_string(COM + "/object.json"))
+		var data = JsonCache.read(COM + "/object.json")
 		var fr = data.frames[n]
 		var sp := ComSpark.new()
 		sp.texture = load(path)

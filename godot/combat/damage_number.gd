@@ -30,7 +30,7 @@ var _digits: Array = []
 static func _load() -> bool:
 	if not _frames.is_empty():
 		return true
-	var data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	var data = JsonCache.read(DIR + "/object.json")
 	if data == null:
 		return false
 	for i in 11:

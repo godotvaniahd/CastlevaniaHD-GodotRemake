@@ -118,7 +118,7 @@ class FrostCrystal extends Sprite2D:
 
 	static func make(frame: int, at: Vector2) -> FrostCrystal:
 		var c := FrostCrystal.new()
-		var data = JSON.parse_string(FileAccess.get_file_as_string(SPR + "/object.json"))
+		var data = JsonCache.read(SPR + "/object.json")
 		var f: Dictionary = data.frames[frame]
 		c.texture = load(SPR + "/" + f.png)
 		c.centered = false

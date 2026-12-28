@@ -37,7 +37,7 @@ func place(origin: Vector2) -> void:
 	position = origin + Vector2(10.0 * s, -8.0)
 
 func _ready() -> void:
-	_data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+	_data = JsonCache.read(SPR_DIR + "/object.json")
 	spr = Sprite2D.new()
 	spr.material = OpdLoader.make_material(SPR_DIR)
 	spr.flip_h = s < 0

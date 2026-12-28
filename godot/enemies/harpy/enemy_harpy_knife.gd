@@ -41,7 +41,7 @@ static func make(at: Vector2, dir: Vector2, p_atk: float) -> EnemyHarpyKnife:
 	return k
 
 func _ready() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json")) if FileAccess.file_exists(DIR + "/object.json") else null
+	var data = JsonCache.read(DIR + "/object.json") if FileAccess.file_exists(DIR + "/object.json") else null
 	if data != null and FRAME < data.frames.size():
 		var f = data.frames[FRAME]
 		spr.texture = load(DIR + "/" + f.png)

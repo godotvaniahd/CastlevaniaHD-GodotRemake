@@ -30,7 +30,7 @@ var phase := 0                    # +0x2c cap phase 0 init, 1 flying, 2 done
 var _stepped := -1                # physics frame of the last step (spawn + own _physics_process in the same frame)
 
 static func _tex(dir: String, frame: int) -> Array:   # [texture, Vector2 ox/oy, width]
-	var data = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+	var data = JsonCache.read(dir + "/object.json")
 	var f = data.frames[frame]
 	return [load(dir + "/" + f.png), Vector2(f.ox, f.oy), float(f.w)]
 

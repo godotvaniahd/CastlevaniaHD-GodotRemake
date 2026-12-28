@@ -126,7 +126,7 @@ func _step_crown(dt: float) -> void:
 
 ## Share one additive palette material across the crown trail. The crown itself uses plain RGBA.
 func _setup_crown_sparks(parent: Node2D) -> void:
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Dust.DIR + "/object.json"))
+	var data: Dictionary = JsonCache.read(Dust.DIR + "/object.json")
 	var frame: Dictionary = data.frames[CROWN_SPARK_FRAME]
 	_spark_texture = load(Dust.DIR + "/" + frame.png)
 	_spark_offset = Vector2(frame.ox, frame.oy)
@@ -211,7 +211,7 @@ func _t(name: String) -> Texture2D:
 
 func _load_font() -> void:
 	var dir := "res://assets/fx/surface/hd_hpfont0"
-	var data = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+	var data = JsonCache.read(dir + "/object.json")
 	for f in data.frames:
 		_font_frames.append(null if f.png == null else {"tex": load(dir + "/" + f.png), "ox": f.ox, "oy": f.oy})
 	_font_mat = OpdLoader.make_material(dir)
@@ -220,7 +220,7 @@ func _load_font() -> void:
 
 func _load_marker_frames() -> void:
 	var dir := "res://assets/fx/surface/ui000"
-	var data = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+	var data = JsonCache.read(dir + "/object.json")
 	for f in data.frames:
 		_ui_frames.append(null if f.png == null else {"tex": load(dir + "/" + f.png), "ox": f.ox, "oy": f.oy})
 	_ui_mat = OpdLoader.make_material(dir)
@@ -435,7 +435,7 @@ func _update_busts() -> void:
 		var p = players[i]
 		if not _busts.has(i):
 			var b := _bust_of(p)
-			var data = JSON.parse_string(FileAccess.get_file_as_string(b.dir + "/object.json"))
+			var data = JsonCache.read(b.dir + "/object.json")
 			var s := Sprite2D.new()
 			s.centered = false
 			s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST   # index picture at exactly x 2: one tap

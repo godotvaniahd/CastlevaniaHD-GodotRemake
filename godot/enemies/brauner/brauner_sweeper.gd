@@ -38,7 +38,7 @@ func _ready() -> void:
 	position = start
 	h2 = start
 	h3 = start
-	_data = JSON.parse_string(FileAccess.get_file_as_string(BRAU + "/object.json"))
+	_data = JsonCache.read(BRAU + "/object.json")
 	_mat = OpdLoader.make_material(BRAU)
 	var frames := [0x9a, 0x9b, 0x9c]
 	for i in 3:

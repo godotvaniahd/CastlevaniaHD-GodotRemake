@@ -36,7 +36,7 @@ func setup(p_row: int, p_dir: int) -> void:
 	probe_dx = float(dir) * (1.0 if row == 0x45 else 2.0)
 
 func _ready() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+	var data = JsonCache.read(SPR_DIR + "/object.json")
 	var fr = data.frames[3 if row == 0x45 else 2]
 	pivot = Node2D.new()
 	spr = Sprite2D.new()

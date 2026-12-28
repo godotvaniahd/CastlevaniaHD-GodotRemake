@@ -52,7 +52,7 @@ func launch(at: Vector2, v: Vector2, power: float) -> void:
 
 func _ready() -> void:
 	z_index = DrawOrder.WEAPON
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR + "/object.json")) if FileAccess.file_exists(SPR + "/object.json") else null
+	var data = JsonCache.read(SPR + "/object.json") if FileAccess.file_exists(SPR + "/object.json") else null
 	if data != null:
 		var f = data.frames[frame]
 		_spr = Sprite2D.new()

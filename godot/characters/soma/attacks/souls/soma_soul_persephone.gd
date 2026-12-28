@@ -49,7 +49,7 @@ func setup_vacuum(p_tier: int, p_facing: int, dmg: float) -> void:
 	set_meta("hit_flags", flags)   # SO-P5-5: 0x80000042 (persephone.md); the 0x80000018 box stays non-damage
 	set_meta("knock_speed", 0.0)
 	anim = tier
-	var d = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json")) if FileAccess.file_exists(DIR + "/object.json") else null
+	var d = JsonCache.read(DIR + "/object.json") if FileAccess.file_exists(DIR + "/object.json") else null
 	data = d if d != null else {}
 
 func _ready() -> void:

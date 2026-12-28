@@ -234,7 +234,7 @@ class BalanceDraw extends Node2D:
 		d.z_index = DrawOrder.layer_depth(3, 5000.0)   # the pan bodies (frame 3): instance depth 5000, layer 3
 		d.z_as_relative = false
 		if FileAccess.file_exists(DIR + "/object.json"):
-			var data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+			var data = JsonCache.read(DIR + "/object.json")
 			for f in data.frames:
 				d.frames.append(load(DIR + "/" + f.png) if f.png != null else null)
 				d.meta.append(Vector2(f.ox, f.oy))

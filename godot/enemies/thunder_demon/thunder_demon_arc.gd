@@ -52,7 +52,7 @@ var y7c := 1.5
 static func _load() -> void:
 	if not _tex.is_empty():
 		return
-	var obj = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json")) if FileAccess.file_exists(DIR + "/object.json") else null
+	var obj = JsonCache.read(DIR + "/object.json") if FileAccess.file_exists(DIR + "/object.json") else null
 	for fr in FRAMES:
 		if obj == null or fr >= obj.frames.size() or obj.frames[fr].png == null:
 			_tex.append(null)

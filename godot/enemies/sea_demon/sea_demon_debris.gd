@@ -36,7 +36,7 @@ static func make(at: Vector2, angle: float, p_a: float) -> SeaDemonDebris:
 	d.scale = Vector2.ZERO
 	d.modulate.a = ALPHA0 / 255.0
 	if FileAccess.file_exists(DIR + "/object.json"):
-		var data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+		var data = JsonCache.read(DIR + "/object.json")
 		var f = data.frames[FRAME]
 		var o := Vector2(float(f.ox) - float(f.get("px", 0)), float(f.oy) - float(f.get("py", 0)))
 		var m := OpdLoader.make_material(DIR)

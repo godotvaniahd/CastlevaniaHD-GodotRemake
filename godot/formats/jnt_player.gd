@@ -57,9 +57,9 @@ var draw_shift := Vector2.ZERO   # canvas-origin frames: where the canvas origin
 var use_pivot := false   # draw each frame with its OPD pivot (object.json px / py) on the joint point, as the exe's frame draw 0x823d2648 does (frdm.md "Draw")
 
 func load_dir(dir: String) -> void:
-	sk = JSON.parse_string(FileAccess.get_file_as_string(dir + "/skeleton.json"))
-	var obj = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
-	frames = obj.frames
+	sk = JsonCache.read(dir + "/skeleton.json")
+	var obj = JsonCache.read(dir + "/object.json")
+	frames = obj.frames.map(func(f: Dictionary) -> Dictionary: return f.duplicate())   # its own list: every entry gets its texture below
 	var mat := OpdLoader.make_material(dir)
 	var n: int = sk.joints.size()
 	for c in get_children():

@@ -18,8 +18,9 @@ const TICK_RATE := 60.0   # port clock: one OPD tick per 60 Hz physics step (exe
 # use_pivot: subtract each frame's pivot (object.json px / py, SPRITES.md "Frame pivot") from offsets and boxes, then add `origin`
 # (canvas-origin OPDs such as Alucard's P_ARU_00 / ar weapons; CharacterDef.sprite_origin). Off by default: older users keep their own offsets.
 static func load_object(dir: String, use_pivot := false, origin := Vector2.ZERO) -> SpriteFrames:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+	var data: Dictionary = JsonCache.read(dir + "/object.json")   # shared and read-only
 	if use_pivot:
+		data = data.duplicate(true)
 		for f in data.frames:
 			var sx: float = origin.x - float(f.get("px", 0))
 			var sy: float = origin.y - float(f.get("py", 0))
@@ -70,7 +71,7 @@ static func blend_material(blend: int) -> CanvasItemMaterial:
 
 # blend = the exe sprite blend mode (BLEND_*).
 static func make_material(dir: String, blend: int = BLEND_NORMAL) -> ShaderMaterial:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+	var data: Dictionary = JsonCache.read(dir + "/object.json")
 	if not data.get("indexed", false):
 		return null
 	var m := ShaderMaterial.new()

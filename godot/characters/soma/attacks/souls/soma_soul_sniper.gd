@@ -54,7 +54,7 @@ func place(i: int, origin: Vector2) -> void:
 	position = Vector2(cast.x + s * (-56.0 - 15.0 * k), cast.y - 50.0 - 20.0 * i)
 
 func _ready() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+	var data = JsonCache.read(SPR_DIR + "/object.json")
 	if data != null:
 		frames = data.anims[0].steps
 	spr = ShotSprite.make(SPR_DIR, 1)

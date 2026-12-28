@@ -79,7 +79,7 @@ func _ready() -> void:
 	if _sf == null:
 		_sf = OpdLoader.load_object(DIR)
 		_mat = OpdLoader.make_material(DIR)
-		_data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+		_data = JsonCache.read(DIR + "/object.json")
 	z_index = DrawOrder.FRONT + 1   # 0x824a9430: layer 5
 	start = position
 	part = BraunerShot.Part.new()

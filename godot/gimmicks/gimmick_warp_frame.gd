@@ -341,7 +341,7 @@ func _show_frame(idx: int) -> void:
 	if dir == "":
 		return
 	if not _opd_cache.has(dir):
-		_opd_cache[dir] = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+		_opd_cache[dir] = JsonCache.read(dir + "/object.json")
 	var data = _opd_cache[dir]
 	if data == null or idx >= data.frames.size() or data.frames[idx].get("png") == null:
 		return

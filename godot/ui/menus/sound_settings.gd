@@ -183,7 +183,7 @@ func _picture(frame: int, at: Vector2) -> void:   # at + the frame's OPD origin 
 	var o := Vector2.ZERO
 	if FileAccess.file_exists(EQUIP + "/object.json"):
 		r.material = OpdLoader.make_material(EQUIP)
-		var fr: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EQUIP + "/object.json")).frames[frame]
+		var fr: Dictionary = JsonCache.read(EQUIP + "/object.json").frames[frame]
 		o = Vector2(float(fr.ox), float(fr.oy))
 	r.position = (at + o) * K
 	r.size = r.texture.get_size() * K

@@ -44,7 +44,7 @@ static func make(at: Vector2, facing: int, speed: float, atk_: float) -> EnemySe
 	return s
 
 func _ready() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR + "/object.json"))
+	var data = JsonCache.read(SPR + "/object.json")
 	if data != null:
 		var f = data.frames[FRAME]
 		var sp := Sprite2D.new()

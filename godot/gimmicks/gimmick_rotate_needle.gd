@@ -46,7 +46,7 @@ func stage_start() -> void:   # 0x8247c3b0: state 1 -> 2
 func build() -> void:
 	if not FileAccess.file_exists(DIR + "/object.json"):
 		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	var d = JsonCache.read(DIR + "/object.json")
 	var mat := OpdLoader.make_material(DIR)
 	for a in arms:
 		var f = d.frames[clampi(a, 0, 3)]

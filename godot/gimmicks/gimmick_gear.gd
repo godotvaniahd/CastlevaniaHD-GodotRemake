@@ -57,7 +57,7 @@ func build(file: String, frame: int) -> void:
 	var dir := DIR + file
 	if not FileAccess.file_exists(dir + "/object.json"):
 		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+	var d = JsonCache.read(dir + "/object.json")
 	var f = d.frames[frame]
 	spr = Sprite2D.new()
 	spr.centered = false

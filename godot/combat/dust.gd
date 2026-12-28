@@ -38,7 +38,7 @@ static func frame_sprite(parent: Node, n: int, pos: Vector2) -> Sprite2D:
 	var path := "%s/frames/%03d.png" % [DIR, n]
 	if not ResourceLoader.exists(path):
 		return null
-	var data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	var data = JsonCache.read(DIR + "/object.json")
 	var fr = data.frames[n]
 	var sp := Sprite2D.new()
 	sp.texture = load(path)
@@ -59,7 +59,7 @@ static func bubble(parent: Node, pos: Vector2, k: int) -> Node2D:
 	if not ResourceLoader.exists(path):
 		return null
 	if _zz_offs.is_empty():
-		var data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+		var data = JsonCache.read(DIR + "/object.json")
 		for i in 4:
 			var fr = data.frames[ZZ_FIRST + i]
 			_zz_offs[ZZ_FIRST + i] = Vector2(fr.ox, fr.oy)

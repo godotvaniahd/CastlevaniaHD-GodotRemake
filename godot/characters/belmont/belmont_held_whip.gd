@@ -372,7 +372,7 @@ func _build_sprites() -> void:
 	var dir := attack.weapon_dir if attack != null else ""
 	if dir == "" or player == null:
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+	var data = JsonCache.read(dir + "/object.json")
 	var mat := OpdLoader.make_material(dir)
 	_layer = Node2D.new()
 	_layer.z_index = CharacterAttack.WEAPON_Z

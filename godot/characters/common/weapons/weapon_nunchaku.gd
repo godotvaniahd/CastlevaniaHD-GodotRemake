@@ -29,7 +29,7 @@ func setup(p_dir: int, owner_n: Node2D) -> void:
 	_follow()
 
 func _load() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+	var data = JsonCache.read(SPR_DIR + "/object.json")
 	frames = data.frames
 	steps = data.anims[0].steps
 

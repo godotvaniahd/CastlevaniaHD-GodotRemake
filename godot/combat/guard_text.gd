@@ -21,7 +21,7 @@ static func spawn(parent: Node, at: Vector2, type := 0) -> GuardText:
 	if parent == null or not FileAccess.file_exists(DIR + "/object.json"):
 		return null
 	if _frames.is_empty():
-		_frames = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json")).frames
+		_frames = JsonCache.read(DIR + "/object.json").frames
 		_mat = OpdLoader.make_material(DIR)
 	var f: Dictionary = _frames[frame_of(type)]
 	var g := GuardText.new()

@@ -90,7 +90,7 @@ var _stone_a := 255.0              # +0x190
 
 func _data_of(dir: String) -> Dictionary:
 	if not _cache.has(dir):
-		_cache[dir] = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+		_cache[dir] = JsonCache.read(dir + "/object.json")
 	return _cache[dir]
 
 func _set_anim(dir: String, id: int, loop: bool) -> void:

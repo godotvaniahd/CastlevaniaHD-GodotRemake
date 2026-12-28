@@ -27,7 +27,7 @@ var dir := 1.0
 static func _load() -> void:
 	if not _frames.is_empty() or not FileAccess.file_exists(DIR + "/object.json"):
 		return
-	_frames = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json")).frames
+	_frames = JsonCache.read(DIR + "/object.json").frames
 	_mat = OpdLoader.make_material(DIR, OpdLoader.BLEND_ADD)
 
 static func tex(i: int) -> Texture2D:

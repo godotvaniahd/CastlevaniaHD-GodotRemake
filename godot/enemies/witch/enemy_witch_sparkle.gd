@@ -33,7 +33,7 @@ static func make(at: Vector2, witch_vel: Vector2, rng: RandomNumberGenerator) ->
 
 func _ready() -> void:
 	if _tex.is_empty() and FileAccess.file_exists(DIR + "/object.json"):
-		var data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+		var data = JsonCache.read(DIR + "/object.json")
 		for i in [3, 4]:
 			var f = data.frames[i]
 			_tex.append({"tex": load(DIR + "/" + f.png), "off": Vector2(f.ox, f.oy)})

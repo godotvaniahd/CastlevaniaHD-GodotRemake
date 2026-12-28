@@ -130,7 +130,7 @@ func _sprite(f: Dictionary, mat: ShaderMaterial, z: int) -> Sprite2D:
 func build() -> void:
 	if not FileAccess.file_exists(DIR + "/object.json"):
 		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	var d = JsonCache.read(DIR + "/object.json")
 	_d = d
 	if d.anims.size() > ORN_ANIM and d.anims[ORN_ANIM].steps.size() > 0:   # anim 1 "ele end": step lengths in ticks / tick rate
 		anim_end = []

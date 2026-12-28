@@ -411,7 +411,7 @@ func _ensure_rope() -> void:
 	var dir := attack.weapon_dir if attack != null else ""
 	if dir == "" or player == null or player.get_parent() == null or not FileAccess.file_exists(dir + "/object.json"):
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+	var data = JsonCache.read(dir + "/object.json")
 	var mat := OpdLoader.make_material(dir)
 	_rope = Node2D.new()
 	_rope.z_index = CharacterAttack.WEAPON_Z

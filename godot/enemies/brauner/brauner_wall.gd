@@ -27,7 +27,7 @@ var flipped := false
 var _data: Dictionary = {}
 
 func _ready() -> void:
-	_data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	_data = JsonCache.read(DIR + "/object.json")
 	var mat := OpdLoader.make_material(DIR)
 	for s in [pano, strokes, frame_spr]:
 		s.material = mat

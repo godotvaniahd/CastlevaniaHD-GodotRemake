@@ -40,6 +40,7 @@ func _until(e: EnemyMenace, cond: Callable, n: int) -> bool:
 
 ## Spread the records along one joint so each query hits exactly one, independent of the current pose.
 func _check_contact_windows(e: EnemyMenace) -> void:
+	e.jp.sk = e.jp.sk.duplicate()   # the file data is shared and read-only (JsonCache)
 	var original: Array = e.jp.sk.points8
 	var power: float = e.atk
 	e.atk = 11.9

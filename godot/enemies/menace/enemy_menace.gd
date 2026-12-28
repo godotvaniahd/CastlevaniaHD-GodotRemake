@@ -697,7 +697,7 @@ func make_bombs() -> void:
 	if _bombs_made or get_parent() == null:
 		return
 	_bombs_made = true
-	var json = JSON.parse_string(FileAccess.get_file_as_string(asset_dir + "/enemy.json"))
+	var json = JsonCache.read(asset_dir + "/enemy.json")
 	if json == null:
 		return
 	for i in BOMB_SLOTS:
@@ -760,7 +760,7 @@ func launch_bomb(slot: int, kind: int, row: int) -> Vector2:
 
 # ---- draw overlays (0x822a1360; docs/enemies/last.md "Draw overlays") ----
 func _build_overlays(dir: String) -> void:
-	var obj = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+	var obj = JsonCache.read(dir + "/object.json")
 	var mat := OpdLoader.make_material(dir)
 	var zs := [jp.sprites[J_CHEST].z_index, jp.sprites[J_FACE].z_index, jp.sprites[J_KNEE].z_index + 1]   # chest / face: the joint's own depth, knee: + 0.001
 	for i in 3:

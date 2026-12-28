@@ -11,7 +11,7 @@ var age := 0.0
 
 ## One animated part: {spr: Sprite2D, steps: [{frame, dur}], t: ticks, tex: {frame: Texture2D}, frames: json frames}
 func make_part(asset_dir: String, anim: int, loop := true) -> Dictionary:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(asset_dir + "/object.json")) if FileAccess.file_exists(asset_dir + "/object.json") else null
+	var data = JsonCache.read(asset_dir + "/object.json") if FileAccess.file_exists(asset_dir + "/object.json") else null
 	var p := {"spr": Sprite2D.new(), "steps": [], "t": 0.0, "loop": loop, "dir": asset_dir, "frames": [], "cur": -1}
 	var s: Sprite2D = p.spr
 	s.centered = false

@@ -40,7 +40,7 @@ func setup(p_dir: int, p_stage: int, excess := 0.0) -> void:
 	cur_scale = scale0
 
 func _ready() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+	var data = JsonCache.read(SPR_DIR + "/object.json")
 	var fr = data.frames[0]
 	spr = Sprite2D.new()
 	spr.material = OpdLoader.make_material(SPR_DIR, OpdLoader.BLEND_ADD)   # vt+0xb8(1)

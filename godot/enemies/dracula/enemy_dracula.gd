@@ -42,7 +42,7 @@ func _classes() -> Array:
 	return [DraculaForm1, DraculaForm2, DraculaForm3]
 
 static func _json(dir: String) -> Dictionary:
-	return JSON.parse_string(FileAccess.get_file_as_string(dir + "/enemy.json"))
+	return JsonCache.read(dir + "/enemy.json")
 
 func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard := false) -> void:
 	super.setup(DIR1, _json(DIR1), p_target, is_hard)

@@ -46,7 +46,7 @@ static func add_to(so: Node, o: Dictionary) -> GimmickChandelier:
 func build() -> void:
 	if not FileAccess.file_exists(DIR + "/object.json"):
 		return
-	var data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	var data = JsonCache.read(DIR + "/object.json")
 	var f: Dictionary = data.frames[mini(frame, data.frames.size() - 1)]
 	spr = Sprite2D.new()
 	spr.centered = false

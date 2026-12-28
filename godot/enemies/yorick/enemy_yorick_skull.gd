@@ -98,7 +98,7 @@ func _init() -> void:
 func _ready() -> void:
 	# Player guard selection must precede motion regardless of spawn order.
 	process_physics_priority = 1
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR + "/object.json"))
+	var data = JsonCache.read(SPR + "/object.json")
 	var f = data.frames[FRAME]
 	spr = Sprite2D.new()
 	spr.material = OpdLoader.make_material(SPR)

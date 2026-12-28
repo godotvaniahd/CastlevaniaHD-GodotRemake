@@ -104,7 +104,7 @@ func _ready() -> void:
 
 func _part(frame: int) -> Sprite2D:
 	if _json == null:
-		_json = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+		_json = JsonCache.read(DIR + "/object.json")
 		_mat = OpdLoader.make_material(DIR, OpdLoader.BLEND_ADD)
 	var s := Sprite2D.new()
 	s.centered = false

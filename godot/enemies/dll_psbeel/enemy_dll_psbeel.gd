@@ -153,7 +153,7 @@ func _new_limb(i: int) -> Dictionary:
 	return {"off": d.off, "tip": Vector2.ZERO, "ang": 0.0, "phase": 0.0, "hit_t": 0.0, "det": false, "gone": false, "rec_dead": false, "fade": 1.0, "spd": 0.0, "puff_t": 0.0, "node": null}
 
 func _build_pieces() -> void:
-	_json = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	_json = JsonCache.read(DIR + "/object.json")
 	L.clear()
 	for i in 11:
 		L.append(_new_limb(i))

@@ -67,7 +67,7 @@ static func spawn(so: Node, at: Vector2, dir_x: int) -> RockBoulder:
 
 func _ready() -> void:
 	z_index = DrawOrder.WEAPON + 1   # over players (depth 20131 > 15000 + slot)
-	var data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	var data = JsonCache.read(DIR + "/object.json")
 	for fi in [FRAME_BALL, FRAME_BREAK]:
 		var f = data.frames[fi]
 		_tex[fi] = {"tex": load(DIR + "/" + f.png), "off": Vector2(f.ox, f.oy)}

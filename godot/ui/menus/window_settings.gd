@@ -100,7 +100,7 @@ func _picture(frame: int, at: Vector2) -> void:   # as Sound Settings' 155 / 156
 	var o := Vector2.ZERO   # + the OPD origin (153: (16, 128), 154: (48, 128); capture menus_window_01: the boxes start under the headers)
 	if FileAccess.file_exists(EQUIP + "/object.json"):
 		r.material = OpdLoader.make_material(EQUIP)
-		var fr: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(EQUIP + "/object.json")).frames[frame]
+		var fr: Dictionary = JsonCache.read(EQUIP + "/object.json").frames[frame]
 		o = Vector2(fr.get("ox", 0), fr.get("oy", 0))
 	r.position = (at + o) * K
 	r.size = r.texture.get_size() * K

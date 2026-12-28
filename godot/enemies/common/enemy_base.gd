@@ -200,6 +200,8 @@ var _pass_now := false
 var _pass_first := false
 
 func track_passes() -> void:
+	if spr.animation_looped.is_connected(_on_pass):   # a zone enemy that comes back (reset) is wired already
+		return
 	spr.animation_looped.connect(_on_pass)
 	spr.animation_finished.connect(_on_pass)
 

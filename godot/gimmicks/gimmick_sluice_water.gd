@@ -198,7 +198,7 @@ func _ready() -> void:
 	body_node.z_as_relative = false
 	body_node.draw.connect(_draw_body)
 	add_child(body_node)
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+	var data = JsonCache.read(SPR_DIR + "/object.json")
 	if data == null:
 		return
 	var mat := OpdLoader.make_material(SPR_DIR)
@@ -333,7 +333,7 @@ func _duck_count(r: float) -> int:   # 0x823b68f8: weights 0.35 / 0.6 / 0.05
 func _make_drift() -> void:
 	if not FileAccess.file_exists(DRIFT_DIR + "/object.json"):
 		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(DRIFT_DIR + "/object.json"))
+	var d = JsonCache.read(DRIFT_DIR + "/object.json")
 	if d == null:
 		return
 	var mat := OpdLoader.make_material(DRIFT_DIR)

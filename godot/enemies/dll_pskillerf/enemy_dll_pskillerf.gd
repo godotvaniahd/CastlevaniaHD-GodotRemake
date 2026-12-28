@@ -53,7 +53,7 @@ func setup(dir_path: String, enemy_json: Dictionary, p_target: Node2D = null, is
 	spr.animation_finished.connect(func() -> void: anim_ended = true)
 
 func _add_dead_frame() -> void:   # part B0 shows OPD frame 14 (static)
-	var data = JSON.parse_string(FileAccess.get_file_as_string(asset_dir + "/object.json"))
+	var data = JsonCache.read(asset_dir + "/object.json")
 	var f = data.frames[DEAD_FRAME]
 	sf.add_animation(DEAD_ANIM)
 	sf.set_animation_speed(DEAD_ANIM, OpdLoader.TICK_RATE)

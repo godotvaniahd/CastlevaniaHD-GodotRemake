@@ -31,7 +31,7 @@ static func make(at: Vector2, velocity: Vector2, rng: RandomNumberGenerator) -> 
 
 func _build(frame: int) -> void:
 	if _data.is_empty():
-		_data = JSON.parse_string(FileAccess.get_file_as_string(BRAU + "/object.json"))
+		_data = JsonCache.read(BRAU + "/object.json")
 		_mat = OpdLoader.make_material(BRAU)
 	var fr = _data.frames[frame]
 	var sp := Sprite2D.new()

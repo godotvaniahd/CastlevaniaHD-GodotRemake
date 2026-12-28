@@ -64,7 +64,7 @@ func _anim_done(p: Dictionary) -> bool:
 	return not p.loop and p.t >= maxf(total - 1.0, 0.0)
 
 func _switch(p: Dictionary, anim: int, loop: bool) -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR + "/object.json"))
+	var data = JsonCache.read(SPR + "/object.json")
 	p.steps = data.anims[anim].steps
 	p.loop = loop
 	p.t = 0.0

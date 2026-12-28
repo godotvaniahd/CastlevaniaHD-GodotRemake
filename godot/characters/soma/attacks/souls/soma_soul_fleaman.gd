@@ -45,7 +45,7 @@ func place(origin: Vector2) -> void:
 	position = origin + Vector2(10.0 * s, -20.0)
 
 func _ready() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+	var data = JsonCache.read(SPR_DIR + "/object.json")
 	if data != null:
 		_pngs = data.frames.map(func(fr): return fr.png)
 	spr = Sprite2D.new()

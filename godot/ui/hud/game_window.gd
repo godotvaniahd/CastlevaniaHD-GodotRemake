@@ -185,7 +185,7 @@ static func pivot_of(wh: Vector2i, lay: Dictionary) -> Vector2:
 
 func _frame_info() -> Array:
 	if _origins.is_empty() and FileAccess.file_exists(FRAMES_DIR + "/object.json"):
-		for f in JSON.parse_string(FileAccess.get_file_as_string(FRAMES_DIR + "/object.json")).frames:
+		for f in JsonCache.read(FRAMES_DIR + "/object.json").frames:
 			_origins.append([Vector2(f.ox, f.oy), Vector2(f.w, f.h)])
 	return _origins
 

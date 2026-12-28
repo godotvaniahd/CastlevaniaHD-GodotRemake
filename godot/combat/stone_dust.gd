@@ -70,7 +70,7 @@ static func _load() -> bool:
 		return true
 	if not FileAccess.file_exists(DIR + "/object.json"):
 		return false
-	_frames = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json")).frames
+	_frames = JsonCache.read(DIR + "/object.json").frames
 	return true
 
 static func frame_texture(n: int) -> Texture2D:

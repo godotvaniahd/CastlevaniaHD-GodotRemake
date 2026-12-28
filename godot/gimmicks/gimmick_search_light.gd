@@ -87,7 +87,7 @@ func build() -> void:
 	z_index = DrawOrder.layer_depth(3, 5000.0)   # 0x823c0870: ball 5000, stand 65.536 behind it
 	if not FileAccess.file_exists(DIR + "/object.json"):
 		return
-	var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	var data: Dictionary = JsonCache.read(DIR + "/object.json")
 	var mat := OpdLoader.make_material(DIR)
 	for k in 2:   # frame 0 = stand (behind), frame 1 = "ball" (in front); both at (x, floor)
 		var fr: Dictionary = data.frames[k]

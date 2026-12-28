@@ -46,7 +46,7 @@ func setup(p_dir: int, cast: Vector2, low: bool) -> void:
 
 func _ready() -> void:
 	if FileAccess.file_exists(SPR_DIR + "/object.json"):
-		var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+		var data = JsonCache.read(SPR_DIR + "/object.json")
 		var f: Dictionary = data.frames[0]
 		var s := Sprite2D.new()
 		s.material = OpdLoader.make_material(SPR_DIR)

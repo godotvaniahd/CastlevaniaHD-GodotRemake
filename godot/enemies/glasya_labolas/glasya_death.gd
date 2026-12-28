@@ -61,7 +61,7 @@ static func make(enemy: EnemyBase, mirrored: bool, pivot: float) -> GlasyaDeath:
 	var d := GlasyaDeath.new()
 	d.rng = enemy.rng
 	d.fx_parent = enemy.get_parent()
-	var data = JSON.parse_string(FileAccess.get_file_as_string(enemy.asset_dir + "/object.json"))
+	var data = JsonCache.read(enemy.asset_dir + "/object.json")
 	for i in N:
 		var cell: Array = CELLS[i]
 		var s := Sprite2D.new()

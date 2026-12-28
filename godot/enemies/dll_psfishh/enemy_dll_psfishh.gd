@@ -65,7 +65,7 @@ func setup(dir_path: String, enemy_json: Dictionary, p_target: Node2D = null, is
 	sf = OpdLoader.load_object(dir_path, true)   # per-frame pivot (67, 24)
 	spr.sprite_frames = sf
 	set_gravity(false)   # Load 0x886916f8: vt+0x28c(0); the wrapper Load = sync-in, DLL Load, sync-out, so it persists (host +0x11d = 0) until the pre-think of states 1 / 2 raises it (DLC_ENEMIES.md "Gravity default and the snap list")
-	var d = JSON.parse_string(FileAccess.get_file_as_string(dir_path + "/object.json"))
+	var d = JsonCache.read(dir_path + "/object.json")
 	for i in d.anims.size():
 		var t := 0
 		for s in d.anims[i].steps:

@@ -148,7 +148,7 @@ func setup(dir: String, enemy_json: Dictionary, p_target: Node2D = null, is_hard
 	exe_terrain = EnemyTerrain.new()   # the base terrain step on the exe point = the Godot position; the mover 0x82316cc8 is uncapped (BT-0)
 	exe_terrain.uncapped = true
 	super.setup(dir, enemy_json, p_target, is_hard)
-	_opd = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+	_opd = JsonCache.read(dir + "/object.json")
 	arm = Sprite2D.new()
 	arm.centered = false
 	arm.material = spr.material

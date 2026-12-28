@@ -35,7 +35,7 @@ func _ready() -> void:
 		spin = randf_range(3.0, 12.0)   # frand(3,12) at launch (0x8249e1a0)
 	spin *= -1.0 if facing < 0 else 1.0
 	SePlayer.play_cue("SE_EN_SKELTON_NAGE", position)   # thrown: bone class 0x8249e214
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+	var data = JsonCache.read(SPR_DIR + "/object.json")
 	var f = data.frames[0x11 + type]
 	spr = Sprite2D.new()
 	spr.texture = load(SPR_DIR + "/" + f.png)

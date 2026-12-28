@@ -68,7 +68,7 @@ func setup(a: Node) -> void:
 	offset = pos - cast
 	position = pos
 	if FileAccess.file_exists(SPR_DIR + "/object.json"):
-		var data = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+		var data = JsonCache.read(SPR_DIR + "/object.json")
 		frames = data.frames
 		steps = data.anims[0].steps
 
@@ -80,7 +80,7 @@ func setup_copy(p: Node2D, p_dir: int, p_crouch: bool, angle: float) -> void:
 	offset = Vector2(OFF_X * dir, OFF_Y_CROUCH if crouch else OFF_Y_STAND)
 	position = _body() + offset
 	if FileAccess.file_exists(SPR_DIR + "/object.json"):
-		var data: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(SPR_DIR + "/object.json"))
+		var data: Dictionary = JsonCache.read(SPR_DIR + "/object.json")
 		frames = data.frames
 		steps = data.anims[0].steps
 	angle_deg = angle

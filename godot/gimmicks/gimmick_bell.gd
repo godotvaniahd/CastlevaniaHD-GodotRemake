@@ -32,7 +32,7 @@ static func add_to(so: Node, o: Dictionary) -> GimmickBell:
 		so.hit.movers.append(b)
 	so.movers.append(b)
 	if FileAccess.file_exists(DIR + "/object.json"):
-		var d = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+		var d = JsonCache.read(DIR + "/object.json")
 		var f = d.frames[0]
 		b.spr = Sprite2D.new()
 		b.spr.centered = false

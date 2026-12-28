@@ -76,7 +76,7 @@ static func make(at: Vector2, p_type: int, p_atk: float) -> FinalGuardShot:
 
 static func _frame_off(n: int) -> Vector2:
 	if _offs.is_empty() and FileAccess.file_exists(DIR + "/object.json"):
-		var data = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+		var data = JsonCache.read(DIR + "/object.json")
 		for i in [FRAME_FIRE, FRAME_TIP, FRAME_TIP + 1, FRAME_TIP + 2, FRAME_TIP + 3]:
 			var fr = data.frames[i]
 			_offs[i] = Rect2(float(fr.ox), float(fr.oy), float(fr.w), float(fr.h))

@@ -44,7 +44,7 @@ static func make_soul(facing: int, dmg: float, cast_point: Vector2, slot_kind: i
 
 ## The soul's sprite (frame 0x22 of p_cyupa, flipped with the facing). Also what a replayed copy builds (net/replay_shots.gd: the sprite does not cross the net).
 func build_soul_look() -> void:
-	var data = JSON.parse_string(FileAccess.get_file_as_string(SOUL_SPR + "/object.json"))
+	var data = JsonCache.read(SOUL_SPR + "/object.json")
 	if data != null:
 		setup(SOUL_SPR, data.frames[0x22], OpdLoader.make_material(SOUL_SPR))
 

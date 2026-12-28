@@ -141,7 +141,7 @@ func _apply_param() -> void:
 
 func _piece(frame: int, z: int) -> Sprite2D:
 	if _json == null:
-		_json = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+		_json = JsonCache.read(DIR + "/object.json")
 	var fr: Dictionary = _json.frames[frame]
 	var s := Sprite2D.new()
 	s.texture = load(DIR + "/" + fr.png)
@@ -162,7 +162,7 @@ func _frame_box(frame: int) -> Dictionary:
 func _build_pieces() -> void:
 	body = Node2D.new()
 	add_child(body)
-	_json = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	_json = JsonCache.read(DIR + "/object.json")
 	# draw order from the depth statics: depth 25000 + 65.536 k, z = 5 + k: twins (pieces 10..14) k 6..2, tentacles k 7, core + tips k 8, masses (pieces 9..1) k 9..17
 	for f in FILLS:
 		p_fill[f] = _piece(f, Z_BASE + 16 - (10 + [61, 65, 72, 79, 86].find(f)))

@@ -57,7 +57,7 @@ static func _data(group: int) -> Dictionary:
 	var dir: String = GROUP_DIRS[group]
 	var d := {"frames": [], "anims": [], "mat": null}
 	if FileAccess.file_exists(dir + "/object.json"):
-		var j: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(dir + "/object.json"))
+		var j: Dictionary = JsonCache.read(dir + "/object.json")
 		for f in j.frames:
 			d.frames.append({"tex": load(dir + "/" + f.png), "ox": int(f.ox), "oy": int(f.oy)})
 		d.anims = j.anims

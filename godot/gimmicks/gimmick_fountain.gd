@@ -100,7 +100,7 @@ func build() -> void:
 	if FileAccess.file_exists(DIR + "/object.json"):
 		var sf := OpdLoader.load_object(DIR)
 		var mat := OpdLoader.make_material(DIR)
-		var fr: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json")).frames[0]
+		var fr: Dictionary = JsonCache.read(DIR + "/object.json").frames[0]
 		pedestal = Sprite2D.new()
 		pedestal.centered = false
 		pedestal.material = mat

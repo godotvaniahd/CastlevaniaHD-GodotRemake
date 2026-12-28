@@ -48,7 +48,7 @@ func build() -> void:
 	geo = geometry(open_v)
 	if not FileAccess.file_exists(DIR + "/object.json"):
 		return
-	var d = JSON.parse_string(FileAccess.get_file_as_string(DIR + "/object.json"))
+	var d = JsonCache.read(DIR + "/object.json")
 	var mat := OpdLoader.make_material(DIR)
 	var z := DrawOrder.layer_depth(2, 20000.0)   # layer 2, depth [0x82923c38] = 20000.0 (read 2026-11-16)
 	for i in 2:
