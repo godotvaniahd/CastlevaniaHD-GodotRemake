@@ -5,11 +5,21 @@
 # "survival": the Survival arena (stage 00_00 with its own set: food, 180 s clock; Gergoth x10 on Hard), two more players of other characters with their own random moves.
 # "boss": always put near a boss of the stage (woken by a hit after 3 s); from 60 % of the time on every boss has 1 HP left and is hit once a second, so the death, the chest and the time after it run too.
 # Environment ZLOG=1: at the end every kind of drawn world node whose layers add up (own z and an ancestor's z both 30 or more) or that lies at 56 or above, damage numbers left out;
-# ZBOX=1: per object class the largest gap (px) between its hit boxes and its picture. ZSND=1: sound on; looping sounds that still run after the aftermath and did not at the start. ZLOG also: what is meant for the front but lies lower, and characters or shots behind the scenery.
+# ZBOX=1: per object class the largest gap (px) between its hit boxes and its picture. ZCUE=1: the names of all cues started and the scripts of all nodes that were in the tree. ZSND=1: sound on; looping sounds that still run after the aftermath and did not at the start. ZLOG also: what is meant for the front but lies lower, and characters or shots behind the scenery.
 extends SceneTree
 
 func _init() -> void:
 	SePlayer.enabled = OS.get_environment("ZSND") != ""
+	var heard := {}
+	var seen := {}
+	if OS.get_environment("ZCUE") != "":
+		process_frame.connect(func() -> void:
+			for q: String in SePlayer.played: heard[q] = true)
+		node_added.connect(func(n: Node) -> void:
+			var sc: Script = n.get_script()
+			while sc != null:
+				seen[sc.resource_path.trim_prefix("res://")] = true
+				sc = sc.get_base_script())
 	GameInput.setup()
 	await process_frame
 	var a := OS.get_cmdline_user_args()
@@ -144,6 +154,9 @@ func _init() -> void:
 		for c in now:
 			if now[c] > int(loops0.get(c, 0)): print("LOOP %s: %d still running (%d at the start)" % [c, now[c], loops0.get(c, 0)])
 	if boss_run: print("BOSS %s left %d, stage done %s, states %s" % [so.bosses.map(func(b: Variant) -> String: return b.get_script().resource_path.get_file() if is_instance_valid(b) else "gone"), so.bosses.filter(func(b: Variant) -> bool: return is_instance_valid(b) and not b.removed).size(), so.boss_flag, seen_states])
+	if OS.get_environment("ZCUE") != "":
+		print("CUES " + " ".join(heard.keys()))
+		print("SEEN " + " ".join(seen.keys()))
 	print("DONE %s char %d: %d s, enemies left %d, nodes %d -> peak %d" % [id, ch, int(secs), so.all_enemies().filter(func(e: Variant) -> bool: return is_instance_valid(e) and not e.removed).size(), nodes0, peak])
 	quit()
 

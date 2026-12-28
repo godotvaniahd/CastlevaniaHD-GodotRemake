@@ -13,6 +13,16 @@ func _eff(n: Node) -> int:
 		n = n.get_parent()
 	return CanvasItem.TEXTURE_FILTER_NEAREST
 
+# a built-in texture given to a function of our own makes the engine report "!actions.custom_samplers.has" for every such shader (2026-12-28)
+func _passed_on(dir: String, out: Array) -> void:
+	for d in DirAccess.get_directories_at(dir):
+		if not d.begins_with(".") and d != "assets" and d != "addons": _passed_on(dir.path_join(d), out)
+	var re := RegEx.create_from_string("(\\w+)\\s*\\(\\s*(?:SCREEN_|NORMAL_|SPECULAR_SHININESS_)?TEXTURE\\b")
+	for f in DirAccess.get_files_at(dir):
+		if f.ends_with(".gdshader") or f.ends_with(".gdshaderinc"):
+			for m in re.search_all(FileAccess.get_file_as_string(dir.path_join(f))):
+				if not m.get_string(1).begins_with("texture") and not m.get_string(1).begins_with("texel"): out.append("%s: %s" % [f, m.get_string(1)])
+
 func _scan(n: Node, where: String) -> void:
 	if n is CanvasItem and n.material is ShaderMaterial and n.material.shader != null and n.material.shader.resource_path.get_file().begins_with("palette"):
 		n_seen += 1
@@ -27,6 +37,9 @@ func _init() -> void:
 	var s := SaveData.new_game()
 	s.init_all_characters()
 	await process_frame
+	var handed := []
+	_passed_on("res://", handed)
+	th.check_eq("no shader hands a built-in texture to a function", handed, [])
 	var pages := {"grimoire": Grimoire.create(s), "shop": Shop.create(s, 1), "help": HelpOptions.create(s), "sound": SoundSettings.create(s), "camera": CameraSettings.create(s), "screen": ScreenSettings.create(s),
 		"window": WindowSettings.create(s), "controller": ControllerSettings.create(s), "items": ItemCompendium.create(s), "monsters": MonsterCompendium.create(s), "main": MainMenu.new(), "lobby": SoloLobby.new()}
 	for k: String in pages:

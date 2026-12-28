@@ -5,12 +5,14 @@ varying vec4 tint;
 void vertex() {
 	tint = COLOR;
 }
-float filled(sampler2D tex, ivec2 p) {
-	ivec2 s = textureSize(tex, 0);
-	return p.x < 0 || p.y < 0 || p.x >= s.x || p.y >= s.y ? 0.0 : texelFetch(tex, p, 0).a;
-}
+const ivec2 AT[5] = {ivec2(0, 0), ivec2(1, 0), ivec2(-1, 0), ivec2(0, 1), ivec2(0, -1)};
 void fragment() {
-	ivec2 p = ivec2(floor(UV * vec2(textureSize(TEXTURE, 0))));
-	float around = filled(TEXTURE, p + ivec2(1, 0)) + filled(TEXTURE, p - ivec2(1, 0)) + filled(TEXTURE, p + ivec2(0, 1)) + filled(TEXTURE, p - ivec2(0, 1));
-	COLOR = filled(TEXTURE, p) <= 0.0 && around > 0.0 ? tint : vec4(0.0);
+	ivec2 s = textureSize(TEXTURE, 0);
+	ivec2 p = ivec2(floor(UV * vec2(s)));
+	float a[5];
+	for (int k = 0; k < 5; k++) {   // TEXTURE is read here and not in a function: the engine's shader compiler reports an error when a built-in texture is passed on
+		ivec2 c = p + AT[k];
+		a[k] = c.x < 0 || c.y < 0 || c.x >= s.x || c.y >= s.y ? 0.0 : texelFetch(TEXTURE, c, 0).a;
+	}
+	COLOR = a[0] <= 0.0 && a[1] + a[2] + a[3] + a[4] > 0.0 ? tint : vec4(0.0);
 }

@@ -39,11 +39,8 @@ vec4 resolve(vec4 t) {
 	}
 	return p;
 }
-vec4 resolve_tap(sampler2D tex, ivec2 at, ivec2 size) {
-	if (any(lessThan(at, ivec2(0))) || any(greaterThanEqual(at, size))) {
-		return vec4(0.0);
-	}
-	return resolve(texelFetch(tex, at, 0));
+bool inside(ivec2 at, ivec2 size) {
+	return all(greaterThanEqual(at, ivec2(0))) && all(lessThan(at, size));
 }
 void fragment() {
 	ivec2 size = textureSize(TEXTURE, 0);
@@ -53,8 +50,13 @@ void fragment() {
 		at -= 0.5;
 		ivec2 i = ivec2(floor(at));
 		vec2 f = fract(at);
-		p = mix(mix(resolve_tap(TEXTURE, i, size), resolve_tap(TEXTURE, i + ivec2(1, 0), size), f.x),
-				mix(resolve_tap(TEXTURE, i + ivec2(0, 1), size), resolve_tap(TEXTURE, i + ivec2(1, 1), size), f.x), f.y);
+		// TEXTURE is read here and not in a function: the engine's shader compiler reports an error when a built-in texture is passed on
+		vec4 t[4];
+		for (int k = 0; k < 4; k++) {
+			ivec2 c = i + ivec2(k & 1, k >> 1);
+			t[k] = inside(c, size) ? resolve(texelFetch(TEXTURE, c, 0)) : vec4(0.0);
+		}
+		p = mix(mix(t[0], t[1], f.x), mix(t[2], t[3], f.x), f.y);
 	} else {
 		p = resolve(texture(TEXTURE, UV));   // the node needs the nearest filter
 	}
