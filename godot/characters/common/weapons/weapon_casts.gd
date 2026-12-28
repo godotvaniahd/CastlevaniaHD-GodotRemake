@@ -40,6 +40,7 @@ static func fire(atk: Node) -> void:
 static func hits(atk: Node) -> void:
 	var arr := live(atk).filter(func(o): return is_instance_valid(o) and not o.dead)
 	atk.set_meta("casts", arr)
+	atk.foe_pass.begin()
 	for o in arr:
 		var snap: Dictionary = o.get_meta("snap", {})
 		var lst: Dictionary = atk.rehit_of(snap.get("kind", atk.kind))
@@ -65,3 +66,4 @@ static func hits(atk: Node) -> void:
 				o.struck(guard)
 			else:
 				o.struck()
+	atk.foe_pass.end()

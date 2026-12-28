@@ -499,9 +499,11 @@ func _physics_process(dt: float) -> void:
 	dt = minf(dt, Player.DT_MAX)
 	lock_t = maxf(0.0, lock_t - dt)
 	casts = casts.filter(func(c): return is_instance_valid(c) and not c.dead)
+	foe_pass.begin()
 	for c in casts:
 		knock_override = c.get("knock_override") if "knock_override" in c else Vector2.ZERO   # RF-H1
 		_apply_boxes(c.hit_rects(), c.done, c.get_meta("snap", {}))
+	foe_pass.end()
 	knock_override = Vector2.ZERO
 
 ## Adds a cast object to the world with the weapon snapshot of the running hand; `casts` applies its boxes every frame.

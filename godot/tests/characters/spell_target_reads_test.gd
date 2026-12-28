@@ -52,4 +52,19 @@ func _init() -> void:
 	th.check_eq("the touched one is hit once", foes[4].hp, 95.0)
 	th.check_eq("the one its strike moved into the shot is hit in the same frame", foes[9].hp, 95.0)
 	th.check("no other", range(30).all(func(i: int) -> bool: return i in [4, 9] or foes[i].hp == 100.0))
+	# TargetPass, the same for the loops over weapon objects: one read per pass, a new one after a strike, none outside of a pass
+	var tp := TargetPass.new()
+	for f: Foe in foes: f.reads = 0
+	th.check("closed: the caller asks for itself", not tp.ready(func() -> Array: return foes))
+	tp.begin()
+	for i in 10: tp.ready(func() -> Array: return foes)
+	th.check_eq("ten objects of a pass: one read", foes[0].reads, 1)
+	th.check("bounds hold the hurt box", tp.bounds[0].encloses(foes[0].hurt_boxes()[0]))
+	HitCheck.strike(foes[1], 1.0, 0, [])
+	foes[0].reads = 0
+	tp.ready(func() -> Array: return foes)
+	th.check_eq("read again after a strike", foes[0].reads, 1)
+	foes[2].hp = 0.0
+	th.check("a dead one is far away from everything", not TargetPass.bounds_of(TargetPass.shapes_of(foes[2])).intersects(Rect2(-1e6, -1e6, 2e6, 2e6), true))
+	tp.end()
 	th.finish()

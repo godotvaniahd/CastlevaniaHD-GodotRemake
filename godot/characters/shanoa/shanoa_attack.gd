@@ -160,6 +160,7 @@ func _add_weapon_shot(s: Node2D, snap: Dictionary) -> void:
 func _slash_hits() -> void:
 	super()
 	weapon_shots = weapon_shots.filter(func(s): return is_instance_valid(s) and not s.dead)
+	foe_pass.begin()
 	for s: Node2D in weapon_shots:
 		var before := hit_count
 		var regions: Array = s.hit_rects()
@@ -168,6 +169,7 @@ func _slash_hits() -> void:
 		_apply_boxes(regions, s.done, s.get_meta("snap", {}), s)
 		for i in hit_count - before:
 			s.on_hit(null)
+	foe_pass.end()
 
 func _show() -> void:
 	var st := _step()

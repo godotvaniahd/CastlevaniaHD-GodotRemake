@@ -656,6 +656,7 @@ func _targets() -> Array:
 		out = out.filter(func(e): return not (e is PvpTarget))
 	return out
 
+var foe_pass := TargetPass.new()   # open while a loop applies the boxes of many objects
 var _body_done := false   # body_contacts() already ran for this frame
 
 ## DLL state 0x16 (dive kick) or 0xa (slide).
@@ -786,6 +787,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 				touched = true
 				if _fresh(c, done, lst, timed):
 					_mark(c, done, lst, rehit_t, timed)
+					TargetPass.strikes += 1
 					if "next_rehit" in c:
 						if "next_flags" in c: c.next_flags = fl
 						HitCheck.mark_object_contact(c, bs)
@@ -802,6 +804,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 				touched = true
 				if _fresh(b, done, lst, timed):
 					_mark(b, done, lst, rehit_t, timed)
+					TargetPass.strikes += 1
 					HitCheck.mark_attack(b, qpt, speed, direction)
 					b.struck()
 			elif b.has_method("take_player_hit") and not b.dead and HitCheck.any(bs, b.hurt_rect()):
@@ -810,10 +813,19 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 					_mark(b, done, lst, rehit_t, timed)   # Yorick's skull: 10 HP target (enemy_yorick_skull.gd, 0x824f97a8)
 					HitCheck.mark_attack(b, qpt, speed, direction)
 					HitCheck.mark_object_contact(b, bs)
+					TargetPass.strikes += 1
 					b.take_player_hit(pw, fl, player.position, _kicking())   # the kick / slide sends the skull away first
 			elif "harmful" in b and b.harmful and not b.dead and (int(b.get("flags")) & 0x8) != 0 and b.has_method("hit_rects") and HitCheck.first(b.hit_rects(), bs[0]) != null:
 				touched = true   # a hit box with flag 8 and no HP of its own (the Axe Knight's axe): a contact target only
-	for e in _targets():
+	var in_pass := foe_pass.ready(_targets, replayed or skip_pvp)
+	var list: Array = foe_pass.targets if in_pass else _targets()
+	var bounds: Array = foe_pass.bounds
+	var span := TargetPass.bounds_of(bs) if in_pass else Rect2()
+	var at := TargetPass.strikes
+	for i in list.size():
+		if in_pass and at == TargetPass.strikes and not span.intersects(bounds[i], true):   # far away; after a strike of this walk everything is asked again
+			continue
+		var e: Variant = list[i]
 		if not is_instance_valid(e) or e.removed or not e.visible or e.hp <= 0.0 or (e.has_method("hittable") and not e.hittable()):
 			continue
 		var split_queries: bool = e.has_method("weapon_query_parts")
@@ -825,6 +837,7 @@ func hit_targets(bs: Array, done: Dictionary, pw: float, fl: int, lst: Dictionar
 				touched = true
 				if float(lst.get(e.armor_hit_target, 0.0)) <= 0.0:
 					lst[e.armor_hit_target] = _rehit_for(e, rehit_t)
+					TargetPass.strikes += 1
 					e.armor_weapon_feedback(bs, int(parts.armor), fl)
 			if int(parts.head) < 0: continue
 		var bi := int(parts.head) if split_queries else first_hurt_in_scope(bs, e, reg)
@@ -909,8 +922,10 @@ func _fire_slash(stg: int, excess: float) -> void:
 # Slashes: hit tests every frame (their own box list, shared re-hit list); freed ones drop out.
 func _slash_hits() -> void:
 	slashes = slashes.filter(func(s): return is_instance_valid(s) and not s.dead)
+	foe_pass.begin()
 	for s in slashes:
 		_apply_boxes(s.hit_rects(), s.done, s.get_meta("snap", {}))
+	foe_pass.end()
 
 ## The owner's draw offset (Player.draw_offset: weapon art row 4's hop), zero for other owners.
 func _draw_off() -> Vector2:

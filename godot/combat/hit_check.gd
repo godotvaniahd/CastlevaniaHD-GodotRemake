@@ -141,6 +141,7 @@ static func mark_attack(e: Object, from_center: Vector2, knock_speed: float, kno
 ## One player hit on an enemy with the Dragon Helm (t 0x29) and Berserker Mail (t 0x2b) of its attackers (0x8245f328): the player, a shot's owner, or both players of a
 ## Dual Crush object. The lists are only passed when somebody wears one, so a target without the two arguments still works.
 static func strike(e: Object, power: float, flags: int, attackers: Array) -> float:
+	TargetPass.strikes += 1
 	var helm := []
 	var mail := []
 	for a in attackers:

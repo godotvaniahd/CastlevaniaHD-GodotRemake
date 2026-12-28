@@ -118,6 +118,7 @@ static func fire(atk: Node) -> void:
 # Hook of SomaAttack._physics_process: hit tests of the live projectiles; the first contact stops the object.
 static func hits(atk: Node) -> void:
 	atk.thrown = atk.thrown.filter(func(o): return is_instance_valid(o) and not o.dead)
+	atk.foe_pass.begin()
 	for o in atk.thrown:
 		var snap: Dictionary = o.get_meta("snap", {})
 		var lst: Dictionary = atk.rehit_of(snap.get("kind", atk.kind))
@@ -131,3 +132,4 @@ static func hits(atk: Node) -> void:
 				hit = true
 		if hit:
 			o.stop(guard)
+	atk.foe_pass.end()

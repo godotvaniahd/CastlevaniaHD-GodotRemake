@@ -319,25 +319,15 @@ func _live_targets() -> Array:
 		var shapes := []   # none while it cannot be hit; the walk asks again after a strike
 		if not e.removed and e.visible and e.hp > 0.0 and not (e.has_method("hittable") and not e.hittable()):
 			shapes = e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes()
-		out.append([e, shapes, bounds_of(shapes)])
+		out.append([e, shapes, TargetPass.bounds_of(shapes)])
 	return out
 
 static func _with_bounds(list: Array, shapes: Callable) -> Array:
 	var out := []
 	for c in list:
 		if is_instance_valid(c) and not ("broken" in c and c.broken):
-			out.append([c, bounds_of(shapes.call(c))])
+			out.append([c, TargetPass.bounds_of(shapes.call(c))])
 	return out
-
-## The rectangle around all shapes, 1 px wider on every side: only a quick "far away" test, HitCheck decides. No shapes = far away from everything.
-static func bounds_of(shapes: Array) -> Rect2:
-	var out := Rect2(INF, INF, 0, 0)
-	var first := true
-	for x in shapes:
-		var b: Rect2 = x if x is Rect2 else x.bounds()
-		out = b.abs() if first else out.merge(b.abs())
-		first = false
-	return out if first else out.grow(1.0)
 
 func _physics_process(_dt: float) -> void:
 	var dt := minf(_dt, Player.DT_MAX)
@@ -363,7 +353,7 @@ func _physics_process(_dt: float) -> void:
 			if not candles_read:
 				candles_read = true
 				near_candles = _with_bounds(stage.candles, func(c: Object) -> Array: return HitCheck.rects_of(c))
-			var reach := bounds_of(rects)
+			var reach := TargetPass.bounds_of(rects)
 			break_candles(s, rects, near_candles.filter(func(c: Array) -> bool: return reach.intersects(c[1], true)).map(func(c: Array) -> Object: return c[0]))
 		var key: int = s.get_meta("rehit_key", 2)
 		var replayed: bool = s.has_meta(AttackReplay.OWNED)   # recorded for the other consoles: judged on the victim's console, no attacker-side PvP hit (RP-2)
@@ -371,7 +361,7 @@ func _physics_process(_dt: float) -> void:
 			stale = false
 			foes = _live_targets()
 		var own_shape: bool = s.has_method("overlaps")   # a shot with its own shape (Soul Steal circle)
-		var span := bounds_of(rects)
+		var span := TargetPass.bounds_of(rects)
 		for foe: Array in foes:
 			if not stale and not own_shape and not span.intersects(foe[2], true):   # after a strike of this shot everything is read live
 				continue

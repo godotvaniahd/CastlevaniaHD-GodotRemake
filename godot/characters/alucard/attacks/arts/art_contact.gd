@@ -14,7 +14,13 @@ static func touch(atk: Object, rects: Array, shots := false) -> int:
 		return NONE
 	var qpt: Vector2 = rects[0].get_center() if (rects[0] is Rect2 or rects[0] is HitQuad or rects[0] is HitCircle) else Vector2.ZERO   # the shape centre (AL-I-5: Holy Sword circle)
 	var res := NONE
-	for e in atk._targets():
+	var in_pass: bool = atk.foe_pass.ready(atk._targets, atk.replayed or atk.skip_pvp) if "foe_pass" in atk else false
+	var list: Array = atk.foe_pass.targets if in_pass else atk._targets()
+	var span := TargetPass.bounds_of(rects) if in_pass else Rect2()
+	for i in list.size():
+		if in_pass and not span.intersects(atk.foe_pass.bounds[i], true):
+			continue
+		var e: Variant = list[i]
 		if not is_instance_valid(e) or e.removed or not e.visible or e.hp <= 0.0 or (e.has_method("hittable") and not e.hittable()):
 			continue
 		var hurt: Array = e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes()

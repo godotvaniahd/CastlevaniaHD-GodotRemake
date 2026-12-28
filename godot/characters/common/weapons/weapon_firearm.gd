@@ -34,6 +34,7 @@ static func push(atk: Node) -> void:
 static func hits(atk: Node) -> void:
 	var arr := live(atk).filter(func(o): return is_instance_valid(o) and not o.dead)
 	atk.set_meta("fshots", arr)
+	atk.foe_pass.begin()
 	for o in arr:
 		var rects: Array = o.hit_rects()
 		if rects.is_empty():
@@ -43,9 +44,16 @@ static func hits(atk: Node) -> void:
 		var touched: bool = atk._apply_boxes(rects, o.done, snap)   # power, flags, re-hit list and time from the weapon snapshot; a recorded shot skips the PvP targets
 		if touched and o.has_method("struck"):
 			o.struck(guard)
+	atk.foe_pass.end()
 
 static func _guard_contact(atk: Node, rects: Array) -> bool:
-	for e in atk._targets():
+	var in_pass: bool = atk.foe_pass.ready(atk._targets, atk.replayed or atk.skip_pvp)
+	var list: Array = atk.foe_pass.targets if in_pass else atk._targets()
+	var span := TargetPass.bounds_of(rects) if in_pass else Rect2()
+	for i in list.size():
+		if in_pass and not span.intersects(atk.foe_pass.bounds[i], true):
+			continue
+		var e: Variant = list[i]
 		if not is_instance_valid(e) or e.removed or e.hp <= 0.0:
 			continue
 		var bi := HitCheck.first_hurt(rects, e.hurt_shapes() if e.has_method("hurt_shapes") else e.hurt_boxes())
