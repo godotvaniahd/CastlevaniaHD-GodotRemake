@@ -10,6 +10,7 @@ func _init(o: EnemyGergoth) -> void:
 func _ai(dt: float) -> void:
 	if own.state == EnemyGergoth.S_IDLE:
 		own.decide_t -= dt
+		own.retarget(dt)
 		if own.decide_t <= 0.0:
 			own._decide()
 	elif own.state == EnemyGergoth.S_WALK or own.state == EnemyGergoth.S_BACK:

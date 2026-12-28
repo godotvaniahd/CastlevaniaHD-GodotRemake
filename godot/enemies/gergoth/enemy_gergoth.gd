@@ -364,6 +364,22 @@ func _foot_events() -> void:
 func _centre() -> bool:
 	return position.x >= ARENA_X0 and position.x <= ARENA_X1
 
+var retarget_t := 0.0              # +0x101c4
+func accepts_target() -> bool:   # vt+0x48 0x822ae6c0: with 2+ players he never takes the nearest-player pick
+	return not in_coop()
+
+func retarget(dt: float) -> void:   # 0x82298e38 phase 0: every frand(5, 10) s a player of his room (0x8229cb18)
+	retarget_t -= dt
+	if retarget_t > 0.0:
+		return
+	retarget_t = rng.randf_range(5.0, 10.0)
+	if not in_coop() or not room_at.is_valid():
+		return
+	var room: int = room_at.call(Vector2(int(position.x), int(position.y)))
+	var p := pick_player(session_players().filter(func(q): return room_at.call(player_room_point(q)) == room), rng)
+	if p != null:
+		target = p
+
 func _same_room() -> bool:
 	if target == null or not room_at.is_valid():
 		return true

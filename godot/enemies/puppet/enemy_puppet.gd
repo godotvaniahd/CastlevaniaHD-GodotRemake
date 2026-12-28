@@ -382,6 +382,24 @@ func _wait(_dt: float) -> void:
 
 # ---- chooser 0x822af728 (offline host). Read from the listing / decompile 2026-11-05: the roll result lives in +0xf670 and is retried EVERY frame
 # while the ready flag is set (the roll itself only every +0xf66c s); a state 7 pick with no limb in reach just returns and tries again next frame.
+func accepts_target() -> bool:   # vt+0x48 0x822ae6c0
+	return not in_coop()
+
+func _pick_coop() -> void:   # 0x822b5810, every chooser update with 2+ players: of the living ones (no skeletons) the one with the least HP or, 1 in 2, any
+	if not in_coop():
+		return
+	var able := session_players().filter(func(p): return not bool(p.get("dead")) and not SkeletonForm.is_skeleton(p))
+	if able.is_empty():
+		return
+	if rng.randi_range(0, 1) == 0:
+		var least: Node2D = able[0]
+		for p: Node2D in able:
+			if float(p.hp) <= float(least.hp):   # equal: the later one
+				least = p
+		target = least
+	else:
+		target = able[rng.randi_range(0, able.size() - 1)]
+
 func _all_players_dead() -> bool:
 	var seen := false
 	for p in touch_players if not touch_players.is_empty() else [target]:
@@ -410,6 +428,7 @@ func _chooser(dt: float) -> void:
 		return
 	if not low_hp and hp / max_hp <= 0.75:   # DAT_82103380, latched
 		low_hp = true
+	_pick_coop()
 	if state == S_ENTER or state == S_DEATH or state == S_DOLLS or state == S_SWITCH or state == S_WIN:
 		return
 	# state 5 (crawl) once per anchor point: +0xf595 is cleared when a new point is picked and when a state 7 starts

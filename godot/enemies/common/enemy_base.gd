@@ -411,6 +411,31 @@ func contact_damage(player_rect: Rect2, player_def: float, player_mnd: float, pl
 func accepts_target() -> bool:
 	return true
 
+# ---- two or more players: some bosses choose their player themselves (docs/ENEMY_AI.md "Bosses that choose their own player")
+func session_players() -> Array:
+	return touch_players.filter(func(p): return is_instance_valid(p))
+
+func in_coop() -> bool:   # 0x8243f6d0
+	return session_players().size() >= 2
+
+func player_busy(p: Node2D) -> bool:   # player vt+0x9c dead, vt+0xa8 skeleton, +0x93c possessed
+	return bool(p.get("dead")) or SkeletonForm.is_skeleton(p) or p.get("possessed_by") != null
+
+func player_room_point(p: Node2D) -> Vector2:   # whole pixels, 16 up: the point every co-op routine asks the room for
+	return Vector2(int(p.position.x), int(p.position.y) - 16)
+
+# 0x8229cb18 (Gergoth) / 0x822ab0c0 (Menace): of the given players the only one; of several one at random, the busy ones only when all are; of none anybody.
+func pick_player(from: Array, r: RandomNumberGenerator) -> Node2D:
+	if from.size() == 1:
+		return from[0]
+	if from.is_empty():
+		from = session_players()
+	else:
+		var able := from.filter(func(p): return not player_busy(p))
+		if not able.is_empty():
+			from = able
+	return from[r.randi_range(0, from.size() - 1)] if not from.is_empty() else null
+
 # The touch switch of the joint enemies (0x82360348 Fire / Thunder Demon, 0x8230e108 Treant, 0x8235a538 Man-eating Plant, 0x82302190 Dullahan, 0x82367100
 # Gurkha Master), run at the start of every update: engaged stays on while an accepted player attack lands on a registered box (query mask 1), else it is
 # "the sensor meets a player region" (mask 0x40000003 -> pair test 0x823c4ec8: any player's body, guard region or attack region). Recomputed, never a latch.

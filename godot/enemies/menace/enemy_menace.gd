@@ -357,7 +357,7 @@ func _refresh_target() -> void:
 		return
 	if not script_done:
 		return
-	if not _coop():
+	if not in_coop():
 		var p: Vector2 = _aim_point(target)
 		left_platform = _in_rect(p, 550.0, 1250.0, 900.0, 1800.0)
 		target_pt = p
@@ -368,14 +368,8 @@ func _refresh_target() -> void:
 func _aim_point(p: Node2D) -> Vector2:   # 0x8224f358: the body middle
 	return p.target_point() if p.has_method("target_point") else p.position
 
-func _members() -> Array:
-	return touch_players.filter(func(p): return is_instance_valid(p))
-
-func _coop() -> bool:   # 0x8243f6d0: two or more players in the session
-	return _members().size() >= 2
-
-func _busy(p: Node2D) -> bool:   # player vt+0x9c dead, vt+0xa8 skeleton, +0x93c possessed
-	return bool(p.get("dead")) or SkeletonForm.is_skeleton(p) or p.get("possessed_by") != null
+func accepts_target() -> bool:   # vt+0x48 0x822abbb0: with 2+ players the nearest-player pick only fills an empty target
+	return not in_coop()
 
 const AIM_PLATFORM := Vector2(1050, 1360)
 const AIM_LEDGE_L := Vector2(1540, 415)
@@ -391,8 +385,8 @@ func _coop_aim() -> void:
 	var ledge_l := false
 	var ledge_r := false
 	left_platform = false
-	for p: Node2D in _members():
-		var q := Vector2(int(p.position.x), int(p.position.y) - 16)   # every test and the room lookup use the point 16 px up
+	for p: Node2D in session_players():
+		var q := player_room_point(p)   # every test and the room lookup use the point 16 px up
 		left_platform = left_platform or _in_rect(q, 550.0, 1250.0, 900.0, 1800.0)
 		ledge_l = ledge_l or _in_rect(q, 1460.0, 270.0, 1615.0, 450.0)
 		ledge_r = ledge_r or _in_rect(q, 2189.0, 270.0, 2625.0, 450.0)
@@ -409,13 +403,7 @@ func _coop_aim() -> void:
 	if from.size() == 1:   # the target handle stays as it was
 		target_pt = _aim_point(from[0])
 		return
-	if from.is_empty():
-		from = _members()
-	else:
-		var able := from.filter(func(p): return not _busy(p))
-		if not able.is_empty():
-			from = able
-	target = from[rng.randi_range(0, from.size() - 1)]
+	target = pick_player(from, rng)
 	target_pt = _aim_point(target)
 
 func _fixed_aim(ledge_l: bool, ledge_r: bool) -> Vector2:
@@ -995,7 +983,7 @@ func _pick() -> void:
 				script_done = true
 				aim_platform = false
 	else:
-		if _coop():
+		if in_coop():
 			_coop_aim()
 			target_pt.x = clampf(target_pt.x, TARGET_X0, TARGET_X1)
 			on_floor_flag = _in_rect(target_pt, 570.0, 1800.0, 2930.0, 2000.0)

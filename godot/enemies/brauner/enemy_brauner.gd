@@ -145,6 +145,9 @@ func _go(s: int) -> void:   # 0x82269360 offline
 	sub = 0
 	variant = rng.randi_range(0, 999) % 3
 
+func accepts_target() -> bool:   # vt+0x48 0x82270b78: with 2+ players the first pick after his wait stays (his own re-pick 0x82270be0 sits behind a step +0xf4a0 never reaches)
+	return not in_coop() or state == S_WAIT
+
 func _near_player() -> Node2D:   # 0x82270be0 (offline): the stored target, else the first player in the arena band
 	return target
 

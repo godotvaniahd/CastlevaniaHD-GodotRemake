@@ -29,6 +29,8 @@ var clock_b := 0.0
 var last1 := -1                 # +0xf4b0 / b4
 var last2 := -1
 var room0 := 0
+var row_t := 5.0               # +0xf434 (ctor 5): the pillar row timer with 2+ players
+var latch_row := false         # +0xf43b
 var landed_flag := false
 var landing_anim := false
 var ray_t := 0.0
@@ -270,6 +272,7 @@ func _think(dt: float) -> void:
 		S_BEAM: _s_beam(dt)
 		S_GHOST: _s_ghost(dt)
 		S_DEATH: _s_death(dt)
+	_row_clock(dt)
 	if beam != null and is_instance_valid(beam):
 		beam.position = position + Vector2(30.0 * _d(), 0.0)
 	_aux()
@@ -495,6 +498,21 @@ func _spawn(n: Node) -> void:
 	elif get_parent() != null:
 		get_parent().add_child(n)
 
+# With 2+ players, every 5 s: does anybody stand in the side room at (700, 450)? Then a row of fire pillars goes in there (0x8227b2e8 end -> 0x822811e8). Never alone.
+const ROW_ROOM := Vector2(700, 450)
+const ROW_AT := Vector2(620, 450)   # 0x8291f6f4 (static init 0x827d43a8)
+func _row_clock(dt: float) -> void:
+	var ps := _plist().filter(func(p): return is_instance_valid(p))
+	if ps.size() < 2 or state == S_DEATH or not room_at.is_valid():
+		return
+	row_t -= dt
+	if row_t > 0.0:
+		return
+	row_t = 5.0
+	for p: Node2D in ps:
+		if _room(player_room_point(p)) == _room(ROW_ROOM):
+			latch_row = true
+
 func _aux() -> void:
 	var d := _d()
 	if latch_cast:
@@ -518,6 +536,17 @@ func _aux() -> void:
 			r.atk = atk
 			r.is_solid = is_solid
 			_spawn(r)
+	if latch_row:
+		latch_row = false
+		var c := DraculaPillarCtl.new()
+		c.boss = self
+		c.base = ROW_AT
+		c.type = 3
+		c.atk = atk * 1.25
+		c.is_solid = is_solid
+		c.room_at = room_at
+		c.spawn_shot = spawn_shot
+		_spawn(c)
 	if latch_ghost:
 		latch_ghost = false
 		var cb := func() -> Array: return _plist()
