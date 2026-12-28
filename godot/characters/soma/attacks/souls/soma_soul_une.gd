@@ -73,9 +73,9 @@ func step(dt: float) -> void:
 		return
 	match state:
 		0:
+			position += vel * dt   # base 0x824823a0 moves first, the update adds the gravity after it
 			if vel.y < 250.0:
 				vel.y += 588.0 * dt
-			position += vel * dt
 			if _lands():
 				ShotTileHit.once(self, position)
 				vel = Vector2.ZERO

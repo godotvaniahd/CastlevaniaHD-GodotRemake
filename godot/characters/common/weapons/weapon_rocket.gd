@@ -82,8 +82,8 @@ func step(dt: float) -> void:
 		dead = true
 		queue_free()
 		return
+	position.x += vx * dt   # base 0x824823a0 moves first, the update accelerates after it
 	vx = clampf(vx + float(dir) * ACCEL * dt, -MAX_SPEED, MAX_SPEED)
-	position.x += vx * dt
 	trail_t += dt
 	while trail_t >= TRAIL_EVERY:
 		trail_t -= TRAIL_EVERY

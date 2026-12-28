@@ -7,7 +7,7 @@ class_name AlucardHeavensSword extends AlucardCastObject
 const OUT_SPEED := 1066.67
 const OUT_TIME := 0.3
 const TURN_V := Vector2(-200.0, -160.0)
-const TURN_A := Vector2(0.0, 22.5)
+const TURN_A := Vector2(0.0, 400.0)   # 160 / 0.4: the rise is braked to 0 over the turn (code run 2026-12-28)
 const SPIN := 18.85
 const TURN_TIME := 0.4
 const HOME_ACCEL := 500.0
@@ -80,16 +80,16 @@ func _update(dt: float) -> void:
 		_ghost()
 	match state:
 		0:
+			position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
 			vel += acc * dt
-			position += vel * dt
 			if t >= OUT_TIME:
 				_turn()
 			elif ShotTileHit.touch(is_solid, position + Vector2(4.0 * dir, 0.0)) != 0:   # tile offset +0x34 = 4 f (0x82581eb8)
 				ShotTileHit.once(self, position + Vector2(4.0 * dir, 0.0))
 				_contact_turn()   # +0x6c: a wall turns it at once, with the slash spark
 		1:
+			position += vel * dt   # base 0x824823a0 moves first, the update accelerates after it
 			vel += acc * dt
-			position += vel * dt
 			_spin(dt)
 			if t >= TURN_TIME:
 				speed = vel.length()

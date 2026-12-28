@@ -169,8 +169,8 @@ func _init() -> void:
 	var x0 := ax.position.x
 	for i in 58: ax.step(DT)
 	th.check("straight axe: 150 px/s for 1 s", is_equal_approx(ax.vel.x, 150.0), "vx %.1f" % ax.vel.x)
-	for i in 3: ax.step(DT)
-	th.check("axe SE: 0x54 at launch, 0x53 on frames 0, 20, 40, 60", ses == [0x54, 0x53, 0x53, 0x53, 0x53], str(ses))
+	for i in 4: ax.step(DT)
+	th.check("axe SE: 0x54 at launch, 0x53 on updates 2, 22, 42, 62 (as the exe)", ses == [0x54, 0x53, 0x53, 0x53, 0x53], str(ses))
 	var va := ax.vel.x
 	ax.step(DT)
 	th.check("from age 1 s vx -= 150 / 30 per frame", is_equal_approx(va - ax.vel.x, 5.0), "%.1f -> %.1f" % [va, ax.vel.x])

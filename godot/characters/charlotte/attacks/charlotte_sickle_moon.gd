@@ -146,6 +146,7 @@ func contact() -> void:
 
 func step(dt: float) -> void:
 	age += dt
+	position += vel * dt   # base 0x824823a0 moves first, the update 0x824df150 accelerates after it
 	match state:
 		1:
 			t += dt
@@ -189,7 +190,6 @@ func step(dt: float) -> void:
 	vel += acc * dt
 	if vel.length() > VMAX:
 		vel = vel.normalized() * VMAX
-	position += vel * dt
 	if trail != null and state == 2:
 		trail.record_frame(global_position, spr.rotation)
 	if state != 3 and ShotTileHit.touch(is_solid, position + vel.normalized() * 3.0 * scale_v) != 0:   # SM-P1: +0x34

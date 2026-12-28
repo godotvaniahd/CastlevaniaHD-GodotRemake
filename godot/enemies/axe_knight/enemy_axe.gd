@@ -18,6 +18,7 @@ var knock_strong := true     # V-OBSERVED (Xenia 2026-10-18): the knight's axe t
 var type := 0                # +0x188
 var right := true            # +0x164 == 2
 var age := 0.0               # +0x168
+var _flying := false         # +0x1b0: 0 until the launching update has run
 var n := 0                   # +0x178: contacts / knocks / age-out; > 0 = harmless and fading
 var fade := 0.0              # +0x17c
 var spin := 0.2              # +0x170 (0x82103d38)
@@ -70,10 +71,15 @@ func _physics_process(dt: float) -> void:
 	step(dt)
 
 func step(dt: float) -> void:
+	if not _flying:   # the first update only launches it (0x82499240 state 0)
+		_flying = true
+		return
 	var k := dt * 60.0
-	if grav:   # base 0x824822b8
+	if grav:   # pre-step 0x824822b8 (slot 0x14), before the move
 		g_t += dt
 		vel.y += BASE_G * g_t * k
+	var prev := position
+	position += vel * dt   # base 0x824823a0: the move, with the speed of the last update; then the update 0x82499240
 	if enemy_owned and n == 0 and int(age * 60.0) % 20 == 0:
 		_se(0x53)   # SE_EN_A_ARMER_ONO_KAITEN
 	age += dt
@@ -99,8 +105,6 @@ func step(dt: float) -> void:
 	if fade >= 255.0:
 		_end()
 		return
-	var prev := position
-	position += vel * dt   # base move 0x824823a0
 	_contact(prev)
 
 func _type(p: Vector2) -> int:   # the shared shot test; tests without a stage give their own bytes

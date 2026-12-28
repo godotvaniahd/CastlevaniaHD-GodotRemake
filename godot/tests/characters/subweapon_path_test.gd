@@ -14,6 +14,16 @@ func _path(s: BelmontShot, row: int, level: int, frames: int) -> Array:
 		out.append(s.position)
 	return out
 
+func _steps(o: Node2D, frames: int) -> Array:
+	o.set_physics_process(false)
+	var p0 := o.position
+	var out := [Vector2.ZERO]
+	for i in frames:
+		o.call("step", 1.0 / 59.94)
+		out.append(o.position - p0)
+	o.queue_free()
+	return out
+
 func _check(name: String, got: Array, want: Dictionary) -> void:
 	var bad := []
 	for f in want:
@@ -40,4 +50,29 @@ func _init() -> void:
 			if i >= at.size() or (at[i] as Vector2).distance_to(starts[lv][i]) > 0.01:
 				bad.append([i, at[i] if i < at.size() else null, starts[lv][i]])
 		th.check("Kunai start points, level %d" % lv, bad.is_empty() and at.size() == starts[lv].size(), str(bad))
+	# The shared move 0x824823a0 comes before the update that accelerates: the axe (0x82499240, one launching update first), the rocket (0x82589d48), the Une seed (0x825525f0)
+	var axe := EnemyAxe.new()
+	root.add_child(axe)
+	axe.launch(1, 0)
+	_check("Axe lob", _steps(axe, 120), {1: [0.000, 0.000], 2: [1.168, -3.337], 3: [2.336, -6.510], 10: [10.511, -24.138], 30: [33.867, -30.317], 60: [68.902, 83.160], 119: [137.804, 630.270]})
+	var rocket := WeaponRocket.new()
+	root.add_child(rocket)
+	rocket.setup(1, Vector2.ZERO, false)
+	_check("Rocket: 400 px/s^2 up to 500", _steps(rocket, 110), {1: [0.000, 0.000], 2: [0.111, 0.000], 3: [0.334, 0.000], 10: [5.010, 0.000], 40: [86.840, 0.000], 75: [308.951, 0.000], 109: [592.568, 0.000]})
+	var seed_ := SomaSoulUne.new()
+	root.add_child(seed_)
+	seed_.setup_soul(1, 1, 10.0)
+	_check("Une seed lob", _steps(seed_, 60), {1: [1.668, 1.668], 2: [3.337, 3.500], 3: [5.005, 5.496], 10: [16.683, 24.048], 30: [50.050, 106.350], 59: [98.432, 230.672]})
+	# Heaven's Sword 0x825824d8: out 1066.7 px/s braking to 0 in 0.3 s, then (-200, -160) with the rise braked to 0 in 0.4 s (400 px/s^2)
+	var sword := AlucardHeavensSword.new()
+	sword.setup_sword(1, func() -> Vector2: return Vector2.ZERO, Vector2.ZERO, false)
+	root.add_child(sword)
+	sword.set_physics_process(false)
+	var sp0 := sword.position
+	var sp := [Vector2.ZERO]
+	for i in 42:
+		sword._update(1.0 / 59.94)
+		sp.append(sword.position - sp0)
+	_check("Heaven's Sword: out and turn", sp, {1: [17.796, 0.000], 2: [34.602, 0.000], 10: [133.422, 0.000], 17: [167.935, 0.000], 18: [168.906, 0.000], 19: [165.570, -2.669], 25: [145.550, -16.347], 30: [128.866, -24.684], 41: [92.163, -33.227], 42: [88.826, -33.336]})
+	sword.queue_free()
 	th.finish()
