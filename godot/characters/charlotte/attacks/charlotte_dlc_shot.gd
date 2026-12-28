@@ -155,7 +155,7 @@ class Kids extends CharlotteSpellObj:
 			parent_shot._on_hit_group(e, 1)
 	func _on_solid() -> void:
 		if parent_shot != null and is_instance_valid(parent_shot):
-			parent_shot._on_solid_group(1, get_meta("guard_shape", null))
+			parent_shot._on_solid_group(1, (get_meta("guard_shape") if has_meta("guard_shape") else null))
 
 func _make_kids() -> void:
 	kids = Kids.new()
@@ -207,7 +207,7 @@ func _on_hit_group(e: Node2D, group: int) -> void:
 
 ## Guard region (shared fix 2, SO-G14): only the child that touches the guard shape ends (the hit walk passes it in the meta "guard_shape"; without it every live child of the group ends).
 func _on_solid() -> void:
-	_on_solid_group(0 if on_shot.is_valid() else -1, get_meta("guard_shape", null))
+	_on_solid_group(0 if on_shot.is_valid() else -1, (get_meta("guard_shape") if has_meta("guard_shape") else null))
 
 func _on_solid_group(group: int, shape: Variant) -> void:
 	for p in _child_rects(group):

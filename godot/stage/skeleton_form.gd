@@ -111,7 +111,7 @@ static func revive(p: Node2D) -> void:
 	if not is_skeleton(p) or not p.has_meta("skel_saved"):
 		return
 	var s: Dictionary = p.get_meta("skel_saved")
-	var t = p.get_meta("skel_throw", null)
+	var t = p.get_meta("skel_throw") if p.has_meta("skel_throw") else null   # a null default counts as "none given" and the engine reports an error
 	if t != null and is_instance_valid(t):
 		t.cancel()
 		p.remove_child(t)

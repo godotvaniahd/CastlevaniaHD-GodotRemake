@@ -379,7 +379,8 @@ static func emit(e: Node2D, rec: Dictionary) -> DllShotFumaSoul:
 	if "is_solid" in e:
 		s.is_solid = e.is_solid
 	s.hit = e.get("hit")   # StageHit for the host contact normal (AT-P3-3)
-	s.owner_pos = func() -> Vector2: return e.position if is_instance_valid(e) else Vector2.INF
+	var w: WeakRef = weakref(e)   # not e itself: the shot outlives him, and a freed node in a lambda is an engine error at every call
+	s.owner_pos = func() -> Vector2: return w.get_ref().position if w.get_ref() != null else Vector2.INF
 	var cb = e.get("spawn_shot")
 	if cb is Callable and cb.is_valid():
 		s.spawn_shot = cb

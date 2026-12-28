@@ -252,7 +252,7 @@ static func pen_check(p: AnimatedSprite2D, hold := -1.0) -> void:
 static func pen_idle(p: AnimatedSprite2D) -> void:
 	if p == null:
 		return
-	var t = p.get_meta("check_end", null)
+	var t = p.get_meta("check_end") if p.has_meta("check_end") else null   # a null default counts as "none given" and the engine reports an error
 	if t != null:
 		(t as Tween).kill()
 		p.remove_meta("check_end")

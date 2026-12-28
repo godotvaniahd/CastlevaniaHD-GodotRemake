@@ -96,8 +96,9 @@ static func emit(e: Node2D, rec: Dictionary) -> DllShotFumaKatana:
 	var s := make(r, e.get("rng"))
 	if "is_solid" in e:
 		s.is_solid = e.is_solid
-	s.owner_pos = func() -> Vector2: return e.position if is_instance_valid(e) else Vector2.INF
-	s.owner_dir = func() -> float: return e.dir if is_instance_valid(e) and "dir" in e else 0.0
+	var w: WeakRef = weakref(e)   # not e itself: the shot outlives him, and a freed node in a lambda is an engine error at every call
+	s.owner_pos = func() -> Vector2: return w.get_ref().position if w.get_ref() != null else Vector2.INF
+	s.owner_dir = func() -> float: return w.get_ref().dir if w.get_ref() != null and "dir" in w.get_ref() else 0.0
 	if s.dead:
 		return s
 	var cb = e.get("spawn_shot")
