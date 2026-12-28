@@ -77,6 +77,10 @@ func _advance_back(sf: SpriteFrames, anim: StringName, clock: float, end: float,
 			playing = false
 	_publish(sf, anim, clock, publish)
 
+## The start of a mode 2 clip (0x823d1f10 with start time 0): the clock stands at the end, total - 1 tick.
+func to_end(n: StringName) -> void:
+	_publish(spr.sprite_frames, n, OpdLoader.clock_end_ticks(spr.sprite_frames, n), true)
+
 # The frame / progress the clock (ticks) falls on, shown now or kept pending.
 func _publish(sf: SpriteFrames, anim: StringName, clock: float, publish: bool) -> void:
 	var last := sf.get_frame_count(anim) - 1

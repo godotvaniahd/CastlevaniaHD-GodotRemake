@@ -191,8 +191,19 @@ func play(anim: int, loop := true, speed := -1.0) -> void:
 	spr.speed_scale = part_speed
 	_pass_now = false
 	_pass_first = false
+	spr.backwards = false   # every start writes the play mode +0x4c
 	spr.play(n)
 	_place_sprite()   # a000 is already the current animation at setup: no animation_changed, so a still first frame was never placed
+
+## Mode 2 of the anim start: once, from the last frame to the first.
+func play_back(anim: int) -> void:
+	var n := "a%03d" % anim
+	sf.set_animation_loop(n, false)
+	spr.speed_scale = part_speed
+	_pass_now = false
+	_pass_first = false
+	spr.play_from_end(n)
+	_place_sprite()
 
 # The part's advance bytes (0x8225c688): +0x4a = 0 in the frame an animation ends or wraps, +0x49 = 0 from its first end on. A looped animation (start argument 4 = 1) keeps moving
 # while a state waits for a timer, and the state goes on only at a wrap. For classes that call track_passes() in setup.

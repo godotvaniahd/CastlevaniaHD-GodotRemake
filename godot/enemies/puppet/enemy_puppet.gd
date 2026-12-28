@@ -110,7 +110,8 @@ var sw_rep := [0, 0, 0, 0]               # +0xf698 + i: anim 4 replays of the fr
 var sparkle: PuppetFx = null
 const FLIP_LIM := [[0.0, PI], [-PI, 0.0], [0.0, PI], [-PI, 0.0]]
 var flip: Array = [0.0, 0.0, 0.0, 0.0, 0.0]
-var drop_t := 0.0             # 0x822b1e40 timer (1.5 s while crawling)
+var drop_t := 0.0             # +0xf718
+var mouth := 0                # +0xf720: phase of the crawl's doll drop
 
 func _init() -> void:
 	art_dir = 1
@@ -296,6 +297,7 @@ func _think(dt: float) -> void:
 	if strings or not _shards.is_empty():
 		queue_redraw()
 	_update_shards(dt)
+	_mouth_step(dt)
 
 # Think (vt+0x70) runs only while the enemy is active (+0x117, base Tick 0x822417e0), so the entrance does NOT wait for a player in his room.
 # +0x117 comes from the Puppet's own Tick 0x822ae278 in state 0 once the camera zoom ([0x8291d9b8]+0x298) is 1.0 (|z - 1| <= 1e-5; 1.0 without
@@ -483,7 +485,7 @@ func _dolls_step(dt: float) -> void:
 				_spawn_doll(12.0, Vector2.INF, true)
 				dolls += 1   # +0xf67c++
 				if dolls > 4:
-					spr.play_backwards("a003")
+					play_back(3)
 					sub = 4
 					t = 0.0
 		4:
@@ -499,6 +501,43 @@ func _dolls_step(dt: float) -> void:
 			follow_from = 0
 			_enter(S_WAIT)
 			rdy = true
+
+# The crawl's doll drop 0x822b1e40, at the end of every Think: only the first phase (1.5 s) needs the crawl, a started one runs to its end in any state. The mouth opens (anim 3), 1 doll (Hard 2)
+# falls out 24 px below the head with 4 s of life, 0.5 s later the mouth closes (anim 3 backwards). Built 2026-12-28; before, a doll came every 1.5 s without the mouth.
+func _mouth_step(dt: float) -> void:
+	if killed:   # +0x1d2
+		mouth = 0
+		drop_t = 0.0
+		return
+	match mouth:
+		0:
+			if drop_t >= 1.5:
+				mouth = 1
+				drop_t = 0.0
+			else:
+				drop_t = drop_t + dt if state == S_CRAWL else 0.0
+		1:
+			parts_hidden = true
+			play(3, false)
+			mouth = 2
+		2:
+			if anim_finished():
+				for k in (2 if hard else 1):
+					_spawn_doll(4.0, position + Vector2(0, 24))
+				drop_t = 0.0
+				mouth = 3
+		3:
+			if drop_t >= 0.5:
+				play_back(3)
+				drop_t = 0.0
+				mouth = 4
+			else:
+				drop_t += dt
+		4:
+			if anim_finished():
+				play(0, true)
+				parts_hidden = false
+				mouth = 0
 
 func _spawn_doll(life: float, at := Vector2.INF, track := false) -> void:
 	var d := PuppetDoll.make(asset_dir, position + Vector2(0, 24) if at == Vector2.INF else at, target, atk, life)

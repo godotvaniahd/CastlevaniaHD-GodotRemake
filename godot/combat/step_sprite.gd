@@ -17,6 +17,13 @@ func _init() -> void:
 	process_physics_priority = 1000
 	_walk = PlayerBodyAnim.new(self)
 
+## The anim start 0x8225cec0 with mode 2: `n` from its end down to its first frame. (The engine's own `play_backwards` does not work here: the step below only knows `backwards`.)
+func play_from_end(n: StringName) -> void:
+	stop()
+	play(n)
+	backwards = true
+	_walk.to_end(n)
+
 # The current frame's duration and the anim's rate, looked up once per frame shown. Duration 0 = no short cut: the last frame (the native clock ends one tick
 # before the total, inside it) or a last frame shorter than that tick.
 var _cs: SpriteFrames = null

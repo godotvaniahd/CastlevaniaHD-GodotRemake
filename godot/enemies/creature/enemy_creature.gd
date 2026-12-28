@@ -779,8 +779,10 @@ func _grab(first: bool) -> void:
 	if t >= GRAB_T[2]:
 		_go(S_IDLE)
 	elif t >= GRAB_T[1]:
-		if not _grab_done:
+		if not _grab_done:   # a miss: 0x8225cec0(start = f1, still the dt of the call, anim 1, mode 2): one tick down to frame 0, so the arms are back at once and he stands until 2.1 s
+			spr.stop()   # forced restart (r6 = 1)
 			play(1, false)
+			spr.backwards = true
 			_grab_done = true
 	elif t >= GRAB_T[0]:
 		if not _se_once:

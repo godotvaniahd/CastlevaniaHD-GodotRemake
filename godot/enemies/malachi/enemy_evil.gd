@@ -269,7 +269,7 @@ func _cast(dt: float) -> void:
 	match sub:
 		4:
 			if anim_finished():
-				_play_now(3, false)
+				_play_now(3, true)   # looped: the hands keep moving until the release
 				timer = 0.5
 				sub = 5
 		5:
@@ -285,7 +285,8 @@ func _cast(dt: float) -> void:
 				if scythe != null and is_instance_valid(scythe):
 					scythe.release()
 					scythe = null
-				_play_now(2, false)
+				cur_anim = 2
+				play_back(2)   # mode 2: he lowers the arm
 				sub = 7
 		7:
 			if anim_finished() and next == -1:

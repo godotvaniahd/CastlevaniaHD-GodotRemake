@@ -38,11 +38,6 @@ func _nearest_limb(skip: int, to: Vector2) -> int:
 	return best
 
 func _crawl_step(dt: float) -> void:
-	own.drop_t += dt
-	if own.drop_t >= 1.5:   # 0x822b1e40: 1 doll (Normal) / 2 (Hard), life 4 s, at the head
-		own.drop_t = 0.0
-		for k in (2 if own.hard else 1):
-			own._spawn_doll(4.0, own.position + Vector2(0, 2))
 	match own.sub:
 		0:   # heading, first reach (0x822b1c28)
 			own.crawl_dir = (own.maiden_pos - own.position).normalized()
