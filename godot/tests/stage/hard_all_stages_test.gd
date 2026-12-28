@@ -11,7 +11,7 @@ func _init() -> void:
 	StageObjects.EMPTY_STAGES = []
 	var decoded := []
 	for id in STAGES:
-		var hit := StageHit.load_bin("res://assets/stage%s/stage%s_hit.bin" % [id, id])
+		var hit := StageHit.load_bin("res://assets/%s/stage%s_hit.bin" % ["stage00" if id == "00_00" else "stage" + id, id])
 		var p := Player.new()
 		p.hit = hit
 		root.add_child(p)
