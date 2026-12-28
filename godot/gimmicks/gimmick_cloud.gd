@@ -3,7 +3,8 @@
 # f4 = rand(100, 300), rotation frand(-pi, pi), velocity z = rand(-150, -80) per second (x / y stay), spin frand(-0.3, 0.3) rad/s, alpha 0. Tick 0x8238ba28: z += vz dt, rotation += spin dt.
 # Screen position = lane xy / (1 + z / 2) in half-height units from the screen centre (+y up): the clouds APPROACH the viewer, they do not drift sideways.
 # States (0x8238b8d8): 0 alpha += 2 dt to 1 -> 1; 1 visibility test 0x8238c0d8 (d = 1 + z / 2 > 0, |x| / d <= aspect x 1.1, |y| / d <= 1.1) else -> 2; 2 alpha -= 5 dt, at 0 respawn.
-# Size = texture px x f4 / (1 + z / 2) (perspective layer camera, fix 6; the reference-to-render lane scaling is VMX-undecoded). The x / y floats +0x30 (f5, f6) are unused, the screen centre = the camera view.
+# Size = texture px x f4 / (1 + z / 2) (perspective layer camera, fix 6; the reference-to-render lane scaling is VMX-undecoded). +0x30 = the three angles (corrected 2026-12-28, f5 / f6 were taken for unused):
+# tilt frand(-1.35, -1.15), roll frand(-0.05, 0.05), rotation: the cloud lies almost flat and turns in its own plane. The screen centre = the camera view.
 # Purely visual: no collider, no sound, no messages.
 class_name GimmickCloud extends Node2D
 const NET_VARS := []         # online: decoration, random on every console
@@ -45,7 +46,7 @@ func _spawn() -> Dictionary:   # 0x8238b5e0 -> 0x8238bd50
 	sp.modulate.a = 0.0
 	add_child(sp)
 	var rec := {"node": sp, "x": d * rng.randf_range(-1.05, 1.05) * 1.5, "y": d * rng.randf_range(0.25, 0.7), "z": float(s), "vz": float(rng.randi_range(-150, -81)),
-		"f4": float(rng.randi_range(100, 299)), "rot": rng.randf_range(-PI, PI), "spin": rng.randf_range(-0.3, 0.3), "alpha": 0.0, "state": 0}
+		"f4": float(rng.randi_range(100, 299)), "tilt": rng.randf_range(-1.35, -1.15), "roll": rng.randf_range(-0.05, 0.05), "rot": rng.randf_range(-PI, PI), "spin": rng.randf_range(-0.3, 0.3), "alpha": 0.0, "state": 0}
 	clouds.append(rec)
 	_place(rec)
 	return rec
@@ -67,8 +68,15 @@ func _place(rec: Dictionary) -> void:   # perspective divide: ndc = lane xy / (1
 	var d := maxf(1.0 + float(rec.z) * 0.5, 0.05)
 	var stretch := 1.0 / (1.0 - 2.0 * UV_INSET) if tex else 1.0   # inset region stretched over the full quad (fix 9)
 	var k := cloud_scale(rec.f4, rec.z) * stretch / zoom   # f4 / (1 + z / 2) (fix 6), zoom-free (fix 7)
-	# one call for place, turn and size (50 clouds a frame, M6/01); the exe angle is counter-clockwise in y-up space (fix 8)
-	sp.transform = Transform2D(-rec.rot, Vector2(k, k), 0.0, view.get_center() + Vector2(rec.x / d, -rec.y / d) * (view.size.y * 0.5))
+	# The corners: Rx(tilt) Ry(roll) Rz(rot) (0x8238c2c8) x f4 (0x8238bee0), y up; here y points down. One call for place, plane and size (50 clouds a frame, M6/01).
+	# Left out: the depth of the tilted corners themselves (at most 90 px against the camera distance of one screen height).
+	var ca := cos(float(rec.rot))
+	var sa := sin(float(rec.rot))
+	var cx := cos(float(rec.tilt))
+	var sxy := sin(float(rec.tilt)) * sin(float(rec.roll))
+	var cy := cos(float(rec.roll))
+	sp.transform = Transform2D(Vector2(ca * cy, -(sa * cx + ca * sxy)) * k, Vector2(sa * cy, ca * cx - sa * sxy) * k,
+		view.get_center() + Vector2(rec.x / d, -rec.y / d) * (view.size.y * 0.5))
 	if sp.modulate.a != rec.alpha:
 		sp.modulate.a = rec.alpha
 
