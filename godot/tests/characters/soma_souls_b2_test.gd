@@ -98,7 +98,7 @@ func _b1() -> void:
 		th.check("B2-1 flags 0x80020022 knock 200 (soul row re-hit)", k.get_meta("hit_flags") == 0x80020022 and k.get_meta("knock_speed") == 200.0)
 		var x0 := k.position.x
 		var moved := false
-		for i in 31:   # 0.5 s out
+		for i in 32:   # 0.5 s out, then the turning update
 			k.step(DT)
 		th.check("B2-1 0.5 s out stops ~130 px ahead (facing %d)" % fc, absf(absf(k.position.x - x0) - 130.0) < 6.0 and k.state == 1, "dx %.1f state %d" % [k.position.x - x0, k.state])
 		th.check("B2-1 box centre orbits 15 px from the knife", absf(k.box_center().distance_to(k.position) - 15.0) < 0.01 and k.hit_rects()[0].size == Vector2(22, 22))
