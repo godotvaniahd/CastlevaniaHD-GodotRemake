@@ -398,12 +398,12 @@ func _s_pillar(dt: float) -> void:
 			pillar_type = 1 if rng.randi() % 10 < 5 else 0
 			stored_pts = [_tpt()]
 			t = 0.0
-			if _plist().size() >= 2:   # with 2+ players: where every player of his room stands
-				stored_pts = _plist().filter(func(p): return _room(player_room_point(p)) == _room(position)).map(func(p): return p.position)
+			if here(_plist()).size() >= 2:   # with 2+ players: where every player of his room stands
+				stored_pts = here(_plist()).filter(func(p): return _room(player_room_point(p)) == _room(position)).map(func(p): return p.position)
 			sub = 1
 		1:
 			t += dt
-			if not busy and (t >= 1.0 or _plist().size() < 2):   # +0xf3dc: with 2+ players at least 1 s after the start
+			if not busy and (t >= 1.0 or here(_plist()).size() < 2):   # +0xf3dc: with 2+ players at least 1 s after the start
 				latch_pillar = true
 				pillar_type_next = pillar_type
 				pillar_stored = stored_pts

@@ -502,7 +502,7 @@ func _spawn(n: Node) -> void:
 const ROW_ROOM := Vector2(700, 450)
 const ROW_AT := Vector2(620, 450)   # 0x8291f6f4 (static init 0x827d43a8)
 func _row_clock(dt: float) -> void:
-	var ps := _plist().filter(func(p): return is_instance_valid(p))
+	var ps := here(_plist())
 	if ps.size() < 2 or state == S_DEATH or not room_at.is_valid():
 		return
 	row_t -= dt

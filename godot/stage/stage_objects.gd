@@ -910,6 +910,7 @@ func _wire_enemy(e: EnemyBase) -> void:
 		e.players = players
 	if e is EnemyBase:   # the touch switch asks for every player and his attacks, not only the target
 		e.touch_players = players
+		EnemyBase.present_fn = _player_here
 		e.touch_attacks = player_attacks
 	if "on_se" in e:   # enemy sounds at the enemy position (fleaman 0x9a/0xab, merman 0x9b/0x38)
 		e.on_se = func(id: int, p: Vector2) -> void: SePlayer.play(id, p)
@@ -1129,6 +1130,10 @@ func _meets(e: Node2D, r: Rect2) -> bool:   # one of its boxes touches the 2 x 2
 	if bs.is_empty():
 		return r.has_point(e.position)
 	return bs.any(func(b: Variant) -> bool: return b.intersects(r))
+
+func _player_here(p: Node) -> bool:   # false once he left the session
+	var i := players.find(p)
+	return session == null or i < 0 or session.is_present(i)
 
 func _room_at(p: Vector2) -> int:
 	return hit.room_at(int(p.x) >> 4, int(p.y) >> 4)

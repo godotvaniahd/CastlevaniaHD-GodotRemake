@@ -77,6 +77,17 @@ func _gergoth(objs: StageObjects, e: EnemyGergoth) -> void:
 		e.retarget(0.01)
 		seen[ps.find(e.target)] = true
 	th.check_eq("a dead player is left out while a living one is there", seen.keys(), [0])
+	ps[2].dead = false
+	objs.session.in_session_fn = func(id: int) -> bool: return id != 3   # player 3 left: his copy stays in the list, hidden
+	seen = {}
+	for i in 40:
+		e.retarget_t = 0.0
+		e.retarget(0.01)
+		seen[ps.find(e.target)] = true
+	th.check_eq("a player who left is never picked", seen.keys(), [0])
+	objs.session.in_session_fn = func(id: int) -> bool: return id == 1
+	th.check("only one left: the game counts as solo again", not e.in_coop() and e.accepts_target())
+	objs.session.in_session_fn = Callable()
 
 func _puppet(objs: StageObjects, e: EnemyPuppet) -> void:
 	var ps: Array = objs.session.players

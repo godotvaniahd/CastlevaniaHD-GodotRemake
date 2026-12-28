@@ -413,7 +413,12 @@ func accepts_target() -> bool:
 
 # ---- two or more players: some bosses choose their player themselves (docs/ENEMY_AI.md "Bosses that choose their own player")
 func session_players() -> Array:
-	return touch_players.filter(func(p): return is_instance_valid(p))
+	return here(touch_players)
+
+# The members still in the session: a player who left stays in the stage's list as a hidden, parked copy.
+static var present_fn := Callable()   # stage hook: (player node) -> bool
+static func here(ps: Array) -> Array:
+	return ps.filter(func(p): return is_instance_valid(p) and (not present_fn.is_valid() or present_fn.call(p)))
 
 func in_coop() -> bool:   # 0x8243f6d0
 	return session_players().size() >= 2

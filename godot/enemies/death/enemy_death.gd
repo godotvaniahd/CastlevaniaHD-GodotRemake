@@ -244,8 +244,8 @@ func _tpt() -> Vector2:   # 0x822c4c38: the target's point, else his own
 	return position
 
 func _target_in_room() -> bool:   # 0x822c4938
-	if _plist().size() >= 2:   # with 2+ players: any player there keeps him going
-		return _plist().any(func(p): return _in_home(p.position))
+	if here(_plist()).size() >= 2:   # with 2+ players: any player there keeps him going
+		return here(_plist()).any(func(p): return _in_home(p.position))
 	return tgt != null and is_instance_valid(tgt) and _in_home(_pt_of(tgt))
 
 func hittable() -> bool:
