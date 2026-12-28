@@ -20,6 +20,15 @@ var edge_a := 0.0               # pinch / fade progress of the first edge
 var edge_b := 0.0               # of the second edge
 var under := false              # PULSE only: the plain frame is drawn first (death: the part loop and the mesh both draw the bulb)
 
+var _shown := []                # the values of the last redraw
+
+## Redraw only when a value the picture is made of has changed (all parts but the pulsing bulb stand still for most of the time).
+func refresh() -> void:
+	var now := [tex, origin, mirror, tint, mode, pulse if mode == Mode.PULSE else 0.0, edge_a if mode > Mode.PULSE else 0.0, edge_b if mode > Mode.PULSE else 0.0, under]
+	if now != _shown:
+		_shown = now
+		queue_redraw()
+
 func _quad(corners: Array, alphas: Array, uv0: Vector2, uv1: Vector2) -> void:
 	var cs := PackedColorArray()
 	for a in alphas:

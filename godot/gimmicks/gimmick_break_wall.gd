@@ -346,12 +346,13 @@ func _spawn_item() -> void:   # 0x82377e78(centre x, centre y, item, 0)
 func step(dt: float) -> void:
 	cool = maxf(0.0, cool - dt)
 	var r := not broken and reveal_check.is_valid() and bool(reveal_check.call())
-	if r != revealed:
+	var turned := r != revealed
+	if turned:
 		revealed = r
 		reveal_t = 0.0
 	if revealed:
 		reveal_t = fmod(reveal_t + dt, REVEAL_PERIOD)
-	if _markers != null:
+	if _markers != null and (revealed or turned):
 		_markers.queue_redraw()
 
 static func marker(t: float) -> Array:   # [centre alpha 0..1, size px, rim alpha] of one marker at its own time t (0x8237d008)

@@ -205,9 +205,9 @@ func _draw_state() -> void:
 				parts[0].mode = PlantPart.Mode.PULSE   # the part loop draws the plain bulb too (under), then the pulse mesh on top
 				parts[0].under = true
 				parts[0].pulse = pulse
-	head.queue_redraw()
+	head.refresh()
 	for p in parts:
-		p.queue_redraw()
+		p.refresh()
 
 func head_world() -> Vector2:
 	return position + head_off

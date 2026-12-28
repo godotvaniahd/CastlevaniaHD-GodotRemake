@@ -73,12 +73,13 @@ func step(dt: float) -> void:
 	match state:
 		State.CLOSED:
 			_close_req = false
-			if _open_req:
-				_open_req = false
-				state = State.OPENING
-				open_t = 0.0
-				close_t = -1.0
-				read_colors()
+			if not _open_req:   # closed and staying closed: nothing to lay out or draw (20 to 44 closed prompts per stage did both every frame, M6/01)
+				return
+			_open_req = false
+			state = State.OPENING
+			open_t = 0.0
+			close_t = -1.0
+			read_colors()
 		State.OPENING:
 			_open_req = false
 			open_t += dt
