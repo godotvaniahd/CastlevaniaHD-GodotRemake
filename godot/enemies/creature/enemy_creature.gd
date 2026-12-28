@@ -242,20 +242,20 @@ func _think(dt: float) -> void:
 	match state:
 		S_IDLE:
 			if first:
-				play(0, true)
+				play_still(0)   # part +0x4c = 0 after the start: he stands
 				vel = Vector2.ZERO
 				arm.visible = false
 				_release_grab()
 			_decide()
 		S_NEXT:
 			if first:
-				play(0, true)
+				play_still(0)
 				vel.x = 0.0
 			if t > NEXT_T:
 				_go(next_state)
 		S_FWD, S_BACK:
 			if first:
-				play(0, true)
+				replay(0)
 				vel.x = 0.0
 			var mv := (t >= WALK_T[0] and t < WALK_T[1]) or (t >= WALK_T[2] and t < WALK_T[3])
 			vel.x = _fsign() * WALK_V * (1.0 if state == S_FWD else -1.0) if mv else 0.0
@@ -274,7 +274,7 @@ func _think(dt: float) -> void:
 		S_HOLD: _hold(first)
 		S_BOLT:
 			if first:
-				play(0, true)
+				play_still(0)
 				vel.x = 0.0
 				_se_once = false
 				_make_bolt()   # +0xf416 -> driver: the bolt is made at the hand, held

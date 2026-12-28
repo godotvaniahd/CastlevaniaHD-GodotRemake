@@ -195,6 +195,16 @@ func play(anim: int, loop := true, speed := -1.0) -> void:
 	spr.play(n)
 	_place_sprite()   # a000 is already the current animation at setup: no animation_changed, so a still first frame was never placed
 
+## A start with the restart flag (0x8225cec0 r6 = 1): from the first frame, although the same clip is running (play() leaves that one alone, r6 = 0).
+func replay(anim: int, loop := true) -> void:
+	spr.stop()
+	play(anim, loop)
+
+## A start followed by part +0x4c = 0: the clip stands in its first frame until the next start.
+func play_still(anim: int) -> void:
+	replay(anim)
+	spr.pause()
+
 ## Mode 2 of the anim start: once, from the last frame to the first.
 func play_back(anim: int) -> void:
 	var n := "a%03d" % anim

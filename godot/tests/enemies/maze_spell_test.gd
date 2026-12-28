@@ -15,12 +15,16 @@ func target_point() -> Vector2: return global_position + Vector2(0, -20.5)
 func acquire(id: int, d: int) -> void: got.append(id)
 """
 
+## Game time, not the wall clock: under --fixed-fps the game runs many times faster than the clock.
+func _ms() -> int:
+	return int(Engine.get_physics_frames() * 1000.0 / Engine.physics_ticks_per_second)
+
 func _wait(n: int) -> void:
 	for i in n: await physics_frame
 
 func _secs(s: float) -> void:
-	var t0 := Time.get_ticks_msec()
-	while Time.get_ticks_msec() - t0 < int(s * 1000.0):
+	var t0 := _ms()
+	while _ms() - t0 < int(s * 1000.0):
 		await physics_frame
 
 func _init() -> void:
@@ -37,10 +41,10 @@ func _init() -> void:
 	var s := EnemyMazeSpell.spawn(stage, Vector2(100, 280), 1, false, 1234)
 	await process_frame   # the deferred add_child of the streaks lands at the end of the frame
 	th.check("the streak implosion is made at creation (0x82231808; its add_child used to fail inside the spell's _ready)", stage.get_children().any(func(c): return c is EnemyMazeSpell.MazeSpellStreaks), str(stage.get_children()))
-	var t0 := Time.get_ticks_msec()
-	while s.result == 1 and Time.get_ticks_msec() - t0 < 3000:
+	var t0 := _ms()
+	while s.result == 1 and _ms() - t0 < 3000:
 		await physics_frame
-	var dt := (Time.get_ticks_msec() - t0) / 1000.0
+	var dt := (_ms() - t0) / 1000.0
 	th.check("no absorber: result 4 at ~0.8 s", s.result == 4 and dt > 0.6 and dt < 1.2, "%d %.2f s" % [s.result, dt])
 	s.remove()
 	await _wait(3)
@@ -55,11 +59,11 @@ func _init() -> void:
 	s.set_target(pl)
 	await physics_frame
 	th.check("absorbing: result 2, goal = body centre - 12", s.result == 2 and s.goal.is_equal_approx(Vector2(300, 300 - 20.5 - 12)), "%d %s" % [s.result, s.goal])
-	t0 = Time.get_ticks_msec()
-	while s.result == 2 and Time.get_ticks_msec() - t0 < 4000:
+	t0 = _ms()
+	while s.result == 2 and _ms() - t0 < 4000:
 		s.set_target(pl)
 		await physics_frame
-	dt = (Time.get_ticks_msec() - t0) / 1000.0
+	dt = (_ms() - t0) / 1000.0
 	th.check("all 25 arrive within 2.7 s: result 3", s.result == 3 and dt < 2.9, "%d %.2f s" % [s.result, dt])
 	th.check("every particle on the goal", s.parts.all(func(p): return (s.position + p.off).distance_to(s.goal) < 0.01))
 	await _secs(0.7)
@@ -76,8 +80,8 @@ func _init() -> void:
 	s.set_target(null)
 	await physics_frame
 	th.check("let go mid-absorb: abort, particles return", s.state == 4 or s.abort, str(s.state))
-	t0 = Time.get_ticks_msec()
-	while s.result == 2 and Time.get_ticks_msec() - t0 < 2000:
+	t0 = _ms()
+	while s.result == 2 and _ms() - t0 < 2000:
 		s.set_target(null)
 		await physics_frame
 	th.check("after the return: result 4 (the maze casts)", s.result == 4 and s.parts.all(func(p): return p.off == p.home), str(s.result))
@@ -94,8 +98,8 @@ func _init() -> void:
 	m.state = EnemyAliorumnas.S_CAST
 	m.sub = 2
 	m.spr.stop()
-	t0 = Time.get_ticks_msec()
-	while m.spells[1] and Time.get_ticks_msec() - t0 < 5000:
+	t0 = _ms()
+	while m.spells[1] and _ms() - t0 < 5000:
 		await physics_frame
 	th.check("maze: a Shanoa holding Up takes Grando, the maze loses it", not m.spells[1] and m.spells[0] and m.spells[2], str(m.spells))
 	# Triangle afterimage 0x82233d28(0.4, 1.0, 0.16): two ghosts at 0.16 / 0.32 s back, colour x 0.6 / 0.2, recorded angle; the trail goes with the triangle.

@@ -268,7 +268,7 @@ func _mode_stand(dt: float) -> void:   # 0x822e3018
 			if t >= GUARD_T:
 				sub = 8
 				t = 0.0
-				play(3, true)
+				replay(3)
 				anim_on = true
 				vel.x = WALK * walk_dir
 		8:

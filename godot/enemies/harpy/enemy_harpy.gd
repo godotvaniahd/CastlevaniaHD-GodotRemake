@@ -310,7 +310,7 @@ func _knife(dt: float) -> void:
 		2:
 			t += dt
 			if t > KNIFE_WAIT:
-				play(2, true)
+				play_still(2)   # 0x822d3590: part +0x4c = 0 right after the start, until the knife is thrown
 				t = 0.0
 				sub = 3
 		3:   # tilt back: angle -= v d, v x 0.9 per frame; then 0.5 s held
