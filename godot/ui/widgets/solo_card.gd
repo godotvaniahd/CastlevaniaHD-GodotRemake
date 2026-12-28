@@ -10,7 +10,6 @@ const K := 2.0 / 3.0
 const CARD_ANIM := {1: 1, 2: 9, 3: 1, 4: 33, 5: 30, 6: 1, 7: 1, 8: 1, 9: 1, 10: 1, 11: 2}   # record +0x296 (player_default.def / player_*.def +0x1a)
 const FEET := {2: -24.0, 5: -24.0, 9: -22.0}   # record +0x28c, 1 for the others
 const NAME_PX := 25
-const TAG_PX := 16
 const INK := Color(0.1, 0.07, 0.05)
 static var shown := false   # the exe's card kind: 1 = this card, 0 = the lion crest
 
@@ -19,11 +18,13 @@ var color := -1
 var sprite: AnimatedSprite2D = null
 var font: Font = null
 var _sheet: Texture2D = null
+var _tags: Texture2D = null
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	size = Vector2(224, 96)
 	_sheet = load(SHEET) if ResourceLoader.exists(SHEET) else null
+	_tags = load(ResultsScreen.TAG_SHEET) if ResourceLoader.exists(ResultsScreen.TAG_SHEET) else null
 	font = load("res://assets/ui/fonts/mlscv.fnt") if ResourceLoader.exists("res://assets/ui/fonts/mlscv.fnt") else null
 	refresh()
 
@@ -67,5 +68,6 @@ func _draw() -> void:
 		draw_texture_rect_region(_sheet, Rect2(0, 0, 224, 96), Rect2(0, 288, 336, 144))
 		draw_texture_rect_region(_sheet, Rect2(Vector2(92, 83) * K, Vector2(160, 32)), Rect2(0, 784, 240, 48))
 	var f: Font = font if font else ThemeDB.fallback_font
-	MenuList.draw_text(self, f, Vector2(8, 5.33 + f.get_ascent(TAG_PX)), OnlineConfig.player_name(), TAG_PX, INK)
+	if _tags != null:
+		ResultsScreen.draw_tag(self, _tags, OnlineConfig.player_name(), Vector2(12, 8) * K)
 	MenuList.draw_text(self, f, Vector2(209, 76) * K, short_name(), NAME_PX, INK, Vector2.ONE, MenuWidgetTable.track_px(-100, 36.0), true)

@@ -37,11 +37,11 @@ func _init() -> void:
 	th.check_eq("corner anims", [str(pm.corner_ul.animation), str(pm.corner_dr.animation)], ["a000", "a002"])
 	_near("row 0 / 5 text bottoms", [PauseMenu.row_baseline(0, 1.0), PauseMenu.row_baseline(5, 1.0)], [274.67, 434.67], 0.01)
 	th.check_eq("row x", PauseMenu.ROW_X, 426.67)
-	_near("row px 20.27", PauseMenu.ROW_PX, 20.27, 0.01)
+	_near("row px 30.4 (38 x 0.8, as wide as in the capture)", PauseMenu.ROW_PX, 30.4, 0.01)
 	_near("pen y row 0 / 5", [PauseMenu.pen_y(0, 1.0), PauseMenu.pen_y(5, 1.0)], [264.0, 424.0], 0.01)
 	_near("pen position", pm.pen.position, Vector2(426.67, 264.0), 0.01)
 	_near("legend baseline / glyph centre", [PauseMenu.legend_baseline(1.0), PauseMenu.glyph_center_y(1.0)], [477.33, 469.33], 0.01)
-	_near("MN-pause-7: legend garricob scale 0.8 x 2/3 of its native 26 px = 13.87 px", PauseMenu.legend_scale() * 26.0, Vector2(13.87, 13.87), 0.01)
+	_near("MN-pause-7: legend garricob scale 0.8 of its native 26 px = 20.8 px", PauseMenu.legend_scale() * 26.0, Vector2(20.8, 20.8), 0.01)
 	_near("legend x",[PauseMenu.GLYPH_A.x, PauseMenu.GLYPH_B.x, PauseMenu.LEGEND_X[0], PauseMenu.LEGEND_X[1]], [506.67, 677.33, 522.67, 693.33], 0.001)
 	th.check_eq("six rows", pm.list.rows.map(func(r): return r.text), ["Resume Game", "Help & Options", "Achievements", "Leaderboards", "Download Content", "Exit Game"])
 	# p scales the offsets from the screen centre

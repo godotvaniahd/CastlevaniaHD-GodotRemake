@@ -187,16 +187,20 @@ static func tag_region(index: int) -> Rect2:
 	return Rect2(cell * TAG_CELL + Vector2.ONE, TAG_CELL - Vector2.ONE * 1.5)
 
 func _draw_tag(text: String, origin: Vector2) -> void:
+	draw_tag(canvas, _tag_sheet, text, origin)
+
+## A profile name in the bitmap tag font, black set (`0x823db1d8`); also on the player card.
+static func draw_tag(c: CanvasItem, tag_sheet: Texture2D, text: String, origin: Vector2) -> void:
 	var at := origin + Vector2.ONE * 0.5
 	for ch: String in text:
 		var index := TAG_CHARS.find(ch)
 		if index >= 0:
-			canvas.draw_texture_rect_region(_tag_sheet, Rect2(at, TAG_CELL - Vector2.ONE * 0.5), tag_region(index))
+			c.draw_texture_rect_region(tag_sheet, Rect2(at, TAG_CELL - Vector2.ONE * 0.5), tag_region(index))
 		elif ch != " ":
 			# Preserve nickname characters outside the console alphabet.
 			var fallback := ThemeDB.fallback_font
 			var px := int(TAG_CELL.y)
-			canvas.draw_string(fallback, at + Vector2(0, fallback.get_ascent(px)), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.BLACK)
+			c.draw_string(fallback, at + Vector2(0, fallback.get_ascent(px)), ch, HORIZONTAL_ALIGNMENT_LEFT, -1, px, Color.BLACK)
 		at.x += tag_advance(ch)
 
 # draw x of a widget: left edge for align 0, centre for 1, right edge for 2 (as given); the exe y is the baseline

@@ -26,7 +26,7 @@ const PANEL_X := 384.0
 const PANEL_W := 512.0
 const PANEL_COLOR := Color(0, 0, 0, 192.0 / 255.0)
 const ROW_X := 426.67
-const ROW_PX := 38.0 * 0.8 * K                # 20.27 px
+const ROW_PX := 38.0 * 0.8                    # 30.4 px: text scale fields (+0x3c / +0x40) count in the 720-line text space, only positions are x 2/3 (capture menus_pause_01)
 const RED_OFFSET := Vector2(-0.67, -0.67)
 const PEN_HIDE := 21.33                       # the pen hides while 149.33 p <= 21.33 (32 x 2/3)
 const GLYPH_A := Vector2(506.67, 0.0)         # x centres (y = 360 + 109.33 p)
@@ -110,6 +110,7 @@ func _ready() -> void:
 		add_child(pen)
 	rows_ctl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rows_ctl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rows_ctl.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR   # the scaled font
 	rows_ctl.draw.connect(_draw_rows)
 	add_child(rows_ctl)
 	legend.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -264,7 +265,7 @@ func _draw_rows() -> void:
 			MenuList.draw_text(rows_ctl, f, at + RED_OFFSET, ROWS[r], 38, Color(1, 0, 0), sc)
 
 static func legend_scale() -> Vector2:
-	return Vector2(0.8 * K, 0.8 * K)
+	return Vector2(0.8, 0.8)
 
 func _draw_legend() -> void:
 	var h := 16.0 * p
@@ -272,7 +273,7 @@ func _draw_legend() -> void:
 	ButtonPrompts.draw_glyph(legend, &"menu_ok", Rect2(Vector2(GLYPH_A.x - 16.0, cy - h), Vector2(32.0, 2.0 * h)))
 	ButtonPrompts.draw_glyph(legend, &"menu_cancel", Rect2(Vector2(GLYPH_B.x - 16.0, cy - h), Vector2(32.0, 2.0 * h)))
 	var f: Font = font2 if font2 else ThemeDB.fallback_font
-	var native := 26.0   # garricob native cell; drawn at scale 0.8 (MN-pause-7)
+	var native := 26.0   # garricob native cell; drawn at scale 0.8 = 20.8 px (MN-pause-7, corrected 2026-12-28)
 	var sc := legend_scale()
 	for k in 2:
 		MenuList.draw_text(legend, f, Vector2(LEGEND_X[k], legend_baseline(p)), "OK" if k == 0 else "Back", int(native), Color.WHITE, sc)
