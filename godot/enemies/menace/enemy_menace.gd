@@ -151,6 +151,10 @@ var target_pt := Vector2.ZERO  # +0xf414 / +0xf418
 var on_floor_flag := false     # +0xf762
 var left_platform := false     # +0xf763
 var hammer_area := false       # +0xf75e
+# co-op aim (0x822ab0c0 with 2+ players; docs/enemies/last.md "Co-op aim")
+var aim_mode := 1              # +0xf76c: 1 players, 2 left platform, 3 / 4 the two ledges under the ceiling
+var aim_platform := true       # +0xf75d
+var aim_high_n := 0            # +0xf774: jumps at the ledges
 var forced_pick := -1          # tests: force the picker's state (-1 = random)
 var sounds: Array = []
 var debris_n := 0
@@ -344,20 +348,113 @@ func _trunc_base_step() -> void:
 	var d := position - _post
 	position = _post + Vector2(float(int(d.x)), float(int(d.y)))
 
-# Target (aux 0x8229eba8 -> 0x822ab0c0). Offline (mode F off) 0x822ab0c0 only returns the target player's body middle (0x8224f358); the switch / hammer
-# rects, the rand rolls on +0xf75d / e / f and the fixed aim points are the online (2+ players) branch, so zone 4 never happens solo.
+# Target (aux 0x8229eba8 -> 0x822ab0c0). Offline (mode F off) 0x822ab0c0 only returns the target player's body middle (0x8224f358), read every update.
+# With 2+ players the host aims once, before each attack pick (_coop_aim), and keeps that point; only the clamp still runs.
 # +0xf763 = left platform rect on the raw point (aux), then x is clamped to 1050..2650; +0xf762 = arena floor rect on the clamped point (tick 0x8229e898).
 # During the opening script the picker writes the aim itself (x 1050, step 4: 1020; y 1360).
 func _refresh_target() -> void:
 	if target == null:
 		return
-	var p: Vector2 = target.target_point() if target.has_method("target_point") else target.position
 	if not script_done:
 		return
-	left_platform = _in_rect(p, 550.0, 1250.0, 900.0, 1800.0)
-	target_pt = Vector2(clampf(p.x, TARGET_X0, TARGET_X1), p.y)
+	if not _coop():
+		var p: Vector2 = _aim_point(target)
+		left_platform = _in_rect(p, 550.0, 1250.0, 900.0, 1800.0)
+		target_pt = p
+		hammer_area = false
+	target_pt.x = clampf(target_pt.x, TARGET_X0, TARGET_X1)
 	on_floor_flag = _in_rect(target_pt, 570.0, 1800.0, 2930.0, 2000.0)
-	hammer_area = false
+
+func _aim_point(p: Node2D) -> Vector2:   # 0x8224f358: the body middle
+	return p.target_point() if p.has_method("target_point") else p.position
+
+func _members() -> Array:
+	return touch_players.filter(func(p): return is_instance_valid(p))
+
+func _coop() -> bool:   # 0x8243f6d0: two or more players in the session
+	return _members().size() >= 2
+
+func _busy(p: Node2D) -> bool:   # player vt+0x9c dead, vt+0xa8 skeleton, +0x93c possessed
+	return bool(p.get("dead")) or SkeletonForm.is_skeleton(p) or p.get("possessed_by") != null
+
+const AIM_PLATFORM := Vector2(1050, 1360)
+const AIM_LEDGE_L := Vector2(1540, 415)
+const AIM_LEDGE_R := Vector2(2410, 430)
+
+# 0x822ab0c0 with 2+ players (host): the players of his room left of him, else all of his room, else everyone; of several the ones that are not busy, at random.
+# While somebody is left of him, a player on the left platform or on one of the two ledges can draw the aim to a fixed point instead.
+func _coop_aim() -> void:
+	var here := Vector2(int(position.x), int(position.y))
+	var room := _room(here)
+	var left: Array = []
+	var same: Array = []
+	var ledge_l := false
+	var ledge_r := false
+	left_platform = false
+	for p: Node2D in _members():
+		var q := Vector2(int(p.position.x), int(p.position.y) - 16)   # every test and the room lookup use the point 16 px up
+		left_platform = left_platform or _in_rect(q, 550.0, 1250.0, 900.0, 1800.0)
+		ledge_l = ledge_l or _in_rect(q, 1460.0, 270.0, 1615.0, 450.0)
+		ledge_r = ledge_r or _in_rect(q, 2189.0, 270.0, 2625.0, 450.0)
+		if _room(q) == room:
+			same.append(p)
+			if q.x < here.x:
+				left.append(p)
+	if not left.is_empty():
+		var fixed := _fixed_aim(ledge_l, ledge_r)
+		if fixed != Vector2.INF:
+			target_pt = fixed
+			return
+	var from: Array = left if not left.is_empty() else same
+	if from.size() == 1:   # the target handle stays as it was
+		target_pt = _aim_point(from[0])
+		return
+	if from.is_empty():
+		from = _members()
+	else:
+		var able := from.filter(func(p): return not _busy(p))
+		if not able.is_empty():
+			from = able
+	target = from[rng.randi_range(0, from.size() - 1)]
+	target_pt = _aim_point(target)
+
+func _fixed_aim(ledge_l: bool, ledge_r: bool) -> Vector2:
+	match aim_mode:
+		1:
+			if left_platform and rng.randi_range(0, 9999) % 100 > rep_b * 20 + 50:
+				aim_mode = 2
+				aim_platform = true
+				aim_high_n = maxi(aim_high_n - 30, 0)
+				return AIM_PLATFORM
+			if ledge_l and rng.randi_range(0, 9999) % 100 > aim_high_n * 70 + 30:
+				aim_mode = 3
+				hammer_area = true
+				return AIM_LEDGE_L
+			if ledge_r and rng.randi_range(0, 9999) % 100 > aim_high_n * 70 + 30:
+				aim_mode = 4
+				hammer_area = true
+				return AIM_LEDGE_R
+			aim_high_n = maxi(aim_high_n - 30, 0)
+		2:
+			if not aim_platform:
+				aim_mode = 1
+			if left_platform:
+				return AIM_PLATFORM
+			aim_platform = false
+		3:
+			if not hammer_area:
+				aim_mode = 1
+			if ledge_l:
+				return AIM_LEDGE_L
+			hammer_area = false
+		4:   # asks +0xf75f, which nothing in the exe sets: one more aim at the ledge at most
+			aim_mode = 1
+			if ledge_r:
+				return AIM_LEDGE_R
+	return Vector2.INF
+
+func _room(p: Vector2) -> int:
+	return room_at.call(p) if room_at.is_valid() else 0
 
 func _in_rect(p: Vector2, x0: float, y0: float, x1: float, y1: float) -> bool:   # 0x822abc00 (inclusive)
 	return p.x >= x0 and p.x <= x1 and p.y >= y0 and p.y <= y1
@@ -896,7 +993,13 @@ func _pick() -> void:
 			_:
 				s = 3
 				script_done = true
+				aim_platform = false
 	else:
+		if _coop():
+			_coop_aim()
+			target_pt.x = clampf(target_pt.x, TARGET_X0, TARGET_X1)
+			on_floor_flag = _in_rect(target_pt, 570.0, 1800.0, 2930.0, 2000.0)
+			band = clampi(int(absf(target_pt.x - _root().x) * BAND_K), 1, 4)
 		s = _pick_normal(dx, band)
 	last_state = s
 	if s == state:
@@ -916,6 +1019,7 @@ func _pick_normal(dx: float, band: int) -> int:   # 0x822a6b24..0x822a76f0, ever
 		zone = 3
 	if hammer_area and _rect(-550.0, -1250.0, 350.0, -900.0) and state != S_JUMP2:   # zone 4: the rect 0x8224eeb8 + the +0xf75e / f flag
 		hammer_area = false
+		aim_high_n += 1
 		return S_JUMP2
 	var px := _root().x
 	var tx := target_pt.x
@@ -959,6 +1063,7 @@ func _rect(x0: float, y0: float, x1: float, y1: float) -> bool:   # 0x8224eeb8: 
 	return target_pt.x >= o.x + x0 and target_pt.x <= o.x + x1 and target_pt.y >= o.y + y0 and target_pt.y <= o.y + y1
 
 func _pick_near() -> int:   # 0x822a6f40..0x822a7158 (CONFIRMED listing): the near block
+	aim_platform = false
 	if rng.randi_range(0, 1) == 0 and on_floor_flag and not weak_broken[2]:   # rand(0,2) == 0, +0xf762, knee intact
 		rep_a = 0
 		return 5 if rng.randi_range(0, 1) == 0 else 7
