@@ -57,7 +57,7 @@ func level_of(id: int) -> int:
 		return 1
 	return clampi(save.glyph_level(SHANOA, id), 1, 9)
 
-## o1c + (o1e - o1c) x 0.125 x (level - 1), then + (d / 64 + 0.25) x INT (the spell / subweapon shot formula; the glyph category of 0x82533878 is not traced, INFERRED).
+## 0x82533878 category 3 (read 2026-12-28): o1c + (o1e - o1c) x 0.125 x (level - 1), then + (d / 64 + 0.25) x INT; no mastery factor.
 func glyph_damage(id: int) -> float:
 	var r := glyph_row(id)
 	var lo := float(r.get("o1c", 0))

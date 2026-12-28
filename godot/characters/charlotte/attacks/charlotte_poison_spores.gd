@@ -8,7 +8,7 @@
 ##   random of the four frames every 5 frames, flag 1 the anim; after 0.6 s (0x821c5144) the fade grows by r x 60 x dt, alpha = 255 - fade, removed at 0;
 ## - hit region 0x824dbe90: flag 0 spores only, while fade < 178.5 (0x821d948c): square 10 x 10 centred (+-5, 0x821f8a10); flag 1 spores are smoke (no box);
 ##   after its first enemy hit (vt+0x84 0x824dc360) a spore's hit is off (+0xc0 = 0) but it keeps drifting.
-## INFERRED: the overlap depth of the wall probe (0x823c2720 / 0x823c2d80 not traced: taken as the full 5 px when the probe point is solid), rand ranges inclusive of the low end only.
+## The overlap = the return value of the stage probes (PS-P1); rand ranges inclusive of the low end only.
 class_name CharlottePoisonSpores extends CharlotteSpellObj
 
 const SPR := "res://assets/enemies/matan0"
