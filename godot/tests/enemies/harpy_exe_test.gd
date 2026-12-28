@@ -67,4 +67,8 @@ func _init() -> void:
 		if left == 0:
 			break
 	th.check("death feathers free themselves when the owner is removed", left == 0, "left=%d" % left)
+	var hf := EnemyHarpyFeather.make(Vector2.ZERO, Vector2.RIGHT, RandomNumberGenerator.new())
+	root.add_child(hf)
+	th.check("death feather: always mirrored (update 0x822d6800, +0x5a = 2)", hf.spr.flip_h and hf.spr.offset.x == -12.0, str(hf.spr.offset))
+	hf.free()
 	th.finish()

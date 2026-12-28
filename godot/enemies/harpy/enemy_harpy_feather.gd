@@ -46,7 +46,8 @@ func _ready() -> void:
 		spr.texture = OpdLoader.held(DIR + "/" + f.png)
 		spr.material = OpdLoader.make_material(DIR)
 		spr.centered = false
-		spr.offset = Vector2(f.ox, f.oy)   # frame 25 is centered on its (0, 0) pivot
+		spr.offset = Vector2(-(float(f.ox) + float(f.w)), f.oy)   # frame 25 is centered on its (0, 0) pivot
+		spr.flip_h = true   # update 0x822d6800: +0x5a = 2, always mirrored
 	add_child(spr)
 	z_index = LAYER
 	rotation = angle
