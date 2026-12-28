@@ -1228,7 +1228,7 @@ func _physics_process(dt: float) -> void:
 static var _dir_by_name := {}
 # EnemyParam row of a class as enemy.json "stats" (classes in SPRITE_OF have no asset folder of their own).
 static func _param_stats(n: String) -> Dictionary:
-	var d = JSON.parse_string(FileAccess.get_file_as_string("res://assets/json/EnemyParam_named.json"))
+	var d = JsonCache.read("res://assets/json/EnemyParam_named.json")
 	if d is Dictionary:
 		for r in d.get("records", []):
 			if r.get("name", "") == n:
@@ -1286,8 +1286,9 @@ func _enemy_json(dir: String, n: String) -> Variant:
 	if DLC_SPRITES.has(n):   # no enemy.json: the stats row comes from the DLC package's EnemyParamNN.dat (tools/dlc_enemyparam.mjs -> json/EnemyParam_dlcNN.json)
 		return {"stats": _dlc_stats(n)}
 	var f := dir + "/enemy.json"
-	var json = JSON.parse_string(FileAccess.get_file_as_string(f)) if FileAccess.file_exists(f) else null
+	var json = JsonCache.read(f) if FileAccess.file_exists(f) else null   # shared, read-only
 	if json is Dictionary and json.get("stats") == null and _dlc_stats(n) != null:   # base-game class whose EnemyParam row sits in a DLC package (mum: EnemyParam01.dat)
+		json = json.duplicate()
 		json["stats"] = _dlc_stats(n)
 	if not json is Dictionary:
 		push_warning("StageObjects: no enemy data for '%s' (%s), skipped" % [n, f])

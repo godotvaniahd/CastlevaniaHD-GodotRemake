@@ -5,13 +5,15 @@
 # "survival": the Survival arena (stage 00_00 with its own set: food, 180 s clock; Gergoth x10 on Hard), two more players of other characters with their own random moves.
 # "boss": always put near a boss of the stage (woken by a hit after 3 s); from 60 % of the time on every boss has 1 HP left and is hit once a second, so the death, the chest and the time after it run too.
 # Environment ZLOG=1: at the end every kind of drawn world node whose layers add up (own z and an ancestor's z both 30 or more) or that lies at 56 or above, damage numbers left out;
-# ZBOX=1: per object class the largest gap (px) between its hit boxes and its picture. ZCUE=1: the names of all cues started and the scripts of all nodes that were in the tree. ZSND=1: sound on; looping sounds that still run after the aftermath and did not at the start. ZLOG also: what is meant for the front but lies lower, and characters or shots behind the scenery.
+# ZBOX=1: per object class the largest gap (px) between its hit boxes and its picture. ZHITCH=12: every frame over 12 ms and what was made in it. ZCUE=1: the names of all cues started and the scripts of all nodes that were in the tree. ZSND=1: sound on; looping sounds that still run after the aftermath and did not at the start. ZLOG also: what is meant for the front but lies lower, and characters or shots behind the scenery.
 extends SceneTree
 
 func _init() -> void:
 	SePlayer.enabled = OS.get_environment("ZSND") != ""
 	var heard := {}
 	var seen := {}
+	if OS.get_environment("ZHITCH") != "":
+		_watch_frames(float(OS.get_environment("ZHITCH")))
 	if OS.get_environment("ZCUE") != "":
 		process_frame.connect(func() -> void:
 			for q: String in SePlayer.played: heard[q] = true)
@@ -161,6 +163,20 @@ func _init() -> void:
 	quit()
 
 # looping sounds that play now: cue -> how many
+# ZHITCH=<ms>: every frame that takes longer, with the scripts of the nodes that entered the tree in it (summed up at the end by the first script)
+var _born := {}
+var _last_us := 0
+func _watch_frames(limit: float) -> void:
+	node_added.connect(func(n: Node) -> void:
+		var sc: Script = n.get_script()
+		if sc != null: _born[sc.resource_path.get_file()] = _born.get(sc.resource_path.get_file(), 0) + 1)
+	process_frame.connect(func() -> void:
+		var now := Time.get_ticks_usec()
+		if _last_us > 0 and (now - _last_us) / 1000.0 > limit:
+			print("HITCH %.0f ms frame %d: %s" % [(now - _last_us) / 1000.0, Engine.get_process_frames(), str(_born).left(230)])
+		_last_us = now
+		_born.clear())
+
 func _loops_now() -> Dictionary:
 	var out := {}
 	for e in SePlayer._active:

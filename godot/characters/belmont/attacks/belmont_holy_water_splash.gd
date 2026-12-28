@@ -27,7 +27,7 @@ func _ready() -> void:
 	add_child(spr)
 	var path := DIR + "/object.json"
 	if FileAccess.file_exists(path):
-		var o = JSON.parse_string(FileAccess.get_file_as_string(path))
+		var o = JsonCache.read(path)
 		var n: int = int(get_meta("frame", 5))
 		if o != null and n < o.frames.size() and o.frames[n].get("png") != null:
 			var f: Dictionary = o.frames[n]
