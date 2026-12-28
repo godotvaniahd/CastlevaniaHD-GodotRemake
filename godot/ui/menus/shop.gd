@@ -794,7 +794,8 @@ func _collect_list(gold: int) -> void:
 	_t("cat_title", TABS[tab_index], 74, WHITE)
 	_t("items", "Items", 75)
 	_t("cost", "Cost", 76)
-	_t("sort", "Sort", 80)
+	if not list.rows.is_empty():   # flag +0x1c1: "Sort" and its X cell only with something to sort (capture menus_shop_sell_item_01)
+		_t("sort", "Sort", 80)
 	_t("sort_label", sort_label(), 77, WHITE)   # widget 77 (MN-shop-11): white arrab, the current sort label
 
 # label of the current sort ("" for the default record order, the mode name, "By Type" for every weapon-type key)
@@ -831,7 +832,7 @@ func _draw_page() -> void:
 	_draw_scroll_bar()
 	if mode != Mode.LIST:
 		return
-	ButtonPrompts.draw_glyph(canvas, &"menu_x", Rect2(Vector2(844.0, 616.67), Vector2(GLYPH_PX, GLYPH_PX)))   # X cell of "Sort" (widget 1320, 962 -> 880, 641.33): text - (36, 24.67), INFERRED (the exe cell position is unread)
+	if not list.rows.is_empty(): ButtonPrompts.draw_glyph(canvas, &"menu_x", Rect2(Vector2(844.0, 616.67), Vector2(GLYPH_PX, GLYPH_PX)))   # X cell of "Sort" (widget 1320, 962 -> 880, 641.33): text - (36, 24.67), INFERRED (the exe cell position is unread)
 	_draw_item_icon()
 	var n := list.rows.size()
 	mk_up.enabled = list.top > 0

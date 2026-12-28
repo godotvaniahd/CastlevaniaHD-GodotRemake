@@ -40,10 +40,12 @@ static func create(p_net: NetSession, p_invite := "") -> LobbyScreen:
 	s.invite_text = p_invite
 	return s
 
+func _has_solo_card() -> bool:
+	return false
+
 func _ready() -> void:
 	super()
-	card.visible = false   # the solo card 1 and the frame's static crests give way to LobbyCards
-	face.visible = false
+	# the frame's crests give way to LobbyCards
 	for c in static_cards:
 		c.visible = false
 	root.add_child(cards)

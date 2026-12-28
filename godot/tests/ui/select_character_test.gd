@@ -110,6 +110,7 @@ func _init() -> void:
 	th.check_eq("no a000 / a001 glyph node", old_glyph, false)
 	th.check_near("swatch 3 x", lob.swatches[3].position.x, 502.0 + 240.0, 0.05)
 	th.check_near("swatch y", lob.swatches[0].position.y, 414.67, 0.05)
+	th.check_eq("frame and arrows at 2/3 of their own size", [lob.waku.scale.is_equal_approx(Vector2.ONE * 2.0 / 3.0), lob.arrows[0].scale.is_equal_approx(Vector2.ONE * 2.0 / 3.0)], [true, true])
 	th.check_eq("frame + arrows exist", [lob.waku != null, lob.arrows[0] != null, lob.arrows[1] != null], [true, true, true])
 	th.check_eq("frame on swatch 7", lob.waku.position, Vector2(502.0 + 560.0, 426.0))
 	th.check_eq("arrows at the end: left only", [lob.arrows[0].visible, lob.arrows[1].visible], [true, false])
@@ -171,6 +172,10 @@ func _init() -> void:
 	lob._on_button("menu_y")
 	th.check_eq("Y: bio page, kind 4 then 6", [lob.mode, SePlayer.played], [SoloLobby.Mode.BIO, ["SE_SYS_CURSOL2", "SE_SYS_OK2", "SE_SYS_PAGE"]])
 	th.check_eq("bio of Alucard", lob.bio_char, 2)
+	var bf: Font = lob.arrab
+	th.check_eq("the text block is centred on y 393.33 (nine lines from about 283 to 523) and there is no hint", [absf((SoloLobby.bio_line_y(bf, 9, 0) + SoloLobby.bio_line_y(bf, 9, 8)) * 0.5 - SoloLobby.centre_to_base(bf, 32) - 393.33) < 0.01,
+		SoloLobby.bio_line_y(bf, 9, 0) < 290.0, lob.hint_label.text], [true, true, ""])
+	th.check_eq("the biography keeps the scroll, the corners and the character's art (capture menus_changechar_02_y)", lob.art.map(func(t: TextureRect) -> String: return t.texture.resource_path.get_file()), ["ui_charaF_L0.png", "ui_charaF_R0.png", "chara_SEL01.png"])
 	th.check_eq("name", SoloLobby.char_name(lob.bio_char), "Alucard")
 	th.check_eq("bio text", lob.bio_text(2).begins_with("The dhampir son of Dracula"), true)
 	th.check_eq("Soma bio text", lob.bio_text(1).begins_with("The reincarnation of Dracula."), true)

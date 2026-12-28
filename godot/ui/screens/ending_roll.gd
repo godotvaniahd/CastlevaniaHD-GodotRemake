@@ -26,6 +26,7 @@ var fade_layer := CanvasLayer.new()
 var ended := false
 
 func _ready() -> void:
+	SoloCard.shown = false   # 0x8241c560: 0x82401300(0)
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	fade_layer.layer = 60
 	fade.color = Color(0, 0, 0, 0)

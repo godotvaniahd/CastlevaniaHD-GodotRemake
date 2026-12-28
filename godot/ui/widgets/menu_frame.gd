@@ -13,7 +13,7 @@ const CARD := "res://assets/ui/menu/mem_card.png"   # top 134 px = the lion-cres
 const CARD_X := 64.0
 const CARD_Y0 := 128.0
 const CARD_PITCH := 96.0
-const CARD_SIZE := Vector2(221, 90)
+const CARD_SIZE := Vector2(224, 96)   # 336 x 144 x 2/3
 const BUTTON_COLORS := {"A": Color(0.3, 0.65, 0.2), "B": Color(0.8, 0.12, 0.1), "X": Color(0.2, 0.4, 0.8), "Y": Color(0.9, 0.7, 0.1)}
 var root := Control.new()
 var list := MenuList.new()
@@ -43,6 +43,7 @@ var legend_layout := "row_left"
 var legend_glyphs := true   # legend entries are the real ranktex cells (ButtonPrompts); cell = text position - (36, 24.67), 32 px (Results rule, INFERRED for the screens whose doc gives only the text position)
 var legend_size := 30   # legend text px (main menu 25.33, MN-main-menu-1)
 var font: Font = null
+var solo_card: SoloCard = null
 var static_cards: Array = []   # the six crest textures (the online lobby hides them and draws its own LobbyCards)
 # Book (MN-shared-1 / 3): the page content (`root`) is rendered into its own target (`vp`) and shown only through the two curled half-page meshes of `book`
 # (shared-widgets.md section 1); wall, background and crests are the book's backdrop, drawn below it. Frames link like the exe's page factory 0x82417e48.
@@ -79,9 +80,15 @@ func _ready() -> void:
 	if backdrop.get_child_count() > 1 and backdrop.get_child(backdrop.get_child_count() - 1) is TextureRect:
 		wall = backdrop.get_child(backdrop.get_child_count() - 1)
 	for i in 6:   # six player cards; empty ones show the lion crest (MENU_REFERENCE "Shared frame")
-		_tex(CARD, Vector2(CARD_X, CARD_Y0 + CARD_PITCH * i), CARD_SIZE, Rect2(0, 0, 336, 136))
+		_tex(CARD, Vector2(CARD_X, CARD_Y0 + CARD_PITCH * i), CARD_SIZE, Rect2(0, 0, 336, 144))
 		if backdrop.get_child_count() > 0 and backdrop.get_child(backdrop.get_child_count() - 1) is TextureRect:
 			static_cards.append(backdrop.get_child(backdrop.get_child_count() - 1))
+	if SoloCard.shown:   # the player's card in the first slot, on every page above the solo lobby
+		solo_card = SoloCard.new()
+		solo_card.position = Vector2(CARD_X, CARD_Y0)
+		backdrop.add_child(solo_card)
+		if not static_cards.is_empty():
+			static_cards.pop_front().queue_free()
 	if ResourceLoader.exists("res://assets/ui/fonts/mlscv.fnt"):
 		font = load("res://assets/ui/fonts/mlscv.fnt")
 	default_idx = DefaultPages.next_pair(_previous_frame_pair(), randi(), randi())

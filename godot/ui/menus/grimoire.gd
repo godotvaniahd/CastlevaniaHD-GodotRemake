@@ -475,6 +475,8 @@ static func sort_name(m: int) -> String:   # chooser row text (0x823e0b50)
 	return GrimoireSort.sort_name(m)
 
 func sort_label() -> String:
+	if list.rows.is_empty():
+		return ""   # 0x823eb2e0: blank over an empty list
 	return SORT_NAME[sort_mode] if sort_mode < 3 else "By Type"
 
 # sort keys (stable over id order, 0x823e0788): names by raw bytes ascending (0x823e0a10); strength descending (0x823e0638): weapons
@@ -955,11 +957,11 @@ func _pick_page(f: Font, id: int, cur: Dictionary, aft: Dictionary) -> void:
 		_tw(33, _name(eq))   # widget 33
 		var n := model.use_count() if pick_slot == 14 else 1   # Item tab: carried count (save +0x42cf + char), red at 9
 		_tw(34, "×")   # widget 34 (text 0xf0001)
-		_tw(35, str(n), DOWN_RED if n >= 9 else INK)   # widget 35
+		_tw(35, "%2d" % n, DOWN_RED if n >= 9 else INK)   # widget 35, format 0x821e83e0 `% 2d`
 	if id != 0:
 		_item_icon(id, Vector2(520, 795))
-		pk_box.enabled = true   # item box marker 0x823db828(1) at (514.67, 494)
 	_desc_box(f, id, pick_slot)
+	pk_box.enabled = true   # item box marker 0x823db828(1) at (514.67, 494): always drawn, empty boxes too
 	_tw(46, PICK_TITLE[pick_slot], Color.WHITE)   # widget 46 (white)
 	_tw(47, _table().text(47))   # widget 47, text 0x100250
 	_tw(48, _table().text(48))   # widget 48 right-aligned, 0x10019f
@@ -1044,9 +1046,8 @@ func _draw_legend(list_page: bool) -> void:
 	_tw(ok_w, _table().text(ok_w))
 	_tw(ok_w + 1, _table().text(ok_w + 1))
 	if list_page and not choosing:
-		if not list.rows.is_empty():
-			ButtonPrompts.draw_glyph(pages, &"menu_x", Rect2(Vector2(844, 616.67), Vector2(GLYPH_PX, GLYPH_PX)))
-			_tw(76, _table().text(76))
+		ButtonPrompts.draw_glyph(pages, &"menu_x", Rect2(Vector2(844, 616.67), Vector2(GLYPH_PX, GLYPH_PX)))   # also over an empty list (capture menus_offgear_04_rb)
+		_tw(76, _table().text(76))
 		ButtonPrompts.draw_glyph(pages, &"menu_y", Rect2(Vector2(844, 584.67), Vector2(GLYPH_PX, GLYPH_PX)))
 		_tw(77, _table().text(77))
 

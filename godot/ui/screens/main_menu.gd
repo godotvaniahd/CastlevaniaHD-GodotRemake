@@ -37,6 +37,7 @@ static func start_row(prev: String) -> int:
 	return int(START_ROW.get(prev, 0))
 
 func _ready() -> void:
+	SoloCard.shown = false   # 0x8243dd10: 0x82401300(0)
 	super()
 	MenuMusic.select_group(0)   # BGM_002 (factory 0x82417e48 -> select 0x82419f08)
 	if fade_in:

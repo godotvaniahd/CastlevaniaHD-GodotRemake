@@ -71,6 +71,7 @@ const CH_TITLE_DROP := 20.0
 const CH_TITLE_PX := 26       # garricob cell height (kbf), the native size as mlscv 38 / arrab 32
 const CH_TITLE_STEP := 29.0   # garricob line metric (kbf byte 0x0c); as the line pitch INFERRED
 const GARRICOB := "res://assets/ui/fonts/garricob.fnt"
+static var BIO_TRACK: float = MenuWidgetTable.track_px(-100, 24.0)   # letter spacing -100, style arrab (0x82413c68)
 const BIO_PITCH := 30.0      # 720p line pitch of the biography (1080p 45 at scale 1.5)
 const POPUP_RECT := Rect2(423.33, 275.33, 744, 276)   # col_card banner (1120 x 416 incl. shadow) at 0.664 = parchment 717 px wide, V's Xenia capture 2026-10-25 (x1.28 from a 1000 px shot)
 # Select Character (V capture 2026-10-25): left page = ui_charaF_L0 (banner "Select Character" + frame), three rows of name / Kills / Play Time,
@@ -104,16 +105,13 @@ var bio_char := 1
 var _prev_mode := Mode.LOBBY   # mode we came from: the lobby start row follows it (exe 0x8243ce40; MN-solo-lobby-3)
 const BASE_TO_CENTER := 13.3   # MenuList baseline = row centre + 0.35 x 38
 var boss_icon: AnimatedSprite2D = null   # boss marker on the chapter map: ui_guid00 anim boss_bat (frames bat0-3)
-var face := TextureRect.new()
 var map := TextureRect.new()
 var banner := TextureRect.new()   # colour popup banner (first child of popup_layer)
 var popup_layer := Control.new()   # the whole colour popup, flat above the book: inside the page SubViewport the spine meshes warped it (V 2026-12-14)
 var popup_text := Control.new()   # popup title, OK / Back and the A / B glyphs
 var swatches: Array = []   # colour popup previews (Soma idle, palette k)
 var art: Array = []        # page overlay textures of the current mode (matching*, map1_l/r)
-var card := Control.new()  # card 1 = the chosen character (portrait + name, "V" = player marker)
 const ART_DIR := "res://assets/ui/menu/"
-const FACE := "res://assets/ui/menu/g_face%02d.png"   # portrait per character, NN = character id - 1
 const MAP_DIR := "res://assets/stage00/map00_00.png"   # chapter 1 map (parchment, red rooms)
 const GUID_DIR := "res://assets/ui/opd_menu/ui_guid00"
 # Boss-room marker per chapter: the stage record's u32 words 2 / 3 (exe table 0x821040f8 / stageNN_def.dat), a point on the 512 x 400 map picture, emitted by
@@ -150,7 +148,11 @@ static func ch_pitch() -> float:   # Select a Chapter row pitch (widgets 4 / 9)
 static func ch_track() -> float:   # arrab tracking of the chapter page
 	return tb(T_CHAPTER).tracking(5)
 
+func _has_solo_card() -> bool:   # the multiplayer lobby shows the six LobbyCards instead
+	return true
+
 func _ready() -> void:
+	SoloCard.shown = _has_solo_card()   # 0x8243cad0: 0x82401300(1)
 	super()
 	MenuMusic.select_group(0)   # BGM_002: the same cue as the main menu keeps playing
 	if ResourceLoader.exists(ARRAB):
@@ -172,11 +174,6 @@ func _ready() -> void:
 	smk_down = MenuMarker.make(MenuMarker.DOWN, Vector2(523.33, 595.33), stats)
 	root.add_child(stats)
 	root.add_child(left)
-	card.position = Vector2(CARD_X, CARD_Y0)
-	card.size = CARD_SIZE
-	card.draw.connect(_draw_card)
-	root.add_child(card)
-	_pic(face, FACE % (SaveData.sel_char - 1), Rect2(CARD_X + 8, CARD_Y0 + 24, 60, 60), root)
 	_pic(map, MAP_DIR, Rect2(842, 270, 340, 266), root)
 	if FileAccess.file_exists(GUID_DIR + "/object.json"):
 		boss_icon = AnimatedSprite2D.new()
@@ -559,8 +556,8 @@ func _make_swatches() -> void:
 		popup_layer.add_child(sp)
 		swatches.append(sp)
 	# frame (anim 4 waku0) and arrows (5 yaji_left, 6 yaji_right) of p_ui_select0 on the cursor swatch (the A / B glyphs are ranktex cells, see popup_glyph_cells)
-	waku = _opd_sprite("a004", Vector2.ZERO, 1.0)
-	arrows = [_opd_sprite("a005", Vector2.ZERO, 1.0), _opd_sprite("a006", Vector2.ZERO, 1.0)]
+	waku = _opd_sprite("a004", Vector2.ZERO, 2.0 / 3.0)   # own size in 1080-line space (capture menus_charcolor_01)
+	arrows = [_opd_sprite("a005", Vector2.ZERO, 2.0 / 3.0), _opd_sprite("a006", Vector2.ZERO, 2.0 / 3.0)]
 	_place_frame()
 
 # the colour popup's A / B cells as {action, rect}: ranktex_0 cells at their own 32 px (720p), popup origin + (198.67, 186.67) / (424.67, 186.67) (PS3-select-character-1)
@@ -678,7 +675,6 @@ func _confirm_color() -> void:
 	SaveData.save_point()
 	MenuList.sfx(MenuList.SE_PAGE)   # kind 6 when the page turns back to the lobby
 	_close_color()
-	_refresh_card()
 	stats.queue_redraw()
 	_char_picked()
 
@@ -694,11 +690,6 @@ static func char_name(char_id: int) -> String:   # full name (list, Grimoire)
 static func char_def(char_id: int) -> CharacterDef:
 	var p: String = char_info(char_id).get("def", "")
 	return load(p) as CharacterDef if p != "" and ResourceLoader.exists(p) else null
-
-func _refresh_card() -> void:   # card 1 = SaveData.sel_char
-	var fp := FACE % (SaveData.sel_char - 1)
-	face.texture = load(fp) if ResourceLoader.exists(fp) else null
-	card.queue_redraw()
 
 func _start_equipment(char_id: int) -> Dictionary:   # player_default.def start gear (ItemCatalog.START_EQUIPMENT), {} for characters not built yet
 	for c in CHARACTERS:
@@ -734,9 +725,13 @@ func _open_bio(char_id: int) -> void:
 	list.top = keep_top
 	list.set_active(false)
 	list.visible = false
+	_set_art(["ui_charaF_L0", "ui_charaF_R0"], [CHARS_PIC_L, CHARS_PIC_R], 2.0 / 3.0)   # the scroll and the corners of Select Character stay, with this character's art
+	_sel_art(char_id)
 	legend_size = 25
 	set_buttons([["B", "Back", Vector2(498.67, 648.67)]])
 	left.queue_redraw()
+	stats.queue_redraw()   # else the list page's texts stay on the page
+	hint_label.text = ""   # its hint widget has the empty text 0xf0000
 	end_turn(snap, false)   # 0x1e -> 0x1f
 
 func bio_input(action: String) -> void:
@@ -873,13 +868,20 @@ func _draw_popup() -> void:
 	MenuList.draw_text(popup_text, af, o + Vector2(460.67, 211.33), "Back", 32, INK)
 	_draw_popup_glyphs()
 
-# Biography page: name (arrab 38.4 px centred at (520, 146.67)), biography text (arrab 32 px from (353.33, 393.33), line pitch 30)
+# Biography page: name (arrab 38.4 px) and text (arrab 32 px, line pitch 30) are CENTRED vertically on their points (520, 146.67) and (353.33, 393.33):
+# 0x82413c68 sets +0x7c = 1 on both widgets.
 func _draw_bio(c: Control, f: Font) -> void:
 	var af: Font = arrab if arrab else f
-	MenuList.draw_text(c, af, Vector2(520, 146.67), char_name(bio_char), 32, INK, Vector2(1.2, 1.2), 0.0, true)
+	MenuList.draw_text(c, af, Vector2(520, 146.67 + centre_to_base(af, 32) * 1.2), char_name(bio_char), 32, INK, Vector2(1.2, 1.2), BIO_TRACK, true)
 	var lines := bio_text(bio_char).split("\n")
 	for k in lines.size():
-		MenuList.draw_text(c, af, Vector2(353.33, 393.33 + BIO_PITCH * k), lines[k], 32, INK)
+		MenuList.draw_text(c, af, Vector2(353.33, bio_line_y(af, lines.size(), k)), lines[k], 32, INK, Vector2.ONE, BIO_TRACK)
+
+static func centre_to_base(f: Font, px: int) -> float:
+	return (f.get_ascent(px) - f.get_descent(px)) * 0.5
+
+static func bio_line_y(f: Font, n: int, k: int) -> float:
+	return 393.33 + BIO_PITCH * (k - (n - 1) * 0.5) + centre_to_base(f, 32)
 
 # Select Character page (under the colour banner): title in the ui_charaF_L0 scroll, Kills / Play Time under each visible name (no check mark: V, Xenia 2026-10-26)
 # of the chosen character, down arrow while rows are hidden below. Positions from V's capture 2026-10-25 (by eye, INFERRED).
@@ -907,12 +909,3 @@ func _draw_stats() -> void:
 
 static func _swatch_x(k: int) -> float:
 	return 502.0 + 80.0 * k
-
-# card 1: the chosen character (lobby screens), the other five cards stay as drawn by the frame
-func _draw_card() -> void:
-	var f: Font = font if font else ThemeDB.fallback_font
-	var tex := load(CARD) as Texture2D if ResourceLoader.exists(CARD) else null
-	if tex:
-		card.draw_texture_rect_region(tex, Rect2(Vector2.ZERO, CARD_SIZE), Rect2(4, 150, 324, 52))
-	card.draw_string(f, Vector2(10, 22), "V", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
-	card.draw_string(f, Vector2(70, 40), str(char_info(SaveData.sel_char).get("short", char_name(SaveData.sel_char))), HORIZONTAL_ALIGNMENT_CENTER, 140, 28, INK)
