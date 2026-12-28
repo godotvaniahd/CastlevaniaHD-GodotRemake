@@ -22,6 +22,7 @@ const DIR := "res://assets/gimmicks/menu00"
 const PROMPT := "Open book"                 # text cat 12 idx 1145
 const DEFAULT_HALF_W := 0x30
 const DEFAULT_H := 0x50
+const NET_VARS := []         # online: the book is each player's own (0x821e69b8 +0x74 = the empty base slot) and the sparkle runs on each console's own random clock: nothing is compared or resynced
 var half_w := DEFAULT_HALF_W
 var box_h := DEFAULT_H
 var players: Array = []

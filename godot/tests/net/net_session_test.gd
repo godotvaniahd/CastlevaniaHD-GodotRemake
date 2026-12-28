@@ -208,8 +208,10 @@ func _init() -> void:
 			if is_instance_valid(s): _tex_paths(s, shot_paths)
 		return not shot_paths.is_empty() and _mirror_paths(cn.vis.mirror(0)).any(func(x): return shot_paths.has(x)), 3.0)
 	th.check("client's copy shows the subweapon shot", t11 >= 0.0, str(shot_paths.keys().slice(0, 1)))
+	for i in 8: await physics_frame   # the shot's light trail is a replica of its own and may arrive a packet after the picture
 	var nodes0 := _count(cl)
 	for i in 20: await physics_frame
+	th.check("the shot is still flying", jon.soul.shots.any(func(s: Variant) -> bool: return is_instance_valid(s) and not s.dead))
 	th.check("copy side creates no nodes per tick while the shot flies (mirror pool reused)", _count(cl) <= nodes0, "%d -> %d" % [nodes0, _count(cl)])
 	th.check("the copy has no attack of its own (no kit, no shots)", cl.players[0].attack == null and cl.players[0].soul == null)
 	var zhp := cz.hp

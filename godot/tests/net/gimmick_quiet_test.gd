@@ -54,4 +54,12 @@ func _init() -> void:
 			n.shutdown()
 			n.get_parent().queue_free()
 		await th.step(3)
+	# the book pedestal belongs to each player: an open book, its sequence and the sparkle never enter the comparison (2026-12-28)
+	var fo := GimmickFountain.new()
+	var so := StageObjects.new()
+	fo.menu_open = true
+	fo.kira_flag = true
+	th.check_eq("book pedestal: only `visible` is compared", so.gimmick_vars(fo).keys(), ["visible"])
+	fo.free()
+	so.free()
 	th.finish()
