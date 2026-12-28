@@ -28,6 +28,7 @@ func build(host: Node2D, stage_id: String, specs: Array, local := 0, hard := fal
 	GameInput.menu_mode = 1   # every player is created locked (+0x94c = 1: 0x82479998 state 3, 0x8247b9d0); StageObjects.begin_stage unlocks when the intro has ended
 	if StageSession.survival():   # Survival always uses stage index 0 = stage00_00 (0x82593438, SURVIVAL.md "Arena"); its set file comes from StageObjects.load_data
 		stage_id = "00_00"
+	OpdLoader.keep_for(stage_id)
 	var dir := stage_dir(stage_id)
 	hit = StageHit.load_bin(dir + "_hit.bin")
 	if ResourceLoader.exists(dir + "_far.png"):   # static backdrop (layer 0 SRN2D_STATICBG, 0x82593360): sky, moon, silhouettes; V 2026-10-24

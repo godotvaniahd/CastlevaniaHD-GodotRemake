@@ -18,7 +18,33 @@ const TICK_RATE := 60.0   # port clock: one OPD tick per 60 Hz physics step (exe
 # use_pivot: subtract each frame's pivot (object.json px / py, SPRITES.md "Frame pivot") from offsets and boxes, then add `origin`
 # (canvas-origin OPDs such as Alucard's P_ARU_00 / ar weapons; CharacterDef.sprite_origin). Off by default: older users keep their own offsets.
 # only: build just these animations ("a000"; a000 always) - for a menu figure, whose character has hundreds of pictures (the player card cost 200 ms per page, 2026-12-28).
+#
+# A set is built once and kept as a master; every caller gets a copy with its own animations and its own "offsets" / "steps" tables (enemies add frames to theirs), the pictures and the
+# read-only "frames" are shared. The masters hold their pictures in memory, so `keep_for` drops them when another stage is built (M6/01: the common effects were built 8 to 20 times
+# per stage, 13 to 30 ms each, also in the middle of play).
+static var _masters := {}
+
+static var _kept_for := ""
+
+static func keep_for(stage_id: String) -> void:   # a retry of the same stage finds everything ready
+	if stage_id != _kept_for:
+		_masters.clear()
+		_kept_for = stage_id
+
 static func load_object(dir: String, use_pivot := false, origin := Vector2.ZERO, only: Array = []) -> SpriteFrames:
+	if not only.is_empty():
+		return _build(dir, use_pivot, origin, only)
+	var key := [dir, use_pivot, origin]
+	if not _masters.has(key):
+		_masters[key] = _build(dir, use_pivot, origin, only)
+	var master: SpriteFrames = _masters[key]
+	var sf: SpriteFrames = master.duplicate()
+	for k in ["offsets", "steps", "names"]:
+		sf.set_meta(k, master.get_meta(k).duplicate(true))
+	sf.set_meta("frames", master.get_meta("frames"))
+	return sf
+
+static func _build(dir: String, use_pivot: bool, origin: Vector2, only: Array) -> SpriteFrames:
 	var data: Dictionary = JsonCache.read(dir + "/object.json")   # shared and read-only
 	if use_pivot:
 		data = data.duplicate(true)
@@ -30,6 +56,7 @@ static func load_object(dir: String, use_pivot := false, origin := Vector2.ZERO,
 			for b in f.boxes:
 				b.x = float(b.x) + sx
 				b.y = float(b.y) + sy
+		JsonCache.lock(data)
 	var sf := SpriteFrames.new()
 	sf.remove_animation("default")
 	var offsets := {}
